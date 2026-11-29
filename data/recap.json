@@ -2100,7 +2100,7 @@
      "m": "Ryan",
      "rank": 3,
      "R": 127,
-     "make": 0.884,
+     "make": 0.885,
      "prev": null,
      "bye": 0.069,
      "x": false,
@@ -2112,9 +2112,9 @@
      "m": "Jake",
      "rank": 4,
      "R": 126,
-     "make": 0.912,
+     "make": 0.911,
      "prev": null,
-     "bye": 0.07,
+     "bye": 0.069,
      "x": false,
      "z": false,
      "top": false,
@@ -2124,7 +2124,7 @@
      "m": "Stephanie",
      "rank": 5,
      "R": 117,
-     "make": 0.834,
+     "make": 0.833,
      "prev": null,
      "bye": 0.029,
      "x": false,
@@ -2148,7 +2148,7 @@
      "m": "Kaitlyn",
      "rank": 7,
      "R": 108,
-     "make": 0.214,
+     "make": 0.213,
      "prev": null,
      "bye": 0,
      "x": false,
@@ -2184,7 +2184,7 @@
      "m": "Christian",
      "rank": 10,
      "R": 87,
-     "make": 0.003,
+     "make": 0.004,
      "prev": null,
      "bye": 0,
      "x": false,
@@ -2354,7 +2354,7 @@
        "th": 20
       }
      ],
-     "make": 0.003
+     "make": 0.004
     }
    ],
    "noElim": false,
@@ -2986,7 +2986,7 @@
     {
      "label": "Playoffs begin",
      "when": "Thu Dec 17",
-     "days": 19,
+     "days": 18,
      "kind": "playoffs"
     }
    ],
@@ -2994,5 +2994,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=11",
- "generatedAt": "2026-11-28T21:04:22Z"
+ "generatedAt": "2026-11-29T02:19:05Z"
 }
