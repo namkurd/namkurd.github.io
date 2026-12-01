@@ -11,8 +11,8 @@
    "rank": 1,
    "R": 168,
    "make": 1,
-   "bye": 1.0,
-   "one": 0.896,
+   "bye": 1,
+   "one": 0.873,
    "x": false,
    "z": false,
    "top": false,
@@ -43,28 +43,6 @@
        }
       ]
      }
-    },
-    "b": {
-     "own": 20,
-     "real": 17,
-     "long": 1,
-     "help": {
-      "allow": 1,
-      "list": [
-       {
-        "n": "Steven",
-        "th": 3
-       },
-       {
-        "n": "Ryan",
-        "th": 18
-       },
-       {
-        "n": "Jake",
-        "th": 19
-       }
-      ]
-     }
     }
    }
   },
@@ -73,8 +51,8 @@
    "rank": 2,
    "R": 142,
    "make": 1,
-   "bye": 0.947,
-   "one": 0.104,
+   "bye": 0.953,
+   "one": 0.127,
    "x": false,
    "z": false,
    "top": false,
@@ -82,22 +60,22 @@
    "scen": {
     "p": {
      "own": null,
-     "real": 13,
+     "real": 14,
      "long": 8,
      "help": {
       "allow": 1,
       "list": [
        {
         "n": "Haan",
-        "th": 4
+        "th": 5
        },
        {
         "n": "Kaitlyn",
-        "th": 7
+        "th": 8
        },
        {
         "n": "Ankit",
-        "th": 7
+        "th": 8
        }
       ]
      }
@@ -108,8 +86,8 @@
    "m": "Ryan",
    "rank": 3,
    "R": 127,
-   "make": 0.804,
-   "bye": 0.004,
+   "make": 0.785,
+   "bye": 0.002,
    "one": 0,
    "x": false,
    "z": false,
@@ -121,8 +99,8 @@
    "m": "Jake",
    "rank": 4,
    "R": 126,
-   "make": 0.971,
-   "bye": 0.042,
+   "make": 0.959,
+   "bye": 0.035,
    "one": 0,
    "x": false,
    "z": false,
@@ -134,7 +112,7 @@
    "m": "Stephanie",
    "rank": 5,
    "R": 117,
-   "make": 0.821,
+   "make": 0.825,
    "bye": 0.005,
    "one": 0,
    "x": false,
@@ -147,8 +125,8 @@
    "m": "Haan",
    "rank": 6,
    "R": 111,
-   "make": 0.741,
-   "bye": 0.003,
+   "make": 0.811,
+   "bye": 0.005,
    "one": 0,
    "x": false,
    "z": false,
@@ -160,7 +138,7 @@
    "m": "Kaitlyn",
    "rank": 7,
    "R": 108,
-   "make": 0.181,
+   "make": 0.177,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -173,7 +151,7 @@
    "m": "Ankit",
    "rank": 8,
    "R": 108,
-   "make": 0.245,
+   "make": 0.215,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -186,7 +164,7 @@
    "m": "Alex",
    "rank": 9,
    "R": 93,
-   "make": 0.233,
+   "make": 0.225,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -243,45 +221,14 @@
    "m": "Joe",
    "rank": 11,
    "R": 80,
-   "make": 0.004,
+   "make": 0.003,
    "bye": 0,
    "one": 0,
    "x": false,
    "z": false,
    "top": false,
    "dead": false,
-   "scen": {
-    "o": {
-     "own": 11,
-     "real": 7,
-     "long": 0,
-     "help": {
-      "allow": 2,
-      "list": [
-       {
-        "n": "Jake",
-        "th": 2
-       },
-       {
-        "n": "Stephanie",
-        "th": 11
-       },
-       {
-        "n": "Haan",
-        "th": 17
-       },
-       {
-        "n": "Kaitlyn",
-        "th": 20
-       },
-       {
-        "n": "Ankit",
-        "th": 20
-       }
-      ]
-     }
-    }
-   }
+   "scen": {}
   },
   {
    "m": "Aidan",
@@ -316,5 +263,5 @@
    }
   }
  ],
- "generatedAt": "2026-11-30T11:54:12Z"
+ "generatedAt": "2026-12-01T02:38:12Z"
 }

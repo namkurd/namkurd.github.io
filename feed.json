@@ -2210,13 +2210,6 @@
   "violations": [],
   "blocked": [
    {
-    "m": "Haan",
-    "player": "M. Washington",
-    "pos": "WR",
-    "status": "Out",
-    "how": "free agent"
-   },
-   {
     "m": "Joe",
     "player": "D. Stribling",
     "pos": "WR",
@@ -2225,5 +2218,5 @@
    }
   ]
  },
- "generatedAt": "2026-11-30T02:02:13Z"
+ "generatedAt": "2026-12-01T02:38:16Z"
 }
