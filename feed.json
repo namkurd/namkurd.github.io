@@ -1009,6 +1009,47 @@
     },
     {
      "rank": 27,
+     "title": "J. Smith-Njigba 56 yd TD catch",
+     "sub": "Ben vs Alex · Wk 12 · +12.6 pts",
+     "pts": 12.6,
+     "managers": [
+      "Ben",
+      "Alex"
+     ],
+     "swing": 23,
+     "from": 19,
+     "to": 43,
+     "clip": {
+      "id": "dngG0X2L_80",
+      "s": 0,
+      "e": 15
+     },
+     "alt": {
+      "id": "MntdPABVHsE",
+      "s": 61,
+      "e": 75.5
+     },
+     "et": "Sun 5:36 PM",
+     "fant": {
+      "m": "Ben",
+      "o": "Alex",
+      "ms": 144.71,
+      "os": 169.85
+     },
+     "sit": {
+      "team": "SEA",
+      "opp": "SF",
+      "at": "@",
+      "q": 2,
+      "clock": "4:29",
+      "tm": 13,
+      "op": 3
+     },
+     "replay": "/SleeperLiveRumbles/rumbles.html?wp=12.2.6&t=336090",
+     "href": "https://www.youtube.com/watch?v=dngG0X2L_80&t=0s"
+    },
+    {
+     "rank": 28,
      "title": "A. Jeanty 13 yd TD catch",
      "sub": "Kaitlyn vs Jake · Wk 1 · +8.3 pts",
      "pts": 8.3,
@@ -1044,7 +1085,43 @@
      "href": "https://www.youtube.com/watch?v=oNlvj_XajyU&t=219s"
     },
     {
-     "rank": 28,
+     "rank": 29,
+     "title": "D. Samuel 29 yd catch",
+     "sub": "Haan vs Ryan · Wk 12 · +4.4 pts",
+     "pts": 4.4,
+     "managers": [
+      "Haan",
+      "Ryan"
+     ],
+     "swing": 23,
+     "from": 59,
+     "to": 82,
+     "clip": {
+      "id": "59eQ15swel4",
+      "s": 82,
+      "e": 102.5
+     },
+     "et": "Sun 6:32 PM",
+     "fant": {
+      "m": "Haan",
+      "o": "Ryan",
+      "ms": 182.86,
+      "os": 136.91
+     },
+     "sit": {
+      "team": "SF",
+      "opp": "SEA",
+      "at": "",
+      "q": 3,
+      "clock": "3:37",
+      "tm": 3,
+      "op": 17
+     },
+     "replay": "/SleeperLiveRumbles/rumbles.html?wp=12.4.10&t=339420",
+     "href": "https://www.youtube.com/watch?v=59eQ15swel4&t=82s"
+    },
+    {
+     "rank": 30,
      "title": "D. Prescott 3 yd TD pass",
      "sub": "Haan vs Ankit · Wk 2 · +4.1 pts",
      "pts": 4.12,
@@ -1080,7 +1157,7 @@
      "href": "https://www.youtube.com/watch?v=zlV7lpwL49A&t=95s"
     },
     {
-     "rank": 29,
+     "rank": 31,
      "title": "C. Ward 59 yd TD pass",
      "sub": "Jake vs Christian · Wk 11 · +6.4 pts",
      "pts": 6.36,
@@ -1121,7 +1198,7 @@
      "href": "https://www.youtube.com/watch?v=gszHeKcJEeQ&t=0s"
     },
     {
-     "rank": 30,
+     "rank": 32,
      "title": "SF 18 yd pick-6 (J. Brown)",
      "sub": "Jake vs Christian · Wk 11 · +8.7 pts",
      "pts": 8.72,
@@ -1157,7 +1234,7 @@
      "href": "https://www.youtube.com/watch?v=3bP1I_OceMw&t=0s"
     },
     {
-     "rank": 31,
+     "rank": 33,
      "title": "C. Lamb 12 yd TD catch",
      "sub": "Kaitlyn vs Alex · Wk 4 · +8.2 pts",
      "pts": 8.2,
@@ -1193,7 +1270,7 @@
      "href": "https://www.youtube.com/watch?v=Au-UBkRQObw&t=365s"
     },
     {
-     "rank": 32,
+     "rank": 34,
      "title": "L. Burden 8 yd TD catch",
      "sub": "Alex vs Ryan · Wk 3 · +7.8 pts",
      "pts": 7.8,
@@ -1234,7 +1311,7 @@
      "href": "https://www.youtube.com/watch?v=GqZ81kf-g_A&t=0s"
     },
     {
-     "rank": 33,
+     "rank": 35,
      "title": "D. Adams 23 yd catch",
      "sub": "Ankit vs Haan · Wk 2 · +3.8 pts",
      "pts": 3.8,
@@ -1270,7 +1347,7 @@
      "href": "https://www.youtube.com/watch?v=PTkCmmEi0bw&t=153s"
     },
     {
-     "rank": 34,
+     "rank": 36,
      "title": "J. Taylor 24 yd TD run",
      "sub": "Haan vs Ankit · Wk 2 · +8.4 pts",
      "pts": 8.4,
@@ -1311,7 +1388,7 @@
      "href": "https://www.youtube.com/watch?v=TF-KoVf-I24&t=0s"
     },
     {
-     "rank": 35,
+     "rank": 37,
      "title": "P. Nacua 2 yd TD run",
      "sub": "Jake vs Joe · Wk 4 · +6.2 pts",
      "pts": 6.2,
@@ -1352,7 +1429,7 @@
      "href": "https://www.youtube.com/watch?v=LPfo5En_My4&t=0s"
     },
     {
-     "rank": 36,
+     "rank": 38,
      "title": "J. Williams 10 yd TD catch",
      "sub": "Joe vs Ryan · Wk 7 · +8.0 pts",
      "pts": 8,
@@ -1388,7 +1465,7 @@
      "href": "https://www.youtube.com/watch?v=chvnnzyKu7c&t=90s"
     },
     {
-     "rank": 37,
+     "rank": 39,
      "title": "T. McLaurin 30 yd TD catch",
      "sub": "Christian vs Joe · Wk 3 · +10.0 pts",
      "pts": 10,
@@ -1429,7 +1506,7 @@
      "href": "https://www.youtube.com/watch?v=DSQNDW6CJcc&t=0s"
     },
     {
-     "rank": 38,
+     "rank": 40,
      "title": "D. Moore 43 yd TD catch",
      "sub": "Aidan vs Ankit · Wk 1 · +11.3 pts",
      "pts": 11.3,
@@ -1468,83 +1545,6 @@
      },
      "replay": "/SleeperLiveRumbles/rumbles.html?wp=1.1.8&t=324053",
      "href": "https://www.youtube.com/watch?v=pvQGzepIbv8&t=0s"
-    },
-    {
-     "rank": 39,
-     "title": "K. Walker 5 yd TD catch",
-     "sub": "Alex vs Ryan · Wk 3 · +7.5 pts",
-     "pts": 7.5,
-     "managers": [
-      "Alex",
-      "Ryan"
-     ],
-     "swing": 21,
-     "from": 36,
-     "to": 57,
-     "clip": {
-      "id": "8oRq521nUM0",
-      "s": 91,
-      "e": 99.5
-     },
-     "et": "Sun 1:46 PM",
-     "fant": {
-      "m": "Alex",
-      "o": "Ryan",
-      "ms": 146.14,
-      "os": 136.32
-     },
-     "sit": {
-      "team": "KC",
-      "opp": "MIA",
-      "at": "@",
-      "q": 2,
-      "clock": "13:02",
-      "tm": 7,
-      "op": 7
-     },
-     "replay": "/SleeperLiveRumbles/rumbles.html?wp=3.6.10&t=235831",
-     "href": "https://www.youtube.com/watch?v=8oRq521nUM0&t=91s"
-    },
-    {
-     "rank": 40,
-     "title": "C. Tate 59 yd TD catch",
-     "sub": "Alex vs Aidan · Wk 11 · +12.9 pts",
-     "pts": 12.9,
-     "managers": [
-      "Aidan",
-      "Alex"
-     ],
-     "swing": 20,
-     "from": 22,
-     "to": 43,
-     "clip": {
-      "id": "uyfr0oYKF8s",
-      "s": 0,
-      "e": 15
-     },
-     "alt": {
-      "id": "cCa48l1wTVk",
-      "s": 89,
-      "e": 118.5
-     },
-     "et": "Sun 3:04 PM",
-     "fant": {
-      "m": "Alex",
-      "o": "Aidan",
-      "ms": 111.29,
-      "os": 124.81
-     },
-     "sit": {
-      "team": "TEN",
-      "opp": "DAL",
-      "at": "@",
-      "q": 3,
-      "clock": "7:31",
-      "tm": 22,
-      "op": 34
-     },
-     "replay": "/SleeperLiveRumbles/rumbles.html?wp=11.1.6&t=240505",
-     "href": "https://www.youtube.com/watch?v=uyfr0oYKF8s&t=0s"
     }
    ]
   },
@@ -1644,13 +1644,13 @@
     },
     {
      "rank": 10,
-     "title": "Aidan 174.5 – 171.8 Joe",
-     "sub": "Week 5 · vs. field · 4 lead changes",
+     "title": "Joe 170.1 – 169.8 Alex",
+     "sub": "Week 12 · vs. field · 5 lead changes",
      "managers": [
-      "Aidan",
-      "Joe"
+      "Joe",
+      "Alex"
      ],
-     "href": "/SleeperLiveRumbles/rumbles.html?season=2026&wp=5.1.5"
+     "href": "/SleeperLiveRumbles/rumbles.html?season=2026&wp=12.5.6"
     }
    ]
   },
@@ -1667,7 +1667,7 @@
       "Steven"
      ],
      "winner": "Jake",
-     "edge": 60.0,
+     "edge": 118.1,
      "gets": [
       {
        "m": "Jake",
@@ -1726,8 +1726,8 @@
       "Alex",
       "Stephanie"
      ],
-     "winner": null,
-     "edge": 0,
+     "winner": "Stephanie",
+     "edge": 30.1,
      "gets": [
       {
        "m": "Alex",
@@ -1746,7 +1746,7 @@
        "v": 33.1
       }
      ],
-     "href": "/SleeperTradeNodes/?season=2026&manager=Alex"
+     "href": "/SleeperTradeNodes/?season=2026&manager=Stephanie"
     },
     {
      "rank": 4,
@@ -1756,8 +1756,8 @@
       "Aidan",
       "Ankit"
      ],
-     "winner": "Aidan",
-     "edge": 7.2,
+     "winner": "Ankit",
+     "edge": 9.0,
      "gets": [
       {
        "m": "Aidan",
@@ -1774,7 +1774,7 @@
        "v": 32.5
       }
      ],
-     "href": "/SleeperTradeNodes/?season=2026&manager=Aidan"
+     "href": "/SleeperTradeNodes/?season=2026&manager=Ankit"
     },
     {
      "rank": 5,
@@ -1785,7 +1785,7 @@
       "Alex"
      ],
      "winner": "Alex",
-     "edge": 103.9,
+     "edge": 135.6,
      "gets": [
       {
        "m": "Ben",
@@ -1814,7 +1814,7 @@
       "Ankit"
      ],
      "winner": "Alex",
-     "edge": 3.6,
+     "edge": 32.4,
      "gets": [
       {
        "m": "Alex",
@@ -1844,7 +1844,7 @@
       "Ankit"
      ],
      "winner": "Ankit",
-     "edge": 25.2,
+     "edge": 31.7,
      "gets": [
       {
        "m": "Joe",
@@ -1899,8 +1899,8 @@
       "Alex",
       "Steven"
      ],
-     "winner": "Alex",
-     "edge": 1.8,
+     "winner": "Steven",
+     "edge": 52.4,
      "gets": [
       {
        "m": "Alex",
@@ -1917,7 +1917,7 @@
        "v": 9.8
       }
      ],
-     "href": "/SleeperTradeNodes/?season=2026&manager=Alex"
+     "href": "/SleeperTradeNodes/?season=2026&manager=Steven"
     },
     {
      "rank": 10,
@@ -1956,7 +1956,7 @@
     {
      "rank": 1,
      "title": "Kirk Cousins · Ryan",
-     "sub": "+61 PAR · $21 · Wk 2",
+     "sub": "+66 PAR · $21 · Wk 2",
      "managers": [
       "Ryan"
      ],
@@ -1965,7 +1965,7 @@
     {
      "rank": 2,
      "title": "Jonah Coleman · Ben",
-     "sub": "+54 PAR · $76 · Wk 2",
+     "sub": "+63 PAR · $76 · Wk 2",
      "managers": [
       "Ben"
      ],
@@ -1974,7 +1974,7 @@
     {
      "rank": 3,
      "title": "Braelon Allen · Jake",
-     "sub": "+50 PAR · $150 · Wk 3",
+     "sub": "+52 PAR · $150 · Wk 3",
      "managers": [
       "Jake"
      ],
@@ -1983,7 +1983,7 @@
     {
      "rank": 4,
      "title": "Minnesota Vikings · Joe",
-     "sub": "+34 PAR · $11 · Wk 2",
+     "sub": "+40 PAR · $11 · Wk 2",
      "managers": [
       "Joe"
      ],
@@ -1991,57 +1991,57 @@
     },
     {
      "rank": 5,
-     "title": "Buffalo Bills · Christian",
-     "sub": "+25 PAR · Wk 9",
-     "managers": [
-      "Christian"
-     ],
-     "href": "/FAB-Management/?season=2026&manager=Christian"
-    },
-    {
-     "rank": 6,
      "title": "Tyler Huntley · Ankit",
-     "sub": "+24 PAR · $21 · Wk 4",
+     "sub": "+26 PAR · $21 · Wk 4",
      "managers": [
       "Ankit"
      ],
      "href": "/FAB-Management/?season=2026&manager=Ankit"
     },
     {
-     "rank": 7,
-     "title": "Denver Broncos · Haan",
-     "sub": "+22 PAR · $3 · Wk 5",
-     "managers": [
-      "Haan"
-     ],
-     "href": "/FAB-Management/?season=2026&manager=Haan"
-    },
-    {
-     "rank": 8,
-     "title": "Ollie Gordon II · Steven",
-     "sub": "+21 PAR · $88 · Wk 3",
+     "rank": 6,
+     "title": "Deshaun Watson · Steven",
+     "sub": "+25 PAR · Wk 2",
      "managers": [
       "Steven"
      ],
      "href": "/FAB-Management/?season=2026&manager=Steven"
     },
     {
-     "rank": 9,
-     "title": "Carolina Panthers · Alex",
-     "sub": "+20 PAR · $2 · Wk 2",
+     "rank": 7,
+     "title": "Ollie Gordon II · Steven",
+     "sub": "+22 PAR · $88 · Wk 3",
      "managers": [
-      "Alex"
+      "Steven"
      ],
-     "href": "/FAB-Management/?season=2026&manager=Alex"
+     "href": "/FAB-Management/?season=2026&manager=Steven"
     },
     {
-     "rank": 10,
+     "rank": 8,
      "title": "Michael Penix Jr. · Aidan",
-     "sub": "+19 PAR · $31 · Wk 2",
+     "sub": "+22 PAR · $31 · Wk 2",
      "managers": [
       "Aidan"
      ],
      "href": "/FAB-Management/?season=2026&manager=Aidan"
+    },
+    {
+     "rank": 9,
+     "title": "Buffalo Bills · Christian",
+     "sub": "+22 PAR · Wk 9",
+     "managers": [
+      "Christian"
+     ],
+     "href": "/FAB-Management/?season=2026&manager=Christian"
+    },
+    {
+     "rank": 10,
+     "title": "Carolina Panthers · Alex",
+     "sub": "+19 PAR · $2 · Wk 2",
+     "managers": [
+      "Alex"
+     ],
+     "href": "/FAB-Management/?season=2026&manager=Alex"
     }
    ]
   },
@@ -2052,7 +2052,7 @@
     {
      "rank": 1,
      "title": "Emmett Johnson · Ben",
-     "sub": "+47 PAR · Wk 1",
+     "sub": "+61 PAR · Wk 1",
      "managers": [
       "Ben"
      ],
@@ -2060,24 +2060,15 @@
     },
     {
      "rank": 2,
-     "title": "T.J. Hockenson · Haan",
-     "sub": "+13 PAR · Wk 4",
-     "managers": [
-      "Haan"
-     ],
-     "href": "/FAB-Management/?season=2026&manager=Haan"
-    },
-    {
-     "rank": 3,
-     "title": "New York Giants · Jake",
-     "sub": "+13 PAR · Wk 8",
+     "title": "Chimere Dike · Jake",
+     "sub": "+14 PAR · Wk 11",
      "managers": [
       "Jake"
      ],
      "href": "/FAB-Management/?season=2026&manager=Jake"
     },
     {
-     "rank": 4,
+     "rank": 3,
      "title": "Shedeur Sanders · Alex",
      "sub": "+13 PAR · Wk 9",
      "managers": [
@@ -2086,9 +2077,18 @@
      "href": "/FAB-Management/?season=2026&manager=Alex"
     },
     {
+     "rank": 4,
+     "title": "T.J. Hockenson · Haan",
+     "sub": "+13 PAR · Wk 4",
+     "managers": [
+      "Haan"
+     ],
+     "href": "/FAB-Management/?season=2026&manager=Haan"
+    },
+    {
      "rank": 5,
-     "title": "San Francisco 49ers · Jake",
-     "sub": "+11 PAR · Wk 10",
+     "title": "New York Giants · Jake",
+     "sub": "+12 PAR · Wk 8",
      "managers": [
       "Jake"
      ],
@@ -2096,8 +2096,8 @@
     },
     {
      "rank": 6,
-     "title": "Kyle Pitts Sr. · Jake",
-     "sub": "+10 PAR · Wk 6",
+     "title": "San Francisco 49ers · Jake",
+     "sub": "+10 PAR · Wk 10",
      "managers": [
       "Jake"
      ],
@@ -2105,15 +2105,6 @@
     },
     {
      "rank": 7,
-     "title": "Chimere Dike · Jake",
-     "sub": "+9 PAR · Wk 11",
-     "managers": [
-      "Jake"
-     ],
-     "href": "/FAB-Management/?season=2026&manager=Jake"
-    },
-    {
-     "rank": 8,
      "title": "Malik Willis · Alex",
      "sub": "+9 PAR · Wk 5",
      "managers": [
@@ -2122,22 +2113,31 @@
      "href": "/FAB-Management/?season=2026&manager=Alex"
     },
     {
+     "rank": 8,
+     "title": "Kyle Pitts Sr. · Jake",
+     "sub": "+9 PAR · Wk 6",
+     "managers": [
+      "Jake"
+     ],
+     "href": "/FAB-Management/?season=2026&manager=Jake"
+    },
+    {
      "rank": 9,
+     "title": "Keenan Allen · Haan",
+     "sub": "+7 PAR · Wk 6",
+     "managers": [
+      "Haan"
+     ],
+     "href": "/FAB-Management/?season=2026&manager=Haan"
+    },
+    {
+     "rank": 10,
      "title": "Chig Okonkwo · Ben",
      "sub": "+6 PAR · Wk 6",
      "managers": [
       "Ben"
      ],
      "href": "/FAB-Management/?season=2026&manager=Ben"
-    },
-    {
-     "rank": 10,
-     "title": "Keenan Allen · Haan",
-     "sub": "+6 PAR · Wk 6",
-     "managers": [
-      "Haan"
-     ],
-     "href": "/FAB-Management/?season=2026&manager=Haan"
     }
    ]
   }
@@ -2146,57 +2146,57 @@
   {
    "m": "Ben",
    "rank": 1,
-   "rumbles": 168
+   "rumbles": 172
   },
   {
    "m": "Steven",
    "rank": 2,
-   "rumbles": 142
-  },
-  {
-   "m": "Ryan",
-   "rank": 3,
-   "rumbles": 127
+   "rumbles": 160
   },
   {
    "m": "Jake",
-   "rank": 4,
-   "rumbles": 126
+   "rank": 3,
+   "rumbles": 146
   },
   {
    "m": "Stephanie",
-   "rank": 5,
-   "rumbles": 117
+   "rank": 4,
+   "rumbles": 131
   },
   {
    "m": "Haan",
-   "rank": 6,
-   "rumbles": 111
+   "rank": 5,
+   "rumbles": 130
   },
   {
-   "m": "Kaitlyn",
-   "rank": 7,
-   "rumbles": 108
+   "m": "Ryan",
+   "rank": 6,
+   "rumbles": 130
   },
   {
    "m": "Ankit",
+   "rank": 7,
+   "rumbles": 114
+  },
+  {
+   "m": "Kaitlyn",
    "rank": 8,
-   "rumbles": 108
+   "rumbles": 110
   },
   {
    "m": "Alex",
    "rank": 9,
-   "rumbles": 93
-  },
-  {
-   "m": "Christian",
-   "rank": 10,
-   "rumbles": 87
+   "rumbles": 109
   },
   {
    "m": "Joe",
+   "rank": 10,
+   "rumbles": 97
+  },
+  {
+   "m": "Christian",
    "rank": 11,
-   "rumbles": 80
+   "rumbles": 88
   },
   {
    "m": "Aidan",
@@ -2205,18 +2205,10 @@
   }
  ],
  "ir": {
-  "week": 12,
-  "state": "blocked",
+  "week": 13,
+  "state": "clear",
   "violations": [],
-  "blocked": [
-   {
-    "m": "Joe",
-    "player": "D. Stribling",
-    "pos": "WR",
-    "status": "IR",
-    "how": "waiver"
-   }
-  ]
+  "blocked": []
  },
- "generatedAt": "2026-12-01T02:38:16Z"
+ "generatedAt": "2026-12-01T21:37:55Z"
 }
