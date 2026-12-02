@@ -3,14 +3,6 @@
  "windowDays": 7,
  "topics": [
   {
-   "title": "Week 11 Standings *Sent using* Claude",
-   "needs_summary": true,
-   "channel": "standings",
-   "messages": 44,
-   "people": 7,
-   "href": "https://dtf-club.slack.com/archives/C048A37TBA5/p1795520488683809"
-  },
-  {
    "title": "He's gonna make the family proud",
    "needs_summary": true,
    "channel": "news",
@@ -25,14 +17,6 @@
    "messages": 14,
    "people": 4,
    "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1795973746686679"
-  },
-  {
-   "title": "VERY special guest on the pod this week. Things should get…",
-   "needs_summary": true,
-   "channel": "podcast",
-   "messages": 10,
-   "people": 4,
-   "href": "https://dtf-club.slack.com/archives/CCFGS58UQ/p1795531716368299"
   },
   {
    "title": "Weirdly, Ringer Fantasy pod had a Fantasy Court segment…",
@@ -57,7 +41,15 @@
    "messages": 10,
    "people": 3,
    "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1795735215129539"
+  },
+  {
+   "title": "Week 12 Standings *Sent using* Claude",
+   "needs_summary": true,
+   "channel": "standings",
+   "messages": 8,
+   "people": 3,
+   "href": "https://dtf-club.slack.com/archives/C048A37TBA5/p1796124132787709"
   }
  ],
- "generatedAt": "2026-12-01T09:03:45Z"
+ "generatedAt": "2026-12-02T09:22:06Z"
 }
