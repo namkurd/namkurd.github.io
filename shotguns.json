@@ -1,8 +1,8 @@
 {
  "schema": 1,
  "season": 2026,
- "throughWeek": 11,
- "total": 16,
+ "throughWeek": 12,
+ "total": 17,
  "managers": [
   {
    "id": "aidan",
@@ -189,6 +189,22 @@
    ]
   },
   {
+   "id": "ben",
+   "name": "Ben",
+   "count": 1,
+   "shots": [
+    {
+     "week": 12,
+     "player": "C. McLaughlin",
+     "full": "Chase McLaughlin",
+     "pos": "K",
+     "pts": 0.0,
+     "key": "2026-12-6650-2",
+     "done": false
+    }
+   ]
+  },
+  {
    "id": "stephanie",
    "name": "Stephanie",
    "count": 1,
@@ -211,12 +227,6 @@
    "shots": []
   },
   {
-   "id": "ben",
-   "name": "Ben",
-   "count": 0,
-   "shots": []
-  },
-  {
    "id": "kaitlyn",
    "name": "Kaitlyn",
    "count": 0,
@@ -229,5 +239,5 @@
    "shots": []
   }
  ],
- "generatedAt": "2026-11-24T12:38:19Z"
+ "generatedAt": "2026-12-02T02:20:58Z"
 }
