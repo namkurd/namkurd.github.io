@@ -11,8 +11,8 @@
    "rank": 1,
    "R": 172,
    "make": 1,
-   "bye": 0.987,
-   "one": 0.777,
+   "bye": 0.992,
+   "one": 0.825,
    "x": true,
    "z": false,
    "top": false,
@@ -53,8 +53,8 @@
    "rank": 2,
    "R": 160,
    "make": 1,
-   "bye": 0.905,
-   "one": 0.217,
+   "bye": 0.914,
+   "one": 0.171,
    "x": true,
    "z": false,
    "top": false,
@@ -106,9 +106,9 @@
    "m": "Jake",
    "rank": 3,
    "R": 146,
-   "make": 0.998,
-   "bye": 0.092,
-   "one": 0.006,
+   "make": 0.997,
+   "bye": 0.082,
+   "one": 0.004,
    "x": false,
    "z": false,
    "top": false,
@@ -142,8 +142,8 @@
    "m": "Stephanie",
    "rank": 4,
    "R": 131,
-   "make": 0.913,
-   "bye": 0.01,
+   "make": 0.912,
+   "bye": 0.007,
    "one": 0,
    "x": false,
    "z": false,
@@ -152,22 +152,22 @@
    "scen": {
     "p": {
      "own": null,
-     "real": 15,
+     "real": 16,
      "long": 5,
      "help": {
       "allow": 0,
       "list": [
        {
         "n": "Ankit",
-        "th": 12
+        "th": 13
        },
        {
         "n": "Kaitlyn",
-        "th": 16
+        "th": 17
        },
        {
         "n": "Alex",
-        "th": 17
+        "th": 18
        }
       ]
      }
@@ -178,8 +178,8 @@
    "m": "Haan",
    "rank": 5,
    "R": 130,
-   "make": 0.847,
-   "bye": 0.005,
+   "make": 0.845,
+   "bye": 0.004,
    "one": 0,
    "x": false,
    "z": false,
@@ -214,7 +214,7 @@
    "m": "Ryan",
    "rank": 6,
    "R": 130,
-   "make": 0.772,
+   "make": 0.761,
    "bye": 0.001,
    "one": 0,
    "x": false,
@@ -250,7 +250,7 @@
    "m": "Ankit",
    "rank": 7,
    "R": 114,
-   "make": 0.139,
+   "make": 0.12,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -286,7 +286,7 @@
    "m": "Kaitlyn",
    "rank": 8,
    "R": 110,
-   "make": 0.055,
+   "make": 0.051,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -322,7 +322,7 @@
    "m": "Alex",
    "rank": 9,
    "R": 109,
-   "make": 0.274,
+   "make": 0.313,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -426,5 +426,5 @@
    }
   }
  ],
- "generatedAt": "2026-12-02T02:20:53Z"
+ "generatedAt": "2026-12-02T17:36:46Z"
 }
