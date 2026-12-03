@@ -25,7 +25,7 @@
     },
     {
      "k": "Race",
-     "t": "On the bubble: Haan 84%, Ryan 76%, Alex 31%"
+     "t": "On the bubble: Haan 85%, Ryan 80%, Alex 25%"
     }
    ],
    "id": 0
@@ -1683,7 +1683,7 @@
    "dur": 7,
    "title": "Playoff hunt",
    "head": "",
-   "bubble": "On the bubble: Haan 84%, Ryan 76%, Alex 31%",
+   "bubble": "On the bubble: Haan 85%, Ryan 80%, Alex 25%",
    "spots": 6,
    "byes": 2,
    "weeksLeft": 2,
@@ -1694,7 +1694,7 @@
      "R": 172,
      "make": 1,
      "prev": 1,
-     "bye": 0.992,
+     "bye": 0.991,
      "x": true,
      "z": false,
      "top": false,
@@ -1706,7 +1706,7 @@
      "R": 160,
      "make": 1,
      "prev": 1,
-     "bye": 0.914,
+     "bye": 0.9,
      "x": true,
      "z": false,
      "top": false,
@@ -1716,9 +1716,9 @@
      "m": "Jake",
      "rank": 3,
      "R": 146,
-     "make": 0.997,
+     "make": 0.996,
      "prev": 0.959,
-     "bye": 0.082,
+     "bye": 0.09,
      "x": false,
      "z": false,
      "top": false,
@@ -1728,9 +1728,9 @@
      "m": "Stephanie",
      "rank": 4,
      "R": 131,
-     "make": 0.912,
+     "make": 0.886,
      "prev": 0.825,
-     "bye": 0.007,
+     "bye": 0.011,
      "x": false,
      "z": false,
      "top": false,
@@ -1740,9 +1740,9 @@
      "m": "Haan",
      "rank": 5,
      "R": 130,
-     "make": 0.845,
+     "make": 0.852,
      "prev": 0.811,
-     "bye": 0.004,
+     "bye": 0.005,
      "x": false,
      "z": false,
      "top": false,
@@ -1752,9 +1752,9 @@
      "m": "Ryan",
      "rank": 6,
      "R": 130,
-     "make": 0.761,
+     "make": 0.795,
      "prev": 0.785,
-     "bye": 0.001,
+     "bye": 0.003,
      "x": false,
      "z": false,
      "top": false,
@@ -1764,7 +1764,7 @@
      "m": "Ankit",
      "rank": 7,
      "R": 114,
-     "make": 0.12,
+     "make": 0.139,
      "prev": 0.215,
      "bye": 0,
      "x": false,
@@ -1776,7 +1776,7 @@
      "m": "Kaitlyn",
      "rank": 8,
      "R": 110,
-     "make": 0.051,
+     "make": 0.078,
      "prev": 0.177,
      "bye": 0,
      "x": false,
@@ -1788,7 +1788,7 @@
      "m": "Alex",
      "rank": 9,
      "R": 109,
-     "make": 0.313,
+     "make": 0.254,
      "prev": 0.225,
      "bye": 0,
      "x": false,
@@ -1862,29 +1862,29 @@
        "th": 17
       }
      ],
-     "make": 0.997
+     "make": 0.996
     },
     {
      "m": "Stephanie",
      "kind": "clinch",
      "own": null,
-     "need": 16,
+     "need": 15,
      "allow": 0,
      "help": [
       {
        "n": "Ankit",
-       "th": 13
+       "th": 12
       },
       {
        "n": "Kaitlyn",
-       "th": 17
+       "th": 16
       },
       {
        "n": "Alex",
-       "th": 18
+       "th": 17
       }
      ],
-     "make": 0.912
+     "make": 0.886
     },
     {
      "m": "Ben",
@@ -1898,7 +1898,7 @@
        "th": 6
       }
      ],
-     "make": 0.992
+     "make": 0.991
     },
     {
      "m": "Joe",
@@ -1934,7 +1934,7 @@
        "th": 18
       }
      ],
-     "make": 0.051
+     "make": 0.078
     },
     {
      "m": "Ankit",
@@ -1956,7 +1956,7 @@
        "th": 5
       }
      ],
-     "make": 0.12
+     "make": 0.139
     }
    ],
    "noElim": false,
@@ -2172,6 +2172,42 @@
      "moved": -6.5
     },
     {
+     "a": "Alex",
+     "b": "Stephanie",
+     "w": 12,
+     "weeks": 1,
+     "ga": [
+      {
+       "n": "B. Nix",
+       "p": "QB"
+      },
+      {
+       "n": "Aaron Jones Sr.",
+       "p": "RB"
+      }
+     ],
+     "gb": [
+      {
+       "n": "J. Milton",
+       "p": "QB"
+      },
+      {
+       "n": "Luther Burden III",
+       "p": "WR"
+      }
+     ],
+     "sa": -1,
+     "sb": 1,
+     "nn": 1,
+     "lga": -16.5,
+     "lgb": 13.6,
+     "par": -30.1,
+     "lean": -2,
+     "parw": "Stephanie",
+     "chatw": "Stephanie",
+     "verdict": "right"
+    },
+    {
      "a": "Joe",
      "b": "Alex",
      "w": 5,
@@ -2317,9 +2353,9 @@
      "moved": 0.0
     }
    ],
-   "clear": 9,
-   "right": 3,
-   "n": 11,
+   "clear": 10,
+   "right": 4,
+   "n": 12,
    "tot": [
     {
      "m": "Christian",
@@ -2331,7 +2367,11 @@
     },
     {
      "m": "Alex",
-     "v": 50.9
+     "v": 34.4
+    },
+    {
+     "m": "Stephanie",
+     "v": 13.6
     },
     {
      "m": "Kaitlyn",
@@ -2367,13 +2407,6 @@
    "comment": null,
    "items": [
     {
-     "t": "He's gonna make the family proud",
-     "ch": "news",
-     "n": 25,
-     "p": 6,
-     "href": "https://dtf-club.slack.com/archives/CCH72430F/p1795620720052889"
-    },
-    {
      "t": "Not even 1p and kait's already winning",
      "ch": "gameday",
      "n": 14,
@@ -2381,11 +2414,18 @@
      "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1795973746686679"
     },
     {
-     "t": "Weirdly, Ringer Fantasy pod had a Fantasy Court segment…",
-     "ch": "trade-discussion",
-     "n": 9,
-     "p": 4,
-     "href": "https://dtf-club.slack.com/archives/C07QP48E83E/p1795629670441489"
+     "t": "Can’t believe that was also part of Puka trade, Steven…",
+     "ch": "playerpropaganda",
+     "n": 8,
+     "p": 5,
+     "href": "https://dtf-club.slack.com/archives/C01AN6RLG02/p1796040827481919"
+    },
+    {
+     "t": "I empathize with Saquons desire to avoid work on…",
+     "ch": "gameday",
+     "n": 10,
+     "p": 3,
+     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1795735215129539"
     }
    ],
    "id": 7
@@ -2637,7 +2677,7 @@
     {
      "label": "Playoffs begin",
      "when": "Thu Dec 17",
-     "days": 15,
+     "days": 14,
      "kind": "playoffs"
     }
    ],
@@ -2645,5 +2685,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=12",
- "generatedAt": "2026-12-02T17:36:54Z"
+ "generatedAt": "2026-12-03T19:42:25Z"
 }
