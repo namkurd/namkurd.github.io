@@ -3,28 +3,12 @@
  "windowDays": 7,
  "topics": [
   {
-   "title": "He's gonna make the family proud",
-   "needs_summary": true,
-   "channel": "news",
-   "messages": 25,
-   "people": 6,
-   "href": "https://dtf-club.slack.com/archives/CCH72430F/p1795620720052889"
-  },
-  {
    "title": "Not even 1p and kait's already winning",
    "needs_summary": true,
    "channel": "gameday",
    "messages": 14,
    "people": 4,
    "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1795973746686679"
-  },
-  {
-   "title": "Weirdly, Ringer Fantasy pod had a Fantasy Court segment…",
-   "needs_summary": true,
-   "channel": "trade-discussion",
-   "messages": 9,
-   "people": 4,
-   "href": "https://dtf-club.slack.com/archives/C07QP48E83E/p1795629670441489"
   },
   {
    "title": "Can’t believe that was also part of Puka trade, Steven…",
@@ -49,7 +33,15 @@
    "messages": 8,
    "people": 3,
    "href": "https://dtf-club.slack.com/archives/C048A37TBA5/p1796124132787709"
+  },
+  {
+   "title": "Every rumble matters",
+   "needs_summary": true,
+   "channel": "gameday",
+   "messages": 7,
+   "people": 2,
+   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796090171921909"
   }
  ],
- "generatedAt": "2026-12-02T09:22:06Z"
+ "generatedAt": "2026-12-03T13:47:44Z"
 }
