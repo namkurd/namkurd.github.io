@@ -25,7 +25,7 @@
     },
     {
      "k": "Race",
-     "t": "On the bubble: Haan 85%, Ryan 80%, Alex 25%"
+     "t": "On the bubble: Haan 82%, Ryan 79%, Alex 25%"
     }
    ],
    "id": 0
@@ -1683,7 +1683,7 @@
    "dur": 7,
    "title": "Playoff hunt",
    "head": "",
-   "bubble": "On the bubble: Haan 85%, Ryan 80%, Alex 25%",
+   "bubble": "On the bubble: Haan 82%, Ryan 79%, Alex 25%",
    "spots": 6,
    "byes": 2,
    "weeksLeft": 2,
@@ -1706,7 +1706,7 @@
      "R": 160,
      "make": 1,
      "prev": 1,
-     "bye": 0.9,
+     "bye": 0.907,
      "x": true,
      "z": false,
      "top": false,
@@ -1718,7 +1718,7 @@
      "R": 146,
      "make": 0.996,
      "prev": 0.959,
-     "bye": 0.09,
+     "bye": 0.086,
      "x": false,
      "z": false,
      "top": false,
@@ -1728,9 +1728,9 @@
      "m": "Stephanie",
      "rank": 4,
      "R": 131,
-     "make": 0.886,
+     "make": 0.872,
      "prev": 0.825,
-     "bye": 0.011,
+     "bye": 0.01,
      "x": false,
      "z": false,
      "top": false,
@@ -1740,7 +1740,7 @@
      "m": "Haan",
      "rank": 5,
      "R": 130,
-     "make": 0.852,
+     "make": 0.818,
      "prev": 0.811,
      "bye": 0.005,
      "x": false,
@@ -1752,9 +1752,9 @@
      "m": "Ryan",
      "rank": 6,
      "R": 130,
-     "make": 0.795,
+     "make": 0.788,
      "prev": 0.785,
-     "bye": 0.003,
+     "bye": 0.002,
      "x": false,
      "z": false,
      "top": false,
@@ -1764,7 +1764,7 @@
      "m": "Ankit",
      "rank": 7,
      "R": 114,
-     "make": 0.139,
+     "make": 0.173,
      "prev": 0.215,
      "bye": 0,
      "x": false,
@@ -1776,7 +1776,7 @@
      "m": "Kaitlyn",
      "rank": 8,
      "R": 110,
-     "make": 0.078,
+     "make": 0.105,
      "prev": 0.177,
      "bye": 0,
      "x": false,
@@ -1788,7 +1788,7 @@
      "m": "Alex",
      "rank": 9,
      "R": 109,
-     "make": 0.254,
+     "make": 0.247,
      "prev": 0.225,
      "bye": 0,
      "x": false,
@@ -1800,7 +1800,7 @@
      "m": "Joe",
      "rank": 10,
      "R": 97,
-     "make": 0.001,
+     "make": 0.0,
      "prev": 0.003,
      "bye": 0,
      "x": false,
@@ -1846,20 +1846,20 @@
      "m": "Jake",
      "kind": "clinch",
      "own": 9,
-     "need": 0,
+     "need": 1,
      "allow": 0,
      "help": [
       {
        "n": "Ankit",
-       "th": 12
+       "th": 13
       },
       {
        "n": "Kaitlyn",
-       "th": 16
+       "th": 17
       },
       {
        "n": "Alex",
-       "th": 17
+       "th": 18
       }
      ],
      "make": 0.996
@@ -1868,23 +1868,23 @@
      "m": "Stephanie",
      "kind": "clinch",
      "own": null,
-     "need": 15,
+     "need": 17,
      "allow": 0,
      "help": [
       {
        "n": "Ankit",
-       "th": 12
+       "th": 14
       },
       {
        "n": "Kaitlyn",
-       "th": 16
+       "th": 18
       },
       {
        "n": "Alex",
-       "th": 17
+       "th": 19
       }
      ],
-     "make": 0.886
+     "make": 0.872
     },
     {
      "m": "Ben",
@@ -1912,7 +1912,7 @@
        "th": 17
       }
      ],
-     "make": 0.001
+     "make": 0.0
     },
     {
      "m": "Kaitlyn",
@@ -1934,7 +1934,7 @@
        "th": 18
       }
      ],
-     "make": 0.078
+     "make": 0.105
     },
     {
      "m": "Ankit",
@@ -1956,7 +1956,7 @@
        "th": 5
       }
      ],
-     "make": 0.139
+     "make": 0.173
     }
    ],
    "noElim": false,
@@ -2421,11 +2421,11 @@
      "href": "https://dtf-club.slack.com/archives/C01AN6RLG02/p1796040827481919"
     },
     {
-     "t": "I empathize with Saquons desire to avoid work on…",
-     "ch": "gameday",
-     "n": 10,
-     "p": 3,
-     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1795735215129539"
+     "t": "No questions for our esteemed guests??",
+     "ch": "podcast",
+     "n": 7,
+     "p": 4,
+     "href": "https://dtf-club.slack.com/archives/CCFGS58UQ/p1796304277869709"
     }
    ],
    "id": 7
@@ -2677,7 +2677,7 @@
     {
      "label": "Playoffs begin",
      "when": "Thu Dec 17",
-     "days": 14,
+     "days": 13,
      "kind": "playoffs"
     }
    ],
@@ -2685,5 +2685,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=12",
- "generatedAt": "2026-12-03T19:42:25Z"
+ "generatedAt": "2026-12-04T10:22:23Z"
 }
