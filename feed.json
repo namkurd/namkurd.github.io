@@ -2206,17 +2206,9 @@
  ],
  "ir": {
   "week": 13,
-  "state": "blocked",
+  "state": "clear",
   "violations": [],
-  "blocked": [
-   {
-    "m": "Aidan",
-    "player": "Tyrone Tracy Jr.",
-    "pos": "RB",
-    "status": "IR",
-    "how": "waiver"
-   }
-  ]
+  "blocked": []
  },
- "generatedAt": "2026-12-04T19:17:02Z"
+ "generatedAt": "2026-12-05T19:24:44Z"
 }
