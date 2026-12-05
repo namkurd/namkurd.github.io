@@ -25,7 +25,7 @@
     },
     {
      "k": "Race",
-     "t": "On the bubble: Haan 82%, Ryan 78%, Alex 24%"
+     "t": "On the bubble: Haan 82%, Ryan 79%, Alex 24%"
     }
    ],
    "id": 0
@@ -1683,7 +1683,7 @@
    "dur": 7,
    "title": "Playoff hunt",
    "head": "",
-   "bubble": "On the bubble: Haan 82%, Ryan 78%, Alex 24%",
+   "bubble": "On the bubble: Haan 82%, Ryan 79%, Alex 24%",
    "spots": 6,
    "byes": 2,
    "weeksLeft": 2,
@@ -1706,7 +1706,7 @@
      "R": 160,
      "make": 1,
      "prev": 1,
-     "bye": 0.913,
+     "bye": 0.915,
      "x": true,
      "z": false,
      "top": false,
@@ -1718,7 +1718,7 @@
      "R": 146,
      "make": 0.995,
      "prev": 0.959,
-     "bye": 0.081,
+     "bye": 0.079,
      "x": false,
      "z": false,
      "top": false,
@@ -1728,9 +1728,9 @@
      "m": "Stephanie",
      "rank": 4,
      "R": 131,
-     "make": 0.897,
+     "make": 0.902,
      "prev": 0.825,
-     "bye": 0.011,
+     "bye": 0.01,
      "x": false,
      "z": false,
      "top": false,
@@ -1740,7 +1740,7 @@
      "m": "Haan",
      "rank": 5,
      "R": 130,
-     "make": 0.818,
+     "make": 0.819,
      "prev": 0.811,
      "bye": 0.007,
      "x": false,
@@ -1752,7 +1752,7 @@
      "m": "Ryan",
      "rank": 6,
      "R": 130,
-     "make": 0.783,
+     "make": 0.792,
      "prev": 0.785,
      "bye": 0.002,
      "x": false,
@@ -1764,7 +1764,7 @@
      "m": "Ankit",
      "rank": 7,
      "R": 114,
-     "make": 0.171,
+     "make": 0.176,
      "prev": 0.215,
      "bye": 0,
      "x": false,
@@ -1776,7 +1776,7 @@
      "m": "Kaitlyn",
      "rank": 8,
      "R": 110,
-     "make": 0.096,
+     "make": 0.075,
      "prev": 0.177,
      "bye": 0,
      "x": false,
@@ -1788,7 +1788,7 @@
      "m": "Alex",
      "rank": 9,
      "R": 109,
-     "make": 0.239,
+     "make": 0.242,
      "prev": 0.225,
      "bye": 0,
      "x": false,
@@ -1884,7 +1884,7 @@
        "th": 19
       }
      ],
-     "make": 0.897
+     "make": 0.902
     },
     {
      "m": "Ben",
@@ -1934,7 +1934,7 @@
        "th": 18
       }
      ],
-     "make": 0.096
+     "make": 0.075
     },
     {
      "m": "Ankit",
@@ -1956,7 +1956,7 @@
        "th": 5
       }
      ],
-     "make": 0.171
+     "make": 0.176
     }
    ],
    "noElim": false,
@@ -2677,7 +2677,7 @@
     {
      "label": "Playoffs begin",
      "when": "Thu Dec 17",
-     "days": 13,
+     "days": 12,
      "kind": "playoffs"
     }
    ],
@@ -2685,5 +2685,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=12",
- "generatedAt": "2026-12-04T19:17:09Z"
+ "generatedAt": "2026-12-05T01:56:28Z"
 }
