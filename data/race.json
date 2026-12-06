@@ -11,8 +11,8 @@
    "rank": 1,
    "R": 172,
    "make": 1,
-   "bye": 0.994,
-   "one": 0.849,
+   "bye": 0.993,
+   "one": 0.838,
    "x": true,
    "z": false,
    "top": false,
@@ -53,8 +53,8 @@
    "rank": 2,
    "R": 160,
    "make": 1,
-   "bye": 0.921,
-   "one": 0.148,
+   "bye": 0.916,
+   "one": 0.158,
    "x": true,
    "z": false,
    "top": false,
@@ -111,8 +111,8 @@
    "rank": 3,
    "R": 146,
    "make": 0.997,
-   "bye": 0.069,
-   "one": 0.003,
+   "bye": 0.077,
+   "one": 0.004,
    "x": false,
    "z": false,
    "top": false,
@@ -146,8 +146,8 @@
    "m": "Stephanie",
    "rank": 4,
    "R": 131,
-   "make": 0.872,
-   "bye": 0.007,
+   "make": 0.88,
+   "bye": 0.008,
    "one": 0,
    "x": false,
    "z": false,
@@ -183,7 +183,7 @@
    "rank": 5,
    "R": 130,
    "make": 0.833,
-   "bye": 0.007,
+   "bye": 0.005,
    "one": 0,
    "x": false,
    "z": false,
@@ -218,7 +218,7 @@
    "m": "Ryan",
    "rank": 6,
    "R": 130,
-   "make": 0.793,
+   "make": 0.795,
    "bye": 0.001,
    "one": 0,
    "x": false,
@@ -254,7 +254,7 @@
    "m": "Ankit",
    "rank": 7,
    "R": 114,
-   "make": 0.18,
+   "make": 0.174,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -290,7 +290,7 @@
    "m": "Kaitlyn",
    "rank": 8,
    "R": 110,
-   "make": 0.072,
+   "make": 0.071,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -326,7 +326,7 @@
    "m": "Alex",
    "rank": 9,
    "R": 109,
-   "make": 0.253,
+   "make": 0.25,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -336,14 +336,22 @@
    "scen": {
     "o": {
      "own": null,
-     "real": 1,
+     "real": 2,
      "long": 2,
      "help": {
-      "allow": -1,
+      "allow": 1,
       "list": [
        {
+        "n": "Haan",
+        "th": 2
+       },
+       {
+        "n": "Ryan",
+        "th": 2
+       },
+       {
         "n": "Ankit",
-        "th": 17
+        "th": 18
        }
       ]
      }
@@ -354,7 +362,7 @@
    "m": "Joe",
    "rank": 10,
    "R": 97,
-   "make": 0.001,
+   "make": 0,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -430,5 +438,5 @@
    }
   }
  ],
- "generatedAt": "2026-12-06T01:47:08Z"
+ "generatedAt": "2026-12-06T10:34:44Z"
 }
