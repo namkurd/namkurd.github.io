@@ -25,7 +25,7 @@
     },
     {
      "k": "Race",
-     "t": "On the bubble: Ryan 80%, Alex 25%, Ankit 17%"
+     "t": "On the bubble: Haan 82%, Alex 21%, Ankit 17%"
     }
    ],
    "id": 0
@@ -1683,7 +1683,7 @@
    "dur": 7,
    "title": "Playoff hunt",
    "head": "",
-   "bubble": "On the bubble: Ryan 80%, Alex 25%, Ankit 17%",
+   "bubble": "On the bubble: Haan 82%, Alex 21%, Ankit 17%",
    "spots": 6,
    "byes": 2,
    "weeksLeft": 2,
@@ -1706,7 +1706,7 @@
      "R": 160,
      "make": 1,
      "prev": 1,
-     "bye": 0.916,
+     "bye": 0.925,
      "x": true,
      "z": false,
      "top": false,
@@ -1716,9 +1716,9 @@
      "m": "Jake",
      "rank": 3,
      "R": 146,
-     "make": 0.997,
+     "make": 0.996,
      "prev": 0.959,
-     "bye": 0.077,
+     "bye": 0.068,
      "x": false,
      "z": false,
      "top": false,
@@ -1728,9 +1728,9 @@
      "m": "Stephanie",
      "rank": 4,
      "R": 131,
-     "make": 0.88,
+     "make": 0.873,
      "prev": 0.825,
-     "bye": 0.008,
+     "bye": 0.007,
      "x": false,
      "z": false,
      "top": false,
@@ -1740,7 +1740,7 @@
      "m": "Haan",
      "rank": 5,
      "R": 130,
-     "make": 0.833,
+     "make": 0.816,
      "prev": 0.811,
      "bye": 0.005,
      "x": false,
@@ -1752,9 +1752,9 @@
      "m": "Ryan",
      "rank": 6,
      "R": 130,
-     "make": 0.795,
+     "make": 0.875,
      "prev": 0.785,
-     "bye": 0.001,
+     "bye": 0.002,
      "x": false,
      "z": false,
      "top": false,
@@ -1764,7 +1764,7 @@
      "m": "Ankit",
      "rank": 7,
      "R": 114,
-     "make": 0.174,
+     "make": 0.172,
      "prev": 0.215,
      "bye": 0,
      "x": false,
@@ -1776,7 +1776,7 @@
      "m": "Kaitlyn",
      "rank": 8,
      "R": 110,
-     "make": 0.071,
+     "make": 0.061,
      "prev": 0.177,
      "bye": 0,
      "x": false,
@@ -1788,7 +1788,7 @@
      "m": "Alex",
      "rank": 9,
      "R": 109,
-     "make": 0.25,
+     "make": 0.207,
      "prev": 0.225,
      "bye": 0,
      "x": false,
@@ -1800,7 +1800,7 @@
      "m": "Joe",
      "rank": 10,
      "R": 97,
-     "make": 0,
+     "make": 0.0,
      "prev": 0.003,
      "bye": 0,
      "x": false,
@@ -1846,23 +1846,23 @@
      "m": "Jake",
      "kind": "clinch",
      "own": 9,
-     "need": 1,
+     "need": 0,
      "allow": 0,
      "help": [
       {
        "n": "Ankit",
-       "th": 13
+       "th": 12
       },
       {
        "n": "Kaitlyn",
-       "th": 17
+       "th": 16
       },
       {
        "n": "Alex",
-       "th": 18
+       "th": 17
       }
      ],
-     "make": 0.997
+     "make": 0.996
     },
     {
      "m": "Stephanie",
@@ -1884,7 +1884,7 @@
        "th": 19
       }
      ],
-     "make": 0.88
+     "make": 0.873
     },
     {
      "m": "Ben",
@@ -1904,15 +1904,23 @@
      "m": "Joe",
      "kind": "elim",
      "own": null,
-     "need": 13,
+     "need": 14,
      "must": 2,
      "help": [
       {
+       "n": "Haan",
+       "th": 2
+      },
+      {
+       "n": "Ryan",
+       "th": 2
+      },
+      {
        "n": "Ankit",
-       "th": 17
+       "th": 18
       }
      ],
-     "make": 0
+     "make": 0.0
     },
     {
      "m": "Kaitlyn",
@@ -1934,7 +1942,7 @@
        "th": 18
       }
      ],
-     "make": 0.071
+     "make": 0.061
     },
     {
      "m": "Ankit",
@@ -1956,7 +1964,7 @@
        "th": 5
       }
      ],
-     "make": 0.174
+     "make": 0.172
     }
    ],
    "noElim": false,
@@ -2685,5 +2693,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=12",
- "generatedAt": "2026-12-06T10:34:54Z"
+ "generatedAt": "2026-12-06T17:30:43Z"
 }
