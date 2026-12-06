@@ -2206,9 +2206,17 @@
  ],
  "ir": {
   "week": 13,
-  "state": "clear",
+  "state": "blocked",
   "violations": [],
-  "blocked": []
+  "blocked": [
+   {
+    "m": "Aidan",
+    "player": "T. Bigsby",
+    "pos": "RB",
+    "status": "IR",
+    "how": "free agent"
+   }
+  ]
  },
- "generatedAt": "2026-12-05T19:24:44Z"
+ "generatedAt": "2026-12-06T01:47:13Z"
 }
