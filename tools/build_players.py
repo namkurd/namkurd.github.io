@@ -273,14 +273,19 @@ def main():
     # ------------------------------------------------------------------ injuries (nflverse weekly reports): the weeks a rostered player was listed
     inj_cache = jload(os.path.join(CACHE, 'pl_injuries.json'), {}) or {}
     INJ = {}
+    inj_names = jload(os.path.join(CACHE, 'pl_injnames.json'), {}) or {}   # 'name|pos' -> nflverse id, for players Sleeper's database has no gsis id for
+    nn_key = lambda n, pos: '%s|%s' % (re.sub(r'[^a-z]', '', re.sub(r'\b(jr|sr|ii|iii|iv)\b\.?', '', (n or '').lower())), pos)
+    need_names = not inj_names
     for y in seasons:
-        if str(y) in inj_cache and y != cur:
+        if str(y) in inj_cache and y != cur and not need_names:
             INJ[y] = inj_cache[str(y)]; continue
         if args.no_net:
             continue
         try:
             rows = {}
             for r in csv.DictReader(io.StringIO(http(INJ_URL % y).decode('utf-8'))):
+                if r['gsis_id'] and r['position']:
+                    inj_names[nn_key(r['full_name'], r['position'])] = r['gsis_id']
                 if r['game_type'] == 'REG' and r['report_status'] in ('Out', 'Doubtful', 'Questionable') and r['gsis_id']:
                     rows.setdefault(r['gsis_id'], []).append([int(r['week']), r['report_status'][0], r['report_primary_injury']])
             INJ[y] = rows; inj_cache[str(y)] = rows
@@ -290,8 +295,11 @@ def main():
                 INJ[y] = inj_cache[str(y)]
     if not args.no_net:
         jdump(os.path.join(CACHE, 'pl_injuries.json'), {k: v for k, v in inj_cache.items() if int(k) < cur})
+        jdump(os.path.join(CACHE, 'pl_injnames.json'), inj_names)
+    def gid(pid):   # nflverse id: Sleeper's own when it has one, else matched by name and position
+        return gsis.get(pid) or inj_names.get(nn_key(pname(pid), (db.get(pid) or {}).get('position')))
     for pid, pl in P.items():
-        g = gsis.get(pid)
+        g = gid(pid)
         if not g:
             continue
         for y in seasons:
@@ -310,7 +318,7 @@ def main():
                 pl['inj'][st + ('S' if c == 's' else '')] += 1; pl['injtypes'][ty] += 1
     # started points when listed Questionable/Doubtful vs. when not listed
     for pid, pl in P.items():
-        g = gsis.get(pid)
+        g = gid(pid)
         for pts, y, w, m, om, win in pl['games']:
             rep = {ww: st for ww, st, ty in (INJ.get(y, {}).get(g) or [])} if g else {}
             (pl['sp_q'] if rep.get(w) in ('Q', 'D') else pl['sp_ok']).append(pts)
@@ -336,11 +344,17 @@ def main():
             t = NFLV.get(pid, pid)
         else:
             tm = pteams.get(y) or {}
-            g = gsis.get(pid)
+            g = gid(pid)
             t = (tm.get('g') or {}).get(g) if g else None
             if not t:
                 t = (tm.get('n') or {}).get('%s|%s' % (re.sub(r'[^a-z]', '', re.sub(r'\b(jr|sr|ii|iii|iv)\b\.?', '', (pname(pid) or '').lower())), v.get('position')))
         return (byes.get(str(y)) or {}).get(NFLV.get(t, t)) if t else None
+    # a bye week is not a week he was benched: weeks his team had no game come off the weeks rostered (unless a manager started him anyway)
+    for pid, pl in P.items():
+        for (m, y), arr in pl['own'].items():
+            bw = bye_of(pid, y)
+            if bw and arr[bw - 1] == 'b':
+                pl['mgr'][m][0] -= 1
     # ------------------------------------------------------------------ write
     def latest_team(pid):
         v = db.get(pid) or {}
