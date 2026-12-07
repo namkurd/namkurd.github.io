@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Managers</title>
+<link rel="stylesheet" href="/shell/tokens.css">
+<style>
+  .dtf-wrap { max-width: 1040px; margin: 0 auto; padding: 14px 16px 40px; }
+  h1 { margin: 4px 0 2px; font-size: 1.5rem; }
+  h2 { margin: 0 0 10px; font-size: 1.05rem; }
+  h3 { margin: 14px 0 6px; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--dtf-dim); }
+  .sub, .dim { color: var(--dtf-dim); font-size: .85rem; }
+  .sub { margin: 0 0 14px; }
+  a { color: inherit; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .mc { display: block; text-decoration: none; border: 1px solid var(--dtf-border); background: var(--dtf-panel); border-radius: 16px; padding: 12px 14px; }
+  .mc:hover { border-color: #fbbf24; }
+  .mc b { font-size: 1.1rem; } .mc .tm { color: var(--dtf-dim); font-size: .78rem; margin: 2px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mc .st { display: flex; gap: 12px; font-size: .78rem; color: var(--dtf-dim); flex-wrap: wrap; }
+  .mc .st i { font-style: normal; color: var(--dtf-text, inherit); font-weight: 700; }
+  .back { display: inline-block; font-size: .8rem; color: var(--dtf-dim); text-decoration: none; margin: 2px 0 6px; }
+  .hd { border: 1px solid var(--dtf-border); border-radius: 20px; padding: 16px; background: var(--dtf-panel); }
+  .hd .nm { font-size: 1.8rem; font-weight: 800; margin: 0; }
+  .teams { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { font-size: .72rem; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--dtf-border); color: var(--dtf-dim); white-space: nowrap; }
+  .kp { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; margin-top: 14px; }
+  .kp div { background: color-mix(in srgb, var(--dtf-text, #888) 6%, transparent); border-radius: 12px; padding: 8px 10px; }
+  .kp b { display: block; font-size: 1.25rem; } .kp span { font-size: .68rem; color: var(--dtf-dim); text-transform: uppercase; letter-spacing: .05em; }
+  .jump { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; margin: 8px 0 4px; background: var(--dtf-bg, var(--dtf-panel)); scrollbar-width: none; }
+  .jump a { flex: none; font-size: .78rem; padding: 4px 10px; border-radius: 14px; border: 1px solid var(--dtf-border); text-decoration: none; color: var(--dtf-dim); }
+  section.sec { border: 1px solid var(--dtf-border); background: var(--dtf-panel); border-radius: 18px; padding: 14px; margin: 10px 0; scroll-margin-top: 48px; }
+  .cols { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 760px) { .cols { grid-template-columns: 1fr 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  th { text-align: left; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--dtf-dim); font-weight: 600; padding: 4px 6px; }
+  td { padding: 5px 6px; border-top: 1px solid var(--dtf-border); vertical-align: top; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wrapx { overflow-x: auto; }
+  .win { color: #34d399; font-weight: 700; } .loss { color: #f87171; font-weight: 700; }
+  .tag { display: inline-block; font-size: .64rem; padding: 1px 6px; border-radius: 8px; background: color-mix(in srgb, var(--dtf-text, #888) 12%, transparent); margin-left: 4px; }
+  .tag.gold { background: #fbbf24; color: #0f1115; font-weight: 800; } .tag.brown { background: #a0683a; color: #fff; }
+  .game { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 7px 0; border-top: 1px solid var(--dtf-border); font-size: .84rem; }
+  .game:first-of-type { border-top: 0; } .game .s { grid-column: 1; color: var(--dtf-dim); font-size: .74rem; }
+  .game a.rp { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-size: .72rem; padding: 3px 9px; border-radius: 12px; border: 1px solid var(--dtf-border); text-decoration: none; }
+  .bar { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 9px 0; font-size: .82rem; }
+  .bar .t { display: flex; justify-content: space-between; gap: 8px; } .bar .t span:last-child { color: var(--dtf-dim); font-size: .74rem; }
+  .track { position: relative; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--dtf-text, #888) 14%, transparent); }
+  .track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, #4f8cff, #fbbf24); }
+  .track u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--dtf-text, #888); opacity: .7; }
+  .ends { display: flex; justify-content: space-between; font-size: .66rem; color: var(--dtf-dim); }
+  .psh { display: grid; grid-template-columns: 34px 1fr 74px; gap: 8px; align-items: center; margin: 5px 0; font-size: .8rem; }
+  .psh .track { height: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .chip { font-size: .74rem; padding: 3px 9px; border-radius: 12px; border: 1px solid var(--dtf-border); cursor: pointer; background: none; color: inherit; }
+  .chip[aria-pressed=true] { background: #fbbf24; color: #0f1115; border-color: #fbbf24; font-weight: 700; }
+  .lg { height: 1.4em; width: 1.4em; object-fit: contain; vertical-align: -.35em; margin-right: 5px; }
+  .tl { display: flex; align-items: flex-end; gap: 3px; height: 70px; margin: 8px 0 2px; }
+  .tl div { flex: 1; min-width: 0; border-radius: 3px 3px 0 0; background: #4f8cff; position: relative; }
+  .tl div.c { background: #fbbf24; } .tl div.s { background: #a0683a; } .tl div.z { opacity: .35; }
+  .tll { display: flex; gap: 3px; font-size: .56rem; color: var(--dtf-dim); } .tll span { flex: 1; text-align: center; overflow: hidden; }
+  .rv { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--dtf-border); font-size: .84rem; }
+  .rv:first-child { border-top: 0; } .rv .s { color: var(--dtf-dim); font-size: .74rem; grid-column: 1 / -1; }
+  .wl { display: inline-flex; gap: 2px; } .wl i { width: 8px; height: 8px; border-radius: 2px; background: #f87171; } .wl i.w { background: #34d399; }
+  .empty { color: var(--dtf-dim); font-size: .85rem; padding: 4px 0; }
+  .note { color: var(--dtf-dim); font-size: .72rem; margin-top: 8px; }
+  .plays { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .play { border: 1px solid var(--dtf-border); border-radius: 12px; overflow: hidden; text-decoration: none; display: block; }
+  .play img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: #000; }
+  .play div { padding: 7px 10px; font-size: .8rem; } .play div span { display: block; color: var(--dtf-dim); font-size: .72rem; }
+</style></head>
+<body>
+<div class="dtf-wrap" id="app"><p class="dim">Loading…</p></div>
+<script>
+(function () {
+  var app = document.getElementById('app');
+  var YT = 'https://img.youtube.com/vi/%/mqdefault.jpg';
+  var ESPN = { LA: 'lar', WAS: 'wsh', JAX: 'jax' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function f1(n) { return n == null ? '–' : Number(n).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+  function f0(n) { return n == null ? '–' : Math.round(n).toLocaleString(); }
+  function ord(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function yrs(a) { return a && a.length ? a.join(', ') : '–'; }
+  function logo(t) { return '<img class="lg" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://a.espncdn.com/i/teamlogos/nfl/500/' + esc((ESPN[t] || t).toLowerCase()) + '.png" onerror="this.style.display=\'none\'">'; }
+  function sec(id, title, body, note) { return body ? '<section class="sec" id="' + id + '"><h2>' + title + '</h2>' + body + (note ? '<p class="note">' + note + '</p>' : '') + '</section>' : ''; }
+  function empty(t) { return '<p class="empty">' + t + '</p>'; }
+  function game(g, extra) {
+    return '<div class="game"><div><span class="' + (g.win ? 'win' : 'loss') + '">' + (g.win ? 'W' : 'L') + '</span> ' + f1(g.pts) + '–' + f1(g.oppPts) + ' vs ' + esc(g.opp) + (extra || '') + (g.reg === false ? '<span class="tag">playoffs</span>' : '') + '</div>' +
+      '<div class="s">' + g.s + ' · Week ' + g.w + (g.rumbles != null ? ' · ' + g.rumbles + '/' + (g.n * 2 || 0) + ' Rumble' : '') + '</div>' +
+      (g.replay ? '<a class="rp" href="' + esc(g.replay) + '">▶ Replay</a>' : '') + '</div>';
+  }
+  function games(a, extra) { return a && a.length ? a.map(function (g) { return game(g, extra && extra(g)); }).join('') : empty('Nothing yet.'); }
+  function pbar(b) {
+    var pct = b.pct == null ? 50 : b.pct;
+    return '<div class="bar"><div class="t"><span>' + esc(b.label) + '</span><span>' + ord(pct) + ' pct · ' + esc(fmt(b)) + '</span></div><div class="track"><i style="width:' + pct + '%"></i></div><div class="ends"><span>' + esc(b.lo || '') + '</span><span>' + esc(b.hi || '') + '</span></div></div>';
+  }
+  function fmt(b) {
+    var v = b.v; if (v == null) return '–';
+    if (b.fmt === 'pct1' || b.fmt === 'pct') return (v * 100).toFixed(1) + '%';
+    if (b.fmt === 'int') return Math.round(v);
+    if (b.fmt === 'sign') return (v > 0 ? '+' : '') + v.toFixed(1);
+    return typeof v === 'number' ? v.toFixed(1) : v;
+  }
+
+  /* ---------- index ---------- */
+  function index(ix) {
+    function card(m) {
+      return '<a class="mc" href="?m=' + m.id + '"><b>' + esc(m.name) + '</b><div class="tm">' + esc(m.team || '') + '</div><div class="st"><span><i>' + (m.titles || 0) + '</i> 🏆</span><span><i>' + m.w + '-' + m.l + '</i></span><span>' + m.years[0] + '–' + (m.active ? 'now' : m.years[1]) + '</span></div></a>';
+    }
+    var act = ix.managers.filter(function (m) { return m.active; }), old = ix.managers.filter(function (m) { return !m.active; });
+    app.innerHTML = '<h1>Managers</h1><p class="sub">Every manager’s career in one place: highs, lows, rivals, playoffs, players and plays.</p><div class="grid">' + act.map(card).join('') + '</div>' +
+      (old.length ? '<h3 style="margin-top:22px">Former managers</h3><div class="grid">' + old.map(card).join('') + '</div>' : '') +
+      '<p class="note">Players, rivalries and game-level stats cover 2021 on; auction picks go back to 2012 and season totals to 2013.</p>';
+    document.title = 'Managers';
+  }
+
+  /* ---------- manager ---------- */
+  function view(d, ix) {
+    var c = d.career, y = d.years || [], S = d.seasons || [], H = [];
+    var teams = []; S.slice().reverse().forEach(function (s) { if (s.team && teams.indexOf(s.team) < 0) teams.push(s.team); });
+    var played = S.filter(function (s) { return s.result !== 'In progress' || true; });
+    var mp = (d.games && d.games.n) ? '' : '';
+    var head = '<a class="back" href="./">← All managers</a><div class="hd"><p class="nm">' + esc(d.name) + (d.active ? '' : ' <span class="tag">former</span>') + '</p>' +
+      '<div class="dim">' + y[0] + '–' + (d.active ? 'present' : y[1]) + ' · ' + c.seasons + (c.seasons === 1 ? ' season' : ' seasons') + '</div>' +
+      '<div class="teams">' + teams.slice(0, 8).map(function (t) { return '<span class="pill">' + esc(t) + '</span>'; }).join('') + (teams.length > 8 ? '<span class="pill">+' + (teams.length - 8) + ' more</span>' : '') + '</div>' +
+      '<div class="kp">' +
+      '<div><b>' + c.w + '-' + c.l + '</b><span>Record</span></div>' +
+      '<div><b>' + c.titles.length + '</b><span>Titles</span></div>' +
+      '<div><b>' + (c.titles.length + c.runnerUps.length) + '</b><span>Finals</span></div>' +
+      '<div><b>' + c.playoffs + '</b><span>Playoffs</span></div>' +
+      '<div><b>' + f0(c.pf) + '</b><span>Points for</span></div>' +
+      '<div><b>' + (c.fieldPct != null ? c.fieldPct.toFixed(1) + '%' : '–') + '</b><span>Beat the field</span></div>' +
+      '<div><b>' + (c.sackos.length) + '</b><span>Sackos</span></div></div></div>';
+
+    /* seasons */
+    var tl = '', tll = '';
+    S.slice().reverse().forEach(function (s) {
+      var h = s.rank && s.of ? Math.max(8, Math.round((1 - (s.rank - 1) / s.of) * 100)) : 8;
+      var cl = /champion/i.test(s.result || '') ? 'c' : s.sacko ? 's' : '';
+      tl += '<div class="' + cl + (s.result === 'In progress' ? ' z' : '') + '" style="height:' + h + '%" title="' + s.s + ': ' + ord(s.rank) + ' of ' + s.of + '"></div>';
+      tll += '<span>' + String(s.s).slice(2) + '</span>';
+    });
+    var rows = S.map(function (s) {
+      var cl = /champion/i.test(s.result || '');
+      return '<tr><td>' + s.s + '</td><td>' + esc(s.team || '') + '</td><td class="n">' + s.w + '-' + s.l + '</td><td class="n">' + f0(s.pf) + '</td><td class="n">' + (s.rank ? ord(s.rank) + '/' + s.of : '–') + '</td><td class="n">' + (s.luck != null ? (s.luck > 0 ? '+' : '') + s.luck.toFixed(1) : '–') + '</td><td>' +
+        (cl ? '<span class="tag gold">🏆 Champion</span>' : s.result && s.result !== 'Missed playoffs' ? esc(s.result) : '<span class="dim">–</span>') + (s.sacko ? '<span class="tag brown">Sacko</span>' : '') + (s.seed1 ? '<span class="tag">#1 seed</span>' : '') + (s.topPf ? '<span class="tag">Top PF</span>' : '') + '</td></tr>';
+    }).join('');
+    H.push(sec('seasons', 'Season by season', '<div style="max-width:' + S.length * 56 + 'px"><div class="tl">' + tl + '</div><div class="tll">' + tll + '</div></div><p class="note">Bar height = finish in the standings (taller is better). Gold = champion, brown = sacko.</p>' +
+      '<div class="wrapx"><table><thead><tr><th>Year</th><th>Team</th><th class="n">W-L</th><th class="n">PF</th><th class="n">Finish</th><th class="n">Luck</th><th>Result</th></tr></thead><tbody>' + rows + '</tbody></table></div>'));
+
+    /* best team & games */
+    var G = d.games || {}, P = d.players || {}, bs = S.filter(function (s) { return s.s === d.bestSeason; })[0];
+    var bt = '';
+    if (bs) bt += '<h3>Best season · ' + bs.s + '</h3><p>' + (bs.team ? '<b>' + esc(bs.team) + '</b> — ' : '') + bs.w + '-' + bs.l + ', ' + f0(bs.pf) + ' pts, finished ' + ord(bs.rank) + ' of ' + bs.of + (bs.result ? ' (' + esc(bs.result) + ')' : '') + '.</p>';
+    if (P.bestRoster && P.bestRoster.length) {
+      bt += '<h3>That year’s lineup, by points</h3><div class="wrapx"><table><tbody>' + P.bestRoster.map(function (p) { return '<tr><td>' + esc(p.pos) + '</td><td>' + (p.team ? logo(p.team) : '') + esc(p.name) + '</td><td class="n">' + p.n + ' starts</td><td class="n">' + f1(p.pts) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    }
+    var bg = (G.high && G.high.length) ? '<h3>Highest scores</h3>' + games(G.high) + '<h3>Biggest wins</h3>' + games(G.bigWins, function (g) { return ' <span class="dim">(+' + f1(g.pts - g.oppPts) + ')</span>'; }) : '';
+    H.push(sec('best', 'Best team &amp; best games', (bt || bg) ? '<div class="cols"><div>' + (bt || empty('No roster data for this manager.')) + '</div><div>' + (bg || empty('Game-level data starts in 2021.')) + '</div></div>' : ''));
+
+    /* highs & lows */
+    if (G.high) {
+      var streak = function (o, w) { return o && o.n ? '<b>' + o.n + '</b> ' + w + (o.end ? ' <span class="dim">(through ' + o.end[0] + ' wk ' + o.end[1] + ')</span>' : '') : '–'; };
+      var hl = '<div class="cols"><div><h3>Unlucky losses <span class="dim">(scored a lot, still lost)</span></h3>' + games(G.unlucky) + '<h3>Heartbreakers <span class="dim">(closest games)</span></h3>' + games(G.closest) + '<h3>Blown leads</h3>' + games(G.blown, function (g) { return g.lead ? ' <span class="dim">(led by ' + f1(g.lead) + ' in play)</span>' : ''; }) + '</div>' +
+        '<div><h3>Lucky wins</h3>' + games(G.lucky) + '<h3>Worst losses</h3>' + games(G.worstLosses) + '<h3>Comebacks</h3>' + games(G.comebacks, function (g) { return g.deficit ? ' <span class="dim">(from −' + f1(g.deficit) + ')</span>' : ''; }) + '</div></div>' +
+        '<h3>Streaks &amp; averages</h3><p>Longest win streak: ' + streak(G.winStreak, 'wins') + ' · Longest losing streak: ' + streak(G.loseStreak, 'losses') + '<br>Average score: ' + f1(G.avg) + ' (regular season ' + f1(G.regAvg) + (G.poAvg ? ', playoffs ' + f1(G.poAvg) : '') + ') · Lowest: ' + (G.low && G.low[0] ? f1(G.low[0].pts) : '–') + '</p>';
+      H.push(sec('highs', 'Highs &amp; lows', hl, 'Game-level detail (“Rumble” = share of the league you would have beaten that week) is available from 2021.'));
+    }
+
+    /* rivalries */
+    var R = d.rivals || {};
+    var RL = (R.list || []).filter(function (r) { return r.g > 0; }), RP = (R.list || []).filter(function (r) { return !r.g && r.po && (r.po.w || r.po.l); });
+    if (RL.length || RP.length) {
+      var rcards = [['nemesis', 'Nemesis'], ['victim', 'Favorite victim'], ['closest', 'Closest rival'], ['mostPlayed', 'Most played']].filter(function (k) { return R[k[0]] && RL.length; }).map(function (k) { return '<span class="pill"><b>' + k[1] + ':</b> ' + esc(R[k[0]]) + '</span>'; }).join(' ');
+      var rr = RL.map(function (r) {
+        var last = (r.last5 || '').split('').map(function (ch) { return '<i class="' + (ch === 'W' ? 'w' : '') + '"></i>'; }).join('');
+        return '<div class="rv"><div><b>' + esc(r.opp) + '</b> <span class="' + (r.w > r.l ? 'win' : r.w < r.l ? 'loss' : '') + '">' + r.w + '-' + r.l + '</span>' + (r.po && (r.po.w || r.po.l) ? '<span class="tag">playoffs ' + r.po.w + '-' + r.po.l + '</span>' : '') + '</div><div class="wl" title="Last 5">' + last + '</div>' +
+          '<div class="s">' + r.g + ' games · avg ' + f1(r.pf) + '–' + f1(r.pa) + (r.bigWin ? ' · <a href="' + esc(r.bigWin.replay) + '">biggest win ' + r.bigWin.s + ' wk ' + r.bigWin.w + '</a>' : '') + (r.bigLoss ? ' · <a href="' + esc(r.bigLoss.replay) + '">worst loss ' + r.bigLoss.s + ' wk ' + r.bigLoss.w + '</a>' : '') + '</div></div>';
+      }).join('');
+      H.push(sec('rivals', 'Rivalries', '<div class="teams" style="margin-bottom:8px">' + rcards + '</div>' + rr + (RP.length ? '<h3>Playoff meetings</h3>' + RP.map(function (r) { return '<div class="rv"><div><b>' + esc(r.opp) + '</b></div><div>' + r.po.w + '-' + r.po.l + '</div></div>'; }).join('') : ''), RL.length ? 'Head-to-head since ' + (R.since || 2021) + '.' : ''));
+    }
+
+    /* playoffs */
+    var PO = d.playoffs || {};
+    if (PO.paths && PO.paths.length) {
+      var pp = PO.paths.slice().reverse().map(function (p) {
+        return '<div class="rv"><div><b>' + p.s + '</b></div><div></div><div class="s" style="grid-column:1/-1;font-size:.82rem;color:inherit">' + p.games.map(function (g) { return '<span class="' + (g.win ? 'win' : 'loss') + '">' + (g.win ? 'W' : 'L') + '</span> ' + esc(g.round) + ' vs ' + esc(g.opp) + ' ' + f1(g.pts) + '–' + f1(g.oppPts); }).join('<br>') + '</div></div>';
+      }).join('');
+      H.push(sec('playoffs', 'Playoffs', '<div class="kp" style="margin-top:0"><div><b>' + PO.apps + '</b><span>Appearances</span></div><div><b>' + PO.w + '-' + PO.l + '</b><span>Record</span></div><div><b>' + (PO.titles || []).length + '</b><span>Titles</span></div><div><b>' + (PO.finals || []).length + '</b><span>Finals</span></div><div><b>' + f1(PO.avgPts) + '</b><span>Avg score</span></div><div><b>' + PO.missed + '</b><span>Missed</span></div></div>' +
+        '<h3>Every run</h3>' + pp + (PO.heartbreaks && PO.heartbreaks.length ? '<h3>Heartbreak playoff losses</h3>' + PO.heartbreaks.map(function (g) { return '<div class="rv"><div>' + g.s + ' ' + esc(g.round) + ' vs ' + esc(g.opp) + '</div><div class="loss">' + f1(g.pts) + '–' + f1(g.oppPts) + '</div></div>'; }).join('') : '')));
+    }
+
+    /* style */
+    var ST = d.style || {};
+    if (ST.bars && ST.bars.length) {
+      var psh = '';
+      if (ST.positionShare) {
+        psh = '<h3>Where the points come from</h3>' + ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].filter(function (k) { return ST.positionShare[k] != null; }).map(function (k) {
+          var v = ST.positionShare[k], l = (ST.positionLeague || {})[k];
+          return '<div class="psh"><b>' + k + '</b><div class="track"><i style="width:' + Math.min(100, v * 2.5) + '%"></i>' + (l != null ? '<u style="left:' + Math.min(100, l * 2.5) + '%"></u>' : '') + '</div><span class="dim">' + v.toFixed(1) + '%' + (l != null ? ' (lg ' + l.toFixed(1) + ')' : '') + '</span></div>';
+        }).join('');
+      }
+      H.push(sec('style', 'Style profile', '<div class="cols"><div>' + ST.bars.map(pbar).join('') + '</div><div>' + psh + '</div></div>', 'Percentiles are against every manager with data. The tick marks the league average.'));
+    }
+
+    /* players */
+    if (P.topPoints && P.topPoints.length) {
+      var pos = ['QB', 'RB', 'WR', 'TE', 'DEF', 'K'], cur = 'QB';
+      var ms = P.mostStarted || {};
+      var tbl = function (arr) { return '<div class="wrapx"><table><thead><tr><th>Player</th><th class="n">Starts</th><th class="n">Pts</th><th class="n">Seasons</th></tr></thead><tbody>' + arr.map(function (p) { return '<tr><td>' + (p.team ? logo(p.team) : '') + esc(p.name) + (p.college ? ' <span class="dim">' + esc(p.college) + '</span>' : '') + '</td><td class="n">' + p.n + '</td><td class="n">' + f1(p.pts) + '</td><td class="n">' + (p.from === p.to ? p.from : p.from + '–' + String(p.to).slice(2)) + '</td></tr>'; }).join('') + '</tbody></table></div>'; };
+      var body = '<div class="cols"><div><h3>Most impactful (points as a starter)</h3>' + tbl(P.topPoints) + '</div><div><h3>Most started, by position</h3><div class="chips" id="poschips">' + pos.map(function (k) { return '<button class="chip" data-p="' + k + '" aria-pressed="' + (k === cur) + '">' + k + '</button>'; }).join('') + '</div><div id="posbody">' + tbl(ms[cur] || []) + '</div></div></div>';
+      var mv = d.moves || {}, tr = d.trades || {};
+      body += '<div class="cols"><div><h3>Best pickups <span class="dim">(points above replacement)</span></h3>' + ((mv.bestPickups || []).map(function (a) { return '<div class="rv"><div>' + esc(a.name) + ' <span class="dim">' + a.pos + ' · ' + a.s + ' wk ' + a.w + '</span></div><div class="win">+' + f1(a.par) + '</div></div>'; }).join('') || empty('None yet.')) +
+        '<h3>The ones that got away <span class="dim">(dropped, then produced for others)</span></h3>' + ((mv.regrets || []).map(function (a) { return '<div class="rv"><div>' + esc(a.name) + ' <span class="dim">' + a.pos + ' · ' + a.s + ' wk ' + a.w + '</span></div><div class="loss">' + f1(a.par) + '</div></div>'; }).join('') || empty('None.')) + '</div>' +
+        '<div><h3>Best trades</h3>' + ((tr.best || []).map(function (t) { return '<div class="rv"><div>' + t.s + ' wk ' + t.w + ' with ' + esc(t.with) + '</div><div class="win">' + (t.par > 0 ? '+' : '') + f1(t.par) + '</div><div class="s">Got ' + esc(t.got.join(', ')) + ' · gave ' + esc(t.gave.join(', ')) + '</div></div>'; }).join('') || empty('No trades.')) +
+        '<h3>Worst trades</h3>' + ((tr.worst || []).map(function (t) { return '<div class="rv"><div>' + t.s + ' wk ' + t.w + ' with ' + esc(t.with) + '</div><div class="loss">' + f1(t.par) + '</div><div class="s">Got ' + esc(t.got.join(', ')) + ' · gave ' + esc(t.gave.join(', ')) + '</div></div>'; }).join('') || '') +
+        (tr.n ? '<p class="note">' + tr.n + ' trades · net ' + (tr.par > 0 ? '+' : '') + f1(tr.par) + ' PAR · most with ' + (tr.partners && tr.partners[0] ? esc(tr.partners[0][0]) + ' (' + tr.partners[0][1] + ')' : '–') + '</p>' : '') + '</div></div>';
+      H.push(sec('players', 'Players', body, P.starts + ' starts across ' + P.distinct + ' players since 2021.'));
+    }
+
+    /* NFL & college */
+    var N = d.nfl || {}, C = d.college || {};
+    if ((N.teams && N.teams.length) || (C.schools && C.schools.length)) {
+      var maxn = N.teams && N.teams[0] ? N.teams[0].n : 1, maxc = C.schools && C.schools[0] ? C.schools[0].n : 1;
+      H.push(sec('nflcol', 'NFL &amp; college', '<div class="cols"><div><h3>NFL teams you start most</h3>' + (N.teams || []).map(function (t) { return '<div class="psh" style="grid-template-columns:90px 1fr 70px"><span>' + logo(t.team) + esc(t.team) + '</span><div class="track"><i style="width:' + Math.round(t.n / maxn * 100) + '%"></i></div><span class="dim">' + t.n + ' starts</span></div>'; }).join('') +
+        '</div><div><h3>Colleges you start most</h3>' + (C.schools || []).map(function (t) { return '<div class="psh" style="grid-template-columns:110px 1fr 70px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(t.school) + '</span><div class="track"><i style="width:' + Math.round(t.n / maxc * 100) + '%"></i></div><span class="dim">' + t.n + '</span></div>'; }).join('') + '</div></div>',
+        'NFL team = the team a player spent most of that season with. Coverage ' + Math.round((N.coverage || 0) * 100) + '% of starts.'));
+    }
+
+    /* draft */
+    var D = d.draft || {};
+    if (D.picks) {
+      var dr = function (a, cls) { return (a || []).map(function (p) { return '<div class="rv"><div>' + esc(p.name) + ' <span class="dim">' + p.pos + ' · ' + p.s + '</span></div><div class="' + cls + '">$' + p.price + ' → ' + f1(p.pts) + ' pts (#' + p.rank + ')</div></div>'; }).join('') || empty('–'); };
+      H.push(sec('draft', 'Auction draft', '<div class="kp" style="margin-top:0"><div><b>' + D.picks + '</b><span>Picks</span></div><div><b>$' + f0(D.spent) + '</b><span>Spent</span></div><div><b>' + (D.top3Share != null ? D.top3Share.toFixed(0) + '%' : '–') + '</b><span>Budget on top 3</span></div></div>' +
+        '<div class="cols"><div><h3>Priciest</h3>' + dr(D.priciest, '') + '<h3>Steals</h3>' + dr(D.steals, 'win') + '</div><div><h3>Busts</h3>' + dr(D.busts, 'loss') + '<h3>Most drafted teams</h3><p>' + (D.teams || []).map(function (t) { return esc(t[0]) + ' (' + t[1] + ')'; }).join(' · ') + '</p><h3>Most drafted colleges</h3><p>' + (D.colleges || []).map(function (t) { return esc(t[0]) + ' (' + t[1] + ')'; }).join(' · ') + '</p></div></div>', 'Since 2012.'));
+    }
+
+    /* top plays */
+    var PL = d.plays || {};
+    if (PL.top && PL.top.length) {
+      H.push(sec('plays', 'Top plays', '<div class="plays">' + PL.top.map(function (p) {
+        return '<a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + esc(p.clip) + '&t=' + Math.max(0, p.start || 0) + 's"><img loading="lazy" alt="" src="' + YT.replace('%', esc(p.clip)) + '"><div><b>' + esc(p.who) + '</b> — ' + esc(p.label) + '<span>' + p.s + ' wk ' + p.w + ' vs ' + esc(p.opp) + ' · ' + f1(p.pts) + ' pts' + (p.team ? ' · ' + esc(p.team) + (p.vs ? ' vs ' + esc(p.vs) : '') : '') + '</span></div></a>';
+      }).join('') + '</div>', PL.n + ' plays in the clip library.'));
+    }
+
+    /* records & awards */
+    var RC = d.records || {}, A = d.awards || {};
+    var aw = '<div class="teams" style="margin:0 0 8px">' + [['🏆 Titles', A.titles], ['🥈 Runner-up', A.runnerUps], ['🥉 Third', A.thirds], ['#1 seed', A.seed1], ['Top PF', A.topPf], ['💩 Sacko', A.sackos]].filter(function (k) { return k[1] && k[1].length; }).map(function (k) { return '<span class="pill"><b>' + k[0] + ':</b> ' + yrs(k[1]) + '</span>'; }).join('') + '</div>';
+    var sg = A.shotguns ? '<p class="dim">Shotguns: ' + A.shotguns.earned + ' earned · ' + A.shotguns.served + ' served' + (A.shotguns.owed && A.shotguns.owed.length ? ' · owes ' + A.shotguns.owed.length : '') + '</p>' : '';
+    var held = (RC.held || []).length ? '<h3>Records held (' + RC.heldN + ')</h3>' + RC.held.map(function (r) { return '<div class="rv"><div>' + esc(r.name) + '</div><div><b>' + esc(r.value) + '</b></div><div class="s">' + esc(r.cat) + (r.when ? ' · ' + esc(r.when) : '') + '</div></div>'; }).join('') : '<p class="empty">No records held right now.</p>';
+    H.push(sec('records', 'Records &amp; awards', aw + sg + held + (RC.leaderboards ? '<p class="note">On ' + RC.leaderboards + ' Record Book leaderboards. <a href="/Recordbook/">Open the Record Book</a></p>' : '')));
+
+    var nav = '<nav class="jump">' + [['seasons', 'Seasons'], ['best', 'Best'], ['highs', 'Highs & lows'], ['rivals', 'Rivals'], ['playoffs', 'Playoffs'], ['style', 'Style'], ['players', 'Players'], ['nflcol', 'NFL & college'], ['draft', 'Draft'], ['plays', 'Plays'], ['records', 'Records']].filter(function (k) { return H.join('').indexOf('id="' + k[0] + '"') >= 0; }).map(function (k) { return '<a href="#' + k[0] + '">' + k[1] + '</a>'; }).join('') + '</nav>';
+    app.innerHTML = head + nav + H.join('') + (d.career.seasons && !G.high ? '<p class="note">Game-level stats, players and rivalries are only recorded from 2021, so they’re not available for ' + esc(d.name) + '.</p>' : '');
+    document.title = d.name + ' · Managers';
+
+    var chips = document.getElementById('poschips');
+    if (chips) chips.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      [].forEach.call(chips.children, function (x) { x.setAttribute('aria-pressed', x === b); });
+      document.getElementById('posbody').innerHTML = tbl((P.mostStarted || {})[b.dataset.p] || []);
+    });
+  }
+
+  function get(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+  var m = (new URLSearchParams(location.search).get('m') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  get('/data/managers/index.json').then(function (ix) {
+    if (!m) return index(ix);
+    return get('/data/managers/' + m + '.json').then(function (d) { view(d, ix); });
+  }).catch(function () { app.innerHTML = '<p>Couldn’t load manager data. Check your connection and refresh.</p><p><a href="./">Back to managers</a></p>'; });
+})();
+</script>
+<script src="/shell/nav.js" defer></script></body></html>

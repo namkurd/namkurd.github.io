@@ -165,6 +165,19 @@
       "path": "/champions/",
       "wide": true,
       "description": "Every champion and sacko, with photos"
+    },
+    {
+      "id": "managers",
+      "name": "Managers",
+      "short": "Managers",
+      "color": "#4f8cff",
+      "color2": "#fbbf24",
+      "logo": "/shell/icons/tools/champions.svg",
+      "tagline": "Every manager's career, highs and lows",
+      "tab": "history",
+      "path": "/managers/",
+      "wide": true,
+      "description": "Career pages: seasons, rivals, playoffs, style, players and top plays"
     }
   ],
   "external": [
