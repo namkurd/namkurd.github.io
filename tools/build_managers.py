@@ -536,7 +536,9 @@ def main():
         for y, t in topplays.items():
             for wk, plays in (t.get('weeks') or {}).items():
                 for p in plays:
-                    if p.get('by') != m or not p.get('clip') or p.get('help') is False:
+                    pby = norm(p.get('by') or '', y)
+                    pby = rosters.get(y, {}).get(int(pby[7:])) if pby.startswith('Roster ') and pby[7:].isdigit() else pby   # older files hold raw Sleeper names
+                    if pby != m or not p.get('clip') or p.get('help') is False:
                         continue
                     wk = int(wk); g = mine.get((y, wk))
                     if not g:
