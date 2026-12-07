@@ -123,7 +123,7 @@
   /* ---------- table ---------- */
   var COLS = {
     owners: { h: 'Mgrs', tip: 'Managers who have owned him: drafted, traded for, added or rostered', d: -1 },
-    wkRost: { h: 'Rost', tip: 'Weeks on a roster, 2021 on (bench, IR or starting)', d: -1 },
+    wkRost: { h: 'Rost', tip: 'Weeks on a roster, 2021 on (bench, IR or starting). Bye weeks are not counted', d: -1 },
     wkStart: { h: 'Start', tip: 'Weeks in a starting lineup, 2021 on', d: -1 },
     wins: { h: 'W', tip: 'Wins as a starter: games his manager won in weeks he started', d: -1 },
     losses: { h: 'L', tip: 'Losses as a starter: games his manager lost in weeks he started', d: -1 },
@@ -236,7 +236,7 @@
     var sub = [r.pos, r.team && r.pos !== 'DEF' ? r.team : '', r.college || '', r.first ? (r.first === r.last ? r.first : r.first + '–' + r.last) : ''].filter(Boolean).join(' · ');
     var me = mi >= 0 ? mg.filter(function (x) { return x[0] === mi; })[0] : null;
     if (me) r = Object.assign({}, r, { owners: '\u2013', wkRost: me[1], wkStart: me[2], wins: me[13], losses: me[14], pts: me[3], adds: me[4], drops: me[5], trades: me[6], fab: me[7] });
-    var kp = [['Mgrs', r.owners, 'Managers who have owned him'], ['Rost', r.wkRost, 'Weeks on a roster'], ['Start', r.wkStart, 'Weeks started'], ['W-L', r.wins + '-' + r.losses, 'Record of his managers\u2019 teams in weeks he started'],
+    var kp = [['Mgrs', r.owners, 'Managers who have owned him'], ['Rost', r.wkRost, 'Weeks on a roster (bye weeks not counted)'], ['Start', r.wkStart, 'Weeks started'], ['W-L', r.wins + '-' + r.losses, 'Record of his managers\u2019 teams in weeks he started'],
       ['Pts', f0(r.pts), 'Points as a starter'], ['Titles', (d.ch || []).length, 'Championship rosters'], ['Trades', r.trades, 'Times traded'], ['Drops', r.drops, 'Times dropped']];
     var h = '<div class="dh"><button class="x1" aria-label="Close" id="dx">×</button><h2>' + logo(r.team) + esc(r.name) + '</h2><div class="sub">' + esc(sub) + (me ? ' \u00B7 <b>' + esc(MG[mi]) + '\u2019s numbers</b>' : '') + '</div><div class="kp">' + kp.map(function (k) { return '<div data-tip="' + esc(k[2]) + '"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>'; }).join('') + '</div>' + (honors ? '<div class="hon">' + honors + '</div>' : '') + '</div>';
     var tabs = [['own', 'Ownership'], ['mov', 'Moves'], ['auc', 'Auction'], ['hi', 'Highlights'], ['inj', 'Injuries']];
@@ -269,7 +269,7 @@
       return '<tr' + (hl ? ' style="background:color-mix(in srgb,var(--dtf-accent) 14%,transparent)"' : '') + '><td class="l"><i class="dot" style="background:' + mcol(IX.managers.indexOf(x.m)) + '"></i>' + esc(x.m) + '</td><td>' + x.R + '</td><td>' + x.S + '</td><td>' + x.B + '</td><td>' + x.W + '</td><td>' + x.L + '</td><td class="x" style="width:70px"><span class="pb" style="width:64px;margin:0;position:relative"><i style="width:' + Math.round(100 * x.R / mx) + '%;background:color-mix(in srgb,var(--dtf-accent) 35%,transparent)"></i><i style="position:absolute;left:0;top:0;width:' + Math.round(100 * x.S / mx) + '%"></i></span></td><td>' + f1(x.P) + '</td><td>' + f1(x.G) + '</td></tr>';
     }).join('');
     return '<h3>Week by week <span style="text-transform:none;letter-spacing:0">— colour = manager</span></h3>' + hd + tl + '<div class="key"><span><i></i>Started</span><span><i class="b"></i>Rostered, not started</span><span><i class="bye" style="background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dtf-dim) 40%,transparent) 0 2px,transparent 2px 4px)"></i>Bye week</span></div>' +
-      '<h3>Manager comparison</h3><table><thead><tr>' + th('m', 'Manager', 'Manager', 1) + th('R', 'Rost', 'Weeks on his roster') + th('S', 'Start', 'Weeks he started him') + th('B', 'Bench', 'Weeks on the roster but not started') + th('W', 'W', 'Wins as that manager\u2019s starter') + th('L', 'L', 'Losses as that manager\u2019s starter') + '<th class="x" data-tip="Started (solid) against rostered (faint)">Bar</th>' + th('P', 'Pts', 'Points as his starter') + th('G', 'PPG', 'Points per start') + '</tr></thead><tbody>' + tb + '</tbody></table>';
+      '<h3>Manager comparison</h3><table><thead><tr>' + th('m', 'Manager', 'Manager', 1) + th('R', 'Rost', 'Weeks on his roster, bye weeks not counted') + th('S', 'Start', 'Weeks he started him') + th('B', 'Bench', 'Weeks on the roster but not started') + th('W', 'W', 'Wins as that manager\u2019s starter') + th('L', 'L', 'Losses as that manager\u2019s starter') + '<th class="x" data-tip="Started (solid) against rostered (faint)">Bar</th>' + th('P', 'Pts', 'Points as his starter') + th('G', 'PPG', 'Points per start') + '</tr></thead><tbody>' + tb + '</tbody></table>';
   }
   function mi() { return ST.mgr === '' ? -1 : +ST.mgr; }
   function bindOwn() { var t = $('db').querySelector('table'); if (t) t.querySelector('thead').addEventListener('click', function (e) { var h = e.target.closest('th[data-o]'); if (!h) return; var k = h.dataset.o; OWNSORT = { k: k, d: OWNSORT.k === k ? -OWNSORT.d : (k === 'm' ? 1 : -1) }; tab(); }); }
