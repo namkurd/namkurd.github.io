@@ -236,6 +236,30 @@ def main():
         if ros2:
             for pid in ros2['p']:
                 player(pid)['fn'].append([y, r2, 1 if pid in ros2['s'] else 0])
+    # championship rosters before Sleeper (2012-2020): the players who started that final, hand-collected in data/pre_sleeper_champs.json; the manager comes from the champions page
+    pre = jload(os.path.join(HUB, 'data', 'pre_sleeper_champs.json'), {}) or {}
+    cdata = jload(os.path.join(HUB, 'champions', 'data.json'), {}) or {}
+    pre_champ = {int(x['season']): norm(x['champion']['m'], int(x['season'])) for x in cdata.get('seasons', []) if x.get('champion')}
+    DEFN = {'seahawks': 'SEA', 'titans': 'TEN', 'texans': 'HOU', 'patriots': 'NE', 'vikings': 'MIN', 'chiefs': 'KC', 'baltimore': 'BAL', 'ravens': 'BAL', 'san francisco': 'SF', '49ers': 'SF', 'browns': 'CLE', 'ny giants': 'NYG', 'giants': 'NYG'}
+    for ys, v in sorted(pre.items()):
+        y = int(ys); m = pre_champ.get(y)
+        if y in seasons or not m:
+            continue
+        for name, price, slot, *xpos in v['players']:
+            cands = [p for p in picks if p['y'] == y and (p['pos'] == 'DEF' if slot == 'DEF' else NN(p['name']) == NN(name))]
+            if slot == 'DEF':
+                cands = [p for p in cands if DEFN.get(name.lower()) and p['pid'] == DEFN[name.lower()]] or cands
+            best = sorted(cands, key=lambda p: (p['m'] != m, abs(p['price'] - price)))
+            pid = best[0]['pid'] if best else None
+            if not pid:
+                pid = next((by_name[(NN(name), pos)] for pos in ('QB', 'RB', 'WR', 'TE') if (NN(name), pos) in by_name), None)
+            if not pid and xpos:   # not in Sleeper's database: kept under a name key, like an undrafted unknown
+                pid = 'n:%s|%s' % (NN(name), xpos[0]); player(pid).setdefault('draft_meta', {'name': name, 'pos': xpos[0], 'college': None})
+            if not pid:
+                print('pre-Sleeper champ not matched: %d %s' % (y, name), file=sys.stderr); continue
+            if best and (best[0]['m'] != m or abs(best[0]['price'] - price) > 0.5):
+                print('check %d %s: auction %s $%s vs sheet %s $%s' % (y, name, best[0]['m'], best[0]['price'], m, price), file=sys.stderr)
+            player(pid)['ch'].append([y, m, 1]); player(pid)['owners'].add(m)
     # ------------------------------------------------------------------ top plays
     for y in range(2021, cur + 1):
         t = jload(os.path.join(HUB, 'data', 'topplays.json' if y == cur and not os.path.exists(os.path.join(HUB, 'data', 'topplays_%d.json' % y)) else 'topplays_%d.json' % y))
@@ -394,7 +418,7 @@ def main():
     rows, shards = [], collections.defaultdict(dict)
     for pid, pl in P.items():
         started = len(pl['games']) > 0
-        if not started and not pl['dr']:
+        if not started and not pl['dr'] and not pl['ch']:
             continue
         meta = pl.get('draft_meta') or {}
         v = db.get(pid) or {}
