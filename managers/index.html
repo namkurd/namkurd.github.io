@@ -13,7 +13,6 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
   .mc { display: block; text-decoration: none; border: 1px solid var(--dtf-border); background: var(--dtf-panel); border-radius: 12px; padding: 12px 14px; }
   .mc:hover { border-color: var(--dtf-accent); }
-  .you { margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: #fbbf24; color: #0f1115; font-size: .62rem; font-weight: 800; vertical-align: middle; }
   .mc b { font-size: 1.1rem; } .mc .tm { color: var(--dtf-dim); font-size: .78rem; margin: 2px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mc .st { display: flex; gap: 12px; font-size: .78rem; color: var(--dtf-dim); flex-wrap: wrap; }
   .mc .st i { font-style: normal; color: var(--dtf-text, inherit); font-weight: 700; }
@@ -77,17 +76,37 @@
   .wl { display: inline-flex; gap: 2px; } .wl i { width: 8px; height: 8px; border-radius: 2px; background: #f87171; } .wl i.w { background: #34d399; }
   .empty { color: var(--dtf-dim); font-size: .85rem; padding: 4px 0; }
   .note { color: var(--dtf-dim); font-size: .72rem; margin-top: 8px; }
-  .plays { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
-  .play { border: 1px solid var(--dtf-border); border-radius: 12px; overflow: hidden; text-decoration: none; display: block; }
-  .play img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: #000; }
-  .play div { padding: 7px 10px; font-size: .8rem; } .play div span { display: block; color: var(--dtf-dim); font-size: .72rem; }
+  /* top plays: the same look as the Home plays list - green play = plays here, orange = opens YouTube */
+  .pl { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; align-items: start; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--dtf-border); padding: 10px 0; cursor: pointer; text-decoration: none; }
+  .pl:first-child { border-top: 0; }
+  .pl .th { position: relative; width: 112px; height: 63px; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg, #1f2a38, #11171f); box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+  .pl .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter .15s; } .pl .th img:not([src]) { display: none; }
+  .pl .th::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0,0,0,.4), transparent 45%, rgba(0,0,0,.35)); }
+  .pl .rk { position: absolute; left: 5px; top: 5px; z-index: 3; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: rgba(0,0,0,.68); color: #fff; font-size: .62rem; font-weight: 800; display: grid; place-items: center; }
+  .pl .tpl { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 28px; height: 28px; display: grid; place-items: center; padding-left: 2px; border-radius: 50%; background: rgba(6,20,12,.72); border: 1.5px solid rgba(46,204,113,.9); color: #2ecc71; font-size: .7rem; box-shadow: 0 0 12px rgba(46,204,113,.7); transition: transform .15s, background .15s; }
+  .pl.yt .th { box-shadow: 0 0 0 2px rgba(255,138,61,.85); } .pl.yt .tpl { border-color: rgba(255,138,61,.95); color: #ff8a3d; box-shadow: 0 0 12px rgba(255,138,61,.7); }
+  .pl:hover .th img { filter: brightness(1.25); } .pl:hover .tpl { transform: translate(-50%, -50%) scale(1.2); background: #2ecc71; color: #06210f; } .pl.yt:hover .tpl { background: #ff8a3d; }
+  .pl .tt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: .92rem; } .pl .tt b { font-weight: 700; }
+  .pl .gp { color: #4ade80; font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; }
+  .pl .wp { margin-left: auto; font-size: .7rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #2ecc71; white-space: nowrap; } .pl.yt .wp { color: #ff8a3d; }
+  .pl .ctx { font-size: .74rem; color: var(--dtf-dim); margin-top: 1px; }
+  .pl .mu { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; margin-top: 5px; padding: 5px 8px; border-radius: 8px; background: color-mix(in srgb, var(--dtf-bg) 55%, var(--dtf-panel)); border: 1px solid var(--dtf-border); font-size: .78rem; }
+  .pl .mu .sd2 { min-width: 0; } .pl .mu .sd2.r { text-align: right; } .pl .mu b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; } .pl .mu small { color: var(--dtf-dim); font-size: .66rem; }
+  .pl .mu .sc { text-align: center; font-variant-numeric: tabular-nums; font-weight: 800; white-space: nowrap; } .pl .mu .sc small { display: block; font-weight: 700; }
+  .res { font-weight: 800; } .res.win { color: #34d399; } .res.loss { color: #f87171; }
+  .pbox { position: fixed; inset: 0; z-index: 2147482000; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .pcard { width: min(880px, 100%); background: var(--dtf-panel); border: 1px solid var(--dtf-border); border-radius: 14px; overflow: hidden; max-height: 100%; overflow-y: auto; }
+  .pcard .pw { position: relative; aspect-ratio: 16 / 9; background: #000; } .pcard iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .pcard .pi { padding: 12px 14px; } .pcard .pi b { font-size: 1rem; } .pcard .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .pcard .acts a, .pcard .acts button { font: inherit; font-size: .8rem; font-weight: 700; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--dtf-border); background: none; color: var(--dtf-text) !important; text-decoration: none; cursor: pointer; }
+  .pcard .acts a.yt { border-color: #ff8a3d; color: #ff8a3d !important; }
+  @media (max-width: 560px) { .pl { grid-template-columns: 96px minmax(0, 1fr); } .pl .th { width: 96px; height: 54px; } }
 </style></head>
 <body class="dtf-page">
 <div class="dtf-wrap" id="app"><p class="dim">Loading…</p></div>
 <script>
 (function () {
   var app = document.getElementById('app');
-  var YT = 'https://img.youtube.com/vi/%/mqdefault.jpg';
   var ESPN = { LA: 'lar', WAS: 'wsh', JAX: 'jax' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function f1(n) { return n == null ? '–' : Number(n).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
@@ -98,8 +117,6 @@
   function sec(id, title, body, note) { return body ? '<details class="sec" id="' + id + '"' + (OPEN[id] ? ' open' : '') + '><summary>' + title + '</summary><div class="bd">' + body + (note ? '<p class="note">' + note + '</p>' : '') + '</div></details>' : ''; }
   var WIDE = window.matchMedia('(min-width: 760px)').matches, OPEN = {};
   ['seasons', 'best', 'highs', 'rivals', 'playoffs', 'style', 'players', 'nflcol', 'draft', 'plays', 'records'].forEach(function (k, i) { OPEN[k] = WIDE || i < 2; });
-  function me() { try { var v = JSON.parse(localStorage.getItem('dtf.me') || 'null'); return v && v.name || null; } catch (e) { return null; } }
-  var ME = me(), YOU = function (n) { return n && n === ME ? '<span class="you">YOU</span>' : ''; };
   function empty(t) { return '<p class="empty">' + t + '</p>'; }
   function game(g, extra) {
     return '<div class="game"><div><span class="' + (g.win ? 'win' : 'loss') + '">' + (g.win ? 'W' : 'L') + '</span> ' + f1(g.pts) + '–' + f1(g.oppPts) + ' vs ' + esc(g.opp) + (extra || '') + (g.reg === false ? '<span class="tag">playoffs</span>' : '') + '</div>' +
@@ -122,7 +139,7 @@
   /* ---------- index ---------- */
   function index(ix) {
     function card(m) {
-      return '<a class="mc" href="?m=' + m.id + '"><b>' + esc(m.name) + '</b>' + YOU(m.name) + '<div class="tm">' + esc(m.team || '') + '</div><div class="st"><span><i>' + (m.titles || 0) + '</i> 🏆</span><span><i>' + m.w + '-' + m.l + '</i></span><span>' + m.years[0] + '–' + (m.active ? 'now' : m.years[1]) + '</span></div></a>';
+      return '<a class="mc" href="?m=' + m.id + '"><b>' + esc(m.name) + '</b>' + '<div class="tm">' + esc(m.team || '') + '</div><div class="st"><span><i>' + (m.titles || 0) + '</i> 🏆</span><span><i>' + m.w + '-' + m.l + '</i></span><span>' + m.years[0] + '–' + (m.active ? 'now' : m.years[1]) + '</span></div></a>';
     }
     var act = ix.managers.filter(function (m) { return m.active; }), old = ix.managers.filter(function (m) { return !m.active; });
     app.innerHTML = '<h1>Managers</h1><p class="sub">Every manager’s career in one place: highs, lows, rivals, playoffs, players and plays.</p><div class="grid">' + act.map(card).join('') + '</div>' +
@@ -131,16 +148,80 @@
     document.title = 'Managers';
   }
 
+  /* ---------- plays ---------- */
+  var PLAYS = [], EMB = {}, CUR_NAME = '';
+  try { EMB = JSON.parse(localStorage.getItem('rumbles.embed') || '{}') || {}; } catch (e) {}
+  function rec(r) { return r ? r[0] + '-' + r[1] : ''; }
+  function playRow(p, i) {
+    var blocked = EMB[p.clip] === 0, me = CUR_NAME, tag = p.reg ? '' : '<span class="tag gold">' + esc(p.round || 'Playoffs') + '</span>';
+    var url = 'https://www.youtube.com/watch?v=' + esc(p.clip) + '&t=' + Math.max(0, p.cs || 0) + 's';
+    return '<' + (blocked ? 'a target="_blank" rel="noopener" href="' + url + '"' : 'button type="button"') + ' class="pl' + (blocked ? ' yt' : '') + '" data-i="' + i + '" data-c="' + esc(p.clip) + '">' +
+      '<span class="th"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/' + esc(p.clip) + '/mqdefault.jpg" onerror="this.removeAttribute(\'src\')"><span class="rk">' + (i + 1) + '</span><span class="tpl">\u25B6</span></span>' +
+      '<span><span class="tt"><b>' + esc(p.who) + '</b> ' + esc(p.label) + ' <span class="gp">+' + f1(p.pts) + ' pts</span>' + (p.from != null ? '<span class="wp" title="Win probability before and after the play">WP ' + p.from + '% \u2192 ' + p.to + '%</span>' : '') + '</span>' +
+      '<span class="ctx" style="display:block">' + p.s + ' \u00B7 Week ' + p.w + (p.team ? ' \u00B7 ' + esc(p.team) + ' vs ' + esc(p.vs) : '') + (p.q ? ' \u00B7 ' + (p.q > 4 ? 'OT' : 'Q' + p.q) + ' ' + esc(p.clock || '') : '') + ' ' + tag + '</span>' +
+      '<span class="mu"><span class="sd2"><b>' + esc(me) + '</b><small>' + rec(p.rec) + (p.reg ? '' : ' reg.') + '</small></span><span class="sc"><span class="res ' + (p.win ? 'win' : 'loss') + '">' + (p.win ? 'WIN' : 'LOSS') + '</span><small>' + f1(p.score[0]) + ' \u2013 ' + f1(p.score[1]) + '</small></span><span class="sd2 r"><b>' + esc(p.opp) + '</b><small>' + rec(p.orec) + (p.reg ? '' : ' reg.') + '</small></span></span></span></' + (blocked ? 'a' : 'button') + '>';
+  }
+  var YTP = null;
+  function ytLoad() {
+    if (YTP) return YTP;
+    YTP = new Promise(function (res, rej) {
+      if (window.YT && YT.Player) return res(window.YT);
+      var prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = function () { if (prev) prev(); res(window.YT); };
+      var sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = rej; document.head.appendChild(sc); setTimeout(rej, 12000);
+    });
+    YTP.catch(function () { YTP = null; });
+    return YTP;
+  }
+  function probe(id) {   // true = embeds, false = the owner blocked it, null = couldn't tell (same test and cache key as Home and Rumble Central)
+    if (EMB[id] != null) return Promise.resolve(EMB[id] === 1);
+    return ytLoad().then(function (YT) {
+      return new Promise(function (resolve) {
+        var holder = document.createElement('div'), slot = document.createElement('div'), pl = null, done = false, timer;
+        holder.style.cssText = 'position:fixed;left:-400px;top:0;width:160px;height:90px;overflow:hidden;pointer-events:none;opacity:0'; holder.appendChild(slot); document.body.appendChild(holder);
+        function end(ok) {
+          if (done) return; done = true; clearTimeout(timer);
+          if (ok != null) { EMB[id] = ok ? 1 : 0; try { localStorage.setItem('rumbles.embed', JSON.stringify(EMB)); } catch (x) {} }
+          try { if (pl) pl.destroy(); } catch (x) {} if (holder.parentNode) holder.parentNode.removeChild(holder);
+          resolve(ok);
+        }
+        timer = setTimeout(function () { end(null); }, 8000);
+        pl = new YT.Player(slot, { host: 'https://www.youtube-nocookie.com', videoId: id, width: '160', height: '90', playerVars: { autoplay: 0, playsinline: 1 }, events: { onReady: function () { setTimeout(function () { end(true); }, 1500); }, onError: function () { end(false); } } });
+      });
+    }, function () { return null; });
+  }
+  function checkPlays() {   // look up the clips we haven't tested yet, three at a time, and turn the blocked ones orange
+    var rows = [].slice.call(document.querySelectorAll('#plist .pl')).filter(function (r) { return EMB[r.dataset.c] == null; }), n = 0;
+    function next() {
+      var r = rows[n++]; if (!r) return;
+      probe(r.dataset.c).then(function (ok) {
+        if (ok === false) { var p = PLAYS[+r.dataset.i]; r.outerHTML = playRow(p, +r.dataset.i); }
+      }).then(next);
+    }
+    for (var k = 0; k < 3; k++) next();
+  }
+  function openPlay(i) {
+    var p = PLAYS[i]; if (!p) return; closePlay();
+    var url = 'https://www.youtube.com/watch?v=' + p.clip + '&t=' + Math.max(0, p.cs || 0) + 's';
+    var b = document.createElement('div'); b.className = 'pbox'; b.id = 'pbox'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true');
+    b.innerHTML = '<div class="pcard"><div class="pw"><iframe src="https://www.youtube-nocookie.com/embed/' + p.clip + '?start=' + (p.cs || 0) + (p.cs ? '&end=' + p.ce : '') + '&autoplay=1&playsinline=1&rel=0&modestbranding=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="' + esc(p.who + ' ' + p.label) + '"></iframe></div>' +
+      '<div class="pi"><b>' + esc(p.who) + ' \u2014 ' + esc(p.label) + '</b><div class="ctx">' + p.s + ' \u00B7 Week ' + p.w + (p.round ? ' \u00B7 ' + esc(p.round) : '') + ' \u00B7 ' + esc(CUR_NAME) + ' (' + rec(p.rec) + ') ' + (p.win ? 'beat' : 'lost to') + ' ' + esc(p.opp) + ' (' + rec(p.orec) + ') ' + f1(p.score[0]) + '\u2013' + f1(p.score[1]) + '</div>' +
+      '<div class="acts">' + (p.replay ? '<a href="' + esc(p.replay) + '">Rumble replay \u203A</a>' : '') + '<a class="yt" target="_blank" rel="noopener" href="' + url + '">Watch on YouTube \u203A</a><button type="button" class="x">Close</button></div></div></div>';
+    b.addEventListener('click', function (e) { if (e.target === b || e.target.classList.contains('x')) closePlay(); });
+    document.body.appendChild(b); document.addEventListener('keydown', onKey);
+  }
+  function onKey(e) { if (e.key === 'Escape') closePlay(); }
+  function closePlay() { var b = document.getElementById('pbox'); if (b) b.remove(); document.removeEventListener('keydown', onKey); }
+
   /* ---------- manager ---------- */
   function view(d, ix) {
-    var c = d.career, y = d.years || [], S = d.seasons || [], H = [], HL = [], HX = null;
+    var c = d.career, y = d.years || [], S = d.seasons || [], H = [], HL = [], HX = null; CUR_NAME = d.name;
     var teams = []; S.slice().reverse().forEach(function (s) { if (s.team && teams.indexOf(s.team) < 0) teams.push(s.team); });
     var played = S.filter(function (s) { return s.result !== 'In progress' || true; });
     var mp = (d.games && d.games.n) ? '' : '';
     var sw = '<select aria-label="Switch manager" onchange="location.search=\'?m=\'+this.value">' + (ix.managers || []).map(function (m) { return '<option value="' + m.id + '"' + (m.id === d.id ? ' selected' : '') + '>' + esc(m.name) + (m.active ? '' : ' (former)') + '</option>'; }).join('') + '</select>';
     var traits = (d.style && d.style.bars || []).filter(function (b) { return b.pct != null && (b.pct >= 90 || b.pct <= 10) && b.n >= 3; }).sort(function (a, b) { return Math.abs(b.pct - 50) - Math.abs(a.pct - 50); }).slice(0, 4).map(function (b) {
       var hi = b.pct >= 50; return '<span class="trait" title="' + esc(b.label) + ': ' + ord(b.pct) + ' percentile">' + esc((hi ? b.hi : b.lo) || b.label) + ' · ' + esc(b.label) + '</span>'; }).join('');
-    var head = '<div class="top"><a class="back" href="./">← All managers</a>' + sw + '</div><div class="hd"><p class="nm">' + esc(d.name) + YOU(d.name) + (d.active ? '' : ' <span class="tag">former</span>') + '</p>' +
+    var head = '<div class="top"><a class="back" href="./">← All managers</a>' + sw + '</div><div class="hd"><p class="nm">' + esc(d.name) + (d.active ? '' : ' <span class="tag">former</span>') + '</p>' +
       '<div class="dim">' + y[0] + '–' + (d.active ? 'present' : y[1]) + ' · ' + c.seasons + (c.seasons === 1 ? ' season' : ' seasons') + '</div>' +
       '<div class="teams">' + teams.slice(0, 8).map(function (t) { return '<span class="pill">' + esc(t) + '</span>'; }).join('') + (teams.length > 8 ? '<span class="pill">+' + (teams.length - 8) + ' more</span>' : '') + '</div>' +
       '<div class="kp">' +
@@ -262,9 +343,8 @@
     /* top plays */
     var PL = d.plays || {};
     if (PL.top && PL.top.length) {
-      H.push(sec('plays', 'Top plays', '<div class="plays">' + PL.top.map(function (p) {
-        return '<a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + esc(p.clip) + '&t=' + Math.max(0, p.start || 0) + 's"><img loading="lazy" alt="" src="' + YT.replace('%', esc(p.clip)) + '"><div><b>' + esc(p.who) + '</b> — ' + esc(p.label) + '<span>' + p.s + ' wk ' + p.w + ' vs ' + esc(p.opp) + ' · ' + f1(p.pts) + ' pts' + (p.team ? ' · ' + esc(p.team) + (p.vs ? ' vs ' + esc(p.vs) : '') : '') + '</span></div></a>';
-      }).join('') + '</div>', PL.n + ' plays in the clip library.'));
+      PLAYS = PL.top;
+      H.push(sec('plays', 'Top plays', '<p class="sd">Ranked by how big the game was (playoff round, how close), the play\u2019s win-probability swing, its points, and whether it won the game. Green plays here; orange opens YouTube.</p><div id="plist">' + PL.top.map(playRow).join('') + '</div>', PL.n + ' plays in the clip library.'));
     }
 
     /* records & awards */
@@ -279,6 +359,8 @@
     document.title = d.name + ' · Managers';
     if (location.hash) { var hs = document.querySelector(location.hash.replace(/[^#\w-]/g, '')); if (hs && hs.tagName === 'DETAILS') { hs.open = true; hs.scrollIntoView(); } }
 
+    var pls = document.getElementById('plist');
+    if (pls) { pls.addEventListener('click', function (e) { var r = e.target.closest('button.pl'); if (r) openPlay(+r.dataset.i); }); checkPlays(); }
     var ht = document.getElementById('htabs');
     if (ht) ht.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;

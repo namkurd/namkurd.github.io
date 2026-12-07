@@ -521,13 +521,33 @@ def main():
                         'positionLeague': {pos: r1(100 * sum(style_vals.get('share_' + pos, {}).values()) / max(1, len(style_vals.get('share_' + pos, {}))), 1) for pos in POS}}
         # ---- top plays
         tp = []
+        rounds = {(pth['s'], gm['w']): gm['round'] for pth in (res.get('playoffs') or {}).get('paths', []) for gm in pth['games']}
+        mine = {(g['season'], g['week']): g for g in games_by.get(m, [])}
+
+        def rec_before(who, y, wk):   # a manager's regular-season record going into that week
+            gs = [g for g in games_by.get(who, []) if g['season'] == y and g.get('reg') and g['week'] < wk]
+            return [sum(1 for g in gs if g['win']), sum(1 for g in gs if not g['win'])]
         for y, t in topplays.items():
             for wk, plays in (t.get('weeks') or {}).items():
                 for p in plays:
-                    if p.get('by') == m and p.get('clip'):
-                        tp.append({'s': y, 'w': int(wk), 'who': p.get('who'), 'label': p.get('label'), 'swing': p.get('swing'), 'pts': p.get('tot') if p.get('tot') is not None else p.get('pts'), 'opp': p['b'] if p['a'] == m else p['a'],
-                                   'from': p.get('from'), 'to': p.get('to'), 'clip': p['clip']['id'], 'start': p['clip'].get('s'), 'team': (p.get('sit') or {}).get('team'), 'vs': (p.get('sit') or {}).get('opp')})
-        tp.sort(key=lambda p: -(p['swing'] or 0))
+                    if p.get('by') != m or not p.get('clip') or p.get('help') is False:
+                        continue
+                    wk = int(wk); g = mine.get((y, wk))
+                    if not g:
+                        continue
+                    ptsn = p.get('tot') if p.get('tot') is not None else (p.get('pts') or 0)
+                    margin = abs(g['pts'] - g['opp_pts'])
+                    reg = bool(g.get('reg')); rnd = None if reg else rounds.get((y, wk), 'Playoffs')
+                    # one score from four things: how big the game was (playoff round, how close), the play's win-probability swing, its points, and whether it won the game
+                    grav = (0.15 if reg else {'Final': 1.0, 'Semifinal': 0.8}.get(rnd, 0.6)) + 0.35 * (1 - min(margin, 50) / 50)
+                    decisive = (min(1.0, ptsn / margin) if margin else 1.0) if g['win'] else 0.0
+                    score = 0.30 * min(1.0, grav) + 0.25 * (p.get('swing') or 0) + 0.20 * min(1.0, max(0, ptsn) / 20) + 0.15 * decisive + 0.10 * (1 if g['win'] else 0)
+                    opp = g['opp']
+                    tp.append({'s': y, 'w': wk, 'who': p.get('who'), 'label': p.get('label'), 'swing': p.get('swing'), 'pts': r1(ptsn, 1), 'opp': opp, 'from': p.get('from'), 'to': p.get('to'),
+                               'clip': p['clip']['id'], 'cs': p['clip'].get('s'), 'ce': p['clip'].get('e'), 'alt': p.get('alt'), 'team': (p.get('sit') or {}).get('team'), 'vs': (p.get('sit') or {}).get('opp'),
+                               'q': (p.get('sit') or {}).get('q'), 'clock': (p.get('sit') or {}).get('clock'), 'reg': reg, 'round': rnd, 'win': bool(g['win']), 'score': [r1(g['pts'], 1), r1(g['opp_pts'], 1)],
+                               'rec': rec_before(m, y, wk), 'orec': rec_before(opp, y, wk), 'decisive': r1(decisive, 2), 'replay': replay(g), 'rank': round(score, 3)})
+        tp.sort(key=lambda p: -p['rank'])
         res['plays'] = {'n': len(tp), 'top': tp[:12]}
         # ---- records and awards
         held = []
