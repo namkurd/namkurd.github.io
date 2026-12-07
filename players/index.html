@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Players</title>
+<link rel="stylesheet" href="/shell/tokens.css">
+<style>
+  html, body { height: 100%; }
+  body { overflow: hidden; }
+  .shell { box-sizing: border-box; height: calc(100dvh - var(--dtf-top-pad, 0px) - var(--dtf-nav-h, 0px)); max-width: 1320px; margin: 0 auto; padding: 8px 12px 8px; display: flex; flex-direction: column; gap: 8px; }
+  .head { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+  .head h1 { margin: 0; font-size: 1.25rem; flex: none; }
+  .head .cnt { color: var(--dtf-dim); font-size: .78rem; white-space: nowrap; flex: none; }
+  .head input[type=search], select { background: var(--dtf-panel); color: var(--dtf-text); border: 1px solid var(--dtf-border); border-radius: 10px; padding: 6px 10px; font: inherit; font-size: .85rem; min-width: 0; }
+  .head input[type=search] { flex: 1 1 140px; } .head select { flex: 0 1 150px; }
+  .bar2 { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+  .bar2::-webkit-scrollbar { display: none; }
+  .seg { display: inline-flex; flex: none; border: 1px solid var(--dtf-border); border-radius: 10px; overflow: hidden; }
+  .seg button { font: inherit; font-size: .78rem; font-weight: 600; color: var(--dtf-dim); background: none; border: 0; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+  .seg button + button { border-left: 1px solid var(--dtf-border); }
+  .seg button[aria-pressed=true] { background: var(--dtf-accent); color: #0f1115; }
+  .split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 900px) { .split { grid-template-columns: minmax(0, 1.15fr) minmax(400px, 1fr); } }
+  .tw { min-height: 0; overflow: auto; border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); overscroll-behavior: contain; }
+  table.lt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .84rem; }
+  table.lt th { position: sticky; top: 0; z-index: 2; background: var(--dtf-panel); text-align: right; font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dtf-dim); font-weight: 700; padding: 7px 8px; border-bottom: 1px solid var(--dtf-border); cursor: pointer; white-space: nowrap; user-select: none; }
+  table.lt th.l { text-align: left; } table.lt th.on { color: var(--dtf-text); } table.lt th.on::after { content: " \25BE"; } table.lt th.on.asc::after { content: " \25B4"; }
+  table.lt td { padding: 0 8px; height: 34px; border-bottom: 1px solid color-mix(in srgb, var(--dtf-border) 60%, transparent); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.lt td.l { text-align: left; } table.lt tr { cursor: pointer; } table.lt tbody tr:hover td { background: color-mix(in srgb, var(--dtf-accent) 9%, transparent); }
+  table.lt tr.sel td { background: color-mix(in srgb, var(--dtf-accent) 18%, transparent); }
+  td.nm { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } td.nm .lg { height: 1.35em; width: 1.35em; object-fit: contain; vertical-align: -.3em; margin-right: 6px; } td.nm small { color: var(--dtf-dim); font-weight: 400; margin-left: 6px; font-size: .72rem; }
+  .z { color: var(--dtf-dim); opacity: .55; }
+  .pos { font-size: .68rem; font-weight: 800; letter-spacing: .03em; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--dtf-border); }
+  .pQB { color: #f87171; } .pRB { color: #34d399; } .pWR { color: #60a5fa; } .pTE { color: #fbbf24; } .pK { color: #c084fc; } .pDEF { color: #a8a29e; }
+  .pb { display: inline-block; width: 34px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--dtf-text) 14%, transparent); margin-left: 6px; vertical-align: middle; overflow: hidden; } .pb i { display: block; height: 100%; background: var(--dtf-accent); }
+  .more td { text-align: center !important; color: var(--dtf-dim); height: 40px; }
+  @media (max-width: 899px) { .x { display: none; } .head .cnt { display: none; } .head h1 { font-size: 1.1rem; } .head select { flex: 0 1 112px; } .bar2 { flex-wrap: wrap; gap: 6px; } .seg { width: 100%; box-sizing: border-box; } .pb { display: none; } table.lt td, table.lt th { padding-left: 6px; padding-right: 6px; } .seg button { flex: 1; padding: 6px 4px; } }
+  /* detail */
+  .det { min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); overflow: hidden; }
+  .det.empty { align-items: center; justify-content: center; color: var(--dtf-dim); font-size: .9rem; }
+  @media (max-width: 899px) { .det { position: fixed; z-index: 30; left: 0; right: 0; top: var(--dtf-top-h, 0px); bottom: var(--dtf-nav-h, 0px); border-radius: 0; border: 0; } .det.empty { display: none; } }
+  .dh { padding: 10px 12px 8px; border-bottom: 1px solid var(--dtf-border); position: relative; }
+  .dh .x1 { position: absolute; right: 8px; top: 8px; font: inherit; font-size: 1.3rem; line-height: 1; background: none; border: 0; color: var(--dtf-dim); cursor: pointer; padding: 4px 8px; } @media (min-width: 900px) { .dh .x1 { display: none; } }
+  .dh h2 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 36px; } .dh h2 .lg { height: 1.4em; width: 1.4em; object-fit: contain; }
+  .dh .sub { color: var(--dtf-dim); font-size: .76rem; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 8px; }
+  .kp div { background: color-mix(in srgb, var(--dtf-bg) 55%, var(--dtf-panel)); border: 1px solid var(--dtf-border); border-radius: 9px; padding: 4px 7px; min-width: 0; }
+  .kp b { display: block; font-size: 1rem; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; } .kp span { display: block; font-size: .58rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dtf-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hon { margin-top: 6px; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; } .hon::-webkit-scrollbar { display: none; }
+  .tag { flex: none; font-size: .68rem; padding: 2px 8px; border-radius: 9px; border: 1px solid var(--dtf-border); white-space: nowrap; } .tag.gold { background: #fbbf24; color: #0f1115; border-color: #fbbf24; font-weight: 800; }
+  .dtabs { display: flex; gap: 0; border-bottom: 1px solid var(--dtf-border); overflow-x: auto; scrollbar-width: none; flex: none; } .dtabs::-webkit-scrollbar { display: none; }
+  .dtabs button { flex: 1 0 auto; font: inherit; font-size: .78rem; font-weight: 700; color: var(--dtf-dim); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px; cursor: pointer; white-space: nowrap; }
+  .dtabs button[aria-selected=true] { color: var(--dtf-text); border-bottom-color: var(--dtf-accent); }
+  .db { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px 14px; overscroll-behavior: contain; }
+  .db h3 { margin: 12px 0 5px; font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--dtf-dim); } .db h3:first-child { margin-top: 0; }
+  .db table { width: 100%; border-collapse: collapse; font-size: .8rem; } .db th { text-align: right; font-size: .64rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dtf-dim); padding: 3px 5px; font-weight: 700; cursor: pointer; white-space: nowrap; } .db th.l { text-align: left; }
+  .db td { padding: 4px 5px; border-top: 1px solid var(--dtf-border); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .db td.l { text-align: left; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 100%; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -.05em; }
+  .tlr { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)); gap: 2px; margin: 2px 0; align-items: center; } .tlr b { font-size: .68rem; color: var(--dtf-dim); font-weight: 600; }
+  .tlr i { display: block; height: 15px; border-radius: 3px; background: color-mix(in srgb, var(--dtf-text) 7%, transparent); } .tlr i.off { opacity: .25; background: none; }
+  .tlr i.b { box-shadow: inset 0 0 0 1.5px var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); } .tlr i.s { background: var(--c); }
+  .tlh { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)); gap: 2px; font-size: .55rem; color: var(--dtf-dim); text-align: center; } .tlh span:first-child { visibility: hidden; }
+  .key { display: flex; gap: 12px; font-size: .68rem; color: var(--dtf-dim); margin: 6px 0 2px; } .key i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -.1em; margin-right: 4px; background: var(--dtf-dim); } .key i.b { background: none; box-shadow: inset 0 0 0 1.5px var(--dtf-dim); }
+  .ev { display: grid; grid-template-columns: 50px 52px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--dtf-border); font-size: .8rem; white-space: nowrap; } .ev:first-of-type { border-top: 0; }
+  .ev .d { color: var(--dtf-dim); font-size: .74rem; } .ev .t { font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; } .ev .w { overflow: hidden; text-overflow: ellipsis; } .ev .a { color: var(--dtf-dim); font-size: .74rem; }
+  .tAdd { color: #34d399; } .tDrop { color: #f87171; } .tTrade { color: #60a5fa; }
+  .pl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 9px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--dtf-border); padding: 7px 0; cursor: pointer; text-decoration: none; }
+  .pl:first-of-type { border-top: 0; } .pl .th { position: relative; width: 96px; height: 54px; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg, #1f2a38, #11171f); box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+  .pl .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .pl .th img:not([src]) { display: none; }
+  .pl .tpl { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 26px; height: 26px; display: grid; place-items: center; padding-left: 2px; border-radius: 50%; background: rgba(6,20,12,.72); border: 1.5px solid rgba(46,204,113,.9); color: #2ecc71; font-size: .66rem; box-shadow: 0 0 12px rgba(46,204,113,.7); }
+  .pl.yt .th { box-shadow: 0 0 0 2px rgba(255,138,61,.85); } .pl.yt .tpl { border-color: rgba(255,138,61,.95); color: #ff8a3d; box-shadow: 0 0 12px rgba(255,138,61,.7); }
+  .pl:hover .tpl { background: #2ecc71; color: #06210f; } .pl.yt:hover .tpl { background: #ff8a3d; }
+  .pl .l1, .pl .l2 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .82rem; } .pl .l2 { color: var(--dtf-dim); font-size: .72rem; margin-top: 1px; } .pl .g { color: #4ade80; font-weight: 800; } .pl.yt .wp { color: #ff8a3d; } .pl .wp { color: #2ecc71; font-weight: 800; }
+  .gm { display: grid; grid-template-columns: 44px 72px minmax(0, 1fr) auto; gap: 8px; padding: 5px 0; border-top: 1px solid var(--dtf-border); font-size: .8rem; white-space: nowrap; align-items: center; } .gm:first-of-type { border-top: 0; } .gm b { color: #4ade80; } .gm .w { overflow: hidden; text-overflow: ellipsis; } .gm .d { color: var(--dtf-dim); }
+  .win { color: #34d399; font-weight: 700; } .loss { color: #f87171; font-weight: 700; }
+  .bd2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 6px; } .bd2 div { background: color-mix(in srgb, var(--dtf-bg) 55%, var(--dtf-panel)); border: 1px solid var(--dtf-border); border-radius: 9px; padding: 5px 8px; } .bd2 b { display: block; font-size: 1.05rem; } .bd2 span { font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dtf-dim); }
+  .db p { font-size: .82rem; margin: 4px 0; }
+  .note { color: var(--dtf-dim); font-size: .72rem; margin: 8px 0 0; }
+  .none { color: var(--dtf-dim); font-size: .82rem; padding: 6px 0; }
+  .pbox { position: fixed; inset: 0; z-index: 2147482000; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .pcard { width: min(880px, 100%); background: var(--dtf-panel); border: 1px solid var(--dtf-border); border-radius: 14px; overflow: hidden; max-height: 100%; overflow-y: auto; }
+  .pcard .pw { position: relative; aspect-ratio: 16 / 9; background: #000; } .pcard iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .pcard .pi { padding: 12px 14px; } .pcard .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .pcard .acts a, .pcard .acts button { font: inherit; font-size: .8rem; font-weight: 700; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--dtf-border); background: none; color: var(--dtf-text); text-decoration: none; cursor: pointer; } .pcard .acts a.yt { border-color: #ff8a3d; color: #ff8a3d; }
+  #tip { position: fixed; z-index: 2147483000; max-width: 240px; background: #000; color: #fff; border: 1px solid var(--dtf-border); border-radius: 8px; padding: 6px 9px; font-size: .74rem; line-height: 1.3; pointer-events: none; opacity: 0; transition: opacity .1s; }
+  #tip.on { opacity: 1; }
+</style></head>
+<body class="dtf-page">
+<div class="shell">
+  <div class="head"><h1>Players</h1><span class="cnt" id="cnt"></span><input type="search" id="q" placeholder="Search player, team or college" aria-label="Search players"><select id="mgr" aria-label="View as manager"></select></div>
+  <div class="bar2">
+    <div class="seg" id="grp"><button data-g="overview" aria-pressed="true">Overview</button><button data-g="moves" aria-pressed="false">Moves</button><button data-g="auction" aria-pressed="false">Auction</button><button data-g="health" aria-pressed="false">Injuries</button></div>
+    <div class="seg" id="pos"><button data-p="" aria-pressed="true">All</button><button data-p="QB" aria-pressed="false">QB</button><button data-p="RB" aria-pressed="false">RB</button><button data-p="WR" aria-pressed="false">WR</button><button data-p="TE" aria-pressed="false">TE</button><button data-p="K" aria-pressed="false">K</button><button data-p="DEF" aria-pressed="false">DEF</button></div>
+  </div>
+  <div class="split"><div class="tw" id="tw"><table class="lt" id="lt"></table></div><aside class="det empty" id="det">Pick a player to see his ownership, moves, auction history, plays and injuries.</aside></div>
+</div>
+<div id="tip" role="tooltip"></div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function f1(n) { return n == null ? '–' : Number(n).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+  function f0(n) { return n == null ? '–' : Math.round(n).toLocaleString(); }
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+  var ESPN = { LAR: 'lar', WAS: 'wsh', JAC: 'jax' };
+  function logo(t) { return t ? '<img class="lg" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://a.espncdn.com/i/teamlogos/nfl/500/' + esc((ESPN[t] || t).toLowerCase()) + '.png" onerror="this.style.display=\'none\'">' : ''; }
+  var IX = null, R = [], MG = [], MC = [], CI = {}, DET = {}, ST = { g: ls('dtf.pl.g') || 'overview', pos: '', q: '', mgr: '', sort: null, shown: 80, sel: null, tab: ls('dtf.pl.tab') || 'own' };
+
+  /* ---------- tooltips (header cells, chips, timeline cells) ---------- */
+  var tip = $('tip'), tipT = null;
+  function showTip(el) { var t = el.getAttribute('data-tip'); if (!t) return; tip.textContent = t; tip.classList.add('on'); var r = el.getBoundingClientRect(), w = tip.offsetWidth; tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = (r.bottom + 6 + tip.offsetHeight > innerHeight ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + 'px'; }
+  function hideTip() { tip.classList.remove('on'); }
+  document.addEventListener('pointerover', function (e) { var el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el); });
+  document.addEventListener('pointerout', function (e) { if (e.target.closest && e.target.closest('[data-tip]')) hideTip(); });
+  document.addEventListener('pointerdown', function (e) { var el = e.target.closest && e.target.closest('[data-tip]'); if (el && e.pointerType === 'touch') { showTip(el); clearTimeout(tipT); tipT = setTimeout(hideTip, 2200); } });
+
+  /* ---------- table ---------- */
+  var COLS = {
+    owners: { h: 'Mgrs', tip: 'Managers who have owned him: drafted, traded for, added or rostered', d: -1 },
+    wkRost: { h: 'Rost', tip: 'Weeks on a roster, 2021 on (bench, IR or starting)', d: -1 },
+    wkStart: { h: 'Start', tip: 'Weeks in a starting lineup, 2021 on', d: -1 },
+    startPct: { h: 'St%', tip: 'Weeks started ÷ weeks rostered', d: -1, bar: 1 },
+    pts: { h: 'Pts', tip: 'Fantasy points scored while in a starting lineup', d: -1, f: f1 },
+    ppg: { h: 'PPG', tip: 'Points per start', d: -1, f: f1 },
+    titles: { h: '🏆', tip: 'Championship rosters: on the winning team’s roster in the title game week', d: -1 },
+    plays: { h: '▶', tip: 'Clips of his plays in the top plays library', d: -1 },
+    adds: { h: 'Adds', tip: 'Times picked up off waivers or free agency', d: -1 },
+    drops: { h: 'Drops', tip: 'Times dropped', d: -1 },
+    trades: { h: 'Trades', tip: 'Times traded between managers', d: -1 },
+    fab: { h: 'FAB $', tip: 'FAB dollars bid on him in winning waiver claims', d: -1 },
+    drafts: { h: 'Drafts', tip: 'Times bought at the auction draft (2012 on)', d: -1 },
+    spent: { h: 'Spent $', tip: 'Total auction dollars spent on him', d: -1 },
+    avg: { h: 'Avg $', tip: 'Average auction price', d: -1, f: f0 },
+    maxBid: { h: 'Top $', tip: 'Highest auction price', d: -1 },
+    first: { h: 'First', tip: 'First season he was drafted or on a roster', d: 1 },
+    last: { h: 'Last', tip: 'Latest season he was drafted or on a roster', d: -1 },
+    injOut: { h: 'Out wks', tip: 'Weeks he was ruled Out by his team while on a roster (nflverse injury reports, 2021 on)', d: -1 },
+    startedOut: { h: 'Started out', tip: 'Weeks a manager started him while he was ruled Out', d: -1 },
+    shotguns: { h: 'Shotguns', tip: 'Shotguns he delivered: started and scored nothing after being ruled out', d: -1 },
+    best: { h: 'Best', tip: 'His best single game as a starter', d: -1, f: f1 }
+  };
+  var GROUPS = { overview: ['pts', 'wkStart', 'startPct', 'ppg', 'wkRost', 'owners', 'titles', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'maxBid', 'first', 'last', 'titles'], health: ['injOut', 'startedOut', 'shotguns', 'wkStart', 'best', 'pts'] };
+  var DEFSORT = { overview: 'pts', moves: 'trades', auction: 'spent', health: 'injOut' };
+  var MGI = { wkRost: 1, wkStart: 2, pts: 3, adds: 4, drops: 5, trades: 6, fab: 7, drafts: 8, spent: 9, titles: 10, plays: 11, shotguns: 12 };
+  function val(r, k) {
+    if (ST.mgr !== '') {
+      var m = r._mg;
+      if (k in MGI) return m ? m[MGI[k]] : 0;
+      if (k === 'ppg') return m && m[2] ? m[3] / m[2] : null;
+      if (k === 'startPct') return m && m[1] ? Math.round(100 * m[2] / m[1]) : null;
+      if (k === 'avg') return m && m[8] ? m[9] / m[8] : null;
+      if (k === 'owners') return null;
+    }
+    if (k === 'avg') return r.drafts ? r.spent / r.drafts : null;
+    return r[k];
+  }
+  function view() {
+    var q = ST.q.toLowerCase().trim().split(/\s+/).filter(Boolean), mi = ST.mgr === '' ? -1 : +ST.mgr;
+    var out = R.filter(function (r) {
+      if (ST.pos && r.pos !== ST.pos) return false;
+      if (mi >= 0) { r._mg = r.mg.filter(function (x) { return x[0] === mi; })[0]; if (!r._mg) return false; } else r._mg = null;
+      if (q.length) { var h = r._s; for (var i = 0; i < q.length; i++) if (h.indexOf(q[i]) < 0) return false; }
+      return true;
+    });
+    var s = ST.sort || { k: DEFSORT[ST.g], d: -1 }, k = s.k;
+    out.sort(function (a, b) {
+      var x = k === 'name' || k === 'pos' ? a[k] : val(a, k), y = k === 'name' || k === 'pos' ? b[k] : val(b, k);
+      if (x == null && y == null) return a.name < b.name ? -1 : 1;
+      if (x == null) return 1; if (y == null) return -1;
+      if (x === y) return a.name < b.name ? -1 : 1;
+      return (x < y ? -1 : 1) * s.d * (typeof x === 'string' ? -1 : 1) * (typeof x === 'string' ? -1 : 1);
+    });
+    return out;
+  }
+  function paint() {
+    var rows = view(), cols = GROUPS[ST.g], s = ST.sort || { k: DEFSORT[ST.g], d: -1 };
+    $('cnt').textContent = rows.length.toLocaleString() + ' players';
+    var th = '<th class="l' + (s.k === 'name' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="name" data-tip="Every player who has started a game (2021 on) or been drafted (2012 on)">Player</th><th class="l' + (s.k === 'pos' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="pos">Pos</th>';
+    cols.forEach(function (k, i) { var c = COLS[k]; th += '<th class="' + (i > 2 ? 'x ' : '') + (s.k === k ? 'on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="' + k + '" data-tip="' + esc(c.tip) + '">' + c.h + '</th>'; });
+    var n = Math.min(ST.shown, rows.length), body = '';
+    for (var i = 0; i < n; i++) {
+      var r = rows[i];
+      body += '<tr data-id="' + esc(r.id) + '"' + (r.id === ST.sel ? ' class="sel"' : '') + '><td class="l nm" title="' + esc(r.name + (r.college ? ' · ' + r.college : '')) + '">' + logo(r.team) + esc(r.name) + '<small class="x">' + esc(r.college || '') + '</small></td><td class="l"><span class="pos p' + r.pos + '">' + r.pos + '</span></td>';
+      cols.forEach(function (k, j) {
+        var c = COLS[k], v = val(r, k), t;
+        if (v == null) t = '<span class="z">–</span>';
+        else if (k === 'first' || k === 'last') t = v;
+        else { t = c.f ? c.f(v) : Math.round(v).toLocaleString(); if (v === 0 && !c.f) t = '<span class="z">0</span>'; }
+        if (c.bar && v != null) t += '<span class="pb"><i style="width:' + Math.min(100, v) + '%"></i></span>';
+        body += '<td class="' + (j > 2 ? 'x' : '') + '">' + t + '</td>';
+      });
+      body += '</tr>';
+    }
+    if (rows.length > n) body += '<tr class="more"><td colspan="' + (cols.length + 2) + '">Showing ' + n + ' of ' + rows.length.toLocaleString() + ' — scroll for more</td></tr>';
+    if (!rows.length) body = '<tr class="more"><td colspan="' + (cols.length + 2) + '">No players match.</td></tr>';
+    $('lt').innerHTML = '<thead><tr>' + th + '</tr></thead><tbody>' + body + '</tbody>';
+  }
+  $('lt').addEventListener('click', function (e) {
+    var h = e.target.closest('th'); if (h) { var k = h.dataset.k, s = ST.sort || { k: DEFSORT[ST.g], d: -1 }; ST.sort = { k: k, d: s.k === k ? -s.d : (k === 'name' || k === 'pos' || k === 'first' ? 1 : -1) }; ST.shown = 80; $('tw').scrollTop = 0; paint(); return; }
+    var tr = e.target.closest('tr[data-id]'); if (tr) select(tr.dataset.id);
+  });
+  $('tw').addEventListener('scroll', function () { var t = $('tw'); if (t.scrollTop + t.clientHeight > t.scrollHeight - 300 && ST.shown < view().length) { ST.shown += 80; var top = t.scrollTop; paint(); t.scrollTop = top; } });
+  $('q').addEventListener('input', function () { ST.q = this.value; ST.shown = 80; $('tw').scrollTop = 0; paint(); });
+  $('mgr').addEventListener('change', function () { ST.mgr = this.value; ST.shown = 80; $('tw').scrollTop = 0; if (ST.sel) renderDet(); paint(); });
+  $('grp').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.g = b.dataset.g; ST.sort = null; ST.shown = 80; ls('dtf.pl.g', ST.g); [].forEach.call($('grp').children, function (x) { x.setAttribute('aria-pressed', x === b); }); $('tw').scrollTop = 0; paint(); });
+  $('pos').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.pos = b.dataset.p; ST.shown = 80; [].forEach.call($('pos').children, function (x) { x.setAttribute('aria-pressed', x === b); }); $('tw').scrollTop = 0; paint(); });
+
+  /* ---------- detail ---------- */
+  function mcol(i) { return 'hsl(' + Math.round(i * 360 / Math.max(1, IX.managers.length) + 8) + ' 68% 58%)'; }
+  function shard(id) {
+    var k = crc(id) % IX.shards;
+    return (DET[k] ? Promise.resolve(DET[k]) : fetch('/data/players/d' + k + '.json').then(function (r) { return r.json(); }).then(function (j) { DET[k] = j; return j; })).then(function (j) { return j[id]; });
+  }
+  var CT = null; function crc(s) { if (!CT) { CT = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CT[n] = c >>> 0; } } var c2 = 0xFFFFFFFF, b = unescape(encodeURIComponent(s)); for (var i = 0; i < b.length; i++) c2 = CT[(c2 ^ b.charCodeAt(i)) & 255] ^ (c2 >>> 8); return (c2 ^ 0xFFFFFFFF) >>> 0; }
+  var CUR = null;
+  function select(id) {
+    ST.sel = id; try { history.replaceState(null, '', '?p=' + encodeURIComponent(id)); } catch (e) {}
+    var d = $('det'); d.className = 'det'; d.innerHTML = '<div class="none" style="padding:14px">Loading…</div>';
+    shard(id).then(function (det) { CUR = { r: CI[id], d: det }; renderDet(); });
+    [].forEach.call(document.querySelectorAll('tr.sel'), function (x) { x.classList.remove('sel'); }); var tr = document.querySelector('tr[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); if (tr) tr.classList.add('sel');
+  }
+  function closeDet() { ST.sel = null; CUR = null; $('det').className = 'det empty'; $('det').textContent = 'Pick a player to see his ownership, moves, auction history, plays and injuries.'; try { history.replaceState(null, '', location.pathname); } catch (e) {} paint(); }
+  function yy(y) { return '’' + String(y).slice(2); }
+  function renderDet() {
+    if (!CUR) return; var r = CUR.r, d = CUR.d, mi = ST.mgr === '' ? -1 : +ST.mgr, mg = r.mg;
+    var tot = { R: r.wkRost, S: r.wkStart };
+    var honors = '';
+    if (d.ch && d.ch.length) honors += d.ch.map(function (c) { return '<span class="tag gold" data-tip="On the champion’s roster in the title game week' + (c[2] ? ' and in the starting lineup' : ' (bench)') + '">🏆 ' + yy(c[0]) + ' ' + esc(c[1]) + '</span>'; }).join('');
+    if (d.fn && d.fn.length) honors += d.fn.map(function (c) { return '<span class="tag" data-tip="On the runner-up’s roster in the final">🥈 ' + yy(c[0]) + ' ' + esc(c[1]) + '</span>'; }).join('');
+    var sub = [r.pos, r.team && r.pos !== 'DEF' ? r.team : '', r.college || '', r.first ? (r.first === r.last ? r.first : r.first + '–' + r.last) : ''].filter(Boolean).join(' · ');
+    var me = mi >= 0 ? mg.filter(function (x) { return x[0] === mi; })[0] : null;
+    if (me) r = Object.assign({}, r, { owners: '\u2013', wkRost: me[1], wkStart: me[2], startPct: me[1] ? Math.round(100 * me[2] / me[1]) : null, pts: me[3], adds: me[4], drops: me[5], trades: me[6], fab: me[7] });
+    var kp = [['Mgrs', r.owners, 'Managers who have owned him'], ['Rost', r.wkRost, 'Weeks on a roster'], ['Start', r.wkStart, 'Weeks started'], ['St%', r.startPct == null ? '–' : r.startPct + '%', 'Weeks started ÷ weeks rostered'],
+      ['Pts', f0(r.pts), 'Points as a starter'], ['Trades', r.trades, 'Times traded'], ['Drops', r.drops, 'Times dropped'], ['FAB $', r.fab, 'FAB dollars bid in winning claims']];
+    var h = '<div class="dh"><button class="x1" aria-label="Close" id="dx">×</button><h2>' + logo(r.team) + esc(r.name) + '</h2><div class="sub">' + esc(sub) + (me ? ' \u00B7 <b>' + esc(MG[mi]) + '\u2019s numbers</b>' : '') + '</div><div class="kp">' + kp.map(function (k) { return '<div data-tip="' + esc(k[2]) + '"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>'; }).join('') + '</div>' + (honors ? '<div class="hon">' + honors + '</div>' : '') + '</div>';
+    var tabs = [['own', 'Ownership'], ['mov', 'Moves'], ['auc', 'Auction'], ['hi', 'Highlights'], ['inj', 'Injuries']];
+    h += '<div class="dtabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (t[0] === ST.tab) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="db" id="db"></div>';
+    $('det').className = 'det'; $('det').innerHTML = h;
+    $('dx').onclick = closeDet;
+    $('det').querySelector('.dtabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.tab = b.dataset.t; ls('dtf.pl.tab', ST.tab); [].forEach.call(b.parentNode.children, function (x) { x.setAttribute('aria-selected', x === b); }); tab(); });
+    tab();
+  }
+  function tab() { var t = ST.tab, f = { own: tOwn, mov: tMov, auc: tAuc, hi: tHi, inj: tInj }[t] || tOwn; $('db').innerHTML = f(CUR.r, CUR.d); $('db').scrollTop = 0; if (t === 'own') bindOwn(); if (t === 'hi') bindHi(); }
+
+  var OWNSORT = { k: 'S', d: -1 };
+  function tOwn(r, d) {
+    if (!d.own.length) return '<p class="none">No roster weeks yet (he was drafted before the league moved to Sleeper in 2021).</p>';
+    var ys = []; d.own.forEach(function (o) { if (ys.indexOf(o[1]) < 0) ys.push(o[1]); }); ys.sort();
+    var thr = IX.through, hd = '<div class="tlh"><span>.</span>' + Array.apply(null, Array(17)).map(function (_, i) { return '<span>' + ((i + 1) % 2 ? i + 1 : '') + '</span>'; }).join('') + '</div>';
+    var tl = ys.map(function (y) {
+      var cells = []; for (var w = 0; w < 17; w++) cells.push(['', null]);
+      d.own.forEach(function (o) { if (o[1] !== y) return; for (var w = 0; w < o[2].length && w < 17; w++) { var c = o[2][w]; if (c !== '-') cells[w] = [c, o[0]]; } });
+      return '<div class="tlr"><b>' + yy(y) + '</b>' + cells.map(function (c, w) { var off = w + 1 > (thr[y] || 17); return c[1] ? '<i class="' + c[0] + '" style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + y + ' wk ' + (w + 1) + ' · ' + esc(c[1]) + ' · ' + (c[0] === 's' ? 'started' : 'on the bench') + '"></i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '</div>';
+    }).join('');
+    var rows = d.mgr.map(function (m) { return { m: m[0], R: m[1], S: m[2], B: m[1] - m[2], P: m[3], G: m[2] ? m[3] / m[2] : null, pc: m[1] ? m[2] / m[1] : null }; });
+    rows.sort(function (a, b) { var x = a[OWNSORT.k], y = b[OWNSORT.k]; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * OWNSORT.d || (a.m < b.m ? -1 : 1); });
+    var mx = Math.max.apply(null, rows.map(function (x) { return x.R; })) || 1;
+    var th = function (k, l, tip, left) { return '<th class="' + (left ? 'l' : '') + '" data-o="' + k + '" data-tip="' + esc(tip) + '">' + l + (OWNSORT.k === k ? (OWNSORT.d > 0 ? ' ▴' : ' ▾') : '') + '</th>'; };
+    var tb = rows.map(function (x) {
+      var hl = mi() >= 0 && IX.managers.indexOf(x.m) === mi();
+      return '<tr' + (hl ? ' style="background:color-mix(in srgb,var(--dtf-accent) 14%,transparent)"' : '') + '><td class="l"><i class="dot" style="background:' + mcol(IX.managers.indexOf(x.m)) + '"></i>' + esc(x.m) + '</td><td>' + x.R + '</td><td>' + x.S + '</td><td>' + x.B + '</td><td class="x" style="width:70px"><span class="pb" style="width:64px;margin:0;position:relative"><i style="width:' + Math.round(100 * x.R / mx) + '%;background:color-mix(in srgb,var(--dtf-accent) 35%,transparent)"></i><i style="position:absolute;left:0;top:0;width:' + Math.round(100 * x.S / mx) + '%"></i></span></td><td>' + f1(x.P) + '</td><td>' + f1(x.G) + '</td></tr>';
+    }).join('');
+    return '<h3>Week by week <span style="text-transform:none;letter-spacing:0">— colour = manager</span></h3>' + hd + tl + '<div class="key"><span><i></i>Started</span><span><i class="b"></i>Rostered, not started</span></div>' +
+      '<h3>Manager comparison</h3><table><thead><tr>' + th('m', 'Manager', 'Manager', 1) + th('R', 'Rost', 'Weeks on his roster') + th('S', 'Start', 'Weeks he started him') + th('B', 'Bench', 'Weeks on the roster but not started') + '<th class="x" data-tip="Started (solid) against rostered (faint)">Bar</th>' + th('P', 'Pts', 'Points as his starter') + th('G', 'PPG', 'Points per start') + '</tr></thead><tbody>' + tb + '</tbody></table>';
+  }
+  function mi() { return ST.mgr === '' ? -1 : +ST.mgr; }
+  function bindOwn() { var t = $('db').querySelector('table'); if (t) t.querySelector('thead').addEventListener('click', function (e) { var h = e.target.closest('th[data-o]'); if (!h) return; var k = h.dataset.o; OWNSORT = { k: k, d: OWNSORT.k === k ? -OWNSORT.d : (k === 'm' ? 1 : -1) }; tab(); }); }
+  function tMov(r, d) {
+    var bd = '<div class="bd2"><div><b>' + r.adds + '</b><span>Added</span></div><div><b>' + r.drops + '</b><span>Dropped</span></div><div><b>' + r.trades + '</b><span>Traded</span></div></div>';
+    if (!d.tx.length) return bd + '<p class="none">No adds, drops or trades since 2021. (Auction buys are on the Auction tab.)</p>';
+    var ev = d.tx.slice().reverse().map(function (t) {
+      var ty = t[2], lab = ty === 'add' ? 'Add' : ty === 'drop' ? 'Drop' : 'Trade', who = ty === 'trade' ? esc(t[4] || '?') + ' → <b>' + esc(t[3] || '?') + '</b>' : '<b>' + esc(t[3] || '?') + '</b>';
+      return '<div class="ev"><span class="d">' + yy(t[0]) + ' wk ' + t[1] + '</span><span class="t t' + lab + '">' + lab + '</span><span class="w">' + who + '</span><span class="a">' + (ty === 'add' ? (t[5] != null ? '$' + t[5] + ' FAB' : 'free agent') : '') + '</span></div>';
+    }).join('');
+    return bd + '<h3>Every move, newest first</h3>' + ev + (r.fab ? '<p class="note">$' + r.fab + ' of FAB in winning claims.</p>' : '');
+  }
+  function tAuc(r, d) {
+    if (!d.dr.length) return '<p class="none">Never drafted at the auction.</p>';
+    var tb = d.dr.map(function (x) { return '<tr><td class="l">' + x[0] + '</td><td class="l">' + esc(x[1]) + '</td><td>$' + f0(x[2]) + '</td><td>' + (x[3] || '–') + '</td><td>' + (x[4] ? f1(x[4]) : '–') + '</td><td>' + (x[5] ? r.pos + x[5] : '–') + '</td></tr>'; }).join('');
+    var bd = '<div class="bd2"><div><b>' + r.drafts + '</b><span>Times drafted</span></div><div><b>$' + f0(r.spent) + '</b><span>Total spent</span></div><div><b>$' + f0(r.drafts ? r.spent / r.drafts : 0) + '</b><span>Avg price</span></div></div>';
+    return bd + '<table><thead><tr><th class="l">Year</th><th class="l">Manager</th><th data-tip="Winning bid">Price</th><th data-tip="Pick number in the draft (2021 on)">Pick</th><th data-tip="Fantasy points that season">Pts</th><th data-tip="Finish among players at his position that season">Rank</th></tr></thead><tbody>' + tb + '</tbody></table><p class="note">Price is the winning auction bid. Pts and rank are his full-season fantasy finish, whoever owned him.</p>';
+  }
+  /* top plays: green plays on this page, orange opens YouTube (same test and cache key as Home) */
+  var EMB = {}; try { EMB = JSON.parse(ls('rumbles.embed') || '{}') || {}; } catch (e) {}
+  var YTP = null;
+  function ytLoad() { if (YTP) return YTP; YTP = new Promise(function (res, rej) { if (window.YT && YT.Player) return res(window.YT); var prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = function () { if (prev) prev(); res(window.YT); }; var sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = rej; document.head.appendChild(sc); setTimeout(rej, 12000); }); YTP.catch(function () { YTP = null; }); return YTP; }
+  function probe(id) {
+    if (EMB[id] != null) return Promise.resolve(EMB[id] === 1);
+    return ytLoad().then(function (YT) { return new Promise(function (resolve) {
+      var holder = document.createElement('div'), slot = document.createElement('div'), pl = null, done = false, timer;
+      holder.style.cssText = 'position:fixed;left:-400px;top:0;width:160px;height:90px;overflow:hidden;pointer-events:none;opacity:0'; holder.appendChild(slot); document.body.appendChild(holder);
+      function end(ok) { if (done) return; done = true; clearTimeout(timer); if (ok != null) { EMB[id] = ok ? 1 : 0; ls('rumbles.embed', JSON.stringify(EMB)); } try { if (pl) pl.destroy(); } catch (x) {} if (holder.parentNode) holder.parentNode.removeChild(holder); resolve(ok); }
+      timer = setTimeout(function () { end(null); }, 8000);
+      pl = new YT.Player(slot, { host: 'https://www.youtube-nocookie.com', videoId: id, width: '160', height: '90', playerVars: { autoplay: 0, playsinline: 1 }, events: { onReady: function () { setTimeout(function () { end(true); }, 1500); }, onError: function () { end(false); } } });
+    }); }, function () { return null; });
+  }
+  function playRow(p, i) {
+    var blocked = EMB[p.clip] === 0, url = 'https://www.youtube.com/watch?v=' + esc(p.clip) + '&t=' + Math.max(0, p.cs || 0) + 's';
+    return '<' + (blocked ? 'a target="_blank" rel="noopener" href="' + url + '"' : 'button type="button"') + ' class="pl' + (blocked ? ' yt' : '') + '" data-i="' + i + '" data-c="' + esc(p.clip) + '"><span class="th"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/' + esc(p.clip) + '/mqdefault.jpg" onerror="this.removeAttribute(\'src\')"><span class="tpl">▶</span></span>' +
+      '<span><span class="l1"><b>' + esc(p.label) + '</b> <span class="g">+' + f1(p.pts) + '</span>' + (p.from != null ? ' <span class="wp" data-tip="Win probability before and after the play">' + p.from + '→' + p.to + '%</span>' : '') + '</span><span class="l2">' + yy(p.s) + ' wk ' + p.w + ' · ' + esc(p.by || '?') + ' vs ' + esc(p.by === p.a ? p.b : p.a) + '</span></span></' + (blocked ? 'a' : 'button') + '>';
+  }
+  function tHi(r, d) {
+    var h = '<h3>Top plays' + (d.tpn > d.tp.length ? ' (best ' + d.tp.length + ' of ' + d.tpn + ')' : '') + '</h3>' + (d.tp.length ? '<div id="plist">' + d.tp.map(playRow).join('') + '</div>' : '<p class="none">No clips of his plays yet.</p>');
+    h += '<h3>Best games as a starter</h3>' + (d.best.length ? d.best.map(function (g) { return '<div class="gm"><b>' + f1(g[0]) + '</b><span class="d">' + yy(g[1]) + ' wk ' + g[2] + '</span><span class="w">' + esc(g[3]) + ' vs ' + esc(g[4] || '?') + '</span><span class="' + (g[5] ? 'win' : 'loss') + '">' + (g[5] ? 'W' : 'L') + '</span></div>'; }).join('') : '<p class="none">Never started.</p>');
+    return h;
+  }
+  function bindHi() {
+    var pl = $('plist'); if (!pl) return;
+    pl.addEventListener('click', function (e) { var b = e.target.closest('button.pl'); if (b) openPlay(CUR.d.tp[+b.dataset.i]); });
+    var rows = [].slice.call(pl.querySelectorAll('.pl')).filter(function (x) { return EMB[x.dataset.c] == null; }), n = 0, d = CUR.d;
+    function next() { var x = rows[n++]; if (!x) return; probe(x.dataset.c).then(function (ok) { if (ok === false && document.body.contains(x)) x.outerHTML = playRow(d.tp[+x.dataset.i], +x.dataset.i); }).then(next); }
+    next(); next();
+  }
+  function openPlay(p) {
+    closePlay(); var url = 'https://www.youtube.com/watch?v=' + p.clip + '&t=' + Math.max(0, p.cs || 0) + 's', b = document.createElement('div'); b.className = 'pbox'; b.id = 'pbox'; b.setAttribute('role', 'dialog');
+    b.innerHTML = '<div class="pcard"><div class="pw"><iframe src="https://www.youtube-nocookie.com/embed/' + p.clip + '?start=' + (p.cs || 0) + (p.cs ? '&end=' + p.ce : '') + '&autoplay=1&playsinline=1&rel=0&modestbranding=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="' + esc(p.label) + '"></iframe></div><div class="pi"><b>' + esc(CUR.r.name) + ' — ' + esc(p.label) + '</b><div class="none">' + p.s + ' wk ' + p.w + ' · ' + esc(p.by || '?') + ' vs ' + esc(p.by === p.a ? p.b : p.a) + '</div><div class="acts"><a class="yt" target="_blank" rel="noopener" href="' + url + '">Watch on YouTube ›</a><button type="button" class="x">Close</button></div></div></div>';
+    b.addEventListener('click', function (e) { if (e.target === b || e.target.classList.contains('x')) closePlay(); }); document.body.appendChild(b); document.addEventListener('keydown', onKey);
+  }
+  function onKey(e) { if (e.key === 'Escape') closePlay(); } function closePlay() { var b = $('pbox'); if (b) b.remove(); document.removeEventListener('keydown', onKey); }
+  function tInj(r, d) {
+    var i = d.inj, out = i.O + i.OS, bd = '<div class="bd2"><div data-tip="Weeks he was ruled Out by his team while on a roster"><b>' + out + '</b><span>Weeks out</span></div><div data-tip="Weeks listed Doubtful or Questionable while on a roster"><b>' + (i.D + i.DS + i.Q + i.QS) + '</b><span>Weeks Q / D</span></div><div data-tip="Weeks a manager started him while he was ruled Out"><b>' + i.OS + '</b><span>Started while out</span></div></div>';
+    var cmp = i.nQ ? '<h3>Playing through it</h3><p>When started listed Questionable or Doubtful: <b>' + f1(i.ppgQ) + '</b> ppg over ' + i.nQ + ' starts, against <b>' + f1(i.ppgOk) + '</b> ppg when not listed.</p>' : '';
+    var ty = i.types && i.types.length ? '<h3>Reported injuries</h3><p>' + i.types.map(function (t) { return esc(t[0] || 'Unspecified') + ' ×' + t[1]; }).join(' · ') + '</p>' : '';
+    var sg = d.sg.length ? '<h3>Shotguns delivered (' + d.sg.length + ')</h3>' + d.sg.map(function (s) { return '<div class="ev" style="grid-template-columns:50px minmax(0,1fr) auto"><span class="d">' + yy(s[0]) + ' wk ' + s[1] + '</span><span class="w"><b>' + esc(s[2] || '?') + '</b> started him and got nothing</span><span class="a">' + (s[3] ? 'served' : 'owed') + '</span></div>'; }).join('') : '<h3>Shotguns delivered</h3><p class="none">None. He has never cost a manager a Shotgun.</p>';
+    return bd + cmp + ty + sg + '<p class="note">Injury weeks come from NFL team reports (2021 on) and only count weeks a manager had him rostered. A Shotgun is a started player who was ruled out and scored nothing.</p>';
+  }
+
+  /* ---------- boot ---------- */
+  function boot(ix) {
+    IX = ix; MC = ix.cols; MG = ix.managers;
+    R = ix.rows.map(function (a) { var o = {}; MC.forEach(function (c, i) { o[c] = a[i]; }); o._s = (o.name + ' ' + (o.team || '') + ' ' + (o.college || '') + ' ' + o.pos).toLowerCase(); CI[o.id] = o; return o; });
+    $('mgr').innerHTML = '<option value="">All</option>' + MG.map(function (m, i) { return '<option value="' + i + '">' + esc(m) + '</option>'; }).join('');
+    $('mgr').setAttribute('data-tip', 'Show only players this manager has owned, with that manager’s own weeks, points, adds, drops and trades');
+    [].forEach.call($('grp').children, function (b) { b.setAttribute('aria-pressed', b.dataset.g === ST.g); });
+    paint();
+    var p = new URLSearchParams(location.search).get('p'); if (p && CI[p]) select(p);
+  }
+  fetch('/data/players/index.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(boot).catch(function () { $('lt').innerHTML = '<tbody><tr class="more"><td>Couldn’t load player data. Check your connection and refresh.</td></tr></tbody>'; });
+})();
+</script>
+<script src="/shell/nav.js" defer></script></body></html>

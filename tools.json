@@ -178,6 +178,19 @@
       "path": "/managers/",
       "wide": true,
       "description": "Career pages: seasons, rivals, playoffs, style, players and top plays"
+    },
+    {
+      "id": "players",
+      "name": "Players",
+      "short": "Players",
+      "color": "#4f8cff",
+      "color2": "#f0914a",
+      "logo": "/shell/icons/tools/players.svg",
+      "tagline": "Every player's history in the league",
+      "tab": "history",
+      "path": "/players/",
+      "wide": true,
+      "description": "Owners, moves, auction history, injuries, plays and Shotguns for every player who started or was drafted"
     }
   ],
   "external": [
