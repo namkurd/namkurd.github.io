@@ -159,7 +159,7 @@ def main():
     P = {}
     def player(pid):
         if pid not in P:
-            P[pid] = {'own': collections.defaultdict(lambda: ['-'] * 18), 'mgr': collections.defaultdict(lambda: [0, 0, 0.0, 0.0]), 'tx': [], 'dr': [], 'ch': [], 'fn': [], 'tp': [], 'sg': [], 'games': [],
+            P[pid] = {'own': collections.defaultdict(lambda: ['-'] * 18), 'mgr': collections.defaultdict(lambda: [0, 0, 0.0, 0.0, 0, 0]), 'tx': [], 'dr': [], 'ch': [], 'fn': [], 'tp': [], 'sg': [], 'games': [],
                       'adds': 0, 'drops': 0, 'trades': 0, 'fab': 0, 'inj': collections.Counter(), 'injtypes': collections.Counter(), 'sp_ok': [], 'sp_q': [], 'owners': set(), 'starters': set()}
         return P[pid]
     names_seen = {}
@@ -187,6 +187,10 @@ def main():
                     pts = r['pp'].get(pid, 0) or 0
                     if started:
                         a[1] += 1; a[2] += sp[pid] or 0; pl['starters'].add(m)
+                        if win is True:
+                            a[4] += 1
+                        elif win is False:
+                            a[5] += 1
                         pl['games'].append([sp[pid] or 0, y, w, m, om, win])
                     else:
                         a[3] += pts
@@ -294,15 +298,15 @@ def main():
     def latest_team(pid):
         v = db.get(pid) or {}
         return v.get('team') or None
-    cols = ['id', 'name', 'pos', 'team', 'college', 'owners', 'startedBy', 'wkRost', 'wkStart', 'startPct', 'pts', 'ppg', 'adds', 'drops', 'trades', 'fab', 'drafts', 'spent', 'maxBid', 'titles', 'finals', 'plays', 'shotguns', 'injOut', 'startedOut', 'first', 'last', 'best', 'mg']
+    cols = ['id', 'name', 'pos', 'team', 'college', 'owners', 'startedBy', 'wkRost', 'wkStart', 'startPct', 'pts', 'ppg', 'adds', 'drops', 'trades', 'fab', 'drafts', 'spent', 'maxBid', 'titles', 'finals', 'plays', 'shotguns', 'injOut', 'startedOut', 'first', 'last', 'best', 'wins', 'losses', 'mg']
     mgrs = sorted({m for y in rosters.values() for m in y.values()} | {p['m'] for p in picks if p['m']}); MI = {m: i for i, m in enumerate(mgrs)}
 
     def per_mgr(pl):   # [manager, weeks rostered, weeks started, points, adds, drops, trades, FAB, times drafted, $ spent, titles, top plays, shotguns] for each manager who owned him
         out = {}
         def g(m):
-            return out.setdefault(m, [MI[m], 0, 0, 0.0, 0, 0, 0, 0, 0, 0.0, 0, 0, 0])
+            return out.setdefault(m, [MI[m], 0, 0, 0.0, 0, 0, 0, 0, 0, 0.0, 0, 0, 0, 0, 0])
         for m, a in pl['mgr'].items():
-            e = g(m); e[1], e[2], e[3] = a[0], a[1], r1(a[2])
+            e = g(m); e[1], e[2], e[3], e[13], e[14] = a[0], a[1], r1(a[2]), a[4], a[5]
         for y, w, ty, m, other, bid in pl['tx']:
             if m is None:
                 continue
@@ -341,9 +345,9 @@ def main():
         inj = pl['inj']
         rows.append([pid, name, pos, latest_team(pid) if pos != 'DEF' else pid, (college.get(pid) or meta.get('college') or None) if pos != 'DEF' else None, len(pl['owners']), len(pl['starters']), wkR, wkS,
                      round(100 * wkS / wkR) if wkR else None, r1(pts), r1(pts / wkS) if wkS else None, pl['adds'], pl['drops'], pl['trades'], pl['fab'], len(pl['dr']), r1(sum(d[2] for d in pl['dr']), 0),
-                     r1(max((d[2] for d in pl['dr']), default=0), 0) or None, len(pl['ch']), len(pl['fn']), len(pl['tp']), len(pl['sg']), inj['O'] + inj['OS'], inj['OS'], ys[0] if ys else None, ys[-1] if ys else None, r1(best), per_mgr(pl)])
+                     r1(max((d[2] for d in pl['dr']), default=0), 0) or None, len(pl['ch']), len(pl['fn']), len(pl['tp']), len(pl['sg']), inj['O'] + inj['OS'], inj['OS'], ys[0] if ys else None, ys[-1] if ys else None, r1(best), sum(a[4] for a in pl['mgr'].values()), sum(a[5] for a in pl['mgr'].values()), per_mgr(pl)])
         own = sorted([[m, y, ''.join(arr).rstrip('-')] for (m, y), arr in pl['own'].items()], key=lambda x: (x[1], x[0]))
-        mgr = sorted([[m, a[0], a[1], r1(a[2]), r1(a[3])] for m, a in pl['mgr'].items()], key=lambda x: (-x[2], -x[1], x[0]))
+        mgr = sorted([[m, a[0], a[1], r1(a[2]), r1(a[3]), a[4], a[5]] for m, a in pl['mgr'].items()], key=lambda x: (-x[2], -x[1], x[0]))
         games = sorted(pl['games'], key=lambda g: -g[0])[:5]
         tp = sorted(pl['tp'], key=lambda p: -(p['swing'] or 0))[:8]
         det = {'own': own, 'mgr': mgr, 'tx': sorted(pl['tx'], key=lambda t: (t[0], t[1])), 'dr': sorted(pl['dr']), 'ch': sorted(pl['ch']), 'fn': sorted(pl['fn']), 'tp': tp, 'sg': sorted(pl['sg']),
