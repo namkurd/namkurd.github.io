@@ -143,7 +143,8 @@ def main():
                       'n': int(p['pos_n'] or 0) if p.get('pos_n') else None, 'college': p.get('college'), 'team': p.get('team')})
 
     import seasons as SE
-    L = SE.build(M.Data(raw))   # the Record Book's season ledger: who won and who lost the final
+    DATA = M.Data(raw)
+    L = SE.build(DATA)   # the Record Book's season ledger: who won and who lost the final
     champ, runner = {}, {}
     for y, ms in L.items():
         for m, fl in ms.items():
@@ -237,6 +238,18 @@ def main():
                     by = rosters[y].get(int(by[7:])) if by.startswith('Roster ') and by[7:].isdigit() else by   # older files name the roster
                     player(str(p['sid']))['tp'].append({'s': y, 'w': int(wk), 'label': p.get('label'), 'swing': p.get('swing'), 'pts': p.get('tot') if p.get('tot') is not None else p.get('pts'), 'clip': p['clip']['id'], 'cs': p['clip'].get('s'),
                                                            'ce': p['clip'].get('e'), 'by': by, 'a': norm(p.get('a') or '', y), 'b': norm(p.get('b') or '', y), 'from': p.get('from'), 'to': p.get('to')})
+    # the game each play happened in: final score, result, and both managers' regular-season records after it
+    GM = {(g['season'], g['week'], g['m']): g for g in DATA.games}
+    def rec_after(who, y, wk):
+        gs = [g for g in DATA.games if g['m'] == who and g['season'] == y and g.get('reg') and g['week'] <= wk]
+        return [sum(1 for g in gs if g['win']), sum(1 for g in gs if not g['win'])]
+    for pl in P.values():
+        for t in pl['tp']:
+            g = GM.get((t['s'], t['w'], t['by']))
+            if g:
+                t['sc'] = [r1(g['pts'], 1), r1(g['opp_pts'], 1)]; t['win'] = bool(g['win']); t['reg'] = bool(g.get('reg'))
+                t['rec'] = rec_after(t['by'], t['s'], t['w']); t['orec'] = rec_after(g['opp'], t['s'], t['w']) if g.get('opp') else None
+                t['opp'] = g.get('opp')
     # ------------------------------------------------------------------ Shotguns delivered (a starter who scored zero and was ruled out)
     sh = jload(os.path.join(HUB, 'shotguns_all.json'), {}) or {}
     for ys, v in (sh.get('seasons') or {}).items():
