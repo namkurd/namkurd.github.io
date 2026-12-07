@@ -17,6 +17,15 @@
   .mc .st { display: flex; gap: 12px; font-size: .78rem; color: var(--dtf-dim); flex-wrap: wrap; }
   .mc .st i { font-style: normal; color: var(--dtf-text, inherit); font-weight: 700; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 8px; }
+  .mlist { border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); overflow: hidden; }
+  .mr { display: grid; grid-template-columns: minmax(0, 1fr) 46px 62px 56px; gap: 8px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--dtf-border); text-decoration: none; font-size: .9rem; white-space: nowrap; }
+  .mr:first-child { border-top: 0; } .mr:hover { background: color-mix(in srgb, var(--dtf-accent) 10%, transparent); }
+  .mr b { overflow: hidden; text-overflow: ellipsis; } .mr b i { font-style: normal; font-weight: 400; font-size: .68rem; color: var(--dtf-dim); margin-left: 8px; }
+  .mr span { text-align: right; font-variant-numeric: tabular-nums; color: var(--dtf-dim); font-size: .82rem; } .mr .t { color: var(--dtf-text); }
+  /* one line per row wherever it fits; long text is trimmed, not wrapped */
+  .game > div:first-child, .rv > div:first-child, .rv .s, .game .s, td, .bar .t span:first-child, .ctx, .pl .tt b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  td.nm { max-width: 0; width: 100%; } .tabs, .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .teams { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .teams .pill { flex: none; }
   .back { font-size: .8rem; color: var(--dtf-dim) !important; text-decoration: none; }
   .top select { background: var(--dtf-panel); color: var(--dtf-text); border: 1px solid var(--dtf-border); border-radius: 10px; padding: 6px 8px; font: inherit; font-size: .82rem; max-width: 55%; }
   .hd { border: 1px solid var(--dtf-border); border-radius: 16px; padding: 16px; background: var(--dtf-panel); }
@@ -138,18 +147,15 @@
 
   /* ---------- index ---------- */
   function index(ix) {
-    function card(m) {
-      return '<a class="mc" href="?m=' + m.id + '"><b>' + esc(m.name) + '</b>' + '<div class="tm">' + esc(m.team || '') + '</div><div class="st"><span><i>' + (m.titles || 0) + '</i> 🏆</span><span><i>' + m.w + '-' + m.l + '</i></span><span>' + m.years[0] + '–' + (m.active ? 'now' : m.years[1]) + '</span></div></a>';
-    }
-    var act = ix.managers.filter(function (m) { return m.active; }), old = ix.managers.filter(function (m) { return !m.active; });
-    app.innerHTML = '<h1>Managers</h1><p class="sub">Every manager’s career in one place: highs, lows, rivals, playoffs, players and plays.</p><div class="grid">' + act.map(card).join('') + '</div>' +
-      (old.length ? '<h3 style="margin-top:22px">Former managers</h3><div class="grid">' + old.map(card).join('') + '</div>' : '') +
-      '<p class="note">Players, rivalries and game-level stats cover 2021 on; auction picks go back to 2012 and season totals to 2013.</p>';
+    var ms = ix.managers.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    app.innerHTML = '<h1>Managers</h1><div class="mlist">' + ms.map(function (m) {
+      return '<a class="mr" href="?m=' + m.id + '"><b>' + esc(m.name) + (m.active ? '' : '<i>former</i>') + '</b><span class="t">' + (m.titles ? m.titles + ' \uD83C\uDFC6' : '') + '</span><span class="w">' + m.w + '-' + m.l + '</span><span class="y">' + String(m.years[0]).slice(2) + '\u2013' + (m.active ? 'now' : String(m.years[1]).slice(2)) + '</span></a>';
+    }).join('') + '</div><p class="note">Players, rivalries and game stats cover 2021 on; the auction goes back to 2012 and season totals to 2013.</p>';
     document.title = 'Managers';
   }
 
   /* ---------- plays ---------- */
-  var PLAYS = [], EMB = {}, CUR_NAME = '';
+  var PLAYS = [], EMB = {}, CUR_NAME = '', PV = null;
   try { EMB = JSON.parse(localStorage.getItem('rumbles.embed') || '{}') || {}; } catch (e) {}
   function rec(r) { return r ? r[0] + '-' + r[1] : ''; }
   function playRow(p, i) {
@@ -312,11 +318,14 @@
     if (P.topPoints && P.topPoints.length) {
       var pos = ['QB', 'RB', 'WR', 'TE', 'DEF', 'K'], cur = 'QB';
       var ms = P.mostStarted || {};
-      var tbl = function (arr) { return '<div class="wrapx"><table><thead><tr><th>Player</th><th class="n">Starts</th><th class="n">Pts</th><th class="n">Seasons</th></tr></thead><tbody>' + arr.map(function (p) { return '<tr><td>' + (p.team ? logo(p.team) : '') + esc(p.name) + (p.college ? ' <span class="dim">' + esc(p.college) + '</span>' : '') + '</td><td class="n">' + p.n + '</td><td class="n">' + f1(p.pts) + '</td><td class="n">' + (p.from === p.to ? p.from : p.from + '–' + String(p.to).slice(2)) + '</td></tr>'; }).join('') + '</tbody></table></div>'; };
-      var body = '<div class="cols"><div><h3>Most impactful (points as a starter)</h3>' + tbl(P.topPoints) + '</div><div><h3>Most started, by position</h3><div class="chips" id="poschips">' + pos.map(function (k) { return '<button class="chip" data-p="' + k + '" aria-pressed="' + (k === cur) + '">' + k + '</button>'; }).join('') + '</div><div id="posbody">' + tbl(ms[cur] || []) + '</div></div></div>';
+      var tbl = function (arr) { return '<table><thead><tr><th>Player</th><th class="n">Starts</th><th class="n">Pts</th><th class="n hl">Yrs</th></tr></thead><tbody>' + arr.map(function (p) { return '<tr><td class="nm">' + (p.team ? logo(p.team) : '') + esc(p.name) + '</td><td class="n">' + p.n + '</td><td class="n">' + f1(p.pts) + '</td><td class="n hl">' + (p.from === p.to ? p.from : p.from + '\u2013' + String(p.to).slice(2)) + '</td></tr>'; }).join('') + '</tbody></table>'; };
+      var gtbl = function (arr) { return arr.length ? '<table><thead><tr><th>Player</th><th class="n">Pts</th><th class="n">Game</th></tr></thead><tbody>' + arr.map(function (g) { return '<tr><td class="nm">' + (g.team ? logo(g.team) : '') + esc(g.name) + '</td><td class="n">' + f1(g.pts) + '</td><td class="n">' + (g.replay ? '<a href="' + esc(g.replay) + '">' : '') + String(g.s).slice(2) + ' wk' + g.w + (g.opp ? ' <span class="' + (g.win ? 'win' : 'loss') + '">' + (g.win ? 'W' : 'L') + '</span> ' + esc(g.opp) : '') + (g.replay ? '</a>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : empty('None.'); };
+      var posView = function (k) { return '<div class="cols"><div><h3>Most started</h3>' + tbl(ms[k] || []) + '</div><div><h3>Biggest scoring games</h3>' + gtbl((P.topGames || {})[k] || []) + '</div></div>'; };
+      PV = posView;
+      var body = '<h3>Most impactful <span class="dim">(points as a starter)</span></h3>' + tbl(P.topPoints) + '<h3>By position</h3><div class="chips" id="poschips">' + pos.map(function (k) { return '<button class="chip" data-p="' + k + '" aria-pressed="' + (k === cur) + '">' + k + '</button>'; }).join('') + '</div><div id="posbody">' + posView(cur) + '</div>';
       var mv = d.moves || {}, tr = d.trades || {};
-      body += '<div class="cols"><div><h3>Best pickups <span class="dim">(points above replacement)</span></h3>' + ((mv.bestPickups || []).map(function (a) { return '<div class="rv"><div>' + esc(a.name) + ' <span class="dim">' + a.pos + ' · ' + a.s + ' wk ' + a.w + '</span></div><div class="win">+' + f1(a.par) + '</div></div>'; }).join('') || empty('None yet.')) +
-        '<h3>The ones that got away <span class="dim">(dropped, then produced for others)</span></h3>' + ((mv.regrets || []).map(function (a) { return '<div class="rv"><div>' + esc(a.name) + ' <span class="dim">' + a.pos + ' · ' + a.s + ' wk ' + a.w + '</span></div><div class="loss">' + f1(a.par) + '</div></div>'; }).join('') || empty('None.')) + '</div>' +
+      body += '<div class="cols"><div><h3>Best pickups <span class="dim">(PAR)</span></h3>' + ((mv.bestPickups || []).map(function (a) { return '<div class="rv"><div>' + esc(a.name) + ' <span class="dim">' + a.pos + ' · ' + a.s + ' wk ' + a.w + '</span></div><div class="win">+' + f1(a.par) + '</div></div>'; }).join('') || empty('None yet.')) +
+        '<h3>Ones that got away</h3>' + ((mv.regrets || []).map(function (a) { return '<div class="rv"><div>' + esc(a.name) + ' <span class="dim">' + a.pos + ' · ' + a.s + ' wk ' + a.w + '</span></div><div class="loss">' + f1(a.par) + '</div></div>'; }).join('') || empty('None.')) + '</div>' +
         '<div><h3>Best trades</h3>' + ((tr.best || []).map(function (t) { return '<div class="rv"><div>' + t.s + ' wk ' + t.w + ' with ' + esc(t.with) + '</div><div class="win">' + (t.par > 0 ? '+' : '') + f1(t.par) + '</div><div class="s">Got ' + esc(t.got.join(', ')) + ' · gave ' + esc(t.gave.join(', ')) + '</div></div>'; }).join('') || empty('No trades.')) +
         '<h3>Worst trades</h3>' + ((tr.worst || []).map(function (t) { return '<div class="rv"><div>' + t.s + ' wk ' + t.w + ' with ' + esc(t.with) + '</div><div class="loss">' + f1(t.par) + '</div><div class="s">Got ' + esc(t.got.join(', ')) + ' · gave ' + esc(t.gave.join(', ')) + '</div></div>'; }).join('') || '') +
         (tr.n ? '<p class="note">' + tr.n + ' trades · net ' + (tr.par > 0 ? '+' : '') + f1(tr.par) + ' PAR · most with ' + (tr.partners && tr.partners[0] ? esc(tr.partners[0][0]) + ' (' + tr.partners[0][1] + ')' : '–') + '</p>' : '') + '</div></div>';
@@ -344,7 +353,7 @@
     var PL = d.plays || {};
     if (PL.top && PL.top.length) {
       PLAYS = PL.top;
-      H.push(sec('plays', 'Top plays', '<p class="sd">Ranked by how big the game was (playoff round, how close), the play\u2019s win-probability swing, its points, and whether it won the game. Green plays here; orange opens YouTube.</p><div id="plist">' + PL.top.map(playRow).join('') + '</div>', PL.n + ' plays in the clip library.'));
+      H.push(sec('plays', 'Top plays', '<p class="sd">Ranked by game stakes, win-probability swing, points and result. Green plays here; orange opens YouTube.</p><div id="plist">' + PL.top.map(playRow).join('') + '</div>', PL.n + ' plays in the clip library.'));
     }
 
     /* records & awards */
@@ -377,7 +386,7 @@
     if (chips) chips.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       [].forEach.call(chips.children, function (x) { x.setAttribute('aria-pressed', x === b); });
-      document.getElementById('posbody').innerHTML = tbl((P.mostStarted || {})[b.dataset.p] || []);
+      document.getElementById('posbody').innerHTML = PV(b.dataset.p);
     });
   }
 
