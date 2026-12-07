@@ -141,7 +141,7 @@ def main():
     fab_team = {(s['s'], norm(t['m'], s['s'])): t for s in fab.get('seasons', []) for t in s.get('teams', [])}
 
     # ---------------------------------------------------------------- starters, 2021 on
-    starts = collections.defaultdict(lambda: collections.defaultdict(lambda: {'n': 0, 'pts': 0.0, 'by': collections.Counter(), 'byp': collections.defaultdict(float), 'name': '', 'pos': '', 'pid': ''}))
+    starts = collections.defaultdict(lambda: collections.defaultdict(lambda: {'n': 0, 'pts': 0.0, 'by': collections.Counter(), 'byp': collections.defaultdict(float), 'name': '', 'pos': '', 'pid': '', 'g': []}))
     for y, epa in sorted(raw['epa'].items()):
         nm = epa.get('names') or {}
         for wk, ros in (epa.get('lineups') or {}).items():
@@ -157,7 +157,7 @@ def main():
                     if pos not in POS:
                         continue
                     t = starts[m][(pos, key)]
-                    t['n'] += 1; t['pts'] += pts; t['by'][int(y)] += 1; t['byp'][int(y)] += pts; t['name'] = pname; t['pos'] = pos; t['pid'] = key
+                    t['n'] += 1; t['pts'] += pts; t['by'][int(y)] += 1; t['byp'][int(y)] += pts; t['g'].append((pts, int(y), int(wk))); t['name'] = pname; t['pos'] = pos; t['pid'] = key
 
     gsis, college, pteams, pdb = ({}, {}, {}, {}) if args.no_players else player_facts(sorted(raw['epa'].keys()), cur)
     byname_college = collections.defaultdict(str)
@@ -429,7 +429,13 @@ def main():
         if plist:
             def pl_view(p):
                 return {k: p[k] for k in ('name', 'pos', 'n', 'pts', 'seasons', 'from', 'to', 'ppg', 'team', 'college')}
-            per_pos = {pos: [pl_view(p) for p in sorted([x for x in plist if x['pos'] == pos], key=lambda x: (-x['n'], -x['pts']))[:3]] for pos in POS}
+            per_pos = {pos: [pl_view(p) for p in sorted([x for x in plist if x['pos'] == pos], key=lambda x: (-x['n'], -x['pts']))[:5]] for pos in POS}
+            gm_by = {(g['season'], g['week']): g for g in games_by.get(m, [])}
+            top_games = {}
+            for pos in POS:
+                allg = [(pt, y, wk, v['name'], key) for (ps, key), v in sm.items() if ps == pos for (pt, y, wk) in v['g']]
+                allg.sort(key=lambda x: -x[0])
+                top_games[pos] = [{'name': nme, 'pts': r1(pt, 1), 's': y, 'w': wk, 'opp': (gm_by.get((y, wk)) or {}).get('opp'), 'win': (gm_by.get((y, wk)) or {}).get('win'), 'team': team_of(pos, key, y, nme), 'replay': replay(gm_by[(y, wk)]) if (y, wk) in gm_by else None} for pt, y, wk, nme, key in allg[:5]]
             bests = []
             for (pos, key), v in sm.items():
                 for y, pts in v['byp'].items():
@@ -448,7 +454,7 @@ def main():
             for pos, k in take.items():
                 for p in sorted([x for x in plist if x['pos'] == pos], key=lambda x: -x['pts'])[:k]:
                     lineup.append(pl_view(p))
-            res['players'] = {'topPoints': [pl_view(p) for p in sorted(plist, key=lambda x: (-x['pts']))[:10]], 'mostStarted': per_pos, 'bestSeasons': bests[:6], 'bestRoster': roster[:14], 'allTime': lineup,
+            res['players'] = {'topPoints': [pl_view(p) for p in sorted(plist, key=lambda x: (-x['pts']))[:10]], 'mostStarted': per_pos, 'topGames': top_games, 'bestSeasons': bests[:6], 'bestRoster': roster[:14], 'allTime': lineup,
                               'distinct': len(plist), 'starts': sum(p['n'] for p in plist)}
             # NFL teams and colleges
             nfl = collections.defaultdict(lambda: {'n': 0, 'pts': 0.0}); col = collections.defaultdict(lambda: {'n': 0, 'pts': 0.0, 'players': collections.Counter()})
