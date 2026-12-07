@@ -349,6 +349,12 @@ def main():
             if not t:
                 t = (tm.get('n') or {}).get('%s|%s' % (re.sub(r'[^a-z]', '', re.sub(r'\b(jr|sr|ii|iii|iv)\b\.?', '', (pname(pid) or '').lower())), v.get('position')))
         return (byes.get(str(y)) or {}).get(NFLV.get(t, t)) if t else None
+    # a bye week is not a week he was benched: weeks his team had no game come off the weeks rostered (unless a manager started him anyway)
+    for pid, pl in P.items():
+        for (m, y), arr in pl['own'].items():
+            bw = bye_of(pid, y)
+            if bw and arr[bw - 1] == 'b':
+                pl['mgr'][m][0] -= 1
     # ------------------------------------------------------------------ write
     def latest_team(pid):
         v = db.get(pid) or {}
