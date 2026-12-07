@@ -294,6 +294,32 @@ def main():
             rep = {ww: st for ww, st, ty in (INJ.get(y, {}).get(g) or [])} if g else {}
             (pl['sp_q'] if rep.get(w) in ('Q', 'D') else pl['sp_ok']).append(pts)
 
+    # ------------------------------------------------------------------ bye weeks: the week his NFL team (modal team of the season) had no game
+    byes = jload(os.path.join(CACHE, 'pl_byes.json'), {}) or {}
+    if not args.no_net and not all(str(y) in byes for y in seasons):
+        try:
+            by = collections.defaultdict(lambda: collections.defaultdict(set))
+            for r in csv.DictReader(io.StringIO(http('https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv').decode('utf-8'))):
+                if r['game_type'] == 'REG' and int(r['season']) in seasons:
+                    by[int(r['season'])][r['home_team']].add(int(r['week'])); by[int(r['season'])][r['away_team']].add(int(r['week']))
+            for y, tm in by.items():
+                last = max(max(v) for v in tm.values())
+                byes[str(y)] = {t: next((w for w in range(1, last + 1) if w not in wk), None) for t, wk in tm.items() if len(wk) < last}
+            jdump(os.path.join(CACHE, 'pl_byes.json'), byes)
+        except Exception as e:
+            print('schedule: %s' % e, file=sys.stderr)
+    NFLV = {'LAR': 'LA', 'JAC': 'JAX', 'WSH': 'WAS'}
+    def bye_of(pid, y):
+        v = db.get(pid) or {}
+        if v.get('position') == 'DEF' or pid.isalpha():
+            t = NFLV.get(pid, pid)
+        else:
+            tm = pteams.get(y) or {}
+            g = gsis.get(pid)
+            t = (tm.get('g') or {}).get(g) if g else None
+            if not t:
+                t = (tm.get('n') or {}).get('%s|%s' % (re.sub(r'[^a-z]', '', re.sub(r'\b(jr|sr|ii|iii|iv)\b\.?', '', (pname(pid) or '').lower())), v.get('position')))
+        return (byes.get(str(y)) or {}).get(NFLV.get(t, t)) if t else None
     # ------------------------------------------------------------------ write
     def latest_team(pid):
         v = db.get(pid) or {}
@@ -350,7 +376,7 @@ def main():
         mgr = sorted([[m, a[0], a[1], r1(a[2]), r1(a[3]), a[4], a[5]] for m, a in pl['mgr'].items()], key=lambda x: (-x[2], -x[1], x[0]))
         games = sorted(pl['games'], key=lambda g: -g[0])[:5]
         tp = sorted(pl['tp'], key=lambda p: -(p['swing'] or 0))[:8]
-        det = {'own': own, 'mgr': mgr, 'tx': sorted(pl['tx'], key=lambda t: (t[0], t[1])), 'dr': sorted(pl['dr']), 'ch': sorted(pl['ch']), 'fn': sorted(pl['fn']), 'tp': tp, 'sg': sorted(pl['sg']),
+        det = {'bye': {str(y): bye_of(pid, y) for y in sorted({o[1] for o in own}) if bye_of(pid, y)}, 'own': own, 'mgr': mgr, 'tx': sorted(pl['tx'], key=lambda t: (t[0], t[1])), 'dr': sorted(pl['dr']), 'ch': sorted(pl['ch']), 'fn': sorted(pl['fn']), 'tp': tp, 'sg': sorted(pl['sg']),
                'best': [[r1(g[0]), g[1], g[2], g[3], g[4], g[5]] for g in games], 'tpn': len(pl['tp']),
                'inj': {'O': inj['O'], 'OS': inj['OS'], 'D': inj['D'], 'DS': inj['DS'], 'Q': inj['Q'], 'QS': inj['QS'], 'types': pl['injtypes'].most_common(4),
                        'ppgQ': r1(sum(pl['sp_q']) / len(pl['sp_q'])) if pl['sp_q'] else None, 'nQ': len(pl['sp_q']), 'ppgOk': r1(sum(pl['sp_ok']) / len(pl['sp_ok'])) if pl['sp_ok'] else None}}
