@@ -1,0 +1,296 @@
+{
+ "schema": 1,
+ "generated": "2026-12-07T08:29:56Z",
+ "season": 2026,
+ "managers": [
+  {
+   "id": "ben",
+   "name": "Ben",
+   "active": true,
+   "years": [
+    2013,
+    2026
+   ],
+   "titles": 3,
+   "finals": 5,
+   "playoffs": 8,
+   "seasons": 14,
+   "w": 126,
+   "l": 73,
+   "team": "🏆🏆🏆 Lore of the Rings 🏆🏆🏆",
+   "lastResult": "In progress"
+  },
+  {
+   "id": "haan",
+   "name": "Haan",
+   "active": true,
+   "years": [
+    2013,
+    2026
+   ],
+   "titles": 2,
+   "finals": 2,
+   "playoffs": 6,
+   "seasons": 14,
+   "w": 93,
+   "l": 106,
+   "team": "Dear Jon(Taylors Version)",
+   "lastResult": "In progress"
+  },
+  {
+   "id": "ryan",
+   "name": "Ryan",
+   "active": true,
+   "years": [
+    2013,
+    2026
+   ],
+   "titles": 2,
+   "finals": 5,
+   "playoffs": 7,
+   "seasons": 14,
+   "w": 103,
+   "l": 96,
+   "team": "Covet Thy Nabers Flowers",
+   "lastResult": "In progress"
+  },
+  {
+   "id": "alex",
+   "name": "Alex",
+   "active": true,
+   "years": [
+    2013,
+    2026
+   ],
+   "titles": 1,
+   "finals": 1,
+   "playoffs": 4,
+   "seasons": 8,
+   "w": 59,
+   "l": 55,
+   "team": "Songs in the Key of Ball",
+   "lastResult": "In progress"
+  },
+  {
+   "id": "ankit",
+   "name": "Ankit",
+   "active": true,
+   "years": [
+    2013,
+    2026
+   ],
+   "titles": 1,
+   "finals": 1,
+   "playoffs": 3,
+   "seasons": 14,
+   "w": 89,
+   "l": 110,
+   "team": "diviNg to pYl on",
+   "lastResult": "In progress"
+  },
+  {
+   "id": "jake",
+   "name": "Jake",
+   "active": true,
+   "years": [
+    2013,
+    2026
+   ],
+   "titles": 1,
+   "finals": 2,
+   "playoffs": 4,
+   "seasons": 14,
+   "w": 102,
+   "l": 97,
+   "team": "12 Teams 1 Cup",
+   "lastResult": "In progress"
+  },
+  {
+   "id": "aidan",
+   "name": "Aidan",
+   "active": true,
+   "years": [
+    2016,
+    2026
+   ],
+   "titles": 0,
+   "finals": 2,
+   "playoffs": 5,
+   "seasons": 11,
+   "w": 81,
+   "l": 76,
+   "team": "Hot Ones Time Machine",
+   "lastResult": "In progress"
+  },
+  {
+   "id": "christian",
+   "name": "Christian",
+   "active": true,
+   "years": [
+    2024,
+    2026
+   ],
+   "titles": 0,
+   "finals": 0,
+   "playoffs": 0,
+   "seasons": 3,
+   "w": 17,
+   "l": 25,
+   "team": "Spider 3 Y Banana",
+   "lastResult": "In progress"
+  },
+  {
+   "id": "joe",
+   "name": "Joe",
+   "active": true,
+   "years": [
+    2013,
+    2026
+   ],
+   "titles": 0,
+   "finals": 2,
+   "playoffs": 6,
+   "seasons": 14,
+   "w": 96,
+   "l": 103,
+   "team": "Virtue Signal Caller",
+   "lastResult": "In progress"
+  },
+  {
+   "id": "kaitlyn",
+   "name": "Kaitlyn",
+   "active": true,
+   "years": [
+    2026,
+    2026
+   ],
+   "titles": 0,
+   "finals": 0,
+   "playoffs": 0,
+   "seasons": 1,
+   "w": 5,
+   "l": 7,
+   "team": "All-in on Allen",
+   "lastResult": "In progress"
+  },
+  {
+   "id": "stephanie",
+   "name": "Stephanie",
+   "active": true,
+   "years": [
+    2026,
+    2026
+   ],
+   "titles": 0,
+   "finals": 0,
+   "playoffs": 0,
+   "seasons": 1,
+   "w": 7,
+   "l": 5,
+   "team": "The Lady Greyhounds",
+   "lastResult": "In progress"
+  },
+  {
+   "id": "steven",
+   "name": "Steven",
+   "active": true,
+   "years": [
+    2013,
+    2026
+   ],
+   "titles": 0,
+   "finals": 2,
+   "playoffs": 6,
+   "seasons": 14,
+   "w": 103,
+   "l": 96,
+   "team": "No Country For Old Men",
+   "lastResult": "In progress"
+  },
+  {
+   "id": "tommy",
+   "name": "Tommy",
+   "active": false,
+   "years": [
+    2015,
+    2023
+   ],
+   "titles": 2,
+   "finals": 2,
+   "playoffs": 3,
+   "seasons": 9,
+   "w": 60,
+   "l": 69,
+   "team": "To Be Or Not To Be…Back",
+   "lastResult": "Sacko"
+  },
+  {
+   "id": "oleg",
+   "name": "Oleg",
+   "active": false,
+   "years": [
+    2013,
+    2021
+   ],
+   "titles": 1,
+   "finals": 1,
+   "playoffs": 2,
+   "seasons": 8,
+   "w": 48,
+   "l": 65,
+   "team": "Twitch Plays Fantasy",
+   "lastResult": "Missed playoffs"
+  },
+  {
+   "id": "eli",
+   "name": "Eli",
+   "active": false,
+   "years": [
+    2015,
+    2015
+   ],
+   "titles": 0,
+   "finals": 1,
+   "playoffs": 1,
+   "seasons": 1,
+   "w": 8,
+   "l": 6,
+   "team": "",
+   "lastResult": "Runner-up"
+  },
+  {
+   "id": "john",
+   "name": "John",
+   "active": false,
+   "years": [
+    2014,
+    2014
+   ],
+   "titles": 0,
+   "finals": 0,
+   "playoffs": 0,
+   "seasons": 1,
+   "w": 4,
+   "l": 10,
+   "team": "",
+   "lastResult": "Sacko"
+  },
+  {
+   "id": "zak",
+   "name": "Zak",
+   "active": false,
+   "years": [
+    2013,
+    2013
+   ],
+   "titles": 0,
+   "finals": 0,
+   "playoffs": 0,
+   "seasons": 1,
+   "w": 6,
+   "l": 8,
+   "team": "",
+   "lastResult": "Missed playoffs"
+  }
+ ]
+}

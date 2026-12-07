@@ -76,6 +76,15 @@ jobs:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}   # the comment of the week (most reactions), chosen once and kept in data/comment_<week>.json
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # reads the Content Boy Coin and hot takes out of data/podcast_transcript.json (once per episode)
         run: python3 tools/build_recap.py
+      # Managers page: one JSON per manager, built from every tool's data through the Record Book's loader (players cached in data/cache)
+      - uses: actions/checkout@v4
+        with:
+          repository: namkurd/Recordbook
+          ref: claude/initial-build
+          path: recordbook
+      - name: "Managers page data"
+        continue-on-error: true
+        run: python3 tools/build_managers.py --rb recordbook
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
