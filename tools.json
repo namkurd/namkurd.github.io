@@ -149,9 +149,10 @@
       "logo": "/shell/icons/tools/playoffhunt.svg",
       "tagline": "Who's in, who's out",
       "path": "/SleeperLiveRumbles/rumbles.html?tab=playoffs",
-      "wide": true,
       "gate": "playoffhunt",
-      "description": "The playoff race: odds, clinching scenarios and the Sacko hunt"
+      "description": "The playoff race: odds, clinching scenarios and the Sacko hunt",
+      "sq": true,
+      "label": "Playoff Hunt"
     },
     {
       "id": "champions",
@@ -163,8 +164,9 @@
       "tagline": "Hall of champions and the sacko wall",
       "tab": "history",
       "path": "/champions/",
-      "wide": true,
-      "description": "Every champion and sacko, with photos"
+      "description": "Every champion and sacko, with photos",
+      "sq": true,
+      "label": "Champions"
     },
     {
       "id": "managers",
@@ -172,12 +174,13 @@
       "short": "Managers",
       "color": "#4f8cff",
       "color2": "#fbbf24",
-      "logo": "/shell/icons/tools/champions.svg",
+      "logo": "/shell/icons/tools/managers.svg",
       "tagline": "Every manager's career, highs and lows",
       "tab": "history",
       "path": "/managers/",
-      "wide": true,
-      "description": "Career pages: seasons, rivals, playoffs, style, players and top plays"
+      "description": "Career pages: seasons, rivals, playoffs, style, players and top plays",
+      "sq": true,
+      "label": "Managers"
     },
     {
       "id": "players",
@@ -189,8 +192,9 @@
       "tagline": "Every player's history in the league",
       "tab": "history",
       "path": "/players/",
-      "wide": true,
-      "description": "Owners, moves, auction history, injuries, plays and Shotguns for every player who started or was drafted"
+      "description": "Owners, moves, auction history, injuries, plays and Shotguns for every player who started or was drafted",
+      "sq": true,
+      "label": "Players"
     }
   ],
   "external": [
