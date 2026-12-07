@@ -25,7 +25,7 @@
     },
     {
      "k": "Race",
-     "t": "On the bubble: Stephanie 90%, Ryan 75%, Alex 33%"
+     "t": "On the bubble: Ryan 80%, Alex 29%"
     }
    ],
    "id": 0
@@ -1683,7 +1683,7 @@
    "dur": 7,
    "title": "Playoff hunt",
    "head": "",
-   "bubble": "On the bubble: Stephanie 90%, Ryan 75%, Alex 33%",
+   "bubble": "On the bubble: Ryan 80%, Alex 29%",
    "spots": 6,
    "byes": 2,
    "weeksLeft": 2,
@@ -1706,7 +1706,7 @@
      "R": 160,
      "make": 1,
      "prev": 1,
-     "bye": 0.817,
+     "bye": 0.919,
      "x": true,
      "z": false,
      "top": false,
@@ -1716,9 +1716,9 @@
      "m": "Jake",
      "rank": 3,
      "R": 146,
-     "make": 0.999,
+     "make": 1,
      "prev": 0.959,
-     "bye": 0.171,
+     "bye": 0.084,
      "x": false,
      "z": false,
      "top": false,
@@ -1728,9 +1728,9 @@
      "m": "Stephanie",
      "rank": 4,
      "R": 131,
-     "make": 0.899,
+     "make": 0.95,
      "prev": 0.825,
-     "bye": 0.01,
+     "bye": 0.001,
      "x": false,
      "z": false,
      "top": false,
@@ -1740,9 +1740,9 @@
      "m": "Haan",
      "rank": 5,
      "R": 130,
-     "make": 0.925,
+     "make": 0.966,
      "prev": 0.811,
-     "bye": 0.011,
+     "bye": 0.006,
      "x": false,
      "z": false,
      "top": false,
@@ -1752,9 +1752,9 @@
      "m": "Ryan",
      "rank": 6,
      "R": 130,
-     "make": 0.746,
+     "make": 0.797,
      "prev": 0.785,
-     "bye": 0.001,
+     "bye": 0,
      "x": false,
      "z": false,
      "top": false,
@@ -1764,7 +1764,7 @@
      "m": "Ankit",
      "rank": 7,
      "R": 114,
-     "make": 0.067,
+     "make": 0.001,
      "prev": 0.215,
      "bye": 0,
      "x": false,
@@ -1776,7 +1776,7 @@
      "m": "Kaitlyn",
      "rank": 8,
      "R": 110,
-     "make": 0.037,
+     "make": 0.001,
      "prev": 0.177,
      "bye": 0,
      "x": false,
@@ -1788,7 +1788,7 @@
      "m": "Alex",
      "rank": 9,
      "R": 109,
-     "make": 0.327,
+     "make": 0.286,
      "prev": 0.225,
      "bye": 0,
      "x": false,
@@ -1846,102 +1846,8 @@
      "m": "Jake",
      "kind": "clinch",
      "own": 9,
-     "need": 1,
-     "allow": 0,
-     "help": [
-      {
-       "n": "Ankit",
-       "th": 13
-      },
-      {
-       "n": "Kaitlyn",
-       "th": 17
-      },
-      {
-       "n": "Alex",
-       "th": 18
-      }
-     ],
-     "make": 0.999
-    },
-    {
-     "m": "Stephanie",
-     "kind": "clinch",
-     "own": null,
-     "need": 16,
-     "allow": 0,
-     "help": [
-      {
-       "n": "Ankit",
-       "th": 13
-      },
-      {
-       "n": "Kaitlyn",
-       "th": 17
-      },
-      {
-       "n": "Alex",
-       "th": 18
-      }
-     ],
-     "make": 0.899
-    },
-    {
-     "m": "Ben",
-     "kind": "bye",
-     "own": 15,
-     "need": 2,
-     "allow": 0,
-     "help": [
-      {
-       "n": "Jake",
-       "th": 8
-      }
-     ],
-     "make": 0.99
-    },
-    {
-     "m": "Joe",
-     "kind": "elim",
-     "own": null,
-     "need": 13,
-     "must": 2,
-     "help": [
-      {
-       "n": "Ankit",
-       "th": 17
-      }
-     ],
-     "make": 0
-    },
-    {
-     "m": "Kaitlyn",
-     "kind": "elim",
-     "own": 20,
-     "need": 1,
-     "must": 2,
-     "help": [
-      {
-       "n": "Haan",
-       "th": 2
-      },
-      {
-       "n": "Ryan",
-       "th": 2
-      },
-      {
-       "n": "Ankit",
-       "th": 18
-      }
-     ],
-     "make": 0.037
-    },
-    {
-     "m": "Ankit",
-     "kind": "elim",
-     "own": 16,
-     "need": 0,
-     "must": 1,
+     "need": 9,
+     "allow": 3,
      "help": [
       {
        "n": "Stephanie",
@@ -1956,7 +1862,87 @@
        "th": 5
       }
      ],
-     "make": 0.067
+     "make": 1
+    },
+    {
+     "m": "Stephanie",
+     "kind": "clinch",
+     "own": null,
+     "need": 18,
+     "allow": 0,
+     "help": [
+      {
+       "n": "Ankit",
+       "th": 15
+      },
+      {
+       "n": "Kaitlyn",
+       "th": 19
+      },
+      {
+       "n": "Alex",
+       "th": 20
+      }
+     ],
+     "make": 0.95
+    },
+    {
+     "m": "Ben",
+     "kind": "bye",
+     "own": 15,
+     "need": 6,
+     "allow": 0,
+     "help": [
+      {
+       "n": "Jake",
+       "th": 12
+      }
+     ],
+     "make": 0.99
+    },
+    {
+     "m": "Ankit",
+     "kind": "elim",
+     "own": 16,
+     "need": 3,
+     "must": 1,
+     "help": [
+      {
+       "n": "Stephanie",
+       "th": 7
+      },
+      {
+       "n": "Haan",
+       "th": 8
+      },
+      {
+       "n": "Ryan",
+       "th": 8
+      }
+     ],
+     "make": 0.001
+    },
+    {
+     "m": "Kaitlyn",
+     "kind": "elim",
+     "own": 20,
+     "need": 13,
+     "must": 1,
+     "help": [
+      {
+       "n": "Stephanie",
+       "th": 13
+      },
+      {
+       "n": "Haan",
+       "th": 14
+      },
+      {
+       "n": "Ryan",
+       "th": 14
+      }
+     ],
+     "make": 0.001
     }
    ],
    "noElim": false,
@@ -2407,11 +2393,11 @@
    "comment": null,
    "items": [
     {
-     "t": "Not even 1p and kait's already winning",
+     "t": "Washington hopefully gives up and puts B team in soon w…",
      "ch": "gameday",
-     "n": 14,
-     "p": 4,
-     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1795973746686679"
+     "n": 16,
+     "p": 6,
+     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796582994780989"
     },
     {
      "t": "Can’t believe that was also part of Puka trade, Steven…",
@@ -2677,7 +2663,7 @@
     {
      "label": "Playoffs begin",
      "when": "Thu Dec 17",
-     "days": 11,
+     "days": 10,
      "kind": "playoffs"
     }
    ],
@@ -2685,5 +2671,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=12",
- "generatedAt": "2026-12-06T19:24:09Z"
+ "generatedAt": "2026-12-07T01:56:40Z"
 }

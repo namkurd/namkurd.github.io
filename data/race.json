@@ -12,7 +12,7 @@
    "R": 172,
    "make": 1,
    "bye": 0.99,
-   "one": 0.904,
+   "one": 0.787,
    "x": true,
    "z": false,
    "top": false,
@@ -34,14 +34,14 @@
     },
     "b": {
      "own": 15,
-     "real": 2,
+     "real": 6,
      "long": 0,
      "help": {
       "allow": 0,
       "list": [
        {
         "n": "Jake",
-        "th": 8
+        "th": 12
        }
       ]
      }
@@ -53,8 +53,8 @@
    "rank": 2,
    "R": 160,
    "make": 1,
-   "bye": 0.817,
-   "one": 0.089,
+   "bye": 0.919,
+   "one": 0.21,
    "x": true,
    "z": false,
    "top": false,
@@ -62,36 +62,36 @@
    "scen": {
     "p": {
      "own": 0,
-     "real": 0,
+     "real": 1,
      "long": 0,
      "help": {
       "allow": 3,
       "list": [
        {
         "n": "Stephanie",
-        "th": 9
+        "th": 10
        },
        {
         "n": "Haan",
-        "th": 10
+        "th": 11
        },
        {
         "n": "Ryan",
-        "th": 10
+        "th": 11
        }
       ]
      }
     },
     "b": {
      "own": null,
-     "real": 15,
+     "real": 18,
      "long": 8,
      "help": {
       "allow": 0,
       "list": [
        {
         "n": "Jake",
-        "th": 9
+        "th": 12
        }
       ]
      }
@@ -102,9 +102,9 @@
    "m": "Jake",
    "rank": 3,
    "R": 146,
-   "make": 0.999,
-   "bye": 0.171,
-   "one": 0.007,
+   "make": 1,
+   "bye": 0.084,
+   "one": 0.003,
    "x": false,
    "z": false,
    "top": false,
@@ -112,154 +112,10 @@
    "scen": {
     "p": {
      "own": 9,
-     "real": 1,
+     "real": 9,
      "long": 0,
      "help": {
-      "allow": 0,
-      "list": [
-       {
-        "n": "Ankit",
-        "th": 13
-       },
-       {
-        "n": "Kaitlyn",
-        "th": 17
-       },
-       {
-        "n": "Alex",
-        "th": 18
-       }
-      ]
-     }
-    }
-   }
-  },
-  {
-   "m": "Stephanie",
-   "rank": 4,
-   "R": 131,
-   "make": 0.899,
-   "bye": 0.01,
-   "one": 0,
-   "x": false,
-   "z": false,
-   "top": false,
-   "dead": false,
-   "scen": {
-    "p": {
-     "own": null,
-     "real": 16,
-     "long": 5,
-     "help": {
-      "allow": 0,
-      "list": [
-       {
-        "n": "Ankit",
-        "th": 13
-       },
-       {
-        "n": "Kaitlyn",
-        "th": 17
-       },
-       {
-        "n": "Alex",
-        "th": 18
-       }
-      ]
-     }
-    }
-   }
-  },
-  {
-   "m": "Haan",
-   "rank": 5,
-   "R": 130,
-   "make": 0.925,
-   "bye": 0.011,
-   "one": 0,
-   "x": false,
-   "z": false,
-   "top": false,
-   "dead": false,
-   "scen": {
-    "p": {
-     "own": null,
-     "real": 17,
-     "long": 6,
-     "help": {
-      "allow": 0,
-      "list": [
-       {
-        "n": "Ankit",
-        "th": 13
-       },
-       {
-        "n": "Kaitlyn",
-        "th": 17
-       },
-       {
-        "n": "Alex",
-        "th": 18
-       }
-      ]
-     }
-    }
-   }
-  },
-  {
-   "m": "Ryan",
-   "rank": 6,
-   "R": 130,
-   "make": 0.746,
-   "bye": 0.001,
-   "one": 0,
-   "x": false,
-   "z": false,
-   "top": false,
-   "dead": false,
-   "scen": {
-    "p": {
-     "own": null,
-     "real": 16,
-     "long": 6,
-     "help": {
-      "allow": 0,
-      "list": [
-       {
-        "n": "Ankit",
-        "th": 12
-       },
-       {
-        "n": "Kaitlyn",
-        "th": 16
-       },
-       {
-        "n": "Alex",
-        "th": 17
-       }
-      ]
-     }
-    }
-   }
-  },
-  {
-   "m": "Ankit",
-   "rank": 7,
-   "R": 114,
-   "make": 0.067,
-   "bye": 0,
-   "one": 0,
-   "x": false,
-   "z": false,
-   "top": false,
-   "dead": false,
-   "scen": {
-    "o": {
-     "own": 16,
-     "real": 0,
-     "long": 0,
-     "help": {
-      "allow": 2,
+      "allow": 3,
       "list": [
        {
         "n": "Stephanie",
@@ -279,10 +135,131 @@
    }
   },
   {
+   "m": "Stephanie",
+   "rank": 4,
+   "R": 131,
+   "make": 0.95,
+   "bye": 0.001,
+   "one": 0,
+   "x": false,
+   "z": false,
+   "top": false,
+   "dead": false,
+   "scen": {
+    "p": {
+     "own": null,
+     "real": 18,
+     "long": 5,
+     "help": {
+      "allow": 0,
+      "list": [
+       {
+        "n": "Ankit",
+        "th": 15
+       },
+       {
+        "n": "Kaitlyn",
+        "th": 19
+       },
+       {
+        "n": "Alex",
+        "th": 20
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "m": "Haan",
+   "rank": 5,
+   "R": 130,
+   "make": 0.966,
+   "bye": 0.006,
+   "one": 0,
+   "x": false,
+   "z": false,
+   "top": false,
+   "dead": false,
+   "scen": {
+    "p": {
+     "own": null,
+     "real": 19,
+     "long": 6,
+     "help": {
+      "allow": 0,
+      "list": [
+       {
+        "n": "Ankit",
+        "th": 15
+       },
+       {
+        "n": "Kaitlyn",
+        "th": 19
+       },
+       {
+        "n": "Alex",
+        "th": 20
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "m": "Ryan",
+   "rank": 6,
+   "R": 130,
+   "make": 0.797,
+   "bye": 0,
+   "one": 0,
+   "x": false,
+   "z": false,
+   "top": false,
+   "dead": false,
+   "scen": {}
+  },
+  {
+   "m": "Ankit",
+   "rank": 7,
+   "R": 114,
+   "make": 0.001,
+   "bye": 0,
+   "one": 0,
+   "x": false,
+   "z": false,
+   "top": false,
+   "dead": false,
+   "scen": {
+    "o": {
+     "own": 16,
+     "real": 3,
+     "long": 0,
+     "help": {
+      "allow": 2,
+      "list": [
+       {
+        "n": "Stephanie",
+        "th": 7
+       },
+       {
+        "n": "Haan",
+        "th": 8
+       },
+       {
+        "n": "Ryan",
+        "th": 8
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
    "m": "Kaitlyn",
    "rank": 8,
    "R": 110,
-   "make": 0.037,
+   "make": 0.001,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -292,22 +269,22 @@
    "scen": {
     "o": {
      "own": 20,
-     "real": 1,
+     "real": 13,
      "long": 1,
      "help": {
-      "allow": 1,
+      "allow": 2,
       "list": [
        {
+        "n": "Stephanie",
+        "th": 13
+       },
+       {
         "n": "Haan",
-        "th": 2
+        "th": 14
        },
        {
         "n": "Ryan",
-        "th": 2
-       },
-       {
-        "n": "Ankit",
-        "th": 18
+        "th": 14
        }
       ]
      }
@@ -318,29 +295,14 @@
    "m": "Alex",
    "rank": 9,
    "R": 109,
-   "make": 0.327,
+   "make": 0.286,
    "bye": 0,
    "one": 0,
    "x": false,
    "z": false,
    "top": false,
    "dead": false,
-   "scen": {
-    "o": {
-     "own": null,
-     "real": 1,
-     "long": 2,
-     "help": {
-      "allow": -1,
-      "list": [
-       {
-        "n": "Ankit",
-        "th": 17
-       }
-      ]
-     }
-    }
-   }
+   "scen": {}
   },
   {
    "m": "Joe",
@@ -356,14 +318,22 @@
    "scen": {
     "o": {
      "own": null,
-     "real": 13,
+     "real": null,
      "long": 14,
      "help": {
       "allow": -1,
       "list": [
        {
         "n": "Ankit",
-        "th": 17
+        "th": 4
+       },
+       {
+        "n": "Kaitlyn",
+        "th": 8
+       },
+       {
+        "n": "Alex",
+        "th": 9
        }
       ]
      }
@@ -422,5 +392,5 @@
    }
   }
  ],
- "generatedAt": "2026-12-06T19:23:54Z"
+ "generatedAt": "2026-12-07T01:56:25Z"
 }
