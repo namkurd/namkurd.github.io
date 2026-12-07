@@ -98,7 +98,7 @@ def main():
                 if ros and sum(v['pts'] for v in ros.values()) > 0:
                     MU[y][w] = ros
             mc[str(y)] = MU[y]
-        if str(y) in tc and y != cur:
+        if str(y) in tc and y != cur and all('id' in t for t in tc[str(y)] if t['ty'] == 'trade'):
             TX[y] = tc[str(y)]
         elif lid and not args.no_net:
             seen = {}
@@ -106,7 +106,7 @@ def main():
                 try:
                     for t in api('%s/transactions/%d' % (lid, w)):
                         if t.get('status') == 'complete':
-                            seen[t['transaction_id']] = {'ty': t['type'], 'c': t.get('created'), 'r': t.get('roster_ids') or [], 'a': t.get('adds') or {}, 'd': t.get('drops') or {},
+                            seen[t['transaction_id']] = {'id': t['transaction_id'], 'pk': [[k['season'], k['round'], k['roster_id'], k['previous_owner_id'], k['owner_id']] for k in (t.get('draft_picks') or [])], 'ty': t['type'], 'c': t.get('created'), 'r': t.get('roster_ids') or [], 'a': t.get('adds') or {}, 'd': t.get('drops') or {},
                                                          'bid': (t.get('settings') or {}).get('waiver_bid'), 'fab': [[b['sender'], b['receiver'], b['amount']] for b in (t.get('waiver_budget') or [])]}
                 except Exception as e:
                     print('txns %d wk %d: %s' % (y, w, e), file=sys.stderr)
@@ -200,9 +200,17 @@ def main():
         for t in TX.get(y, []):
             w = fweek(y, t['c'] or 0); who = lambda rid: rosters[y].get(int(rid)) if rid is not None else None
             if t['ty'] == 'trade':
+                recv = {}   # what each side got: players, picks, FAB
+                for pid, to in t['a'].items():
+                    recv.setdefault(who(to), []).append(('%s %s' % ((db.get(pid) or {}).get('position') or '', pname(pid) or pid)).strip())
+                for sn, rc, orig, prev, own_ in t.get('pk') or []:
+                    recv.setdefault(who(own_), []).append("'%s R%s pick%s" % (str(sn)[2:], rc, '' if orig == prev else ' (%s\u2019s)' % who(orig)))
+                for snd, rcv, amt in t.get('fab') or []:
+                    recv.setdefault(who(rcv), []).append('$%s FAB' % amt)
+                xt = [t.get('id'), recv]
                 for pid, to in t['a'].items():
                     frm = next((who(r) for r in t['r'] if r != to), None)
-                    pl = player(pid); pl['trades'] += 1; pl['tx'].append([y, w, 'trade', who(to), frm, None]); pl['owners'].add(who(to))
+                    pl = player(pid); pl['trades'] += 1; pl['tx'].append([y, w, 'trade', who(to), frm, None, xt]); pl['owners'].add(who(to))
                 for pid, fr in t['d'].items():
                     player(pid)['owners'].add(who(fr))
             else:
@@ -346,7 +354,7 @@ def main():
             return out.setdefault(m, [MI[m], 0, 0, 0.0, 0, 0, 0, 0, 0, 0.0, 0, 0, 0, 0, 0])
         for m, a in pl['mgr'].items():
             e = g(m); e[1], e[2], e[3], e[13], e[14] = a[0], a[1], r1(a[2]), a[4], a[5]
-        for y, w, ty, m, other, bid in pl['tx']:
+        for y, w, ty, m, other, bid, *_x in pl['tx']:
             if m is None:
                 continue
             e = g(m)

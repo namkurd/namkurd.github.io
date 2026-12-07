@@ -63,6 +63,8 @@
   .tlh { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)); gap: 2px; font-size: .55rem; color: var(--dtf-dim); text-align: center; } .tlh span:first-child { visibility: hidden; }
   .key { display: flex; gap: 12px; font-size: .68rem; color: var(--dtf-dim); margin: 6px 0 2px; } .key i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -.1em; margin-right: 4px; background: var(--dtf-dim); } .key i.b { background: none; box-shadow: inset 0 0 0 1.5px var(--dtf-dim); }
   .ev { display: grid; grid-template-columns: 50px 52px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--dtf-border); font-size: .8rem; white-space: nowrap; } .ev:first-of-type { border-top: 0; }
+  .evw { border-top: 1px solid var(--dtf-border); } .evw:first-of-type { border-top: 0; } .evw .ev { border-top: 0; }
+  .trd { margin: -1px 0 7px 58px; padding: 6px 9px; border-radius: 9px; background: color-mix(in srgb, var(--dtf-text) 5%, transparent); font-size: .76rem; line-height: 1.45; color: var(--dtf-dim); } .trd b { color: var(--dtf-text); } .trd u { text-decoration: none; color: var(--dtf-text); font-weight: 700; } .trd a { display: inline-block; margin-top: 3px; color: #22d3ee; text-decoration: none; font-weight: 600; }
   .ev .d { color: var(--dtf-dim); font-size: .74rem; } .ev .t { font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; } .ev .w { overflow: hidden; text-overflow: ellipsis; } .ev .a { color: var(--dtf-dim); font-size: .74rem; }
   .tAdd { color: #34d399; } .tDrop { color: #f87171; } .tTrade { color: #60a5fa; }
   .pl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 9px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--dtf-border); padding: 7px 0; cursor: pointer; text-decoration: none; }
@@ -276,7 +278,13 @@
     if (!d.tx.length) return bd + '<p class="none">No adds, drops or trades since 2021. (Auction buys are on the Auction tab.)</p>';
     var ev = d.tx.slice().reverse().map(function (t) {
       var ty = t[2], lab = ty === 'add' ? 'Add' : ty === 'drop' ? 'Drop' : 'Trade', who = ty === 'trade' ? esc(t[4] || '?') + ' → <b>' + esc(t[3] || '?') + '</b>' : '<b>' + esc(t[3] || '?') + '</b>';
-      return '<div class="ev"><span class="d">' + yy(t[0]) + ' wk ' + t[1] + '</span><span class="t t' + lab + '">' + lab + '</span><span class="w">' + who + '</span><span class="a">' + (ty === 'add' ? (t[5] != null ? '$' + t[5] + ' FAB' : 'free agent') : '') + '</span></div>';
+      var x = t[6], tr = '';
+      if (x) {
+        var nm = r.name;
+        tr = '<div class="trd">' + Object.keys(x[1]).map(function (m) { return '<div><b>' + esc(m) + '</b> got ' + x[1][m].map(function (it) { return it.indexOf(nm) > 0 ? '<u>' + esc(it) + '</u>' : esc(it); }).join(', ') + '</div>'; }).join('') +
+          '<a href="/SleeperTradeNodes/?season=' + t[0] + '&manager=' + encodeURIComponent(t[3] || '') + (x[0] ? '&trade=' + encodeURIComponent(x[0]) : '') + '">See it in Trade Network \u2197</a></div>';
+      }
+      return '<div class="evw"><div class="ev"><span class="d">' + yy(t[0]) + ' wk ' + t[1] + '</span><span class="t t' + lab + '">' + lab + '</span><span class="w">' + who + '</span><span class="a">' + (ty === 'add' ? (t[5] != null ? '$' + t[5] + ' FAB' : 'free agent') : '') + '</span></div>' + tr + '</div>';
     }).join('');
     return bd + '<h3>Every move, newest first</h3>' + ev + (r.fab ? '<p class="note">$' + r.fab + ' of FAB in winning claims.</p>' : '');
   }
