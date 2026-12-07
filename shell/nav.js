@@ -86,7 +86,13 @@
   }
 
   function loadRegistry() {
-    try { var c = sessionStorage.getItem('dtf.registry'); if (c) return Promise.resolve(JSON.parse(c)); } catch (e) {}
+    try {
+      var c = sessionStorage.getItem('dtf.registry');
+      if (c) {   // paint from the session copy, but refresh it in the background so a changed menu shows on the next page
+        fetch('/tools.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) try { sessionStorage.setItem('dtf.registry', JSON.stringify(j)); } catch (e) {} }).catch(function () {});
+        return Promise.resolve(JSON.parse(c));
+      }
+    } catch (e) {}
     return fetch('/tools.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
       try { sessionStorage.setItem('dtf.registry', JSON.stringify(j)); } catch (e) {}
       return j;
