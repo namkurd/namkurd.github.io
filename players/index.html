@@ -58,6 +58,7 @@
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -.05em; }
   .tlr { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)); gap: 2px; margin: 2px 0; align-items: center; } .tlr b { font-size: .68rem; color: var(--dtf-dim); font-weight: 600; }
   .tlr i { display: block; height: 15px; border-radius: 3px; background: color-mix(in srgb, var(--dtf-text) 7%, transparent); } .tlr i.off { opacity: .25; background: none; }
+  .tlr i.bye { display: grid; place-items: center; font-style: normal; font-size: .54rem; font-weight: 800; color: var(--c); opacity: 1; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 30%, transparent) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1.5px var(--c); border-style: dashed; }
   .tlr i.b { box-shadow: inset 0 0 0 1.5px var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); } .tlr i.s { background: var(--c); }
   .tlh { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)); gap: 2px; font-size: .55rem; color: var(--dtf-dim); text-align: center; } .tlh span:first-child { visibility: hidden; }
   .key { display: flex; gap: 12px; font-size: .68rem; color: var(--dtf-dim); margin: 6px 0 2px; } .key i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -.1em; margin-right: 4px; background: var(--dtf-dim); } .key i.b { background: none; box-shadow: inset 0 0 0 1.5px var(--dtf-dim); }
@@ -252,7 +253,9 @@
     var tl = ys.map(function (y) {
       var cells = []; for (var w = 0; w < 17; w++) cells.push(['', null]);
       d.own.forEach(function (o) { if (o[1] !== y) return; for (var w = 0; w < o[2].length && w < 17; w++) { var c = o[2][w]; if (c !== '-') cells[w] = [c, o[0]]; } });
-      return '<div class="tlr"><b>' + yy(y) + '</b>' + cells.map(function (c, w) { var off = w + 1 > (thr[y] || 17); return c[1] ? '<i class="' + c[0] + '" style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + y + ' wk ' + (w + 1) + ' · ' + esc(c[1]) + ' · ' + (c[0] === 's' ? 'started' : 'on the bench') + '"></i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '</div>';
+      return '<div class="tlr"><b>' + yy(y) + '</b>' + cells.map(function (c, w) { var off = w + 1 > (thr[y] || 17); var bye = (d.bye || {})[y] === w + 1;
+        if (bye) return '<i class="bye" style="' + (c[1] ? '--c:' + mcol(IX.managers.indexOf(c[1])) : '--c:var(--dtf-dim)') + '" data-tip="' + y + ' wk ' + (w + 1) + ' \u00B7 bye week' + (c[1] ? ' \u00B7 ' + esc(c[1]) + (c[0] === 's' ? ' had him in the lineup' : ' had him on the roster') : ' \u00B7 not rostered') + '">B</i>';
+        return c[1] ? '<i class="' + c[0] + '" style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + y + ' wk ' + (w + 1) + ' · ' + esc(c[1]) + ' · ' + (c[0] === 's' ? 'started' : 'on the bench') + '"></i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '</div>';
     }).join('');
     var rows = d.mgr.map(function (m) { return { m: m[0], R: m[1], S: m[2], B: m[1] - m[2], W: m[5], L: m[6], P: m[3], G: m[2] ? m[3] / m[2] : null, pc: m[1] ? m[2] / m[1] : null }; });
     rows.sort(function (a, b) { var x = a[OWNSORT.k], y = b[OWNSORT.k]; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * OWNSORT.d || (a.m < b.m ? -1 : 1); });
@@ -262,7 +265,7 @@
       var hl = mi() >= 0 && IX.managers.indexOf(x.m) === mi();
       return '<tr' + (hl ? ' style="background:color-mix(in srgb,var(--dtf-accent) 14%,transparent)"' : '') + '><td class="l"><i class="dot" style="background:' + mcol(IX.managers.indexOf(x.m)) + '"></i>' + esc(x.m) + '</td><td>' + x.R + '</td><td>' + x.S + '</td><td>' + x.B + '</td><td>' + x.W + '</td><td>' + x.L + '</td><td class="x" style="width:70px"><span class="pb" style="width:64px;margin:0;position:relative"><i style="width:' + Math.round(100 * x.R / mx) + '%;background:color-mix(in srgb,var(--dtf-accent) 35%,transparent)"></i><i style="position:absolute;left:0;top:0;width:' + Math.round(100 * x.S / mx) + '%"></i></span></td><td>' + f1(x.P) + '</td><td>' + f1(x.G) + '</td></tr>';
     }).join('');
-    return '<h3>Week by week <span style="text-transform:none;letter-spacing:0">— colour = manager</span></h3>' + hd + tl + '<div class="key"><span><i></i>Started</span><span><i class="b"></i>Rostered, not started</span></div>' +
+    return '<h3>Week by week <span style="text-transform:none;letter-spacing:0">— colour = manager</span></h3>' + hd + tl + '<div class="key"><span><i></i>Started</span><span><i class="b"></i>Rostered, not started</span><span><i class="bye" style="background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dtf-dim) 40%,transparent) 0 2px,transparent 2px 4px)"></i>Bye week</span></div>' +
       '<h3>Manager comparison</h3><table><thead><tr>' + th('m', 'Manager', 'Manager', 1) + th('R', 'Rost', 'Weeks on his roster') + th('S', 'Start', 'Weeks he started him') + th('B', 'Bench', 'Weeks on the roster but not started') + th('W', 'W', 'Wins as that manager\u2019s starter') + th('L', 'L', 'Losses as that manager\u2019s starter') + '<th class="x" data-tip="Started (solid) against rostered (faint)">Bar</th>' + th('P', 'Pts', 'Points as his starter') + th('G', 'PPG', 'Points per start') + '</tr></thead><tbody>' + tb + '</tbody></table>';
   }
   function mi() { return ST.mgr === '' ? -1 : +ST.mgr; }
