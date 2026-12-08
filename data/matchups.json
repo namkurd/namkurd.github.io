@@ -1465,7 +1465,129 @@
 ],
 "hl": "156.65 – 144.71"
 }
+],
+"13": [
+{
+"best": "13.4.7",
+"it": 0.7315,
+"flips": 6,
+"margin": 2.38,
+"h2h": true,
+"names": [
+"Haan",
+"Steven"
+],
+"hl": "161.74 – 159.36"
+},
+{
+"best": "13.10.3",
+"it": 0.6975,
+"flips": 2,
+"margin": 0.98,
+"h2h": false,
+"names": [
+"Ryan",
+"Jake"
+],
+"hl": "119.33 – 118.35"
+},
+{
+"best": "13.8.10",
+"it": 0.5847,
+"flips": 3,
+"margin": 8.7,
+"h2h": false,
+"names": [
+"Ankit",
+"Ryan"
+],
+"hl": "128.03 – 119.33"
+},
+{
+"best": "13.3.2",
+"it": 0.5691,
+"flips": 3,
+"margin": 6.26,
+"h2h": false,
+"names": [
+"Jake",
+"Ben"
+],
+"hl": "118.35 – 112.09"
+},
+{
+"best": "13.8.3",
+"it": 0.5486,
+"flips": 2,
+"margin": 9.68,
+"h2h": false,
+"names": [
+"Ankit",
+"Jake"
+],
+"hl": "128.03 – 118.35"
+},
+{
+"best": "13.10.2",
+"it": 0.5177,
+"flips": 1,
+"margin": 7.24,
+"h2h": false,
+"names": [
+"Ryan",
+"Ben"
+],
+"hl": "119.33 – 112.09"
+},
+{
+"best": "13.8.2",
+"it": 0.5027,
+"flips": 1,
+"margin": 15.94,
+"h2h": false,
+"names": [
+"Ankit",
+"Ben"
+],
+"hl": "128.03 – 112.09"
+},
+{
+"best": "13.4.12",
+"it": 0.3449,
+"flips": 1,
+"margin": 15.24,
+"h2h": false,
+"names": [
+"Haan",
+"Stephanie"
+],
+"hl": "161.74 – 146.50"
+},
+{
+"best": "13.6.4",
+"it": 0.3391,
+"flips": 2,
+"margin": 8.65,
+"h2h": false,
+"names": [
+"Alex",
+"Haan"
+],
+"hl": "170.39 – 161.74"
+},
+{
+"best": "13.1.11",
+"it": 0.3385,
+"flips": 0,
+"margin": 6.49,
+"h2h": true,
+"names": [
+"Aidan",
+"Kaitlyn"
+],
+"hl": "136.32 – 129.83"
+}
 ]
 },
-"updatedAt": "2026-12-01T21:37:27Z"
+"updatedAt": "2026-12-08T13:27:23Z"
 }
