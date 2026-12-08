@@ -3,12 +3,28 @@
  "windowDays": 7,
  "topics": [
   {
+   "title": "0 QB not looking like the answer for superflex",
+   "needs_summary": true,
+   "channel": "gameday",
+   "messages": 25,
+   "people": 6,
+   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796644125887099"
+  },
+  {
    "title": "Washington hopefully gives up and puts B team in soon w…",
    "needs_summary": true,
    "channel": "gameday",
    "messages": 17,
    "people": 6,
    "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796582994780989"
+  },
+  {
+   "title": "Can I just say again how annoying the QB injury rule is?…",
+   "needs_summary": true,
+   "channel": "gameday",
+   "messages": 11,
+   "people": 5,
+   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796692772903429"
   },
   {
    "title": "No questions for our esteemed guests??",
@@ -27,22 +43,6 @@
    "href": "https://dtf-club.slack.com/archives/C048A37TBA5/p1796124132787709"
   },
   {
-   "title": "0 QB not looking like the answer for superflex",
-   "needs_summary": true,
-   "channel": "gameday",
-   "messages": 6,
-   "people": 3,
-   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796644125887099"
-  },
-  {
-   "title": "Every rumble matters",
-   "needs_summary": true,
-   "channel": "gameday",
-   "messages": 7,
-   "people": 2,
-   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796090171921909"
-  },
-  {
    "title": "I am actually not starting a quarterback this week. 0QB.…",
    "needs_summary": true,
    "channel": "management",
@@ -51,5 +51,5 @@
    "href": "https://dtf-club.slack.com/archives/C05TTM8DZMM/p1796318944448649"
   }
  ],
- "generatedAt": "2026-12-07T14:07:27Z"
+ "generatedAt": "2026-12-08T06:32:27Z"
 }
