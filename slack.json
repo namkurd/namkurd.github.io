@@ -19,6 +19,22 @@
    "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796582994780989"
   },
   {
+   "title": "Open to suggestions for matchup progress",
+   "needs_summary": true,
+   "channel": "gameday",
+   "messages": 16,
+   "people": 6,
+   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796725800978309"
+  },
+  {
+   "title": "Week 13 Standings *Sent using* Claude",
+   "needs_summary": true,
+   "channel": "standings",
+   "messages": 14,
+   "people": 5,
+   "href": "https://dtf-club.slack.com/archives/C048A37TBA5/p1796730039147609"
+  },
+  {
    "title": "Can I just say again how annoying the QB injury rule is?…",
    "needs_summary": true,
    "channel": "gameday",
@@ -33,23 +49,7 @@
    "messages": 7,
    "people": 4,
    "href": "https://dtf-club.slack.com/archives/CCFGS58UQ/p1796304277869709"
-  },
-  {
-   "title": "Week 12 Standings *Sent using* Claude",
-   "needs_summary": true,
-   "channel": "standings",
-   "messages": 8,
-   "people": 3,
-   "href": "https://dtf-club.slack.com/archives/C048A37TBA5/p1796124132787709"
-  },
-  {
-   "title": "I am actually not starting a quarterback this week. 0QB.…",
-   "needs_summary": true,
-   "channel": "management",
-   "messages": 5,
-   "people": 3,
-   "href": "https://dtf-club.slack.com/archives/C05TTM8DZMM/p1796318944448649"
   }
  ],
- "generatedAt": "2026-12-08T06:32:27Z"
+ "generatedAt": "2026-12-08T22:36:35Z"
 }
