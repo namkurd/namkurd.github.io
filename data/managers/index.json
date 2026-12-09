@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-08T15:51:16Z",
+ "generated": "2026-12-09T00:51:04Z",
  "season": 2026,
  "managers": [
   {
@@ -16,7 +16,7 @@
    "playoffs": 8,
    "seasons": 14,
    "w": 126,
-   "l": 73,
+   "l": 74,
    "team": "🏆🏆🏆 Lore of the Rings 🏆🏆🏆",
    "lastResult": "In progress"
   },
@@ -32,7 +32,7 @@
    "finals": 2,
    "playoffs": 6,
    "seasons": 14,
-   "w": 93,
+   "w": 94,
    "l": 106,
    "team": "Dear Jon(Taylors Version)",
    "lastResult": "In progress"
@@ -49,7 +49,7 @@
    "finals": 5,
    "playoffs": 7,
    "seasons": 14,
-   "w": 103,
+   "w": 104,
    "l": 96,
    "team": "Covet Thy Nabers Flowers",
    "lastResult": "In progress"
@@ -66,7 +66,7 @@
    "finals": 1,
    "playoffs": 4,
    "seasons": 8,
-   "w": 59,
+   "w": 60,
    "l": 55,
    "team": "Songs in the Key of Ball",
    "lastResult": "In progress"
@@ -84,7 +84,7 @@
    "playoffs": 3,
    "seasons": 14,
    "w": 89,
-   "l": 110,
+   "l": 111,
    "team": "diviNg to pYl on",
    "lastResult": "In progress"
   },
@@ -100,7 +100,7 @@
    "finals": 2,
    "playoffs": 4,
    "seasons": 14,
-   "w": 102,
+   "w": 103,
    "l": 97,
    "team": "12 Teams 1 Cup",
    "lastResult": "In progress"
@@ -118,7 +118,7 @@
    "playoffs": 5,
    "seasons": 11,
    "w": 81,
-   "l": 76,
+   "l": 77,
    "team": "Hot Ones Time Machine",
    "lastResult": "In progress"
   },
@@ -135,7 +135,7 @@
    "playoffs": 0,
    "seasons": 3,
    "w": 17,
-   "l": 25,
+   "l": 26,
    "team": "Spider 3 Y Banana",
    "lastResult": "In progress"
   },
@@ -152,7 +152,7 @@
    "playoffs": 6,
    "seasons": 14,
    "w": 96,
-   "l": 103,
+   "l": 104,
    "team": "Virtue Signal Caller",
    "lastResult": "In progress"
   },
@@ -168,7 +168,7 @@
    "finals": 0,
    "playoffs": 0,
    "seasons": 1,
-   "w": 5,
+   "w": 6,
    "l": 7,
    "team": "All-in on Allen",
    "lastResult": "In progress"
@@ -185,7 +185,7 @@
    "finals": 0,
    "playoffs": 0,
    "seasons": 1,
-   "w": 7,
+   "w": 8,
    "l": 5,
    "team": "The Lady Greyhounds",
    "lastResult": "In progress"
@@ -203,7 +203,7 @@
    "playoffs": 6,
    "seasons": 14,
    "w": 103,
-   "l": 96,
+   "l": 97,
    "team": "No Country For Old Men",
    "lastResult": "In progress"
   },

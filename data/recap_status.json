@@ -1,9 +1,5 @@
 {
  "week": 13,
- "ready": false,
- "waiting": [
-  "Lifetime standings (through week 12, needs 13)",
-  "Record Book (through week 12, needs 13)",
-  "Shotguns (through week 12, needs 13)"
- ]
+ "ready": true,
+ "waiting": []
 }
