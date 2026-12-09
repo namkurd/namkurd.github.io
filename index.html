@@ -328,8 +328,6 @@
   var $ = function (id) { return document.getElementById(id); };
   if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) $('foot').hidden = true;   // already installed
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  // the weekly recap: a green pill beside the title once there is one (data/recap.json, built from the finished week)
-  get('/data/recap.json').then(function (r) { var a = $('rcp'); if (!r || !r.week) return; a.href = '/recap/?week=' + r.week; a.innerHTML = '\u25B6 <span class="rw">Wk ' + r.week + '&nbsp;</span>recap'; a.hidden = false; }).catch(function () {});
   // the league in use: DTF Club by default, or a saved league picked here or in the nav menu (dtf.league / dtf.leagues)
   var LG = null, LGS = [];
   try { LGS = JSON.parse(localStorage.getItem('dtf.leagues') || '[]').filter(function (x) { return x && x.id; }); var lid0 = localStorage.getItem('dtf.league'); if (lid0) LG = LGS.filter(function (x) { return String(x.id) === String(lid0); })[0] || null; } catch (e) {}
@@ -357,6 +355,8 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     if (LG) { var c = $('lgcard'); c.innerHTML = '<b>' + esc(LG.name) + '</b>' + (LG.season ? ' <span style="color:var(--dtf-dim)">\u00b7 ' + esc(LG.season) + '</span>' : '') + '<p>Rumble Central shows this league\u2019s standings, matchups and scenarios with its own scoring. The other tools are for DTF Club.</p>'; c.hidden = false; }
   })();
+  // the weekly recap: a green pill beside the title once there is one (data/recap.json, built from the finished week)
+  (LG ? Promise.reject(0) : get('/data/recap.json')).then(function (r) { var a = $('rcp'); if (!r || !r.week) return; a.href = '/recap/?week=' + r.week; a.innerHTML = '\u25B6 <span class="rw">Wk ' + r.week + '&nbsp;</span>recap'; a.hidden = false; }).catch(function () {});
   function get(url) { return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function ago(iso) {
@@ -396,6 +396,7 @@
   // the champions tile shows the reigning champion and sacko
   function champLine() {
     var el = document.querySelector('#tile-champions .t'); if (!el) return;
+    if (LG) return;
     get('/champions/data.json').then(function (d) {
       var ss = (d.seasons || []).slice().sort(function (a, b) { return b.season - a.season; }), c = ss.filter(function (x) { return x.champion; })[0], k = ss.filter(function (x) { return x.sacko; })[0];
       if (c) el.innerHTML = '<img class="tr" src="/shell/icons/trophy.png" alt="" decoding="async"> <b>' + esc(c.champion.m) + '</b> ' + c.season + (k ? ' · 💩 <b>' + esc(k.sacko.m) + '</b> ' + k.season : '');
@@ -761,7 +762,7 @@
       return o.month + '/' + o.day + ' ' + o.hour + (o.dayPeriod || '').toLowerCase();
     } catch (e) { return ''; }
   }
-  Promise.allSettled([get('/feed.json'), get('/slack.json')]).then(function (res) {
+  Promise.allSettled(LG ? [Promise.reject(0), Promise.reject(0)] : [get('/feed.json'), get('/slack.json')]).then(function (res) {
     var sections = [], feed = res[0].status === 'fulfilled' ? res[0].value : null, slack = res[1].status === 'fulfilled' ? res[1].value : null;
     if (feed) { STANDINGS = feed.standings || []; feed.sections.forEach(function (s) { if (META[s.id]) sections.push({ id: s.id, items: s.items }); if (s.id === 'plays') { PL.feed = s.items; PLYEAR = feed.season; } }); paintNext(); }
     if (slack && slack.topics && slack.topics.length && (Date.now() - Date.parse(slack.generatedAt)) < 10 * 864e5) {
@@ -891,7 +892,7 @@
     document.body.appendChild(m); document.documentElement.classList.add('pmopen'); document.addEventListener('keydown', key);
   }
   // ---- latest podcast episode: the last YouTube link posted in #podcast (podcast.json, built by the Slack job)
-  get('/podcast.json').then(function (p) {
+  (LG ? Promise.reject(0) : get('/podcast.json')).then(function (p) {
     if (!p || !p.videoId) return;
     var tm = /^Episode\s+(\d+)\s*\u00b7\s*(.+)$/i.exec(p.title || '');   // 'Episode 53 · The Bill Romanowski Episode' -> 'Episode 53' beside the picture, the name underneath
     $('pod-e').textContent = tm ? 'Episode ' + tm[1] : '';
@@ -939,7 +940,7 @@
     var card = $('sg'); if (!card._go) { card._go = 1; card.style.cursor = 'pointer'; card.addEventListener('click', function (e) { if (!e.target.closest('a')) location.href = $('sg-a').href; }); }   // the whole card opens the Shotguns tab
     $('sg').hidden = false; fitHome();
   }
-  get('/shotguns.json').then(function (d) { if (d && d.managers) paintShotguns(d); }).catch(function () {});
+  (LG ? Promise.reject(0) : get('/shotguns.json')).then(function (d) { if (d && d.managers) paintShotguns(d); }).catch(function () {});
   paintMe();
 })();
 </script>

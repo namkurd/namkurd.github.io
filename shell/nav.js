@@ -388,8 +388,9 @@
     var host = D.createElement('dtf-nav'), s = host.attachShadow({ mode: 'open' });
     var vars = '--bg:rgba(20,23,29,.97);--bg2:#1b1f27;--bd:#2a2f3a;--tx:#e8eaf0;--dim:#9097a8;--ac:#f0914a;--acbg:rgba(240,145,74,.16)';   // dark only
     var lgNow = DTF.league();   // a saved secondary league: only the tools that can show another league are offered
-    var okFor = function (x) { return !lgNow || x.leagues || x.id === 'rumbles'; };
-    function items(tab) { return [].concat(reg.tools || [], reg.pages || [], reg.external || []).filter(function (x) { return x.tab === tab && okFor(x); }); }
+    var okFor = function (x) { return !lgNow || x.leagues || x.id === 'rumbles' || x.id === 'sleeper' || x.id === 'install'; };   // no Slack, podcast or DTF-only tools for another league
+    var fix = function (x) { return lgNow && x.id === 'sleeper' ? Object.assign({}, x, { name: 'Sleeper league', url: 'https://sleeper.com/leagues/' + lgNow.id }) : x; };
+    function items(tab) { return [].concat(reg.tools || [], reg.pages || [], reg.external || []).filter(function (x) { return x.tab === tab && okFor(x); }).map(fix); }
     var name = act.name || (home ? 'Rumble Hub' : D.title || 'Rumble Hub');
     var ctxHidden = home || (!VIEWS && !sa);
     var html = '<style>:host{' + vars + '}' + CSS + '.dsk{display:none}@media(min-width:900px){.bar.mbar{display:none}.bar.dsk{display:flex}}</style>' +
@@ -414,7 +415,7 @@
     [].concat(reg.tools || [], reg.pages || []).filter(function (x) { return !x.gate && okFor(x); }).forEach(function (x) {   // a gated tile (Playoff Hunt) lives on Home only
       html += '<a href="' + esc(x.path) + '"' + (act.id === x.id ? ' class="on" aria-current="page"' : '') + '><span class="lb">' + esc(x.short || x.name) + '</span></a>';
     });
-    html += '<span class="sp"></span>' + ((reg.external || []).length ? '<button id="more" aria-haspopup="dialog" aria-expanded="false"><span class="lb">More ▾</span></button>' : '') + '</nav>';
+    html += '<span class="sp"></span>' + ((reg.external || []).filter(okFor).length ? '<button id="more" aria-haspopup="dialog" aria-expanded="false"><span class="lb">More ▾</span></button>' : '') + '</nav>';
     s.innerHTML = html;
     UI.ctx = s.querySelector('.ctx'); UI.vt = s.querySelector('.vt');
     var sheet = s.querySelector('.sheet'), scrim = s.querySelector('.scrim'), opener = null;
@@ -432,7 +433,7 @@
       sheet.hidden = scrim.hidden = false;
     }
     s.querySelectorAll('button[data-t]').forEach(function (b) { b.addEventListener('click', function () { open(b, items(b.getAttribute('data-t'))); }); });
-    var more = s.getElementById('more'); if (more) more.addEventListener('click', function () { open(more, reg.external || []); });
+    var more = s.getElementById('more'); if (more) more.addEventListener('click', function () { open(more, (reg.external || []).filter(okFor).map(fix)); });
     scrim.addEventListener('click', close);
     sheet.addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; if (a.hasAttribute('data-me')) { e.preventDefault(); close(); DTF.pickMe(); return; } if (a.hasAttribute('data-lg')) { e.preventDefault(); close(); DTF.pickLeague(); return; } close(); });
     // the "Who are you?" picker (also opened from Home)
