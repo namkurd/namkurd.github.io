@@ -36,7 +36,8 @@
       "description": "Rumble Central standings and matchups",
       "links": {
         "replay": "/SleeperLiveRumbles/rumbles.html?season={season}&wp={week}.{rid}.{opp}"
-      }
+      },
+      "leagues": true
     },
     {
       "id": "recordbook",

@@ -11,6 +11,20 @@
   h1.home { font-size: 1.35rem; margin: 0; letter-spacing: -.01em; }
   .rcp { flex: none; margin-left: auto; height: 28px; padding: 0 11px; border-radius: 14px; display: inline-flex; align-items: center; gap: 5px; font-size: .76rem; font-weight: 700; text-decoration: none; color: #04210f; background: var(--ac, #22c55e); white-space: nowrap; -webkit-tap-highlight-color: transparent; }
   .rcp[hidden] { display: none; }
+  /* the league switcher beside the recap pill: the current league, with a menu of saved leagues */
+  .lgw { position: relative; flex: none; margin-left: auto; }
+  .lgw + .rcp { margin-left: 0; }
+  .lgb { height: 28px; max-width: 132px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--dtf-border); background: var(--dtf-panel); color: var(--dtf-text); font-family: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .lgb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lgb i { font-style: normal; font-size: .62rem; opacity: .7; }
+  .lgd { position: absolute; z-index: 30; top: 34px; left: 0; min-width: 190px; max-width: 78vw; padding: 5px; border-radius: 14px; border: 1px solid var(--dtf-border); background: var(--dtf-panel); box-shadow: 0 12px 34px rgba(0,0,0,.5); }
+  .lgd[hidden] { display: none; }
+  .lgd button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 10px; background: none; color: var(--dtf-text); font-family: inherit; font-size: .86rem; text-align: left; cursor: pointer; }
+  .lgd button:hover, .lgd button:active { background: color-mix(in srgb, var(--dtf-accent) 16%, transparent); }
+  .lgd button.on { color: var(--dtf-accent); font-weight: 700; } .lgd button.add { color: var(--dtf-dim); border-top: 1px solid var(--dtf-border); border-radius: 0 0 10px 10px; margin-top: 3px; }
+  .lgcard { margin: 14px 0; padding: 16px; } .lgcard b { font-size: 1.05rem; } .lgcard p { margin: 6px 0 0; color: var(--dtf-dim); font-size: .86rem; }
+  @media (max-width: 430px) { .top { gap: 6px; } h1.home { font-size: 1.12rem; } .lgb { max-width: 86px; padding: 0 8px; font-size: .7rem; } .lgd { left: -30px; } .me { padding: 0 9px; font-size: .72rem; } }
+  /* a saved secondary league: only league-aware content */
+  body.other-league #next, body.other-league #irrow, body.other-league #ir2, body.other-league #feed, body.other-league #lower, body.other-league #rcp, body.other-league #me { display: none !important; }
   .dtf-wrap a.rcp { color: #04210f; }
   h1.home { white-space: nowrap; }
   @media (max-width: 400px) { .rcp .rw { display: none; } .rcp { padding: 0 9px; } }
@@ -277,7 +291,8 @@
   .skel { height: 96px; border-radius: 20px; background: var(--dtf-panel); border: 1px solid var(--dtf-border); opacity: .6; }
 </style>
 </head><body class="dtf-page"><div class="dtf-wrap">
-<div class="top"><h1 class="home">Rumble Hub</h1><a class="rcp" id="rcp" href="/recap/" hidden></a><button class="me ask" id="me" type="button" aria-label="Who are you?">Who are you?</button></div>
+<div class="top"><h1 class="home">Rumble Hub</h1><div class="lgw"><button class="lgb" id="lgb" type="button" aria-haspopup="true" aria-expanded="false" aria-label="League"><span id="lgn">DTF Club</span><i aria-hidden="true">&#9662;</i></button><div class="lgd" id="lgd" hidden></div></div><a class="rcp" id="rcp" href="/recap/" hidden></a><button class="me ask" id="me" type="button" aria-label="Who are you?">Who are you?</button></div>
+<section class="card lgcard" id="lgcard" hidden></section>
 <div class="next" id="next" hidden></div>
 <div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button><a class="mrv" id="mrv" href="#" target="_blank" rel="noopener" hidden></a></div>
   <button class="ir warn" id="ir2" type="button" hidden></button>
@@ -313,8 +328,35 @@
   var $ = function (id) { return document.getElementById(id); };
   if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) $('foot').hidden = true;   // already installed
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // the league in use: DTF Club by default, or a saved league picked here or in the nav menu (dtf.league / dtf.leagues)
+  var LG = null, LGS = [];
+  try { LGS = JSON.parse(localStorage.getItem('dtf.leagues') || '[]').filter(function (x) { return x && x.id; }); var lid0 = localStorage.getItem('dtf.league'); if (lid0) LG = LGS.filter(function (x) { return String(x.id) === String(lid0); })[0] || null; } catch (e) {}
+  if (LG) document.body.classList.add('other-league');
+  $('lgn').textContent = LG ? LG.name : 'DTF Club';
+  (function () {
+    var b = $('lgb'), d = $('lgd');
+    function draw() {
+      var cid = LG ? String(LG.id) : '';
+      d.innerHTML = [{ id: '', name: 'DTF Club' }].concat(LGS.map(function (l) { return { id: String(l.id), name: l.name }; })).map(function (r) {
+        return '<button type="button" data-id="' + esc(r.id) + '"' + (r.id === cid ? ' class="on"' : '') + '><span>' + esc(r.name) + '</span>' + (r.id === cid ? '<span>\u2713</span>' : '') + '</button>';
+      }).join('') + '<button type="button" class="add" data-add="1">+ Add or manage leagues\u2026</button>';
+    }
+    function close() { d.hidden = true; b.setAttribute('aria-expanded', 'false'); }
+    b.addEventListener('click', function (e) { e.stopPropagation(); if (!d.hidden) return close(); draw(); d.hidden = false; b.setAttribute('aria-expanded', 'true'); });
+    d.addEventListener('click', function (e) {
+      var x = e.target.closest('button'); if (!x) return; close();
+      if (x.hasAttribute('data-add')) { if (window.DTF && DTF.pickLeague) DTF.pickLeague(); return; }
+      var id = x.getAttribute('data-id');
+      if ((localStorage.getItem('dtf.league') || '') === id) return;
+      try { if (id) localStorage.setItem('dtf.league', id); else localStorage.removeItem('dtf.league'); } catch (er) {}
+      location.reload();
+    });
+    document.addEventListener('click', function (e) { if (!d.hidden && !d.contains(e.target)) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    if (LG) { var c = $('lgcard'); c.innerHTML = '<b>' + esc(LG.name) + '</b>' + (LG.season ? ' <span style="color:var(--dtf-dim)">\u00b7 ' + esc(LG.season) + '</span>' : '') + '<p>Rumble Central shows this league\u2019s standings, matchups and scenarios with its own scoring. The other tools are for DTF Club.</p>'; c.hidden = false; }
+  })();
   // the weekly recap: a green pill beside the title once there is one (data/recap.json, built from the finished week)
-  get('/data/recap.json').then(function (r) { var a = $('rcp'); if (!r || !r.week) return; a.href = '/recap/?week=' + r.week; a.innerHTML = '\u25B6 <span class="rw">Wk ' + r.week + '&nbsp;</span>recap'; a.hidden = false; }).catch(function () {});
+  (LG ? Promise.reject(0) : get('/data/recap.json')).then(function (r) { var a = $('rcp'); if (!r || !r.week) return; a.href = '/recap/?week=' + r.week; a.innerHTML = '\u25B6 <span class="rw">Wk ' + r.week + '&nbsp;</span>recap'; a.hidden = false; }).catch(function () {});
   function get(url) { return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function ago(iso) {
@@ -346,7 +388,7 @@
   function gates() {
     return get('/SleeperLiveRumbles/playoff_hunt.json').then(function (g) { return { playoffhunt: !!(g && g.active) }; }, function () { return { playoffhunt: false }; });
   }
-  Promise.all([get('/tools.json'), gates()]).then(function (a) { var j = a[0], on = a[1]; $('grid').innerHTML = homeOrder(j.tools || []).concat((j.pages || []).filter(function (p) { return !p.gate || on[p.gate]; })).map(tile).join(''); champLine(); }).catch(function () {
+  Promise.all([get('/tools.json'), LG ? Promise.resolve({}) : gates()]).then(function (a) { var j = a[0], on = a[1], lgOk = function (t) { return !LG || t.leagues || t.id === 'rumbles'; }; $('grid').innerHTML = homeOrder((j.tools || []).filter(lgOk)).concat(LG ? [] : (j.pages || []).filter(function (p) { return !p.gate || on[p.gate]; })).map(tile).join(''); champLine(); }).catch(function () {
     try { var c = sessionStorage.getItem('dtf.registry'); if (c) { $('grid').innerHTML = homeOrder(JSON.parse(c).tools || []).map(tile).join(''); return; } } catch (e) {}
     $('grid').innerHTML = '<p>Couldn’t load the tool list. Check your connection and refresh.</p>';
   });
@@ -354,6 +396,7 @@
   // the champions tile shows the reigning champion and sacko
   function champLine() {
     var el = document.querySelector('#tile-champions .t'); if (!el) return;
+    if (LG) return;
     get('/champions/data.json').then(function (d) {
       var ss = (d.seasons || []).slice().sort(function (a, b) { return b.season - a.season; }), c = ss.filter(function (x) { return x.champion; })[0], k = ss.filter(function (x) { return x.sacko; })[0];
       if (c) el.innerHTML = '<img class="tr" src="/shell/icons/trophy.png" alt="" decoding="async"> <b>' + esc(c.champion.m) + '</b> ' + c.season + (k ? ' · 💩 <b>' + esc(k.sacko.m) + '</b> ' + k.season : '');
@@ -719,7 +762,7 @@
       return o.month + '/' + o.day + ' ' + o.hour + (o.dayPeriod || '').toLowerCase();
     } catch (e) { return ''; }
   }
-  Promise.allSettled([get('/feed.json'), get('/slack.json')]).then(function (res) {
+  Promise.allSettled(LG ? [Promise.reject(0), Promise.reject(0)] : [get('/feed.json'), get('/slack.json')]).then(function (res) {
     var sections = [], feed = res[0].status === 'fulfilled' ? res[0].value : null, slack = res[1].status === 'fulfilled' ? res[1].value : null;
     if (feed) { STANDINGS = feed.standings || []; feed.sections.forEach(function (s) { if (META[s.id]) sections.push({ id: s.id, items: s.items }); if (s.id === 'plays') { PL.feed = s.items; PLYEAR = feed.season; } }); paintNext(); }
     if (slack && slack.topics && slack.topics.length && (Date.now() - Date.parse(slack.generatedAt)) < 10 * 864e5) {
@@ -849,7 +892,7 @@
     document.body.appendChild(m); document.documentElement.classList.add('pmopen'); document.addEventListener('keydown', key);
   }
   // ---- latest podcast episode: the last YouTube link posted in #podcast (podcast.json, built by the Slack job)
-  get('/podcast.json').then(function (p) {
+  (LG ? Promise.reject(0) : get('/podcast.json')).then(function (p) {
     if (!p || !p.videoId) return;
     var tm = /^Episode\s+(\d+)\s*\u00b7\s*(.+)$/i.exec(p.title || '');   // 'Episode 53 · The Bill Romanowski Episode' -> 'Episode 53' beside the picture, the name underneath
     $('pod-e').textContent = tm ? 'Episode ' + tm[1] : '';
@@ -897,7 +940,7 @@
     var card = $('sg'); if (!card._go) { card._go = 1; card.style.cursor = 'pointer'; card.addEventListener('click', function (e) { if (!e.target.closest('a')) location.href = $('sg-a').href; }); }   // the whole card opens the Shotguns tab
     $('sg').hidden = false; fitHome();
   }
-  get('/shotguns.json').then(function (d) { if (d && d.managers) paintShotguns(d); }).catch(function () {});
+  (LG ? Promise.reject(0) : get('/shotguns.json')).then(function (d) { if (d && d.managers) paintShotguns(d); }).catch(function () {});
   paintMe();
 })();
 </script>

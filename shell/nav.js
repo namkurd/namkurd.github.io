@@ -47,6 +47,30 @@
     ls('dtf.me', m ? JSON.stringify({ id: m.id, name: m.name }) : null);
     try { W.dispatchEvent(new CustomEvent('dtf:me', { detail: m || null })); } catch (e) {}
   };
+  // Leagues: DTF Club is the default. Others are saved by Sleeper league id (dtf.leagues = [{id, name, season, avatar}]) and one can be active (dtf.league = its id).
+  // Tools read dtf.league when they load, so switching reloads the page.
+  function readLeagues() { try { var v = JSON.parse(ls('dtf.leagues') || '[]'); return Array.isArray(v) ? v.filter(function (x) { return x && x.id; }) : []; } catch (e) { return []; } }
+  function writeLeagues(a) { ls('dtf.leagues', JSON.stringify(a)); }
+  DTF.leagues = readLeagues;
+  DTF.league = function () { var id = ls('dtf.league'); return id ? readLeagues().filter(function (x) { return String(x.id) === String(id); })[0] || null : null; };   // null = DTF Club
+  DTF.leagueName = function () { var l = DTF.league(); return l ? l.name : 'DTF Club'; };
+  DTF.setLeague = function (id) { ls('dtf.league', id ? String(id) : null); try { W.dispatchEvent(new CustomEvent('dtf:league', { detail: DTF.league() })); } catch (e) {} };
+  DTF.addLeague = function (raw) {   // a Sleeper league id (or a link containing it): checked against Sleeper, then saved
+    var m = String(raw || '').match(/\d{6,}/), id = m && m[0];
+    if (!id) return Promise.reject(new Error('Enter the numeric league ID from Sleeper.'));
+    var have = readLeagues().filter(function (x) { return String(x.id) === id; })[0];
+    if (have) return Promise.resolve(have);
+    return fetch('https://api.sleeper.app/v1/league/' + id).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      if (!j || !j.league_id) throw new Error('Sleeper has no league with that ID.');
+      var l = { id: String(j.league_id), name: j.name || ('League ' + id), season: j.season || '', avatar: j.avatar || '' };
+      var a = readLeagues(); a.push(l); writeLeagues(a); return l;
+    }, function (e) { throw e && e.message ? e : new Error('Couldn\u2019t reach Sleeper. Check the ID and try again.'); });
+  };
+  DTF.removeLeague = function (id) {
+    writeLeagues(readLeagues().filter(function (x) { return String(x.id) !== String(id); }));
+    if (ls('dtf.league') === String(id)) ls('dtf.league', null);
+  };
+  DTF.pickLeague = function () { if (UI.league) UI.league(); };
   var mgrP = null;
   DTF.managers = function () { return mgrP || (mgrP = fetch('/managers.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return j.managers || []; }).catch(function () { mgrP = null; return []; })); };
   DTF.pickMe = function () { if (UI.pick) UI.pick(); };
@@ -151,6 +175,7 @@
     '.sheet a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:8px 12px;border-radius:10px;color:var(--tx);text-decoration:none}.sheet a:active,.sheet a:hover{background:var(--acbg)}' +
     '.sheet a .lgw{position:relative;flex:none;width:36px;height:36px;margin-right:2px}.sheet a .lgw .lg{margin:0}.sheet a .lgw .jn{position:absolute;left:0;right:0;top:41%;text-align:center;font:normal 800 10.8px/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);pointer-events:none}'+
     '.sheet a .lg{flex:none;width:36px;height:36px;padding:4px;box-sizing:border-box;object-fit:contain;border-radius:10px;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 32%,#0f1115),#0f1115);margin-right:2px}.sheet a>span{flex:1;min-width:0}.sheet a small{display:block;color:var(--dim);font-size:12px;margin-top:1px}.sheet a.on b{color:var(--ac)}.sheet a.on::after{content:"\\2713";color:var(--ac);font-weight:700}.sheet a.xt::after{content:"\\2197";color:var(--dim)}' +
+    '.lgl{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.lgr{display:flex;align-items:center;gap:8px}.lgr .pk{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:6px 12px;border-radius:12px;border:1px solid var(--bd);background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}.lgr .pk small{display:block;color:var(--dim);font-size:12px}.lgr .pk.on{border-color:var(--ac);background:var(--acbg)}.lgr .pk.on b{color:var(--ac)}.lgr .rm{flex:none;width:36px;height:36px;border-radius:10px;border:1px solid var(--bd);background:none;color:var(--dim);font:inherit;font-size:18px;cursor:pointer}.lga{display:flex;gap:8px}.lga input{flex:1;min-width:0;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}.lga button{flex:none;height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--ac);color:#1a1206;font:inherit;font-weight:700;cursor:pointer}.lga button:disabled{opacity:.5}.lgs{min-height:18px;margin:8px 2px 0;font-size:13px;color:var(--dim)}.lgs.err{color:#ef6f6f}' +
     '.sheet[hidden],.scrim[hidden]{display:none}.who{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}.who[hidden]{display:none}.wc{width:min(480px,100%);max-height:82dvh;overflow:auto;background:var(--bg2);border:1px solid var(--bd);border-radius:18px 18px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom));font:15px system-ui,-apple-system,sans-serif;color:var(--tx)}.wc h3{margin:0 0 4px;font-size:17px}.wc p{margin:0 0 12px;color:var(--dim);font-size:13px}.wg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wg button{height:46px;border-radius:12px;border:1px solid var(--bd);background:none;color:var(--tx);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.wg button.on{border-color:var(--ac);background:var(--acbg);color:var(--ac);font-weight:700}.wf{display:flex;justify-content:space-between;margin-top:12px}.wf button{background:none;border:0;color:var(--dim);font:inherit;cursor:pointer;padding:8px 4px}.scrim{position:fixed;inset:0;z-index:2147482999;background:rgba(0,0,0,.35)}' +
     '@media(min-width:900px){.who{align-items:center}.wc{border-radius:18px}.bar{top:0;bottom:auto;height:48px;border-top:0;border-bottom:1px solid var(--bd);padding:0 16px;justify-content:flex-start;align-items:center;gap:2px;font:500 14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
     '.bar>a,.bar>button{flex:none;height:36px;flex-direction:row;gap:0;padding:0 12px;border-radius:8px}.bar>a:hover,.bar>button:hover{background:var(--acbg);color:var(--tx)}.bar .ic,.mb{display:none}.bar .on{background:var(--acbg);color:var(--ac)}.bar .on .lb{font-weight:700}' +
@@ -362,7 +387,10 @@
     var tabs = reg.tabs || FALLBACK.tabs, act = activeItem(reg) || {}, home = act.tab === 'home', sa = standalone();
     var host = D.createElement('dtf-nav'), s = host.attachShadow({ mode: 'open' });
     var vars = '--bg:rgba(20,23,29,.97);--bg2:#1b1f27;--bd:#2a2f3a;--tx:#e8eaf0;--dim:#9097a8;--ac:#f0914a;--acbg:rgba(240,145,74,.16)';   // dark only
-    function items(tab) { return [].concat(reg.tools || [], reg.pages || [], reg.external || []).filter(function (x) { return x.tab === tab; }); }
+    var lgNow = DTF.league();   // a saved secondary league: only the tools that can show another league are offered
+    var okFor = function (x) { return !lgNow || x.leagues || x.id === 'rumbles' || x.id === 'sleeper' || x.id === 'install'; };   // no Slack, podcast or DTF-only tools for another league
+    var fix = function (x) { return lgNow && x.id === 'sleeper' ? Object.assign({}, x, { name: 'Sleeper league', url: 'https://sleeper.com/leagues/' + lgNow.id }) : x; };
+    function items(tab) { return [].concat(reg.tools || [], reg.pages || [], reg.external || []).filter(function (x) { return x.tab === tab && okFor(x); }).map(fix); }
     var name = act.name || (home ? 'Rumble Hub' : D.title || 'Rumble Hub');
     var ctxHidden = home || (!VIEWS && !sa);
     var html = '<style>:host{' + vars + '}' + CSS + '.dsk{display:none}@media(min-width:900px){.bar.mbar{display:none}.bar.dsk{display:flex}}</style>' +
@@ -370,10 +398,12 @@
       (VIEWS ? '<div class="vt" role="tablist" aria-label="' + esc(name) + ' views"></div>' : '<div class="ttl">' + esc(name) + '</div>') +
       '<button class="ib" id="rf" aria-label="Refresh"' + (sa ? '' : ' hidden') + '>⟳</button></div>' +
       '<div class="scrim" hidden></div><div class="sheet" role="dialog" aria-label="Menu" hidden></div>' +
+      '<div class="who lgm" hidden><div class="wc" role="dialog" aria-label="Leagues"><h3>Leagues</h3><p>Pick the league the app shows. Another league uses its own scoring and Rumble Central only.</p><div class="lgl"></div><div class="lga"><input inputmode="numeric" autocomplete="off" placeholder="Sleeper league ID" aria-label="Sleeper league ID"><button type="button">Add</button></div><div class="lgs" aria-live="polite"></div><div class="wf"><span></span><button id="lgx">Close</button></div></div></div>' +
       '<div class="who" hidden><div class="wc" role="dialog" aria-label="Who are you?"><h3>Who are you?</h3><p>Pick your team once. It is remembered on this phone and used across the app.</p><div class="wg"></div><div class="wf"><button id="wclear">Not in this list</button><button id="wx">Close</button></div></div></div>';
     // phone: bottom tabs. A group tab shows the tool you are in; a single-tool tab goes straight there.
     html += '<nav class="bar mbar" aria-label="Rumble Hub">';
     tabs.forEach(function (t) {
+      if (lgNow && t.id !== 'home' && t.id !== 'league' && !items(t.id).length) return;   // nothing in it for this league
       var list = items(t.id), on = act.tab === t.id, cur = on && act.name ? (act.short || act.name) : null;
       var inner = '<span class="ic">' + icon(t.id) + '</span><span class="lb">' + esc(t.id !== 'home' && list.length > 1 && cur ? cur : t.label) + '</span>';
       var one = t.id === 'home' ? { path: '/' } : list.length === 1 && (list[0].path || list[0].url) ? list[0] : null;
@@ -382,10 +412,10 @@
     });
     // desktop: every tool on one bar
     html += '</nav><nav class="bar dsk" aria-label="Rumble Hub"><a class="brand" href="/">Rumble Hub</a>';
-    [].concat(reg.tools || [], reg.pages || []).filter(function (x) { return !x.gate; }).forEach(function (x) {   // a gated tile (Playoff Hunt) lives on Home only
+    [].concat(reg.tools || [], reg.pages || []).filter(function (x) { return !x.gate && okFor(x); }).forEach(function (x) {   // a gated tile (Playoff Hunt) lives on Home only
       html += '<a href="' + esc(x.path) + '"' + (act.id === x.id ? ' class="on" aria-current="page"' : '') + '><span class="lb">' + esc(x.short || x.name) + '</span></a>';
     });
-    html += '<span class="sp"></span>' + ((reg.external || []).length ? '<button id="more" aria-haspopup="dialog" aria-expanded="false"><span class="lb">More ▾</span></button>' : '') + '</nav>';
+    html += '<span class="sp"></span>' + ((reg.external || []).filter(okFor).length ? '<button id="more" aria-haspopup="dialog" aria-expanded="false"><span class="lb">More ▾</span></button>' : '') + '</nav>';
     s.innerHTML = html;
     UI.ctx = s.querySelector('.ctx'); UI.vt = s.querySelector('.vt');
     var sheet = s.querySelector('.sheet'), scrim = s.querySelector('.scrim'), opener = null;
@@ -394,19 +424,20 @@
       if (!sheet.hidden && opener === btn) return close();
       if (opener) opener.setAttribute('aria-expanded', 'false');
       opener = btn; btn.setAttribute('aria-expanded', 'true');
-      var meRow = (btn.getAttribute('data-t') === 'league' || btn.id === 'more') ? '<a href="#" data-me="1" class="me"><span><b>' + (DTF.meName() ? 'You: ' + esc(DTF.meName()) : 'Who are you?') + '</b><small>' + (DTF.meName() ? 'Tap to change' : 'Pick your team') + '</small></span></a>' : '';
-      sheet.innerHTML = meRow + list.map(function (x) {
+      var lgRow = (btn.getAttribute('data-t') === 'league' || btn.id === 'more') ? '<a href="#" data-lg="1" class="me"><span><b>League: ' + esc(DTF.leagueName()) + '</b><small>Add or switch league</small></span></a>' : '';
+      var meRow = (btn.getAttribute('data-t') === 'league' || btn.id === 'more') && !lgNow ? '<a href="#" data-me="1" class="me"><span><b>' + (DTF.meName() ? 'You: ' + esc(DTF.meName()) : 'Who are you?') + '</b><small>' + (DTF.meName() ? 'Tap to change' : 'Pick your team') + '</small></span></a>' : '';
+      sheet.innerHTML = lgRow + meRow + list.map(function (x) {
         var ext = !x.path;
         return '<a href="' + esc(x.path || x.url) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + ' class="' + (act.id === x.id ? 'on ' : '') + (ext ? 'xt' : '') + '">' + (x.logo ? (x.id === 'players' ? '<span class="lgw"><img class="lg" src="' + esc(x.logo) + '" alt="" width="36" height="36" style="--c:' + esc(x.color || '#888') + '"><i class="jn">' + String((function () { var n = new Date(); return n.getMonth() < 2 ? n.getFullYear() - 1 : n.getFullYear(); })()).slice(-2) + '</i></span>' : '<img class="lg" src="' + esc(x.logo) + '" alt="" width="36" height="36" style="--c:' + esc(x.color || '#888') + '">') : '') + '<span><b>' + esc(x.name) + '</b>' + (x.description ? '<small>' + esc(x.description) + '</small>' : '') + '</span></a>';
       }).join('');
       sheet.hidden = scrim.hidden = false;
     }
     s.querySelectorAll('button[data-t]').forEach(function (b) { b.addEventListener('click', function () { open(b, items(b.getAttribute('data-t'))); }); });
-    var more = s.getElementById('more'); if (more) more.addEventListener('click', function () { open(more, reg.external || []); });
+    var more = s.getElementById('more'); if (more) more.addEventListener('click', function () { open(more, (reg.external || []).filter(okFor).map(fix)); });
     scrim.addEventListener('click', close);
-    sheet.addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; if (a.hasAttribute('data-me')) { e.preventDefault(); close(); DTF.pickMe(); return; } close(); });
+    sheet.addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; if (a.hasAttribute('data-me')) { e.preventDefault(); close(); DTF.pickMe(); return; } if (a.hasAttribute('data-lg')) { e.preventDefault(); close(); DTF.pickLeague(); return; } close(); });
     // the "Who are you?" picker (also opened from Home)
-    var who = s.querySelector('.who'), wg = s.querySelector('.wg');
+    var who = s.querySelector('.who:not(.lgm)'), wg = s.querySelector('.wg');
     function wclose() { who.hidden = true; }
     UI.pick = function () {
       who.hidden = false; wg.innerHTML = '<span style="color:var(--dim)">Loading…</span>';
@@ -419,8 +450,40 @@
     s.getElementById('wclear').addEventListener('click', function () { DTF.setMe(null); wclose(); });
     s.getElementById('wx').addEventListener('click', wclose);
     who.addEventListener('click', function (e) { if (e.target === who) wclose(); });
-    D.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!who.hidden) who.hidden = true; else if (!sheet.hidden) close(); } });
+    D.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!lgm.hidden) lgm.hidden = true; else if (!who.hidden) who.hidden = true; else if (!sheet.hidden) close(); } });
     W.addEventListener('scroll', function () { if (!sheet.hidden) close(); }, { passive: true });
+    // the leagues picker: switch to a saved league, add one by its Sleeper ID, or remove one
+    var lgm = s.querySelector('.lgm'), lgl = lgm.querySelector('.lgl'), lgi = lgm.querySelector('input'), lga = lgm.querySelector('.lga button'), lgs = lgm.querySelector('.lgs');
+    function lgmsg(t, err) { lgs.textContent = t || ''; lgs.className = 'lgs' + (err ? ' err' : ''); }
+    function lgdraw() {
+      var cur = DTF.league(), cid = cur ? String(cur.id) : '';
+      var rows = [{ id: '', name: 'DTF Club', sub: 'Default league' }].concat(DTF.leagues().map(function (l) { return { id: String(l.id), name: l.name, sub: (l.season ? l.season + ' \u00b7 ' : '') + 'ID ' + l.id, rm: 1 }; }));
+      lgl.innerHTML = rows.map(function (r) {
+        return '<div class="lgr"><button class="pk' + (r.id === cid ? ' on' : '') + '" data-id="' + esc(r.id) + '"><span><b>' + esc(r.name) + '</b><small>' + esc(r.sub) + '</small></span>' + (r.id === cid ? '<span>\u2713</span>' : '') + '</button>' +
+          (r.rm ? '<button class="rm" data-rm="' + esc(r.id) + '" aria-label="Remove ' + esc(r.name) + '">\u00d7</button>' : '') + '</div>';
+      }).join('');
+    }
+    function lgswitch(id) {
+      if ((ls('dtf.league') || '') === id) { lgm.hidden = true; return; }
+      DTF.setLeague(id || null);
+      // a tool that cannot show another league sends you Home; everything else reloads in place
+      var tool = activeItem(DTF.registry || FALLBACK) || {};
+      if (id && tool.id && !tool.leagues) location.href = '/'; else location.reload();
+    }
+    UI.league = function () { lgmsg(''); lgi.value = ''; lgdraw(); lgm.hidden = false; };
+    lgl.addEventListener('click', function (e) {
+      var rm = e.target.closest('button[data-rm]'), pk = e.target.closest('button.pk');
+      if (rm) { var wasOn = String(ls('dtf.league')) === rm.getAttribute('data-rm'); DTF.removeLeague(rm.getAttribute('data-rm')); if (wasOn) { location.reload(); return; } lgdraw(); return; }
+      if (pk) lgswitch(pk.getAttribute('data-id'));
+    });
+    function lgadd() {
+      lga.disabled = true; lgmsg('Checking Sleeper\u2026');
+      DTF.addLeague(lgi.value).then(function (l) { lgi.value = ''; lgmsg('Added ' + l.name + '.'); lgdraw(); }, function (err) { lgmsg(err && err.message || 'Couldn\u2019t add that league.', true); }).then(function () { lga.disabled = false; });
+    }
+    lga.addEventListener('click', lgadd);
+    lgi.addEventListener('keydown', function (e) { if (e.key === 'Enter') lgadd(); });
+    lgm.querySelector('#lgx').addEventListener('click', function () { lgm.hidden = true; });
+    lgm.addEventListener('click', function (e) { if (e.target === lgm) lgm.hidden = true; });
     var back = s.getElementById('back');
     if (sa && !home && history.length > 1) back.hidden = false;
     back.addEventListener('click', function () { history.back(); });

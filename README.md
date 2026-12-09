@@ -48,6 +48,10 @@ Only **public** channels are read. This repo and site are public, so what ends u
 
 `managers.json` lists the people in this season's league (name as every tool spells it, roster, Sleeper user); `tools/build_feed.py` refreshes it with the feed. The picker (Home chip, or League menu > "You") stores your choice on your phone as `dtf.me` = `{"id": "ben", "name": "Ben"}`. Every tool on this site can read it: `DTF.me()` (id), `DTF.meName()`, `DTF.setMe(...)`, and a `dtf:me` event when it changes. Rumble Central uses it for its own Me tab and writes it back when you pick there, so you are asked once. On Home it marks the feed rows about you and shows your standing. Add `aliases` in `managers.json` for nicknames or former members.
 
+### Other leagues
+
+DTF Club is the default league. **League menu > League: ...** (or the league button beside the recap pill on Home) adds a Sleeper league by its league ID and switches between saved leagues. They are stored on the phone as `dtf.leagues` (`[{id, name, season, avatar}]`) and `dtf.league` (the active id; empty = DTF Club); `DTF.league()`, `DTF.leagues()`, `DTF.setLeague(id)`, `DTF.addLeague(id)`, `DTF.removeLeague(id)` and a `dtf:league` event expose them. Tools load their league when they open, so switching reloads the page. Only tools marked `"leagues": true` in `tools.json` (Rumble Central) appear for another league; the rest are DTF Club's own history. Rumble Central builds a saved league's standings from Sleeper, uses that league's own scoring, and has none of the DTF Club house rules (no QB-injury replacement anywhere).
+
 ## Champions & Sackos (`/champions/`)
 
 `champions/data.json` has one entry per season (champion + team name, sacko). Add the new season at the top each year. Photos go in `champions/photos/` and are listed under `champion.photos` / `sacko.photos` as `{"src": "/champions/photos/2025-champion.jpg", "caption": "..."}`; the first one is the big photo, and a year with photos expands to show them all. The Home screen shows a wide tile with the latest champion and sacko. Sacko years before 2013 are not recorded.
