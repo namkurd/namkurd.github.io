@@ -600,12 +600,258 @@
     }).catch(function (e) { fail(el, e); });
   }
 
-  var TITLES = { trades: 'Trade Network', h2h: 'Head-to-Head', fab: 'FAB & Sit/Start', players: 'Players', managers: 'Managers' };
+  // ---- Records: every record that can be built from this league's Sleeper history
+  function records(el, L) {
+    loading(el, 'every season');
+    var f1x = function (n) { return Number(n).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); };
+    var pct = function (n) { return (n * 100).toFixed(1) + '%'; };
+    var int = function (n) { return String(Math.round(n)); };
+    history(L).then(function (H) {
+      var R = [], RAW = H.raw, years = H.years.slice().reverse();   // years oldest first
+      function add(cat, name, dir, rows, fmt, note) {
+        rows = rows.filter(function (r) { return r.v != null && isFinite(r.v); });
+        if (!rows.length) return;
+        rows.sort(function (a, b) { return dir === 'min' ? a.v - b.v : b.v - a.v; });
+        R.push({ cat: cat, name: name, rows: rows.slice(0, 10), fmt: fmt || f1x, note: note || '', all: rows.length });
+      }
+      // ---- per-season facts
+      var SEAS = {}, GAMES = H.games.map(function (g) { return g; });
+      years.forEach(function (y) {
+        var s = RAW.seasons[y], un = {}; s.users.forEach(function (u) { un[u.user_id] = u.display_name; });
+        var rn = {}; s.rosters.forEach(function (r) { rn[r.roster_id] = un[r.owner_id] || ('Team ' + r.roster_id); });
+        var br = (s.bracket || []).filter(function (x) { return x && x.t1 != null; }), done = br.length > 0, ps = (s.league.settings || {}).playoff_week_start || 15;
+        var inPo = {}; br.forEach(function (x) { [x.t1, x.t2].forEach(function (t) { if (typeof t === 'number') inPo[rn[t]] = 1; }); });
+        SEAS[y] = { y: y, rn: rn, br: br, done: done, ps: ps, inPo: inPo, T: {} };
+      });
+      // playoff (winners-bracket) games get matched to the scoring games
+      GAMES.forEach(function (g) { g.bk = 0; });
+      years.forEach(function (y) {
+        var S = SEAS[y]; if (!S.done) return;
+        var maxR = 0; S.br.forEach(function (x) { if (x.r > maxR) maxR = x.r; });
+        S.br.forEach(function (x) {
+          if (typeof x.t1 !== 'number' || typeof x.t2 !== 'number') return;
+          var a = S.rn[x.t1], b = S.rn[x.t2], wk = S.ps + x.r - 1;
+          GAMES.forEach(function (g) { if (g.y === y && g.w === wk && ((g.a === a && g.b === b) || (g.a === b && g.b === a))) { g.bk = 1; g.rd = x.r; g.fin = (x.p === 1); g.third = (x.p === 3); } });
+        });
+        var fin = S.br.filter(function (x) { return x.p === 1; })[0];
+        if (fin) { S.champ = S.rn[fin.w]; S.runner = S.rn[fin.l]; }
+      });
+      // team-season ledger (regular season only)
+      GAMES.forEach(function (g) {
+        if (g.po) return;
+        var S = SEAS[g.y];
+        [[g.a, g.b, g.pa, g.pb], [g.b, g.a, g.pb, g.pa]].forEach(function (z) {
+          var d = S.T[z[0]] || (S.T[z[0]] = { n: z[0], y: g.y, w: 0, l: 0, t: 0, pf: 0, pa: 0, g: 0, ap: 0, apg: 0, top: 0, bot: 0, wk: {} });
+          var r = z[2] > z[3] ? 'w' : z[2] < z[3] ? 'l' : 't'; d[r]++; d.pf += z[2]; d.pa += z[3]; d.g++; d.wk[g.w] = z[2];
+        });
+      });
+      years.forEach(function (y) {   // weekly ranks (all-play, top/bottom score) inside each regular-season week
+        var S = SEAS[y], byW = {};
+        GAMES.forEach(function (g) { if (g.y === y && !g.po) { (byW[g.w] = byW[g.w] || []).push([g.a, g.pa], [g.b, g.pb]); } });
+        S.byW = byW;
+        Object.keys(byW).forEach(function (w) {
+          var xs = byW[w]; if (xs.length < 4) return;
+          var mx = Math.max.apply(null, xs.map(function (x) { return x[1]; })), mn = Math.min.apply(null, xs.map(function (x) { return x[1]; }));
+          xs.forEach(function (x) {
+            var d = S.T[x[0]]; if (!d) return;
+            xs.forEach(function (o) { if (o !== x) { d.apg++; if (x[1] > o[1]) d.ap++; else if (x[1] === o[1]) d.ap += .5; } });
+            if (x[1] === mx) { d.top++; (d.topw = d.topw || []).push(+w); }
+            if (x[1] === mn) { d.bot++; (d.botw = d.botw || []).push(+w); }
+          });
+        });
+        var rows = Object.keys(S.T).map(function (k) { return S.T[k]; }).sort(function (a, b) { return (b.w + b.t / 2) - (a.w + a.t / 2) || b.pf - a.pf; });
+        rows.forEach(function (d, i) { d.seed = i + 1; d.n_t = rows.length; d.po = !!S.inPo[d.n]; });
+        S.rows = rows;
+      });
+      var done = years.filter(function (y) { return SEAS[y].done; });
+      var TS = []; years.forEach(function (y) { Object.keys(SEAS[y].T).forEach(function (k) { var d = SEAS[y].T[k]; d.done = SEAS[y].done; TS.push(d); }); });
+      var doneTS = TS.filter(function (d) { return d.done && d.g >= 8; });
+      var mgrs = H.names.slice();
+      function counts(fn) { var o = {}; years.forEach(function (y) { var S = SEAS[y]; (fn(S, y) || []).forEach(function (n) { (o[n] = o[n] || []).push(y); }); }); return Object.keys(o).map(function (n) { return { v: o[n].length, who: n, when: o[n].map(function (y) { return '’' + y.slice(2); }).join(' ') }; }); }
+      function runs(flags, pred) {   // longest consecutive run in an ordered list of items
+        var best = { n: 0 }, cur = null, n = 0;
+        flags.forEach(function (it, i) { if (pred(it)) { if (!n) cur = i; n++; if (n > best.n) best = { n: n, a: cur, b: i }; } else n = 0; });
+        return best;
+      }
+      var SEA = 'Seasons & playoffs', TSN = 'Team seasons', GM = 'Games & weeks', PL = 'Players & bench', TR = 'Trades & waivers';
+      // ---- Seasons & playoffs
+      add(SEA, 'Most championships', 'max', counts(function (S) { return S.champ ? [S.champ] : []; }), int);
+      add(SEA, 'Most championship appearances', 'max', counts(function (S) { return S.champ ? [S.champ, S.runner] : []; }), int);
+      add(SEA, 'Most championship losses', 'max', counts(function (S) { return S.runner ? [S.runner] : []; }), int);
+      add(SEA, 'Most playoff appearances', 'max', counts(function (S) { return S.done ? Object.keys(S.inPo) : []; }), int);
+      add(SEA, 'Most #1 seeds', 'max', counts(function (S) { return S.done && S.rows[0] ? [S.rows[0].n] : []; }), int);
+      add(SEA, 'Most last-place finishes', 'max', counts(function (S) { return S.done && S.rows.length > 3 ? [S.rows[S.rows.length - 1].n] : []; }), int);
+      add(SEA, 'Most top-scoring seasons', 'max', counts(function (S) { if (!S.done) return []; var b = S.rows.slice().sort(function (a, c) { return c.pf - a.pf; })[0]; return b ? [b.n] : []; }), int);
+      add(SEA, 'Most bottom-scoring seasons', 'max', counts(function (S) { if (!S.done) return []; var b = S.rows.slice().sort(function (a, c) { return a.pf - c.pf; })[0]; return b ? [b.n] : []; }), int);
+      add(SEA, 'Most seasons with the most points against', 'max', counts(function (S) { if (!S.done) return []; var b = S.rows.slice().sort(function (a, c) { return c.pa - a.pa; })[0]; return b ? [b.n] : []; }), int);
+      (function () {   // consecutive playoff appearances / droughts, winning seasons
+        var apps = [], drought = [], win5 = [], lose = [];
+        mgrs.forEach(function (n) {
+          var seq = done.map(function (y) { return SEAS[y].T[n] ? { y: y, d: SEAS[y].T[n] } : null; });
+          function runOf(pred) { var best = { n: 0 }, cur = 0, a = null; seq.forEach(function (x, i) { if (x && pred(x.d)) { if (!cur) a = i; cur++; if (cur > best.n) best = { n: cur, a: a, b: i }; } else cur = 0; }); return best; }
+          var lab = function (b) { return '’' + seq[b.a].y.slice(2) + (b.a !== b.b ? '–’' + seq[b.b].y.slice(2) : ''); };
+          var r1 = runOf(function (d) { return d.po; }); if (r1.n) apps.push({ v: r1.n, who: n, when: lab(r1) });
+          var r2 = runOf(function (d) { return !d.po; }); if (r2.n) drought.push({ v: r2.n, who: n, when: lab(r2) });
+          var r3 = runOf(function (d) { return d.w >= d.l; }); if (r3.n) win5.push({ v: r3.n, who: n, when: lab(r3) });
+          var r4 = runOf(function (d) { return d.w < d.l; }); if (r4.n) lose.push({ v: r4.n, who: n, when: lab(r4) });
+        });
+        add(SEA, 'Most consecutive playoff appearances', 'max', apps, int); add(SEA, 'Longest playoff drought', 'max', drought, int);
+        add(SEA, 'Most consecutive .500-or-better seasons', 'max', win5, int); add(SEA, 'Most consecutive losing seasons', 'max', lose, int);
+      })();
+      add(SEA, 'Most playoff wins (career)', 'max', mgrs.map(function (n) { var w = []; GAMES.forEach(function (g) { if (g.bk && ((g.a === n && g.pa > g.pb) || (g.b === n && g.pb > g.pa))) w.push(g.y); }); w.sort(); return { v: w.length, who: n, when: w.length ? '’' + w[0].slice(2) + (w.length > 1 ? '–’' + w[w.length - 1].slice(2) : '') : '' }; }).filter(function (r) { return r.v > 0; }), int);
+      add(SEA, 'Total wins (regular season)', 'max', mgrs.map(function (n) { var w = 0, ys = []; TS.forEach(function (d) { if (d.n === n) { w += d.w; ys.push(d.y); } }); return { v: w, who: n, when: ys.length ? '’' + ys[0].slice(2) + '–’' + ys[ys.length - 1].slice(2) : '' }; }), int);
+      add(SEA, 'Most playoff trips without a title', 'max', mgrs.map(function (n) { var t = 0, c = 0; done.forEach(function (y) { if (SEAS[y].inPo[n]) { t++; if (SEAS[y].champ === n) c++; } }); return { v: c ? 0 : t, who: n, when: '' }; }).filter(function (r) { return r.v > 0; }), int);
+      add(SEA, 'Lowest seed to win the title', 'max', done.filter(function (y) { return SEAS[y].champ && SEAS[y].T[SEAS[y].champ]; }).map(function (y) { var d = SEAS[y].T[SEAS[y].champ]; return { v: d.seed, who: d.n, when: y, note: d.w + '-' + d.l + ' record' }; }), function (v) { return '#' + v; });
+      add(SEA, 'Fewest wins to make the playoffs', 'min', doneTS.filter(function (d) { return d.po; }).map(function (d) { return { v: d.w + d.t / 2, who: d.n, when: d.y, note: d.w + '-' + d.l }; }), function (v) { return String(v); });
+      add(SEA, 'Most wins to miss the playoffs', 'max', doneTS.filter(function (d) { return !d.po; }).map(function (d) { return { v: d.w + d.t / 2, who: d.n, when: d.y, note: d.w + '-' + d.l }; }), function (v) { return String(v); });
+      add(SEA, 'Most points to miss the playoffs', 'max', doneTS.filter(function (d) { return !d.po; }).map(function (d) { return { v: d.pf, who: d.n, when: d.y }; }));
+      add(SEA, 'Fewest points to make the playoffs', 'min', doneTS.filter(function (d) { return d.po; }).map(function (d) { return { v: d.pf, who: d.n, when: d.y }; }));
+      (function () {   // title games
+        var rows = [], blow = [];
+        GAMES.forEach(function (g) { if (!g.fin) return; var m = Math.abs(g.pa - g.pb), w = g.pa >= g.pb ? g.a : g.b, l = g.pa >= g.pb ? g.b : g.a; rows.push({ v: m, who: w, when: g.y, note: 'over ' + l + ' ' + f1x(Math.max(g.pa, g.pb)) + '–' + f1x(Math.min(g.pa, g.pb)) }); });
+        add(SEA, 'Closest championship game', 'min', rows); add(SEA, 'Biggest championship blowout', 'max', rows.slice());
+        var hp = []; GAMES.forEach(function (g) { if (!g.bk) return; hp.push({ v: g.pa, who: g.a, when: g.y + ' · Week ' + g.w, note: 'vs ' + g.b + ' ' + f1x(g.pb) }); hp.push({ v: g.pb, who: g.b, when: g.y + ' · Week ' + g.w, note: 'vs ' + g.a + ' ' + f1x(g.pa) }); });
+        add(SEA, 'Highest playoff score', 'max', hp);
+      })();
+      (function () {   // streaks across seasons (regular season + title-bracket games)
+        var W = [], Ls = [], WL = [];
+        mgrs.forEach(function (n) {
+          var seq = []; GAMES.forEach(function (g) { if (g.po && !g.bk) return; if (g.a !== n && g.b !== n) return; var me = g.a === n ? g.pa : g.pb, op = g.a === n ? g.pb : g.pa; if (me === 0 && op === 0) return; seq.push({ y: g.y, w: g.w, win: me > op, loss: me < op }); });
+          seq.sort(function (a, b) { return a.y < b.y ? -1 : a.y > b.y ? 1 : a.w - b.w; });
+          var lab = function (b) { var A = seq[b.a], B = seq[b.b]; return '’' + A.y.slice(2) + ' wk' + A.w + ' → ' + (A.y !== B.y ? '’' + B.y.slice(2) + ' ' : '') + 'wk' + B.w; };
+          var a = runs(seq, function (x) { return x.win; }); if (a.n) W.push({ v: a.n, who: n, when: lab(a) });
+          var b = runs(seq, function (x) { return x.loss; }); if (b.n) Ls.push({ v: b.n, who: n, when: lab(b) });
+        });
+        add(TSN, 'Longest winning streak', 'max', W, int); add(TSN, 'Longest losing streak', 'max', Ls, int);
+      })();
+      // ---- Team seasons
+      var ptsRows = function (k) { return doneTS.map(function (d) { return { v: d[k], who: d.n, when: d.y, note: d.w + '-' + d.l + (d.t ? '-' + d.t : '') }; }); };
+      add(TSN, 'Most points (season)', 'max', ptsRows('pf')); add(TSN, 'Fewest points (season)', 'min', ptsRows('pf'));
+      add(TSN, 'Most points against (season)', 'max', ptsRows('pa')); add(TSN, 'Fewest points against (season)', 'min', ptsRows('pa'));
+      add(TSN, 'Best record (win %)', 'max', doneTS.map(function (d) { return { v: (d.w + d.t / 2) / d.g, who: d.n, when: d.y, note: d.w + '-' + d.l + (d.t ? '-' + d.t : '') }; }), pct);
+      add(TSN, 'Worst record (win %)', 'min', doneTS.map(function (d) { return { v: (d.w + d.t / 2) / d.g, who: d.n, when: d.y, note: d.w + '-' + d.l + (d.t ? '-' + d.t : '') }; }), pct);
+      add(TSN, 'Best record vs. the field', 'max', doneTS.filter(function (d) { return d.apg; }).map(function (d) { return { v: d.ap / d.apg, who: d.n, when: d.y, note: 'all-play ' + f1x(d.ap) + '–' + f1x(d.apg - d.ap) }; }), pct);
+      add(TSN, 'Worst record vs. the field', 'min', doneTS.filter(function (d) { return d.apg; }).map(function (d) { return { v: d.ap / d.apg, who: d.n, when: d.y, note: 'all-play ' + f1x(d.ap) + '–' + f1x(d.apg - d.ap) }; }), pct);
+      var luck = doneTS.filter(function (d) { return d.apg; }).map(function (d) { return { v: (d.w + d.t / 2) / d.g - d.ap / d.apg, who: d.n, when: d.y, note: d.w + '-' + d.l + ' vs expected ' + f1x(d.ap / d.apg * d.g) + ' wins' }; });
+      var lk = function (v) { return (v >= 0 ? '+' : '−') + (Math.abs(v) * 100).toFixed(1) + '%'; };
+      add(TSN, 'Luckiest season (record − field %)', 'max', luck, lk); add(TSN, 'Unluckiest season (record − field %)', 'min', luck, lk);
+      add(TSN, 'Most top-scoring weeks (season)', 'max', doneTS.map(function (d) { return { v: d.top, who: d.n, when: d.y }; }), int);
+      add(TSN, 'Most bottom-scoring weeks (season)', 'max', doneTS.map(function (d) { return { v: d.bot, who: d.n, when: d.y }; }), int);
+      add(TSN, 'Most top-scoring weeks (all-time)', 'max', mgrs.map(function (n) { var c = 0; TS.forEach(function (d) { if (d.n === n) c += d.top; }); return { v: c, who: n, when: '' }; }).filter(function (r) { return r.v; }), int);
+      add(TSN, 'Most bottom-scoring weeks (all-time)', 'max', mgrs.map(function (n) { var c = 0; TS.forEach(function (d) { if (d.n === n) c += d.bot; }); return { v: c, who: n, when: '' }; }).filter(function (r) { return r.v; }), int);
+      (function () {
+        var T = [], B = [];
+        TS.forEach(function (d) { [['topw', T], ['botw', B]].forEach(function (z) { var ws = (d[z[0]] || []).slice().sort(function (a, b) { return a - b; }), bestn = 0, cur = 0, end = 0; ws.forEach(function (w, i) { cur = (i && w === ws[i - 1] + 1) ? cur + 1 : 1; if (cur > bestn) { bestn = cur; end = w; } }); if (bestn > 1) z[1].push({ v: bestn, who: d.n, when: d.y + ' · weeks ' + (end - bestn + 1) + '–' + end }); }); });
+        add(TSN, 'Most consecutive top-scoring weeks', 'max', T, int); add(TSN, 'Most consecutive bottom-scoring weeks', 'max', B, int);
+      })();
+      // ---- Games & weeks
+      var G = []; GAMES.forEach(function (g) { if (g.pa === 0 && g.pb === 0) return; var wk = g.y + ' · Week ' + g.w + (g.po ? ' (playoffs)' : ''); G.push({ y: g.y, w: g.w, po: g.po, a: g.a, b: g.b, pa: g.pa, pb: g.pb, wk: wk }); });
+      function side(pick) { var o = []; G.forEach(function (g) { o.push(pick(g, g.a, g.b, g.pa, g.pb)); o.push(pick(g, g.b, g.a, g.pb, g.pa)); }); return o.filter(Boolean); }
+      var vs = function (g, o, po, pp) { return 'vs ' + o + ' ' + f1x(pp) + (g.po ? ' · playoffs' : ''); };
+      add(GM, 'Most points (game)', 'max', side(function (g, me, op, p, q) { return { v: p, who: me, when: g.wk.replace(' (playoffs)', ''), note: vs(g, op, p, q) }; }));
+      add(GM, 'Fewest points (game)', 'min', side(function (g, me, op, p, q) { return p > 0 ? { v: p, who: me, when: g.wk.replace(' (playoffs)', ''), note: vs(g, op, p, q) } : null; }));
+      add(GM, 'Largest margin of victory', 'max', side(function (g, me, op, p, q) { return p > q ? { v: p - q, who: me, when: g.wk.replace(' (playoffs)', ''), note: 'over ' + op + ' ' + f1x(p) + '–' + f1x(q) } : null; }));
+      add(GM, 'Smallest margin of victory', 'min', side(function (g, me, op, p, q) { return p > q ? { v: p - q, who: me, when: g.wk.replace(' (playoffs)', ''), note: 'over ' + op + ' ' + f1x(p) + '–' + f1x(q) } : null; }), function (v) { return v.toFixed(2); });
+      add(GM, 'Fewest points in a win', 'min', side(function (g, me, op, p, q) { return p > q ? { v: p, who: me, when: g.wk.replace(' (playoffs)', ''), note: 'beat ' + op + ' ' + f1x(q) } : null; }));
+      add(GM, 'Most points in a loss', 'max', side(function (g, me, op, p, q) { return p < q ? { v: p, who: me, when: g.wk.replace(' (playoffs)', ''), note: 'lost to ' + op + ' ' + f1x(q) } : null; }));
+      add(GM, 'Largest multiple of opponent’s score', 'max', side(function (g, me, op, p, q) { return p > q && q >= 20 ? { v: p / q, who: me, when: g.wk.replace(' (playoffs)', ''), note: f1x(p) + ' vs ' + f1x(q) } : null; }), function (v) { return v.toFixed(2) + '×'; });
+      add(GM, 'Highest-scoring game (combined)', 'max', G.map(function (g) { return { v: g.pa + g.pb, who: g.a + ' & ' + g.b, when: g.wk.replace(' (playoffs)', ''), note: f1x(g.pa) + '–' + f1x(g.pb) }; }));
+      add(GM, 'Lowest-scoring game (combined)', 'min', G.filter(function (g) { return g.pa > 0 && g.pb > 0; }).map(function (g) { return { v: g.pa + g.pb, who: g.a + ' & ' + g.b, when: g.wk.replace(' (playoffs)', ''), note: f1x(g.pa) + '–' + f1x(g.pb) }; }));
+      (function () {   // league-wide weeks
+        var wks = {}; GAMES.forEach(function (g) { if (g.pa === 0 && g.pb === 0) return; var k = g.y + '|' + g.w; (wks[k] = wks[k] || { y: g.y, w: g.w, tot: 0, n: 0 }); wks[k].tot += g.pa + g.pb; wks[k].n += 2; });
+        var rows = Object.keys(wks).map(function (k) { var x = wks[k]; return { v: x.tot / x.n, who: 'League', when: x.y + ' · Week ' + x.w, note: x.n + ' teams · avg per team' }; }).filter(function (r, i, a) { return true; });
+        var full = rows.filter(function (r) { return /(\d+) teams/.exec(r.note)[1] >= (H.names.length >= 8 ? 8 : 4); });
+        add(GM, 'Highest-scoring week (league average)', 'max', full); add(GM, 'Lowest-scoring week (league average)', 'min', full.slice());
+      })();
+      // ---- remaining records need rosters and transactions: load them in the background
+      var holder = { R: R, years: years };
+      draw(holder, false);
+      loadAll(L).then(function (A) {
+        var PLY = [], BEN = [], MIS = [], TRD = [], TRS = [], ADD = [], BID = [], FAB = [], TPS = [], NOTE = [];
+        var posOf = function (p) { return (A.PN[p] || [])[1] || ''; };
+        var nameOf = function (p) { return (A.PN[p] || [p])[0]; };
+        var best = {};   // best single games by position
+        A.SS.forEach(function (S) {
+          var y = S.lg.season, slots = (S.lg.roster_positions || []).filter(function (s) { return s !== 'BN' && s !== 'IR' && s !== 'TAXI'; });
+          S.M.forEach(function (ms, wi) {
+            var w = wi + 1, po = (S.lg.settings || {}).playoff_week_start && w >= S.lg.settings.playoff_week_start;
+            ms.forEach(function (m) {
+              if (!m.players_points || !(m.points > 0)) return;
+              var who = S.rn[m.roster_id], st = {}; (m.starters || []).forEach(function (p) { st[p] = 1; });
+              var bench = 0; Object.keys(m.players_points).forEach(function (p) { if (!st[p] && (m.players || []).indexOf(p) >= 0) bench += m.players_points[p] || 0; });
+              BEN.push({ v: bench, who: who, when: y + ' · Week ' + w });
+              var pick = bestLineup(slots, m, A.PN), opt = pick.reduce(function (a, x) { return a + x.pts; }, 0);
+              if (opt >= m.points) MIS.push({ v: opt - m.points, who: who, when: y + ' · Week ' + w, note: 'optimal ' + f1x(opt) + ' vs actual ' + f1x(m.points) });
+              (m.starters || []).forEach(function (p) { if (!p || p === '0') return; var pos = posOf(p); var pts = m.players_points[p] || 0; (best[pos] = best[pos] || []).push({ v: pts, who: who, when: y + ' · Week ' + w, note: nameOf(p) }); if (pos) PLY.push({ v: pts, who: who, when: y + ' · Week ' + w, note: nameOf(p) + ' (' + pos + ')' }); });
+            });
+          });
+          // transactions
+          var cnt = {}, adds = {}, spent = {};
+          S.T.forEach(function (ts, wi) { ts.forEach(function (t) {
+            if (t.status !== 'complete') return;
+            if (t.type === 'trade') { (t.roster_ids || []).forEach(function (r) { var n = S.rn[r]; if (!n) return; cnt[n] = (cnt[n] || 0) + 1; }); var np = Object.keys(t.adds || {}).length + (t.draft_picks || []).length; TPS.push({ v: np, who: (t.roster_ids || []).map(function (r) { return S.rn[r]; }).join(' ⇄ '), when: y + ' · Week ' + (wi + 1), note: Object.keys(t.adds || {}).length + ' players · ' + (t.draft_picks || []).length + ' picks' }); }
+            else if (t.type === 'waiver' || t.type === 'free_agent') {
+              Object.keys(t.adds || {}).forEach(function (p) { var n = S.rn[t.adds[p]]; if (!n) return; adds[n] = (adds[n] || 0) + 1;
+                if (t.type === 'waiver') { var bid = (t.settings || {}).waiver_bid || 0; spent[n] = (spent[n] || 0) + bid; if (bid > 0) BID.push({ v: bid, who: n, when: y + ' · Week ' + (wi + 1), note: nameOf(p) }); } });
+            }
+          }); });
+          Object.keys(cnt).forEach(function (n) { TRS.push({ v: cnt[n], who: n, when: y }); });
+          Object.keys(adds).forEach(function (n) { ADD.push({ v: adds[n], who: n, when: y }); });
+          Object.keys(spent).forEach(function (n) { if (spent[n] > 0) FAB.push({ v: spent[n], who: n, when: y }); });
+        });
+        add(PL, 'Most points on the bench (game)', 'max', BEN); add(PL, 'Most points left on the bench (optimal lineup − actual)', 'max', MIS);
+        add(PL, 'Most points by a starter (any position)', 'max', PLY);
+        [['QB', 'quarterback'], ['RB', 'running back'], ['WR', 'wide receiver'], ['TE', 'tight end'], ['K', 'kicker'], ['DEF', 'defense']].forEach(function (z) { if (best[z[0]]) add(PL, 'Most points by a ' + z[1] + ' (game)', 'max', best[z[0]]); });
+        // career totals by manager of trades
+        var tot = {}; TRS.forEach(function (r) { tot[r.who] = tot[r.who] || { v: 0, y: [] }; tot[r.who].v += r.v; tot[r.who].y.push(r.when); });
+        add(TR, 'Most trades (career)', 'max', Object.keys(tot).map(function (n) { return { v: tot[n].v, who: n, when: '’' + tot[n].y.sort()[0].slice(2) + '–’' + tot[n].y.sort().pop().slice(2) }; }), int);
+        add(TR, 'Most trades (season)', 'max', TRS, int);
+        add(TR, 'Biggest trade (assets moved)', 'max', TPS, int);
+        var ta = {}; ADD.forEach(function (r) { ta[r.who] = ta[r.who] || { v: 0, y: [] }; ta[r.who].v += r.v; ta[r.who].y.push(r.when); });
+        add(TR, 'Most waiver & free-agent adds (season)', 'max', ADD, int);
+        add(TR, 'Most waiver & free-agent adds (career)', 'max', Object.keys(ta).map(function (n) { return { v: ta[n].v, who: n, when: '’' + ta[n].y.sort()[0].slice(2) + '–’' + ta[n].y.sort().pop().slice(2) }; }), int);
+        if (BID.length) { add(TR, 'Biggest FAAB bid', 'max', BID, function (v) { return '$' + v; }); add(TR, 'Most FAAB spent (season)', 'max', FAB, function (v) { return '$' + v; }); }
+        draw(holder, true);
+      }).catch(function () { draw(holder, true, true); });
+
+      // ---- drawing
+      function draw(h, complete, failed) {
+        var st = h.st = h.st || { q: '', cat: '', mgr: '', open: {} };
+        var cats = []; R.forEach(function (r) { if (cats.indexOf(r.cat) < 0) cats.push(r.cat); });
+        var mg = {}; R.forEach(function (r) { r.rows.forEach(function (x) { String(x.who).split(/ & | ⇄ /).forEach(function (n) { mg[n] = 1; }); }); });
+        function body() {
+          var q = st.q.toLowerCase(), n = 0, html = '';
+          cats.forEach(function (c) {
+            if (st.cat && st.cat !== c) return;
+            var rs = R.filter(function (r) { return r.cat === c && (!q || r.name.toLowerCase().indexOf(q) >= 0) && (!st.mgr || r.rows.some(function (x) { return String(x.who).split(/ & | ⇄ /).indexOf(st.mgr) >= 0; })); });
+            if (!rs.length) return; n += rs.length;
+            html += '<h2 class="rch">' + esc(c) + ' <span class="dim">' + rs.length + '</span></h2><div class="rlist">' + rs.map(function (r) {
+              var top = r.rows[0], ties = r.rows.filter(function (x) { return x.v === top.v; }), who = ties.slice(0, 3).map(function (x) { return x.who; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
+              var key = r.cat + '|' + r.name;
+              return '<details class="rec" data-k="' + esc(key) + '"' + (st.open[key] ? ' open' : '') + '><summary><span class="rn">' + esc(r.name) + '</span><span class="rv">' + esc(r.fmt(top.v)) + '</span><span class="rw">' + esc(who.join(', ')) + (ties.length > 3 ? ' +' + (ties.length - 3) : '') + (top.when ? ' <i>' + esc(top.when) + '</i>' : '') + '</span></summary>' +
+                '<div class="rb"><table class="tb"><thead><tr><th>#</th><th>Holder</th><th>Mark</th><th>When</th><th>Details</th></tr></thead><tbody>' + r.rows.map(function (x, i) { var rk = r.rows.findIndex(function (z) { return z.v === x.v; }) + 1; return '<tr' + (st.mgr && String(x.who).split(/ & | ⇄ /).indexOf(st.mgr) >= 0 ? ' class="me"' : '') + '><td>' + rk + '</td><td>' + esc(x.who) + '</td><td>' + esc(r.fmt(x.v)) + '</td><td>' + esc(x.when || '') + '</td><td class="dim">' + esc(x.note || '') + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
+            }).join('') + '</div>';
+          });
+          return (html || '<p class="dim">No records match.</p>') + '<p class="dim">' + R.length + ' records built from ' + h.years.length + ' season' + (h.years.length > 1 ? 's' : '') + ' of Sleeper data (' + h.years[0] + (h.years.length > 1 ? '–' + h.years[h.years.length - 1] : '') + ').' + (complete ? (failed ? ' Player and trade records couldn’t load.' : '') : ' Loading player, bench and trade records…') + '</p>';
+        }
+        el.innerHTML = '<div class="rtools"><input type="search" id="rq" placeholder="Search records" value="' + esc(st.q) + '"><select id="rm" aria-label="Manager"><option value="">All managers</option>' + Object.keys(mg).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; }).map(function (n) { return '<option' + (st.mgr === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="seg" id="rc"><button type="button" data-c="" aria-pressed="' + (!st.cat) + '">All</button>' + cats.map(function (c) { return '<button type="button" data-c="' + esc(c) + '" aria-pressed="' + (st.cat === c) + '">' + esc(c) + '</button>'; }).join('') + '</div><div id="rbody">' + body() + '</div>';
+        var bd = el.querySelector('#rbody');
+        function redraw() { bd.innerHTML = body(); }
+        el.querySelector('#rq').addEventListener('input', function (e) { st.q = e.target.value; redraw(); });
+        el.querySelector('#rm').addEventListener('change', function (e) { st.mgr = e.target.value; redraw(); });
+        el.querySelector('#rc').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; st.cat = b.dataset.c; [].forEach.call(el.querySelectorAll('#rc button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); redraw(); });
+        bd.addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.k) st.open[d.dataset.k] = d.open; }, true);
+      }
+    }).catch(function (e) { fail(el, e); });
+  }
+
+  var TITLES = { trades: 'Trade Network', h2h: 'Head-to-Head', fab: 'FAB & Sit/Start', players: 'Players', managers: 'Managers', records: 'Record Book' };
   W.DTFViews = {
     titles: TITLES,
     util: { jg: jg, names: names, esc: esc, f1: f1 },
     mount: function (el, view, L, sub) {
-      ({ trades: function (e, l) { trades(e, l, sub); }, h2h: function (e, l) { h2h(e, l, sub); }, fab: function (e, l) { fab(e, l, sub); }, players: players, managers: managers }[view] || function (e) { e.innerHTML = '<p class="dim">Unknown view.</p>'; })(el, L);
+      ({ trades: function (e, l) { trades(e, l, sub); }, h2h: function (e, l) { h2h(e, l, sub); }, fab: function (e, l) { fab(e, l, sub); }, players: players, managers: managers, records: records }[view] || function (e) { e.innerHTML = '<p class="dim">Unknown view.</p>'; })(el, L);
     }
   };
 })();
