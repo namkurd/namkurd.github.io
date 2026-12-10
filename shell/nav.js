@@ -127,6 +127,7 @@
   function activeItem(reg) {
     var p = location.pathname.replace(/index\.html$/, '');
     if (p === '/') return { tab: 'home' };
+    if (p === '/league/') { var lv = (/[?&]v=(\w+)/.exec(location.search) || [])[1]; return (reg.tools || []).filter(function (x) { return x.lv === lv; })[0] || null; }
     var best = null;
     [].concat(reg.tools || [], reg.pages || [], reg.external || []).filter(function (x) { return x.path; }).forEach(function (x) {
       var d = dirOf(x.path), hit = p === x.path || (d !== '/' && p.indexOf(d) === 0);
@@ -519,6 +520,7 @@
     if (embedded) { DTF.ready = Promise.resolve(DTF.registry); return; }
     try { initViews(); layout(); autoHide(); } catch (e) {}
     DTF.ready = loadRegistry().catch(function () { return FALLBACK; }).then(function (reg) {
+      if (DTF.league()) [].concat(reg.tools || [], reg.pages || []).forEach(function (x) { if (x.lv) x.path = '/league/?v=' + x.lv; });   // another league: the simplified Sleeper-built versions of the history tools
       DTF.registry = reg; DTF.tools = reg.tools || FALLBACK.tools;
       try {
         D.body.appendChild(build(reg)); setTop();

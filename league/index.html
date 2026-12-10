@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>League</title>
+<link rel="stylesheet" href="/shell/tokens.css">
+<style>
+  .dtf-wrap { max-width: 1040px; padding: 14px 16px 90px; }
+  h1 { font-size: 1.35rem; margin: 6px 0 2px; } h3 { margin: 16px 0 6px; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--dtf-dim); }
+  .dim { color: var(--dtf-dim); font-size: .85rem; } .sub { margin: 0 0 10px; }
+  .vbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 10px; }
+  select, input[type=search] { background: var(--dtf-panel); color: var(--dtf-text); border: 1px solid var(--dtf-border); border-radius: 8px; padding: 7px 9px; font: inherit; font-size: .9rem; }
+  input[type=search] { flex: 1; min-width: 130px; }
+  .vtabs { display: flex; gap: 6px; flex-wrap: wrap; } .vtabs button, .more { background: var(--dtf-panel); color: var(--dtf-dim); border: 1px solid var(--dtf-border); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
+  .vtabs button.on { color: var(--dtf-text); border-color: var(--dtf-accent); } .vtabs.sm button { padding: 3px 10px; font-size: .78rem; } .more { display: block; margin: 12px auto; }
+  .list { display: grid; gap: 8px; } .row { border: 1px solid var(--dtf-border); background: var(--dtf-panel); border-radius: 12px; padding: 10px 12px; }
+  .row.pl, .row.mg { cursor: pointer; } .row.pl:hover, .row.mg:hover { border-color: var(--dtf-accent); }
+  .rh { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .rh b { min-width: 0; overflow-wrap: anywhere; }
+  .gets { font-size: .82rem; color: var(--dtf-dim); margin-top: 3px; } .gets i { color: var(--dtf-text); font-style: normal; font-weight: 600; } .gets em { font-style: normal; color: var(--dtf-text); }
+  .gets.last { display: flex; flex-wrap: wrap; gap: 4px 12px; } .pos { color: #4ade80; font-weight: 700; font-variant-numeric: tabular-nums; } .neg { color: #f87171; } .ttl { font-size: .85rem; }
+  .log { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .78rem; color: var(--dtf-dim); margin-top: 8px; border-top: 1px solid var(--dtf-border); padding-top: 8px; } .log .st { color: var(--dtf-text); }
+  .tblw, .mxw { overflow-x: auto; border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); margin: 4px 0; }
+  .tb { width: 100%; border-collapse: collapse; font-size: .84rem; font-variant-numeric: tabular-nums; } .tb th, .tb td { padding: 7px 10px; text-align: right; white-space: nowrap; } .tb th:first-child, .tb td:first-child { text-align: left; }
+  .tb thead th { color: var(--dtf-dim); font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; } .tb tbody tr { border-top: 1px solid var(--dtf-border); }
+  .mx { border-collapse: collapse; font-size: .78rem; font-variant-numeric: tabular-nums; } .mx th, .mx td { padding: 6px 8px; text-align: center; white-space: nowrap; border: 1px solid var(--dtf-border); }
+  .mx thead th { vertical-align: bottom; height: 96px; padding: 4px; } .mx thead th span { writing-mode: vertical-rl; transform: rotate(180deg); color: var(--dtf-dim); font-weight: 600; }
+  .mx tbody th { text-align: left; position: sticky; left: 0; background: var(--dtf-panel); font-weight: 600; } .mx td { cursor: pointer; } .mx td.self { background: repeating-linear-gradient(45deg, transparent 0 4px, rgba(255,255,255,.05) 4px 8px); cursor: default; }
+  #h2hd { margin-top: 10px; }
+  .tnet { width: 100%; max-width: 420px; display: block; margin: 8px auto; } .tn { cursor: pointer; outline: none; } .tn circle { fill: #0f3a44; stroke: #22d3ee; stroke-width: 2; } .tn.on circle, .tn:focus circle { fill: #22d3ee; }
+  .tn text { fill: var(--dtf-text); font-size: 9px; }
+</style></head>
+<body class="dtf-page">
+<div class="dtf-wrap"><h1 id="ttl">League</h1><p class="dim sub" id="lgn"></p><div id="app"><p class="dim">Loading…</p></div></div>
+<script src="/shell/league-data.js"></script>
+<script src="/shell/league-views.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), v = q.get('v') || 'managers', L = null;
+  try { var id = localStorage.getItem('dtf.league'); if (id) JSON.parse(localStorage.getItem('dtf.leagues') || '[]').forEach(function (l) { if (String(l.id) === String(id)) L = l; }); } catch (e) {}
+  var t = (DTFViews.titles[v] || 'League');
+  document.getElementById('ttl').textContent = t;
+  if (!L) { document.title = t; document.getElementById('app').innerHTML = '<p class="dim">These simplified tools are for a saved league. Add one under League in the menu, then switch to it.</p>'; return; }
+  document.title = t + ' · ' + L.name; document.getElementById('lgn').textContent = L.name + (L.season ? ' · ' + L.season : '');
+  DTFViews.mount(document.getElementById('app'), v, L, q.get('t'));
+})();
+</script>
+<script src="/shell/nav.js" defer></script></body></html>
