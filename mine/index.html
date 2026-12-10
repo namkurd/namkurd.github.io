@@ -8,7 +8,7 @@
 <body>
 <div class="wrap"><header><h1>My Matchups</h1><p class="sub" id="sub"></p></header>
 <div class="wk"><button id="pv" aria-label="Previous week">‹</button><select id="ws" aria-label="Week"></select><button id="nx" aria-label="Next week">›</button></div>
-<div class="cards" id="cards"><p class="dim">Loading…</p></div></div>
+<div class="mu-list" id="cards"><p class="dim">Loading…</p></div></div>
 <script src="/shell/league-views.js"></script>
 <script>
 (function () {
@@ -29,6 +29,56 @@
     });
   }
   function loadWeek(D, w) { return D.weeks[w] || (D.weeks[w] = U.jg('/league/' + D.L.id + '/matchups/' + w).catch(function () { return []; })); }
+  // ---- live projections, the same way Rumble Central does them: pregame projection scored with the league's rules, blended with
+  // what a player has already done by the game clock, and a win chance from what each side still has to come
+  var LV = {};
+  function rawGet(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function loadLive(season, w) {
+    var k = season + '|' + w;
+    return LV[k] || (LV[k] = Promise.all([rawGet('https://api.sleeper.app/projections/nfl/' + season + '/' + w + '?season_type=regular').catch(function () { return []; }), rawGet('https://api.sleeper.app/scores/nfl/regular/' + season + '/' + w).catch(function () { return []; })]).then(function (a) {
+      var proj = {}; (a[0] || []).forEach(function (e) { if (e && e.player_id) proj[e.player_id] = e.stats || {}; });
+      return { proj: proj, sched: buildSched(a[1] || []), n: (a[1] || []).length };
+    }));
+  }
+  function gStatus(g) {
+    var m = (g && g.metadata) || {}; if (m.is_over === true) return 'complete'; if (m.is_in_progress === true) return 'in_progress';
+    var st = String((g && g.status) || '').toLowerCase();
+    if (st.indexOf('final') >= 0 || st === 'complete' || st === 'post_game' || (g && g.quarter === 'F') || m.quarter === 'F') return 'complete';
+    if (st.indexOf('progress') >= 0 || st === 'halftime' || st === 'live' || st === 'in_game') return 'in_progress';
+    return parseInt(m.quarter_num, 10) >= 1 ? 'in_progress' : 'pre_game';
+  }
+  function clockMin(m) { var r = m && m.time_remaining; if (typeof r === 'string' && r.indexOf(':') >= 0) { var p = r.split(':'), a = parseInt(p[0], 10), b = parseInt(p[1], 10); if (!isNaN(a) && !isNaN(b)) return a + b / 60; } return null; }
+  function remFrac(m) { var q = parseInt(m && m.quarter_num, 10); if (!q || q < 1) return 1; if (q >= 5) return 0; var c = clockMin(m); var rem = c == null ? 15 : c; return Math.max(0, Math.min(1, 1 - ((q - 1) * 15 + (15 - rem)) / 60)); }
+  function minsLeft(m) { var q = parseInt(m && m.quarter_num, 10), c = clockMin(m); if ((m && m.is_overtime === true) || q >= 5) return c == null ? null : Math.round(c); if (!q || q < 1) return c == null ? null : 60; return Math.round(remFrac(m) * 60); }
+  function buildSched(games) {
+    var map = {};
+    games.forEach(function (g) {
+      if (!g) return; var m = g.metadata || {}, st = gStatus(g), start = typeof g.start_time === 'number' ? g.start_time : (m.date_time || g.date_time ? new Date(m.date_time || g.date_time).getTime() : null);
+      var live = st === 'in_progress', hs = parseInt(m.home_score, 10), as = parseInt(m.away_score, 10), away = m.away_team || g.away_team, home = m.home_team || g.home_team;
+      var base = { status: st, start: isNaN(start) ? null : start, rem: st === 'complete' ? 0 : live ? remFrac(m) : 1, left: live ? minsLeft(m) : null };
+      if (away) map[away] = Object.assign({}, base, { score: live && !isNaN(as) && !isNaN(hs) ? as + '-' + hs : null });
+      if (home) map[home] = Object.assign({}, base, { score: live && !isNaN(as) && !isNaN(hs) ? hs + '-' + as : null });
+    });
+    return map;
+  }
+  function dot(src, sc) { if (!src) return 0; var t = 0; for (var k in sc) { if (typeof sc[k] === 'number' && typeof src[k] === 'number') t += sc[k] * src[k]; } return t; }
+  function blend(act, pre, rem) {   // pace-dampened share of the pregame projection for the clock still to run
+    if (rem <= 0) return act;
+    var pace = pre > 0 ? Math.max(0, act / pre) : 0, floor, k;
+    if (rem > 0.75) { floor = 0.90; k = 1.75; } else if (rem <= 0.25) { floor = 0.15; k = 1.40; } else { floor = 0.40; k = 1.10; }
+    return act + rem * pre * (floor + (1 - floor) * Math.exp(-k * pace));
+  }
+  var WIN_SD_C = { QB: 2.05, RB: 2.25, WR: 2.3, TE: 2.25, K: 1.85, DEF: 2.7 };
+  function cdf(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
+  function winChance(gap, mine, theirs) {
+    var exp = 0, v = 0;
+    function add(list, sign) { list.forEach(function (p) { var rem = Math.max(0, num(p.proj) - num(p.act)); exp += sign * rem; var sd = (WIN_SD_C[p.pos] || 2.3) * Math.sqrt(rem); v += sd * sd; }); }
+    add(mine, 1); add(theirs, -1);
+    var d = gap + exp; if (v <= 0) return d > 0.004 ? 1 : d < -0.004 ? 0 : 0.5;
+    return cdf(d / Math.sqrt(v));
+  }
+  function startLabel(ms) { if (!ms) return ''; var d = new Date(ms); return d.toLocaleDateString([], { weekday: 'short' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s*([AP])M$/i, '$1').toLowerCase(); }
+  function loadStats(D, w) { D.stats = D.stats || {}; return D.stats[w] || (D.stats[w] = U.jg('/stats/nfl/regular/' + (D.lg.season || D.L.season) + '/' + w).catch(function () { return {}; })); }
   function myRoster(D) {   // the roster id that is you in this league, from what is saved (or the Hub / Rumble Central picks)
     var uid = mineMap()[D.L.id], i, r;
     if (!uid && D.L.dtf) { var nm = (function () { try { return JSON.parse(LS.get('dtf.me') || 'null'); } catch (e) { return null; } })(); if (nm && nm.name) DTFMGR.forEach(function (m) { if (String(m.name).toLowerCase() === String(nm.name).toLowerCase()) uid = m.sleeper_user_id; }); }
@@ -46,41 +96,177 @@
     else { LS.set('rumbles.me.' + D.L.id, String(rid)); LS.set('rumbles.me.' + D.L.id + '.name', D.ro[rid].name); }
   }
 
-  function cardHtml(D, ms, PN, ask) {
-    var L = D.L, head = '<div class="ch"><b>' + esc(L.name) + '</b><span>' + (L.season ? esc(L.season) + ' · ' : '') + 'Week ' + week + '</span></div>';
-    var rid = ask ? null : myRoster(D);
-    if (!rid) {
-      return '<section class="mc" data-l="' + esc(L.id) + '">' + head + '<div class="ask"><p>Which team are you in <b>' + esc(L.name) + '</b>?</p><select data-pick="' + esc(L.id) + '"><option value="">Choose your team…</option>' +
-        D.rosters.map(function (r) { return '<option value="' + r.roster_id + '">' + esc(D.ro[r.roster_id].name) + '</option>'; }).join('') + '</select><p class="dim" style="margin-top:8px">Saved on this device, so you only pick once.</p></div></section>';
+  // ---- the same Matchup card as Rumble Central: head to head, slot rows with a stat line under each player (and the points it earned), bench and IR
+  var MU_SLOT = { SUPER_FLEX: 'SF', FLEX: 'WRT', REC_FLEX: 'W/T', WRRB_FLEX: 'W/R', DEF: 'DEF', BN: 'BN', IR: 'IR' }, PAL = ['#a855f7', '#c98500', '#d6399e', '#008300', '#14b8a6', '#a13d54'];
+  var TIER_SUM_KEYS = { fgmiss: true };
+  function num(v) { return typeof v === 'number' && !isNaN(v) ? v : 0; }
+  function muGroups(pos, s) {
+    var n = function (k) { return num(s[k]); }, re = function (r) { return function (k) { return r.test(k); }; }, g = [];
+    var add = function (t, test) { g.push({ t: t, test: test }); };
+    if (pos === 'DEF') {
+      var np = function (c, l) { return c ? c + ' ' + l : ''; };
+      add(np(n('sack'), 'SCK'), re(/^(sack|sack_yd)$/)); add(np(n('int'), 'INT'), re(/^int$/)); add(np(n('fum_rec') + n('def_st_fum_rec') + n('st_fum_rec'), 'FR'), re(/^(fum_rec|def_st_fum_rec|st_fum_rec)$/)); add(np(n('ff') + n('def_st_ff') + n('st_ff'), 'FF'), re(/^(ff|def_st_ff|st_ff)$/));
+      add(np(n('def_td') + n('def_st_td') + n('st_td'), 'TD'), re(/^(def_td|def_st_td|st_td|int_td|fum_rec_td)$/)); add(np(n('safe'), 'SAF'), re(/^safe$/)); add(np(n('blk_kick'), 'BLK'), re(/^blk_kick$/));
+      add(np(n('def_3_and_out'), '3nO'), re(/^def_3_and_out$/)); add(np(n('def_4_and_stop'), '4stop'), re(/^def_4_and_stop$/));
+      var dr = n('int_ret_yd') + n('fum_ret_yd') + n('fg_ret_yd') + n('blk_kick_ret_yd'); add(dr ? dr + 'y DefRet' : '', re(/^(int|fum|fg|blk_kick)_ret_yd$/));
+      add(np(n('tkl_loss'), 'TFL'), re(/^tkl_loss$/));
+      add(s.pts_allow != null ? n('pts_allow') + ' PA' : '', re(/^pts_allow/)); add(s.yds_allow != null ? n('yds_allow') + ' YA' : '', re(/^yds_allow/));
+      return g;
     }
-    var me = ms.filter(function (m) { return m.roster_id === rid; })[0], opp = me && me.matchup_id != null ? ms.filter(function (m) { return m.matchup_id === me.matchup_id && m.roster_id !== rid; })[0] : null;
-    var open = L.dtf ? '/SleeperLiveRumbles/rumbles.html' : '#';
-    var link = '<a href="' + open + '" data-open="' + (L.dtf ? '' : esc(L.id)) + '">Rumble Central ›</a> · <button data-chg="' + esc(L.id) + '">Not you?</button>';
-    var out = '<section class="mc" data-l="' + esc(L.id) + '">' + head;
-    if (!me) out += '<div class="none">No matchup for you in week ' + week + '.</div>';
-    else {
-      var a = me.points || 0, b = opp ? (opp.points || 0) : 0, played = a > 0 || b > 0;
-      var slots = (D.lg.roster_positions || []).filter(function (s) { return s !== 'BN' && s !== 'IR' && s !== 'TAXI'; });
-      function side(m, cls, nm, win) { return '<div class="tm' + (win ? ' win' : '') + '"><div class="n">' + esc(nm) + '</div><div class="p">' + f1(m ? m.points : 0) + '</div><div class="r">' + (cls === 'me' ? 'You' : (m ? 'Opponent' : 'Bye')) + '</div></div>'; }
-      out += '<div class="sc">' + side(me, 'me', D.ro[rid].name, played && a > b) + side(opp, 'opp', opp ? D.ro[opp.roster_id].name : 'No opponent', played && b > a) + '</div>';
-      var n = Math.max((me.starters || []).length, opp ? (opp.starters || []).length : 0), rows = '';
-      function cell(m, i) { if (!m) return '<div></div>'; var p = (m.starters || [])[i]; if (!p || p === '0') return '<div><span class="s">' + esc((slots[i] || '').replace('SUPER_FLEX', 'SF')) + '</span><span class="nm dim">—</span></div>'; var x = PN[p] || [p, '', '']; return '<div><span class="s">' + esc(x[1] || (slots[i] || '')) + '</span><span class="nm">' + esc(x[0]) + '</span><span class="v">' + f1(m.players_points && m.players_points[p]) + '</span></div>'; }
-      for (var i = 0; i < n; i++) rows += '<div class="pl2">' + cell(me, i) + cell(opp, i) + '</div>';
-      out += rows;
+    if (pos === 'K') { add('', re(/^fg/)); add(n('xpa') || n('xpm') ? n('xpm') + '/' + n('xpa') + ' XP' : '', re(/^xp/)); return g; }
+    add(n('pass_att') ? n('pass_cmp') + '/' + n('pass_att') + ' ' + n('pass_yd') + 'y' : '', re(/^(pass_(cmp|att|inc|yd|\d)|bonus_pass)/));
+    add(n('pass_td') ? n('pass_td') + 'TD' : '', re(/^pass_(td|2pt)$/)); add(n('pass_int') ? n('pass_int') + 'INT' : '', re(/^pass_int/)); add(n('pass_sack') ? n('pass_sack') + 'SK' : '', re(/^pass_sack$/));
+    add(n('rush_att') ? n('rush_att') + 'c ' + n('rush_yd') + 'y' : '', re(/^rush_(att|yd|\d)|^rush_40p/));
+    add(n('rec_tgt') || n('rec') ? n('rec') + '/' + n('rec_tgt') + 'rec ' + n('rec_yd') + 'y' : '', re(/^rec$|^rec_(tgt|yd)$|^rec_\d|^rec_40p$/));
+    var td = n('rush_td') + n('rec_td'); add(td ? td + 'TD' : '', re(/^(rush|rec)_(td|2pt)|^fum_rec_td/));
+    var fd = n('pass_fd') + n('rush_fd') + n('rec_fd'); add(fd ? fd + 'FD' : '', re(/_fd$|^bonus_fd/));
+    add(n('fum_lost') ? n('fum_lost') + 'FL' : '', re(/^fum(_lost)?$/));
+    return g;
+  }
+  var MU_OTHER = { fum: 'FUM', fum_lost: 'FL', fum_rec: 'FR', fum_rec_td: 'FR TD', fum_ret_yd: 'FR yd', pass_2pt: '2PT', rush_2pt: '2PT', rec_2pt: '2PT', st_td: 'ST TD', def_st_fum_rec: 'ST FR', def_st_ff: 'ST FF', st_ff: 'ST FF', st_fum_rec: 'ST FR', st_tkl_solo: 'ST TKL', def_st_td: 'ST TD', def_pr_yd: 'PR yd', def_kr_yd: 'KR yd', kr_yd: 'KR yd', pr_yd: 'PR yd', pr_td: 'PR TD', kr_td: 'KR TD', idp_tkl: 'TKL', idp_tkl_solo: 'TKL', idp_tkl_ast: 'AST', idp_sack: 'SCK', idp_int: 'INT' };
+  function muOtherLabel(k, v) { var ab = MU_OTHER[k] || k.replace(/^(bonus|idp|def|st)_/, '').replace(/_/g, ' ').toUpperCase().replace(/FUM REC/, 'FR').replace(/TACKLE/, 'TKL'); var r = Math.round(v * 100) / 100; return r === 1 ? '1 ' + ab : r + ' ' + ab; }
+  function muFgKicks(s) {   // Sleeper only totals a kicker's field goals: rebuild each kick's distance where the numbers pin it down
+    var B = [['0_19', '0-19', 17, 19], ['20_29', '20-29', 20, 29], ['30_39', '30-39', 30, 39], ['40_49', '40-49', 40, 49], ['50p', '50+', 50, 66]], slots = [];
+    B.forEach(function (b) { for (var c = num(s['fgm_' + b[0]]); c > 0; c--) slots.push(b); });
+    var made = num(s.fgm); if (!made) return [];
+    if (slots.length !== made || made > 7) return null;
+    var tot = typeof s.fgm_yds === 'number' ? s.fgm_yds : null, lng = typeof s.fgm_lng === 'number' ? s.fgm_lng : null, ov = typeof s.fgm_yds_over_30 === 'number' ? s.fgm_yds_over_30 : null, sols = [], cur = [];
+    (function rec(i) {
+      if (sols.length > 4000) return;
+      if (i === slots.length) { var sum = 0, mx = 0, o = 0; cur.forEach(function (d) { sum += d; mx = Math.max(mx, d); o += Math.max(0, d - 30); }); if ((tot == null || sum === tot) && (lng == null || mx === lng) && (ov == null || o === ov)) sols.push(cur.slice()); return; }
+      var lo = slots[i][2], same = i > 0 && slots[i - 1] === slots[i]; if (same) lo = Math.max(lo, cur[i - 1]);
+      for (var d = lo; d <= slots[i][3]; d++) { cur[i] = d; rec(i + 1); }
+    })(0);
+    if (!sols.length || sols.length > 4000) return null;
+    var res = slots.map(function (b, i) { var d = sols[0][i], ok = sols.every(function (x) { return x[i] === d; }); return { d: ok ? d : null, b: b[1], key: b[0], share: 0 }; });
+    var known = 0, unk = 0; res.forEach(function (k) { if (k.d != null) known += Math.max(0, k.d - 30); else unk++; });
+    if (unk && ov != null) res.forEach(function (k) { if (k.d == null) k.share = (ov - known) / unk; });
+    return res;
+  }
+  function muStatTokens(pos, s, sc) {
+    if (!s) return [];
+    var G = muGroups(pos, s), pts = G.map(function () { return 0; }), other = {};
+    for (var k in sc) {
+      var w = sc[k]; if (typeof w !== 'number' || !Object.prototype.hasOwnProperty.call(sc, k)) continue;
+      var v = s[k];
+      if (typeof v !== 'number' && TIER_SUM_KEYS[k]) { var tt = 0, saw = false; for (var sk in s) if (sk.indexOf(k + '_') === 0 && typeof s[sk] === 'number') { tt += s[sk]; saw = true; } if (saw) v = tt; }
+      if (typeof v !== 'number') continue;
+      var amt = w * v, gi = -1;
+      for (var i = 0; i < G.length; i++) if (G[i].test(k)) { gi = i; break; }
+      if (gi >= 0) pts[gi] += amt; else { var ok = k.replace(/_\d.*$/, ''); (other[ok] = other[ok] || { v: 0, p: 0 }); other[ok].p += amt; other[ok].v += (typeof s[k] === 'number' ? s[k] : v); }
     }
-    return out + '<div class="ch" style="border-top:1px solid var(--dtf-border);border-bottom:0;justify-content:flex-end;gap:10px">' + link + '</div></section>';
+    var out = [];
+    G.forEach(function (g, i) { if (g.t) out.push({ t: g.t, p: pts[i] }); });
+    if (pos === 'K') {
+      var W = function (k) { return typeof sc[k] === 'number' ? sc[k] : 0; }, kk = muFgKicks(s);
+      if (kk) kk.forEach(function (k) { out.push({ t: k.d != null ? k.d + 'yd' : k.b + 'yd', p: W('fgm') + W('fgm_' + k.key) + W('fgm_yds_over_30') * (k.d != null ? Math.max(0, k.d - 30) : k.share) }); });
+      else {
+        [['0_19', '0-19'], ['20_29', '20-29'], ['30_39', '30-39'], ['40_49', '40-49'], ['50p', '50+']].forEach(function (b) { var m = num(s['fgm_' + b[0]]); if (m) out.push({ t: m + ' ' + b[1] + ' FG', p: m * (W('fgm') + W('fgm_' + b[0])) }); });
+        var yb = num(s.fgm_yds_over_30); if (yb && W('fgm_yds_over_30')) out.push({ t: yb + ' yards', p: yb * W('fgm_yds_over_30') });
+      }
+      var miss = num(s.fgmiss); if (miss) out.push({ t: miss + ' miss', p: miss * W('fgmiss') });
+    }
+    if (pos === 'DEF') out = out.filter(function (x) { return Math.abs(x.p) >= 0.005; });
+    for (var ok2 in other) if (Math.abs(other[ok2].p) >= 0.005) out.push({ t: muOtherLabel(ok2, other[ok2].v), p: other[ok2].p });
+    return out;
+  }
+  function ptsText(x) { var r = Math.round(x * 100) / 100; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toString(); }
+  function statHtml(pos, s, sc) {
+    var tk = muStatTokens(pos, s, sc).map(function (x, i) { x.i = i; return x; }); if (!tk.length) return '';
+    tk.sort(function (a, b) { return (b.p || 0) - (a.p || 0) || a.i - b.i; });
+    return '<div class="mu-st">' + tk.map(function (x) { return '<span class="mu-sg" data-p="' + Math.abs(x.p) + '"><span class="mu-sgt">' + esc(x.t) + '</span><span class="mu-sgp ' + (x.p > 0.004 ? 'pos' : x.p < -0.004 ? 'neg' : 'zero') + '">' + ptsText(x.p) + '</span></span>'; }).join('') + '</div>';
+  }
+  function fitStats(root) {   // a stat line never wraps: it shrinks a little, then drops the stats worth the fewest points
+    [].forEach.call(root.querySelectorAll('.mu-st'), function (el) {
+      var fs = 0.66; el.style.fontSize = fs + 'rem';
+      var need = function () { var w = 0, k = el.children; for (var i = 0; i < k.length; i++) w += k[i].getBoundingClientRect().width; return w + Math.max(0, k.length - 1) * (parseFloat(getComputedStyle(el).columnGap) || 0); };
+      while (need() > el.clientWidth + 1 && fs > 0.34) { fs -= 0.02; el.style.fontSize = fs.toFixed(2) + 'rem'; }
+      for (var g = 6; need() > el.clientWidth + 1 && g >= 1; g -= 1.5) el.style.columnGap = g + 'px';
+      while (need() > el.clientWidth + 1 && el.children.length > 1) { var k = [].slice.call(el.children), lo = k[0]; k.forEach(function (c) { if (parseFloat(c.getAttribute('data-p')) < parseFloat(lo.getAttribute('data-p'))) lo = c; }); el.removeChild(lo); }
+    });
+  }
+  function shortName(p) { return p.pos === 'DEF' ? String(p.name || '').split(' ').pop() : String(p.name || '').replace(/^(\S)\S*\s+(?=\S)/, '$1. '); }
+  function playerHtml(p, side, bench, stats, sc, kind) {
+    if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
+    var when = '';
+    if (!bench && !p.empty) { if (p.gs === 'in_progress') when = p.left != null ? p.left + 'm left' : 'live'; else if (p.gs === 'pre_game') when = startLabel(p.start); else if (p.gs !== 'complete' && kind !== 'past' && p.gs !== 'unknown') when = 'Bye'; else if (p.gs === 'unknown' && kind === 'fut') when = ''; }
+    var cls = (p.gs === 'in_progress' ? ' live' : '') + (p.gs === 'pre_game' && kind === 'live' ? ' pre' : '');
+    return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + esc(p.pos || '') + '</i>' : '') + '<span class="mu-pn" title="' + esc(p.name) + '">' + esc(shortName(p)) + '</span></span><span class="mu-ps">' + p.pts.toFixed(2) + '</span></div>' +
+      '<div class="mu-pb"><span class="mu-pm">' + (bench ? '' : esc(p.team || '')) + (when ? (p.team && !bench ? ' · ' : '') + esc(when) : '') + '</span>' + (kind === 'live' && !p.empty ? '<span class="mu-pj">' + p.proj.toFixed(2) + '</span>' : '') + '</div>' + (p.empty ? '' : statHtml(p.pos, stats && stats[p.pid], sc)) + '</div>';
+  }
+  function slotBadge(slot, pa, pb) {
+    var raw = (pa && pa.pos) || (pb && pb.pos) || slot || '', lab = MU_SLOT[raw] || raw, known = { QB: 1, RB: 1, WR: 1, TE: 1, K: 1, DEF: 1 };
+    return '<span class="pos-badge mu-slot' + (known[raw] ? ' pos-' + raw : '') + '">' + esc(lab) + '</span>';
+  }
+  function teamOf(D, m, PN, LVd, kind) {   // a roster's entry for the week as player lists
+    var ros = D.rosters.filter(function (r) { return r.roster_id === m.roster_id; })[0] || {}, reserve = {}, st = {}, pp = m.players_points || {};
+    (ros.reserve || []).forEach(function (p) { reserve[p] = 1; }); var taxi = {}; (ros.taxi || []).forEach(function (p) { taxi[p] = 1; });
+    var sc = D.lg.scoring_settings || {}, sched = (LVd && LVd.sched) || {}, projs = (LVd && LVd.proj) || {};
+    var mk = function (pid) {
+      var x = PN[pid] || [pid, '', ''], p = { pid: pid, name: x[0], pos: x[1], team: x[2], pts: num(pp[pid]), act: num(pp[pid]) }, g = sched[x[2]], pre = dot(projs[pid], sc);
+      var rem = g ? (x[1] === 'DEF' && g.rem < 1 ? 0 : g.rem) : null;
+      p.gs = g ? g.status : 'unknown'; p.left = g ? g.left : null; p.start = g ? g.start : null; p.gscore = g ? g.score : null; p.pre = pre;
+      p.proj = g ? blend(p.pts, pre, rem) : (p.pts > 0 ? p.pts : pre);
+      if (kind === 'fut') p.pts = p.proj;
+      return p;
+    };
+    var starters = (m.starters || []).map(function (p) { if (p) st[p] = 1; return !p || p === '0' ? { pid: '0', name: '—', pos: '', team: '', pts: 0, empty: true } : mk(p); });
+    var byPts = function (a, b) { return b.pts - a.pts; };
+    var bench = (m.players || []).filter(function (p) { return !st[p] && !reserve[p] && !taxi[p]; }).map(mk).sort(byPts), ir = (m.players || []).filter(function (p) { return reserve[p] && !st[p]; }).map(mk).sort(byPts);
+    var s = ros.settings || {};
+    var sumP = function (l) { return l.reduce(function (a, x) { return a + x.pts; }, 0); }, sumJ = function (l) { return l.reduce(function (a, x) { return a + x.proj; }, 0); };
+    return { rid: m.roster_id, name: D.ro[m.roster_id].name, pts: kind === 'fut' ? sumP(starters) : num(m.points), proj: sumJ(starters), w: s.wins || 0, l: s.losses || 0, t: s.ties || 0, pf: num(s.fpts) + num(s.fpts_decimal) / 100, st: starters, bn: bench, ir: ir };
+  }
+  function headSide(t, side, you, opp, kind, pct) {
+    if (!t) return '<div class="mu-hs ' + side + '"></div>';
+    return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + esc(t.name) + '</span>' + (you ? '<span class="rb-you">YOU</span>' : '') + (opp ? '<span class="rb-you rb-opp">OPP</span>' : '') + '<span class="mu-tsw"><span class="mu-ts">' + t.pts.toFixed(2) + '</span></span></div>' +
+      '<div class="mu-hb"><span><b>H2H ' + t.w + '-' + t.l + (t.t ? '-' + t.t : '') + '</b></span>' + (pct == null ? '' : '<span class="mu-wp ' + (pct > 53 ? 'g' : pct < 47 ? 'r' : 'y') + '" title="Win probability">' + pct + '%</span>') + '</div><div class="mu-hb"><span class="mu-hv">PF <b>' + t.pf.toFixed(1) + '</b></span>' + (kind === 'live' || kind === 'fut' ? '<span class="mu-pj">proj ' + t.proj.toFixed(2) + '</span>' : '') + '</div></div>';
+  }
+  function bodyHtml(a, b, stats, sc, kind) {
+    var h = '', n = Math.max(a.st.length, b ? b.st.length : 0), i;
+    for (i = 0; i < n; i++) { var pa = a.st[i], pb = b && b.st[i]; h += '<div class="mu-row">' + playerHtml(pa, 'l', false, stats, sc, kind) + slotBadge(null, pa && !pa.empty ? pa : null, pb && !pb.empty ? pb : null) + playerHtml(pb, 'r', false, stats, sc, kind) + '</div>'; }
+    function sec(title, la, lb) { if (!la.length && !lb.length) return; h += '<div class="mu-sec">' + title + '</div>'; for (var j = 0; j < Math.max(la.length, lb.length); j++) h += '<div class="mu-row">' + playerHtml(la[j], 'l', true, stats, sc, kind) + '<span class="mu-slot-sp"></span>' + playerHtml(lb[j], 'r', true, stats, sc, kind) + '</div>'; }
+    sec('BENCH', a.bn, b ? b.bn : []); sec('IR', a.ir, b ? b.ir : []);
+    return h;
   }
 
-  var askFor = {};
+  function weekKind(LVd) {   // finished / on now / not started, from the NFL scoreboard
+    var g = Object.keys((LVd && LVd.sched) || {}).map(function (k) { return LVd.sched[k]; }); if (!g.length) return 'past';
+    if (g.every(function (x) { return x.status === 'complete'; })) return 'past';
+    if (g.every(function (x) { return x.status === 'pre_game'; })) return 'fut';
+    return 'live';
+  }
+  var askFor = {}, openMap = {};
+  function cardHtml(D, ms, PN, stats, LVd, ask, idx) {
+    var L = D.L, head = '<div class="mu-lgh"><b>' + esc(L.name) + '</b><span>' + (L.season ? esc(L.season) + ' · ' : '') + 'Week ' + week + ' · <a href="' + (L.dtf ? '/SleeperLiveRumbles/rumbles.html' : '#') + '" data-open="' + (L.dtf ? '' : esc(L.id)) + '">Rumble Central ›</a> · <button data-chg="' + esc(L.id) + '">Not you?</button></span></div>';
+    var rid = ask ? null : myRoster(D);
+    if (!rid) return '<section class="mu-lg" data-l="' + esc(L.id) + '"><div class="mu-lgh"><b>' + esc(L.name) + '</b><span>' + (L.season ? esc(L.season) + ' · ' : '') + 'Week ' + week + '</span></div><div class="mu-card"><div class="mu-ask"><p>Which team are you in <b>' + esc(L.name) + '</b>?</p><select data-pick="' + esc(L.id) + '"><option value="">Choose your team…</option>' +
+      D.rosters.map(function (r) { return '<option value="' + r.roster_id + '">' + esc(D.ro[r.roster_id].name) + '</option>'; }).join('') + '</select><p class="dim" style="margin-top:8px">Saved on this device, so you only pick once.</p></div></div></section>';
+    var me = ms.filter(function (m) { return m.roster_id === rid; })[0];
+    if (!me) return '<section class="mu-lg" data-l="' + esc(L.id) + '">' + head + '<div class="mu-card"><div class="mu-ask dim">No matchup for you in week ' + week + '.</div></div></section>';
+    var op = me.matchup_id != null ? ms.filter(function (m) { return m.matchup_id === me.matchup_id && m.roster_id !== rid; })[0] : null;
+    var kind = weekKind(LVd), a = teamOf(D, me, PN, LVd, kind), b = op ? teamOf(D, op, PN, LVd, kind) : null, sc = D.lg.scoring_settings || {};
+    var key = L.id, open = openMap[key] === true, col = PAL[(me.matchup_id || 1) % PAL.length];
+    var pct = null, done = kind === 'past';
+    if (b) { if (done) pct = a.pts - b.pts > 0.004 ? 100 : a.pts - b.pts < -0.004 ? 0 : 50; else pct = Math.max(1, Math.min(99, Math.round(winChance(kind === 'fut' ? 0 : a.pts - b.pts, a.st, b.st) * 100))); }
+    var bar = '';
+    if (pct != null) { var pos = done ? (pct > 50 ? 0 : pct < 50 ? 100 : 50) : Math.max(8, Math.min(92, 100 - pct)), lead = pct >= 50, who = lead ? a : b; bar = '<div class="mu-wpw"><div class="mu-bar"><i></i><span class="mu-dot' + (done ? ' win' : '') + '" style="left:' + pos + '%;--c:' + (lead ? col : 'var(--bad)') + '" title="' + esc(who.name) + (done ? ' won' : ' is ahead: ' + (lead ? pct : 100 - pct) + '% to win') + '">' + esc(who.name.charAt(0).toUpperCase()) + '</span></div></div>'; }
+    return '<section class="mu-lg" data-l="' + esc(L.id) + '">' + head + '<div class="mu-card mine' + (open ? ' open' : '') + (b ? '' : ' solo') + '" style="--c:' + col + '" data-k="' + esc(key) + '"><div class="mu-hd" role="button" tabindex="0" aria-expanded="' + open + '">' + headSide(a, 'l', true, false, kind, pct == null || done ? null : pct) + '<span class="mu-vs">VS</span>' + headSide(b, 'r', false, true, kind, pct == null || done ? null : 100 - pct) + bar + '</div>' +
+      (open ? '<div class="mu-body">' + bodyHtml(a, b, stats[L.id], sc, kind) + '</div>' : '') + '</div></section>';
+  }
+
   function render() {
     $('cards').innerHTML = '<p class="dim">Loading week ' + week + '…</p>';
     var tok = ++render.t;
-    Promise.all(LEAGUES.map(function (L) { return loadLeague(L).then(function (D) { return loadWeek(D, week).then(function (ms) { return { D: D, ms: ms }; }); }).catch(function (e) { return { err: L, e: e }; }); })).then(function (rs) {
+    Promise.all(LEAGUES.map(function (L) { return loadLeague(L).then(function (D) { return Promise.all([loadWeek(D, week), loadStats(D, week), loadLive(D.lg.season || D.L.season, week)]).then(function (a) { return { D: D, ms: a[0], st: a[1], lv: a[2] }; }); }).catch(function (e) { return { err: L, e: e }; }); })).then(function (rs) {
       if (tok !== render.t) return;
-      var pids = {}; rs.forEach(function (r) { if (r.ms) r.ms.forEach(function (m) { (m.starters || []).forEach(function (p) { if (p && p !== '0') pids[p] = 1; }); }); });
+      var pids = {}; rs.forEach(function (r) { if (!r.ms) return; var rid = myRoster(r.D); r.ms.forEach(function (m) { var me = r.ms.filter(function (x) { return x.roster_id === rid; })[0]; if (!rid || !me || (m.roster_id !== rid && m.matchup_id !== me.matchup_id)) return; (m.players || []).forEach(function (p) { if (p) pids[p] = 1; }); }); if (!rid) r.ms.forEach(function () { }); });
       return U.names(Object.keys(pids)).then(function (PN) {
         if (tok !== render.t) return;
-        $('cards').innerHTML = rs.map(function (r) { return r.err ? '<section class="mc"><div class="ch"><b>' + esc(r.err.name) + '</b></div><div class="none">Couldn’t load this league from Sleeper.</div></section>' : cardHtml(r.D, r.ms, PN, askFor[r.D.L.id]); }).join('');
+        var stats = {}; rs.forEach(function (r) { if (r.D) stats[r.D.L.id] = r.st; });
+        var el = $('cards'); el.className = 'mu-list' + (rs.length > 1 ? ' multi' : '');
+        el.innerHTML = rs.map(function (r, i) { return r.err ? '<section class="mu-lg"><div class="mu-lgh"><b>' + esc(r.err.name) + '</b></div><div class="mu-card"><div class="mu-ask dim">Couldn’t load this league from Sleeper.</div></div></section>' : cardHtml(r.D, r.ms, PN, stats, r.lv, askFor[r.D.L.id], i); }).join('');
+        requestAnimationFrame(function () { fitStats(el); });
       });
     });
   }
@@ -92,6 +278,7 @@
     loadLeague(LEAGUES.filter(function (l) { return String(l.id) === s.dataset.pick; })[0]).then(function (D) { pick(D, +s.value); delete askFor[D.L.id]; render(); });
   });
   $('cards').addEventListener('click', function (e) {
+    var hd = e.target.closest('.mu-hd'); if (hd) { var cd = hd.parentNode, k = cd.dataset.k; openMap[k] = !cd.classList.contains('open'); render(); return; }
     var c = e.target.closest('[data-chg]'); if (c) { askFor[c.dataset.chg] = true; render(); return; }
     var o = e.target.closest('a[data-open]'); if (o) { var id = o.dataset.open; if (id) { e.preventDefault(); LS.set('dtf.league', id); location.href = '/SleeperLiveRumbles/rumbles.html'; } else { try { localStorage.removeItem('dtf.league'); } catch (x) {} } }
   });
