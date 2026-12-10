@@ -2201,9 +2201,17 @@
  ],
  "ir": {
   "week": 14,
-  "state": "clear",
+  "state": "blocked",
   "violations": [],
-  "blocked": []
+  "blocked": [
+   {
+    "m": "Joe",
+    "player": "I. Pacheco",
+    "pos": "RB",
+    "status": "IR",
+    "how": "waiver"
+   }
+  ]
  },
- "generatedAt": "2026-12-09T00:50:51Z"
+ "generatedAt": "2026-12-10T19:54:49Z"
 }

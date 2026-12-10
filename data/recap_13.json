@@ -25,7 +25,7 @@
     },
     {
      "k": "Race",
-     "t": "On the bubble: Ryan 71%, Alex 31%"
+     "t": "On the bubble: Ryan 69%, Alex 33%"
     }
    ],
    "id": 0
@@ -2021,7 +2021,7 @@
    "dur": 7,
    "title": "Playoff hunt",
    "head": "",
-   "bubble": "On the bubble: Ryan 71%, Alex 31%",
+   "bubble": "On the bubble: Ryan 69%, Alex 33%",
    "spots": 6,
    "byes": 2,
    "weeksLeft": 1,
@@ -2032,7 +2032,7 @@
      "R": 174,
      "make": 1,
      "prev": 1,
-     "bye": 0.986,
+     "bye": 0.988,
      "x": true,
      "z": false,
      "top": false,
@@ -2044,7 +2044,7 @@
      "R": 169,
      "make": 1,
      "prev": 1,
-     "bye": 0.94,
+     "bye": 0.96,
      "x": true,
      "z": false,
      "top": false,
@@ -2056,7 +2056,7 @@
      "R": 158,
      "make": 1,
      "prev": 1.0,
-     "bye": 0.072,
+     "bye": 0.051,
      "x": true,
      "z": false,
      "top": false,
@@ -2068,7 +2068,7 @@
      "R": 149,
      "make": 0.995,
      "prev": 0.951,
-     "bye": 0.003,
+     "bye": 0.002,
      "x": false,
      "z": false,
      "top": false,
@@ -2078,7 +2078,7 @@
      "m": "Stephanie",
      "rank": 5,
      "R": 148,
-     "make": 0.987,
+     "make": 0.988,
      "prev": 0.993,
      "bye": 0,
      "x": false,
@@ -2090,7 +2090,7 @@
      "m": "Ryan",
      "rank": 6,
      "R": 143,
-     "make": 0.706,
+     "make": 0.691,
      "prev": 0.727,
      "bye": 0,
      "x": false,
@@ -2102,7 +2102,7 @@
      "m": "Alex",
      "rank": 7,
      "R": 129,
-     "make": 0.312,
+     "make": 0.326,
      "prev": 0.321,
      "bye": 0,
      "x": false,
@@ -2214,7 +2214,7 @@
        "th": 19
       }
      ],
-     "make": 0.987
+     "make": 0.988
     },
     {
      "m": "Ben",
@@ -2232,7 +2232,7 @@
        "th": 16
       }
      ],
-     "make": 0.986
+     "make": 0.988
     },
     {
      "m": "Alex",
@@ -2241,7 +2241,7 @@
      "need": 14,
      "must": 1,
      "help": [],
-     "make": 0.312
+     "make": 0.326
     }
    ],
    "noElim": false,
@@ -2965,5 +2965,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=13",
- "generatedAt": "2026-12-10T04:20:04Z"
+ "generatedAt": "2026-12-10T19:54:53Z"
 }
