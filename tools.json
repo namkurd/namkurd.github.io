@@ -41,6 +41,8 @@
     },
     {
       "id": "recordbook",
+      "leagues": true,
+      "lv": "records",
       "name": "Record Book",
       "short": "Records",
       "color": "#f5c542",
