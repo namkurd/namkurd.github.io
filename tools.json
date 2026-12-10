@@ -57,6 +57,8 @@
     },
     {
       "id": "h2h",
+      "leagues": true,
+      "lv": "h2h",
       "name": "Head-to-Head",
       "short": "H2H",
       "color": "#ef4444",
@@ -83,6 +85,8 @@
     },
     {
       "id": "trades",
+      "leagues": true,
+      "lv": "trades",
       "name": "Trade Network",
       "short": "Trades",
       "color": "#22d3ee",
@@ -98,6 +102,8 @@
     },
     {
       "id": "fab",
+      "leagues": true,
+      "lv": "fab",
       "name": "FAB & Sit/Start",
       "short": "FAB",
       "color": "#a3e635",
@@ -172,6 +178,8 @@
     },
     {
       "id": "managers",
+      "leagues": true,
+      "lv": "managers",
       "name": "Managers",
       "short": "Managers",
       "color": "#4f8cff",
@@ -186,6 +194,8 @@
     },
     {
       "id": "players",
+      "leagues": true,
+      "lv": "players",
       "name": "Players",
       "short": "Players",
       "color": "#4f8cff",

@@ -353,7 +353,7 @@
     });
     document.addEventListener('click', function (e) { if (!d.hidden && !d.contains(e.target)) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-    if (LG) { var c = $('lgcard'); c.innerHTML = '<b>' + esc(LG.name) + '</b>' + (LG.season ? ' <span style="color:var(--dtf-dim)">\u00b7 ' + esc(LG.season) + '</span>' : '') + '<p>Rumble Central shows this league\u2019s standings, matchups and scenarios with its own scoring, and Lifetime covers its history. The other tools are for DTF Club.</p>'; c.hidden = false; }
+    if (LG) { var c = $('lgcard'); c.innerHTML = '<b>' + esc(LG.name) + '</b>' + (LG.season ? ' <span style="color:var(--dtf-dim)">\u00b7 ' + esc(LG.season) + '</span>' : '') + '<p>Every tool here is rebuilt from Sleeper for this league, using its own scoring.</p>'; c.hidden = false; }
   })();
   // the weekly recap: a green pill beside the title once there is one (data/recap.json, built from the finished week)
   (LG ? Promise.reject(0) : get('/data/recap.json')).then(function (r) { var a = $('rcp'); if (!r || !r.week) return; a.href = '/recap/?week=' + r.week; a.innerHTML = '\u25B6 <span class="rw">Wk ' + r.week + '&nbsp;</span>recap'; a.hidden = false; }).catch(function () {});
@@ -388,7 +388,7 @@
   function gates() {
     return get('/SleeperLiveRumbles/playoff_hunt.json').then(function (g) { return { playoffhunt: !!(g && g.active) }; }, function () { return { playoffhunt: false }; });
   }
-  Promise.all([get('/tools.json'), LG ? Promise.resolve({}) : gates()]).then(function (a) { var j = a[0], on = a[1], lgOk = function (t) { return !LG || t.leagues || t.id === 'rumbles'; }; $('grid').innerHTML = homeOrder((j.tools || []).filter(lgOk)).concat(LG ? [] : (j.pages || []).filter(function (p) { return !p.gate || on[p.gate]; })).map(tile).join(''); champLine(); }).catch(function () {
+  Promise.all([get('/tools.json'), LG ? Promise.resolve({}) : gates()]).then(function (a) { var j = a[0], on = a[1], lgOk = function (t) { return !LG || t.leagues || t.id === 'rumbles'; }; $('grid').innerHTML = homeOrder((j.tools || []).filter(lgOk).map(function (t) { return LG && t.lv ? Object.assign({}, t, { path: '/league/?v=' + t.lv }) : t; })).concat((j.pages || []).filter(function (p) { return LG ? p.leagues : (!p.gate || on[p.gate]); }).map(function (t) { return LG && t.lv ? Object.assign({}, t, { path: '/league/?v=' + t.lv }) : t; })).map(tile).join(''); champLine(); }).catch(function () {
     try { var c = sessionStorage.getItem('dtf.registry'); if (c) { $('grid').innerHTML = homeOrder(JSON.parse(c).tools || []).map(tile).join(''); return; } } catch (e) {}
     $('grid').innerHTML = '<p>Couldn’t load the tool list. Check your connection and refresh.</p>';
   });
