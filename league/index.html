@@ -15,6 +15,8 @@
   try { var id = localStorage.getItem('dtf.league'); if (id) JSON.parse(localStorage.getItem('dtf.leagues') || '[]').forEach(function (l) { if (String(l.id) === String(id)) L = l; }); } catch (e) {}
   var t = (DTFViews.titles[v] || 'League');
   document.getElementById('ttl').textContent = t;
+  if (v === 'trades') window.DTF_VIEWS = { hide: '.vtabs', items: [{ label: 'Network', sel: '.vtabs [data-t=net]' }, { label: 'Players', sel: '.vtabs [data-t=pl]' }] };
+  if (v === 'h2h') window.DTF_VIEWS = { hide: '.vtabs', items: [{ label: 'Regular season', sel: '.vtabs [data-t=reg]' }, { label: 'Playoffs', sel: '.vtabs [data-t=po]' }] };
   if (v === 'fab') window.DTF_VIEWS = { hide: '.vtabs', items: [{ label: 'Pickups', sel: '.vtabs [data-t=wv]' }, { label: 'Sit / start', sel: '.vtabs [data-t=ss]' }] };
   if (!L) { document.title = t; document.getElementById('app').innerHTML = '<p class="dim">These simplified tools are for a saved league. Add one under League in the menu, then switch to it.</p>'; return; }
   document.title = t + ' · ' + L.name; document.getElementById('lgn').textContent = L.name + (L.season ? ' · ' + L.season : '');
