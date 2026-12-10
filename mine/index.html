@@ -2,27 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Matchups</title>
-<link rel="stylesheet" href="/shell/tokens.css">
-<style>
-  .dtf-wrap { max-width: 980px; padding: 14px 16px 90px; }
-  h1 { font-size: 1.35rem; margin: 6px 0 2px; } .dim { color: var(--dtf-dim); font-size: .85rem; }
-  .wk { display: flex; align-items: center; gap: 8px; margin: 10px 0 14px; position: sticky; top: 0; padding: 8px 0; background: var(--dtf-bg); z-index: 3; }
-  .wk button, .wk select { background: var(--dtf-panel); color: var(--dtf-text); border: 1px solid var(--dtf-border); border-radius: 8px; padding: 7px 12px; font: inherit; cursor: pointer; }
-  .wk button:disabled { opacity: .35; cursor: default; } .wk select { flex: 1; max-width: 160px; }
-  .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
-  .card { border: 1px solid var(--dtf-border); background: var(--dtf-panel); border-radius: 14px; overflow: hidden; }
-  .ch { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 10px 14px; border-bottom: 1px solid var(--dtf-border); font-size: .8rem; color: var(--dtf-dim); }
-  .ch b { color: var(--dtf-text); font-size: .95rem; } .ch a, .ch button { color: var(--dtf-accent); background: none; border: 0; font: inherit; cursor: pointer; padding: 0; text-decoration: none; }
-  .sc { display: grid; grid-template-columns: 1fr 1fr; } .tm { padding: 12px 14px; min-width: 0; } .tm + .tm { border-left: 1px solid var(--dtf-border); text-align: right; }
-  .tm .n { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tm .p { font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; } .tm.win .p { color: #4ade80; }
-  .tm .r { font-size: .72rem; color: var(--dtf-dim); }
-  .pl { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--dtf-border); font-size: .78rem; } .pl > div { padding: 5px 14px; display: flex; justify-content: space-between; gap: 6px; min-width: 0; }
-  .pl > div + div { border-left: 1px solid var(--dtf-border); flex-direction: row-reverse; } .pl .s { color: var(--dtf-dim); width: 2.4em; flex: none; } .pl .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pl > div + div .nm { text-align: right; }
-  .pl .v { font-variant-numeric: tabular-nums; } .none { padding: 14px; color: var(--dtf-dim); font-size: .9rem; }
-  .ask { padding: 14px; } .ask p { margin: 0 0 8px; } .ask select { width: 100%; background: var(--dtf-bg); color: var(--dtf-text); border: 1px solid var(--dtf-border); border-radius: 8px; padding: 9px; font: inherit; }
-</style></head>
-<body class="dtf-page">
-<div class="dtf-wrap"><h1>My Matchups</h1><p class="dim" id="sub"></p>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/shell/league-views.css">
+</head>
+<body>
+<div class="wrap"><header><h1>My Matchups</h1><p class="sub" id="sub"></p></header>
 <div class="wk"><button id="pv" aria-label="Previous week">‹</button><select id="ws" aria-label="Week"></select><button id="nx" aria-label="Next week">›</button></div>
 <div class="cards" id="cards"><p class="dim">Loading…</p></div></div>
 <script src="/shell/league-views.js"></script>
@@ -66,13 +50,13 @@
     var L = D.L, head = '<div class="ch"><b>' + esc(L.name) + '</b><span>' + (L.season ? esc(L.season) + ' · ' : '') + 'Week ' + week + '</span></div>';
     var rid = ask ? null : myRoster(D);
     if (!rid) {
-      return '<section class="card" data-l="' + esc(L.id) + '">' + head + '<div class="ask"><p>Which team are you in <b>' + esc(L.name) + '</b>?</p><select data-pick="' + esc(L.id) + '"><option value="">Choose your team…</option>' +
+      return '<section class="mc" data-l="' + esc(L.id) + '">' + head + '<div class="ask"><p>Which team are you in <b>' + esc(L.name) + '</b>?</p><select data-pick="' + esc(L.id) + '"><option value="">Choose your team…</option>' +
         D.rosters.map(function (r) { return '<option value="' + r.roster_id + '">' + esc(D.ro[r.roster_id].name) + '</option>'; }).join('') + '</select><p class="dim" style="margin-top:8px">Saved on this device, so you only pick once.</p></div></section>';
     }
     var me = ms.filter(function (m) { return m.roster_id === rid; })[0], opp = me && me.matchup_id != null ? ms.filter(function (m) { return m.matchup_id === me.matchup_id && m.roster_id !== rid; })[0] : null;
     var open = L.dtf ? '/SleeperLiveRumbles/rumbles.html' : '#';
     var link = '<a href="' + open + '" data-open="' + (L.dtf ? '' : esc(L.id)) + '">Rumble Central ›</a> · <button data-chg="' + esc(L.id) + '">Not you?</button>';
-    var out = '<section class="card" data-l="' + esc(L.id) + '">' + head;
+    var out = '<section class="mc" data-l="' + esc(L.id) + '">' + head;
     if (!me) out += '<div class="none">No matchup for you in week ' + week + '.</div>';
     else {
       var a = me.points || 0, b = opp ? (opp.points || 0) : 0, played = a > 0 || b > 0;
@@ -81,7 +65,7 @@
       out += '<div class="sc">' + side(me, 'me', D.ro[rid].name, played && a > b) + side(opp, 'opp', opp ? D.ro[opp.roster_id].name : 'No opponent', played && b > a) + '</div>';
       var n = Math.max((me.starters || []).length, opp ? (opp.starters || []).length : 0), rows = '';
       function cell(m, i) { if (!m) return '<div></div>'; var p = (m.starters || [])[i]; if (!p || p === '0') return '<div><span class="s">' + esc((slots[i] || '').replace('SUPER_FLEX', 'SF')) + '</span><span class="nm dim">—</span></div>'; var x = PN[p] || [p, '', '']; return '<div><span class="s">' + esc(x[1] || (slots[i] || '')) + '</span><span class="nm">' + esc(x[0]) + '</span><span class="v">' + f1(m.players_points && m.players_points[p]) + '</span></div>'; }
-      for (var i = 0; i < n; i++) rows += '<div class="pl">' + cell(me, i) + cell(opp, i) + '</div>';
+      for (var i = 0; i < n; i++) rows += '<div class="pl2">' + cell(me, i) + cell(opp, i) + '</div>';
       out += rows;
     }
     return out + '<div class="ch" style="border-top:1px solid var(--dtf-border);border-bottom:0;justify-content:flex-end;gap:10px">' + link + '</div></section>';
@@ -96,7 +80,7 @@
       var pids = {}; rs.forEach(function (r) { if (r.ms) r.ms.forEach(function (m) { (m.starters || []).forEach(function (p) { if (p && p !== '0') pids[p] = 1; }); }); });
       return U.names(Object.keys(pids)).then(function (PN) {
         if (tok !== render.t) return;
-        $('cards').innerHTML = rs.map(function (r) { return r.err ? '<section class="card"><div class="ch"><b>' + esc(r.err.name) + '</b></div><div class="none">Couldn’t load this league from Sleeper.</div></section>' : cardHtml(r.D, r.ms, PN, askFor[r.D.L.id]); }).join('');
+        $('cards').innerHTML = rs.map(function (r) { return r.err ? '<section class="mc"><div class="ch"><b>' + esc(r.err.name) + '</b></div><div class="none">Couldn’t load this league from Sleeper.</div></section>' : cardHtml(r.D, r.ms, PN, askFor[r.D.L.id]); }).join('');
       });
     });
   }
