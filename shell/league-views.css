@@ -146,3 +146,8 @@ details.sec > summary::-webkit-details-marker { display: none; } details.sec > s
 .mu-lgh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 2px 6px; font-size: 12px; color: var(--text-3); } .mu-lgh b { color: var(--text); font-family: var(--font-display); font-size: 15px; } .mu-lgh a, .mu-lgh button { color: var(--accent); background: none; border: 0; font: inherit; cursor: pointer; padding: 0; text-decoration: none; }
 .mu-slot-sp { width: 30px; }
 .mu-ask { padding: 14px 16px; } .mu-ask select { width: 100%; }
+
+.mu-wpw { grid-column: 1 / -1; position: relative; } .mu-bar { position: relative; height: 4px; margin: 14px 8px 12px; border-radius: 2px; background: linear-gradient(90deg, var(--c) 0 50%, var(--bad) 50% 100%); opacity: .95; } .mu-bar i { position: absolute; left: 50%; top: -3px; width: 1px; height: 10px; background: var(--text-3); }
+.mu-dot { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--c); color: #fff; font: 800 11px var(--font-body); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--surface); transition: left .4s; } .mu-dot.win { box-shadow: 0 0 0 2px var(--surface), 0 0 10px 2px rgba(255,200,60,.7); }
+.mu-card:not(.open) .mu-hd::after { content: "▾"; grid-column: 1 / -1; text-align: center; font-size: .7rem; color: var(--text-3); line-height: 1; margin-top: -4px; } .mu-card.open .mu-hd::after { content: "▴"; grid-column: 1 / -1; text-align: center; font-size: .7rem; color: var(--text-3); line-height: 1; margin-top: -4px; }
+.mu-wp { flex: none; font-weight: 800; font-size: .7rem; } .mu-wp.g { color: var(--good); } .mu-wp.r { color: var(--bad); } .mu-wp.y { color: #f0b429; }

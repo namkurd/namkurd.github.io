@@ -29,6 +29,55 @@
     });
   }
   function loadWeek(D, w) { return D.weeks[w] || (D.weeks[w] = U.jg('/league/' + D.L.id + '/matchups/' + w).catch(function () { return []; })); }
+  // ---- live projections, the same way Rumble Central does them: pregame projection scored with the league's rules, blended with
+  // what a player has already done by the game clock, and a win chance from what each side still has to come
+  var LV = {};
+  function rawGet(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function loadLive(season, w) {
+    var k = season + '|' + w;
+    return LV[k] || (LV[k] = Promise.all([rawGet('https://api.sleeper.app/projections/nfl/' + season + '/' + w + '?season_type=regular').catch(function () { return []; }), rawGet('https://api.sleeper.app/scores/nfl/regular/' + season + '/' + w).catch(function () { return []; })]).then(function (a) {
+      var proj = {}; (a[0] || []).forEach(function (e) { if (e && e.player_id) proj[e.player_id] = e.stats || {}; });
+      return { proj: proj, sched: buildSched(a[1] || []), n: (a[1] || []).length };
+    }));
+  }
+  function gStatus(g) {
+    var m = (g && g.metadata) || {}; if (m.is_over === true) return 'complete'; if (m.is_in_progress === true) return 'in_progress';
+    var st = String((g && g.status) || '').toLowerCase();
+    if (st.indexOf('final') >= 0 || st === 'complete' || st === 'post_game' || (g && g.quarter === 'F') || m.quarter === 'F') return 'complete';
+    if (st.indexOf('progress') >= 0 || st === 'halftime' || st === 'live' || st === 'in_game') return 'in_progress';
+    return parseInt(m.quarter_num, 10) >= 1 ? 'in_progress' : 'pre_game';
+  }
+  function clockMin(m) { var r = m && m.time_remaining; if (typeof r === 'string' && r.indexOf(':') >= 0) { var p = r.split(':'), a = parseInt(p[0], 10), b = parseInt(p[1], 10); if (!isNaN(a) && !isNaN(b)) return a + b / 60; } return null; }
+  function remFrac(m) { var q = parseInt(m && m.quarter_num, 10); if (!q || q < 1) return 1; if (q >= 5) return 0; var c = clockMin(m); var rem = c == null ? 15 : c; return Math.max(0, Math.min(1, 1 - ((q - 1) * 15 + (15 - rem)) / 60)); }
+  function minsLeft(m) { var q = parseInt(m && m.quarter_num, 10), c = clockMin(m); if ((m && m.is_overtime === true) || q >= 5) return c == null ? null : Math.round(c); if (!q || q < 1) return c == null ? null : 60; return Math.round(remFrac(m) * 60); }
+  function buildSched(games) {
+    var map = {};
+    games.forEach(function (g) {
+      if (!g) return; var m = g.metadata || {}, st = gStatus(g), start = typeof g.start_time === 'number' ? g.start_time : (m.date_time || g.date_time ? new Date(m.date_time || g.date_time).getTime() : null);
+      var live = st === 'in_progress', hs = parseInt(m.home_score, 10), as = parseInt(m.away_score, 10), away = m.away_team || g.away_team, home = m.home_team || g.home_team;
+      var base = { status: st, start: isNaN(start) ? null : start, rem: st === 'complete' ? 0 : live ? remFrac(m) : 1, left: live ? minsLeft(m) : null };
+      if (away) map[away] = Object.assign({}, base, { score: live && !isNaN(as) && !isNaN(hs) ? as + '-' + hs : null });
+      if (home) map[home] = Object.assign({}, base, { score: live && !isNaN(as) && !isNaN(hs) ? hs + '-' + as : null });
+    });
+    return map;
+  }
+  function dot(src, sc) { if (!src) return 0; var t = 0; for (var k in sc) { if (typeof sc[k] === 'number' && typeof src[k] === 'number') t += sc[k] * src[k]; } return t; }
+  function blend(act, pre, rem) {   // pace-dampened share of the pregame projection for the clock still to run
+    if (rem <= 0) return act;
+    var pace = pre > 0 ? Math.max(0, act / pre) : 0, floor, k;
+    if (rem > 0.75) { floor = 0.90; k = 1.75; } else if (rem <= 0.25) { floor = 0.15; k = 1.40; } else { floor = 0.40; k = 1.10; }
+    return act + rem * pre * (floor + (1 - floor) * Math.exp(-k * pace));
+  }
+  var WIN_SD_C = { QB: 2.05, RB: 2.25, WR: 2.3, TE: 2.25, K: 1.85, DEF: 2.7 };
+  function cdf(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
+  function winChance(gap, mine, theirs) {
+    var exp = 0, v = 0;
+    function add(list, sign) { list.forEach(function (p) { var rem = Math.max(0, num(p.proj) - num(p.act)); exp += sign * rem; var sd = (WIN_SD_C[p.pos] || 2.3) * Math.sqrt(rem); v += sd * sd; }); }
+    add(mine, 1); add(theirs, -1);
+    var d = gap + exp; if (v <= 0) return d > 0.004 ? 1 : d < -0.004 ? 0 : 0.5;
+    return cdf(d / Math.sqrt(v));
+  }
+  function startLabel(ms) { if (!ms) return ''; var d = new Date(ms); return d.toLocaleDateString([], { weekday: 'short' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s*([AP])M$/i, '$1').toLowerCase(); }
   function loadStats(D, w) { D.stats = D.stats || {}; return D.stats[w] || (D.stats[w] = U.jg('/stats/nfl/regular/' + (D.lg.season || D.L.season) + '/' + w).catch(function () { return {}; })); }
   function myRoster(D) {   // the roster id that is you in this league, from what is saved (or the Hub / Rumble Central picks)
     var uid = mineMap()[D.L.id], i, r;
@@ -137,40 +186,58 @@
     });
   }
   function shortName(p) { return p.pos === 'DEF' ? String(p.name || '').split(' ').pop() : String(p.name || '').replace(/^(\S)\S*\s+(?=\S)/, '$1. '); }
-  function playerHtml(p, side, bench, stats, sc) {
+  function playerHtml(p, side, bench, stats, sc, kind) {
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
-    return '<div class="mu-p ' + side + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + esc(p.pos || '') + '</i>' : '') + '<span class="mu-pn" title="' + esc(p.name) + '">' + esc(shortName(p)) + '</span></span><span class="mu-ps">' + p.pts.toFixed(2) + '</span></div>' +
-      '<div class="mu-pb"><span class="mu-pm">' + (bench ? '' : esc(p.team || '')) + '</span></div>' + (p.empty ? '' : statHtml(p.pos, stats && stats[p.pid], sc)) + '</div>';
+    var when = '';
+    if (!bench && !p.empty) { if (p.gs === 'in_progress') when = p.left != null ? p.left + 'm left' : 'live'; else if (p.gs === 'pre_game') when = startLabel(p.start); else if (p.gs !== 'complete' && kind !== 'past' && p.gs !== 'unknown') when = 'Bye'; else if (p.gs === 'unknown' && kind === 'fut') when = ''; }
+    var cls = (p.gs === 'in_progress' ? ' live' : '') + (p.gs === 'pre_game' && kind === 'live' ? ' pre' : '');
+    return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + esc(p.pos || '') + '</i>' : '') + '<span class="mu-pn" title="' + esc(p.name) + '">' + esc(shortName(p)) + '</span></span><span class="mu-ps">' + p.pts.toFixed(2) + '</span></div>' +
+      '<div class="mu-pb"><span class="mu-pm">' + (bench ? '' : esc(p.team || '')) + (when ? (p.team && !bench ? ' · ' : '') + esc(when) : '') + '</span>' + (kind === 'live' && !p.empty ? '<span class="mu-pj">' + p.proj.toFixed(2) + '</span>' : '') + '</div>' + (p.empty ? '' : statHtml(p.pos, stats && stats[p.pid], sc)) + '</div>';
   }
   function slotBadge(slot, pa, pb) {
     var raw = (pa && pa.pos) || (pb && pb.pos) || slot || '', lab = MU_SLOT[raw] || raw, known = { QB: 1, RB: 1, WR: 1, TE: 1, K: 1, DEF: 1 };
     return '<span class="pos-badge mu-slot' + (known[raw] ? ' pos-' + raw : '') + '">' + esc(lab) + '</span>';
   }
-  function teamOf(D, m, PN, S) {   // a roster's entry for the week as player lists
+  function teamOf(D, m, PN, LVd, kind) {   // a roster's entry for the week as player lists
     var ros = D.rosters.filter(function (r) { return r.roster_id === m.roster_id; })[0] || {}, reserve = {}, st = {}, pp = m.players_points || {};
     (ros.reserve || []).forEach(function (p) { reserve[p] = 1; }); var taxi = {}; (ros.taxi || []).forEach(function (p) { taxi[p] = 1; });
-    var mk = function (pid) { var x = PN[pid] || [pid, '', '']; return { pid: pid, name: x[0], pos: x[1], team: x[2], pts: num(pp[pid]) }; };
+    var sc = D.lg.scoring_settings || {}, sched = (LVd && LVd.sched) || {}, projs = (LVd && LVd.proj) || {};
+    var mk = function (pid) {
+      var x = PN[pid] || [pid, '', ''], p = { pid: pid, name: x[0], pos: x[1], team: x[2], pts: num(pp[pid]), act: num(pp[pid]) }, g = sched[x[2]], pre = dot(projs[pid], sc);
+      var rem = g ? (x[1] === 'DEF' && g.rem < 1 ? 0 : g.rem) : null;
+      p.gs = g ? g.status : 'unknown'; p.left = g ? g.left : null; p.start = g ? g.start : null; p.gscore = g ? g.score : null; p.pre = pre;
+      p.proj = g ? blend(p.pts, pre, rem) : (p.pts > 0 ? p.pts : pre);
+      if (kind === 'fut') p.pts = p.proj;
+      return p;
+    };
     var starters = (m.starters || []).map(function (p) { if (p) st[p] = 1; return !p || p === '0' ? { pid: '0', name: '—', pos: '', team: '', pts: 0, empty: true } : mk(p); });
     var byPts = function (a, b) { return b.pts - a.pts; };
     var bench = (m.players || []).filter(function (p) { return !st[p] && !reserve[p] && !taxi[p]; }).map(mk).sort(byPts), ir = (m.players || []).filter(function (p) { return reserve[p] && !st[p]; }).map(mk).sort(byPts);
     var s = ros.settings || {};
-    return { rid: m.roster_id, name: D.ro[m.roster_id].name, pts: num(m.points), w: s.wins || 0, l: s.losses || 0, t: s.ties || 0, pf: num(s.fpts) + num(s.fpts_decimal) / 100, st: starters, bn: bench, ir: ir };
+    var sumP = function (l) { return l.reduce(function (a, x) { return a + x.pts; }, 0); }, sumJ = function (l) { return l.reduce(function (a, x) { return a + x.proj; }, 0); };
+    return { rid: m.roster_id, name: D.ro[m.roster_id].name, pts: kind === 'fut' ? sumP(starters) : num(m.points), proj: sumJ(starters), w: s.wins || 0, l: s.losses || 0, t: s.ties || 0, pf: num(s.fpts) + num(s.fpts_decimal) / 100, st: starters, bn: bench, ir: ir };
   }
-  function headSide(t, side, you, opp) {
+  function headSide(t, side, you, opp, kind, pct) {
     if (!t) return '<div class="mu-hs ' + side + '"></div>';
     return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + esc(t.name) + '</span>' + (you ? '<span class="rb-you">YOU</span>' : '') + (opp ? '<span class="rb-you rb-opp">OPP</span>' : '') + '<span class="mu-tsw"><span class="mu-ts">' + t.pts.toFixed(2) + '</span></span></div>' +
-      '<div class="mu-hb"><span><b>H2H ' + t.w + '-' + t.l + (t.t ? '-' + t.t : '') + '</b></span></div><div class="mu-hb"><span class="mu-hv">PF <b>' + t.pf.toFixed(1) + '</b></span></div></div>';
+      '<div class="mu-hb"><span><b>H2H ' + t.w + '-' + t.l + (t.t ? '-' + t.t : '') + '</b></span>' + (pct == null ? '' : '<span class="mu-wp ' + (pct > 53 ? 'g' : pct < 47 ? 'r' : 'y') + '" title="Win probability">' + pct + '%</span>') + '</div><div class="mu-hb"><span class="mu-hv">PF <b>' + t.pf.toFixed(1) + '</b></span>' + (kind === 'live' || kind === 'fut' ? '<span class="mu-pj">proj ' + t.proj.toFixed(2) + '</span>' : '') + '</div></div>';
   }
-  function bodyHtml(a, b, stats, sc) {
+  function bodyHtml(a, b, stats, sc, kind) {
     var h = '', n = Math.max(a.st.length, b ? b.st.length : 0), i;
-    for (i = 0; i < n; i++) { var pa = a.st[i], pb = b && b.st[i]; h += '<div class="mu-row">' + playerHtml(pa, 'l', false, stats, sc) + slotBadge(null, pa && !pa.empty ? pa : null, pb && !pb.empty ? pb : null) + playerHtml(pb, 'r', false, stats, sc) + '</div>'; }
-    function sec(title, la, lb) { if (!la.length && !lb.length) return; h += '<div class="mu-sec">' + title + '</div>'; for (var j = 0; j < Math.max(la.length, lb.length); j++) h += '<div class="mu-row">' + playerHtml(la[j], 'l', true, stats, sc) + '<span class="mu-slot-sp"></span>' + playerHtml(lb[j], 'r', true, stats, sc) + '</div>'; }
+    for (i = 0; i < n; i++) { var pa = a.st[i], pb = b && b.st[i]; h += '<div class="mu-row">' + playerHtml(pa, 'l', false, stats, sc, kind) + slotBadge(null, pa && !pa.empty ? pa : null, pb && !pb.empty ? pb : null) + playerHtml(pb, 'r', false, stats, sc, kind) + '</div>'; }
+    function sec(title, la, lb) { if (!la.length && !lb.length) return; h += '<div class="mu-sec">' + title + '</div>'; for (var j = 0; j < Math.max(la.length, lb.length); j++) h += '<div class="mu-row">' + playerHtml(la[j], 'l', true, stats, sc, kind) + '<span class="mu-slot-sp"></span>' + playerHtml(lb[j], 'r', true, stats, sc, kind) + '</div>'; }
     sec('BENCH', a.bn, b ? b.bn : []); sec('IR', a.ir, b ? b.ir : []);
     return h;
   }
 
+  function weekKind(LVd) {   // finished / on now / not started, from the NFL scoreboard
+    var g = Object.keys((LVd && LVd.sched) || {}).map(function (k) { return LVd.sched[k]; }); if (!g.length) return 'past';
+    if (g.every(function (x) { return x.status === 'complete'; })) return 'past';
+    if (g.every(function (x) { return x.status === 'pre_game'; })) return 'fut';
+    return 'live';
+  }
   var askFor = {}, openMap = {};
-  function cardHtml(D, ms, PN, stats, ask, idx) {
+  function cardHtml(D, ms, PN, stats, LVd, ask, idx) {
     var L = D.L, head = '<div class="mu-lgh"><b>' + esc(L.name) + '</b><span>' + (L.season ? esc(L.season) + ' · ' : '') + 'Week ' + week + ' · <a href="' + (L.dtf ? '/SleeperLiveRumbles/rumbles.html' : '#') + '" data-open="' + (L.dtf ? '' : esc(L.id)) + '">Rumble Central ›</a> · <button data-chg="' + esc(L.id) + '">Not you?</button></span></div>';
     var rid = ask ? null : myRoster(D);
     if (!rid) return '<section class="mu-lg" data-l="' + esc(L.id) + '"><div class="mu-lgh"><b>' + esc(L.name) + '</b><span>' + (L.season ? esc(L.season) + ' · ' : '') + 'Week ' + week + '</span></div><div class="mu-card"><div class="mu-ask"><p>Which team are you in <b>' + esc(L.name) + '</b>?</p><select data-pick="' + esc(L.id) + '"><option value="">Choose your team…</option>' +
@@ -178,23 +245,27 @@
     var me = ms.filter(function (m) { return m.roster_id === rid; })[0];
     if (!me) return '<section class="mu-lg" data-l="' + esc(L.id) + '">' + head + '<div class="mu-card"><div class="mu-ask dim">No matchup for you in week ' + week + '.</div></div></section>';
     var op = me.matchup_id != null ? ms.filter(function (m) { return m.matchup_id === me.matchup_id && m.roster_id !== rid; })[0] : null;
-    var a = teamOf(D, me, PN), b = op ? teamOf(D, op, PN) : null, sc = D.lg.scoring_settings || {};
-    var key = L.id, open = openMap[key] !== false, col = PAL[(me.matchup_id || 1) % PAL.length];
-    return '<section class="mu-lg" data-l="' + esc(L.id) + '">' + head + '<div class="mu-card mine' + (open ? ' open' : '') + (b ? '' : ' solo') + '" style="--c:' + col + '" data-k="' + esc(key) + '"><div class="mu-hd" role="button" tabindex="0" aria-expanded="' + open + '">' + headSide(a, 'l', true, false) + '<span class="mu-vs">VS</span>' + headSide(b, 'r', false, true) + '</div>' +
-      (open ? '<div class="mu-body">' + bodyHtml(a, b, stats[L.id], sc) + '</div>' : '') + '</div></section>';
+    var kind = weekKind(LVd), a = teamOf(D, me, PN, LVd, kind), b = op ? teamOf(D, op, PN, LVd, kind) : null, sc = D.lg.scoring_settings || {};
+    var key = L.id, open = openMap[key] === true, col = PAL[(me.matchup_id || 1) % PAL.length];
+    var pct = null, done = kind === 'past';
+    if (b) { if (done) pct = a.pts - b.pts > 0.004 ? 100 : a.pts - b.pts < -0.004 ? 0 : 50; else pct = Math.max(1, Math.min(99, Math.round(winChance(kind === 'fut' ? 0 : a.pts - b.pts, a.st, b.st) * 100))); }
+    var bar = '';
+    if (pct != null) { var pos = done ? (pct > 50 ? 0 : pct < 50 ? 100 : 50) : Math.max(8, Math.min(92, 100 - pct)), lead = pct >= 50, who = lead ? a : b; bar = '<div class="mu-wpw"><div class="mu-bar"><i></i><span class="mu-dot' + (done ? ' win' : '') + '" style="left:' + pos + '%;--c:' + (lead ? col : 'var(--bad)') + '" title="' + esc(who.name) + (done ? ' won' : ' is ahead: ' + (lead ? pct : 100 - pct) + '% to win') + '">' + esc(who.name.charAt(0).toUpperCase()) + '</span></div></div>'; }
+    return '<section class="mu-lg" data-l="' + esc(L.id) + '">' + head + '<div class="mu-card mine' + (open ? ' open' : '') + (b ? '' : ' solo') + '" style="--c:' + col + '" data-k="' + esc(key) + '"><div class="mu-hd" role="button" tabindex="0" aria-expanded="' + open + '">' + headSide(a, 'l', true, false, kind, pct == null || done ? null : pct) + '<span class="mu-vs">VS</span>' + headSide(b, 'r', false, true, kind, pct == null || done ? null : 100 - pct) + bar + '</div>' +
+      (open ? '<div class="mu-body">' + bodyHtml(a, b, stats[L.id], sc, kind) + '</div>' : '') + '</div></section>';
   }
 
   function render() {
     $('cards').innerHTML = '<p class="dim">Loading week ' + week + '…</p>';
     var tok = ++render.t;
-    Promise.all(LEAGUES.map(function (L) { return loadLeague(L).then(function (D) { return Promise.all([loadWeek(D, week), loadStats(D, week)]).then(function (a) { return { D: D, ms: a[0], st: a[1] }; }); }).catch(function (e) { return { err: L, e: e }; }); })).then(function (rs) {
+    Promise.all(LEAGUES.map(function (L) { return loadLeague(L).then(function (D) { return Promise.all([loadWeek(D, week), loadStats(D, week), loadLive(D.lg.season || D.L.season, week)]).then(function (a) { return { D: D, ms: a[0], st: a[1], lv: a[2] }; }); }).catch(function (e) { return { err: L, e: e }; }); })).then(function (rs) {
       if (tok !== render.t) return;
       var pids = {}; rs.forEach(function (r) { if (!r.ms) return; var rid = myRoster(r.D); r.ms.forEach(function (m) { var me = r.ms.filter(function (x) { return x.roster_id === rid; })[0]; if (!rid || !me || (m.roster_id !== rid && m.matchup_id !== me.matchup_id)) return; (m.players || []).forEach(function (p) { if (p) pids[p] = 1; }); }); if (!rid) r.ms.forEach(function () { }); });
       return U.names(Object.keys(pids)).then(function (PN) {
         if (tok !== render.t) return;
         var stats = {}; rs.forEach(function (r) { if (r.D) stats[r.D.L.id] = r.st; });
         var el = $('cards'); el.className = 'mu-list' + (rs.length > 1 ? ' multi' : '');
-        el.innerHTML = rs.map(function (r, i) { return r.err ? '<section class="mu-lg"><div class="mu-lgh"><b>' + esc(r.err.name) + '</b></div><div class="mu-card"><div class="mu-ask dim">Couldn’t load this league from Sleeper.</div></div></section>' : cardHtml(r.D, r.ms, PN, stats, askFor[r.D.L.id], i); }).join('');
+        el.innerHTML = rs.map(function (r, i) { return r.err ? '<section class="mu-lg"><div class="mu-lgh"><b>' + esc(r.err.name) + '</b></div><div class="mu-card"><div class="mu-ask dim">Couldn’t load this league from Sleeper.</div></div></section>' : cardHtml(r.D, r.ms, PN, stats, r.lv, askFor[r.D.L.id], i); }).join('');
         requestAnimationFrame(function () { fitStats(el); });
       });
     });
