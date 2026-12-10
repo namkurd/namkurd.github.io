@@ -46,6 +46,20 @@
   }
   // player names, positions and teams, kept on the phone: pid -> [name, pos, team]
   function loadDB() { return once('db', function () { return fetch(API + '/players/nfl').then(function (r) { return r.json(); }); }); }
+  function csvRow(line) { var o = [], cur = '', q = false; for (var i = 0; i < line.length; i++) { var c = line[i]; if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; } else if (c === '"') q = true; else if (c === ',') { o.push(cur); cur = ''; } else cur += c; } o.push(cur); return o; }
+  function retired(ids) {   // {sleeperId: [name, pos, team]} for the ids the public table knows
+    return once('retired', function () { return fetch('https://raw.githubusercontent.com/dynastyprocess/data/master/files/db_playerids.csv').then(function (r) { if (!r.ok) throw 0; return r.text(); }); }).then(function (txt) {
+      var lines = txt.split('\n'), h = csvRow(lines[0]), si = h.indexOf('sleeper_id'), ni = h.indexOf('name'), pi = h.indexOf('position'), ti = h.indexOf('team'), want = {}, out = {};
+      ids.forEach(function (id) { want[id] = 1; });
+      for (var k = 1; k < lines.length; k++) {
+        var ln = lines[k]; if (!ln) continue;
+        var m = ln.match(/^(?:[^,]*,){5}([^,]*),/); if (!m || !want[m[1]]) continue;   // sleeper_id is the 6th column
+        var r = csvRow(ln), nm = (r[ni] || '').trim(), parts = nm.split(/\s+/);
+        if (nm) out[r[si]] = [parts.length > 1 ? parts[0].charAt(0) + '. ' + parts.slice(1).join(' ') : nm, r[pi] || '', r[ti] && r[ti] !== 'NA' ? r[ti] : ''];
+      }
+      return out;
+    }).catch(function () { return {}; });
+  }
   var nq = Promise.resolve();
   function names(pids) { nq = nq.then(function () { return names0(pids); }, function () { return names0(pids); }); return nq; }
   function names0(pids) {
@@ -55,9 +69,14 @@
     if (!miss.length) return Promise.resolve(PN);
     return loadDB().then(function (all) {
       var keep = {}; Object.keys(PN).forEach(function (k) { keep[k] = PN[k]; });
-      miss.forEach(function (id) { var p = all[id]; if (p) { PN[id] = keep[id] = (p.position === 'DEF' ? [id + ' D/ST', 'DEF', id] : [((p.first_name || '').charAt(0) + '. ' + (p.last_name || '')).trim() || id, p.position || '', p.team || '']); } else PN[id] = ['Player ' + id, '', '']; });   // a player Sleeper no longer lists is shown by id and not remembered
-      try { localStorage.setItem('dtf.pn2', JSON.stringify(keep)); } catch (e) {}
-      return PN;
+      var gone = [];
+      miss.forEach(function (id) { var p = all[id]; if (p) { PN[id] = keep[id] = (p.position === 'DEF' ? [id + ' D/ST', 'DEF', id] : [((p.first_name || '').charAt(0) + '. ' + (p.last_name || '')).trim() || id, p.position || '', p.team || '']); } else gone.push(id); });
+      // players Sleeper no longer lists (retired): look them up by Sleeper id in the public DynastyProcess id table
+      return (gone.length ? retired(gone) : Promise.resolve({})).then(function (R) {
+        gone.forEach(function (id) { if (R[id]) PN[id] = keep[id] = R[id]; else PN[id] = ['Player ' + id, '', '']; });   // still unknown: shown by id, not remembered
+        try { localStorage.setItem('dtf.pn2', JSON.stringify(keep)); } catch (e) {}
+        return PN;
+      });
     }).catch(function () { miss.forEach(function (id) { PN[id] = [id, '', '']; }); return PN; });
   }
   function allPids(S) {
