@@ -210,6 +210,7 @@
     },
     {
       "id": "mine",
+      "menuOnly": true,
       "name": "My Matchups",
       "short": "Mine",
       "color": "#f0914a",
