@@ -24,7 +24,7 @@
   .lgcard { margin: 14px 0; padding: 16px; } .lgcard b { font-size: 1.05rem; } .lgcard p { margin: 6px 0 0; color: var(--dtf-dim); font-size: .86rem; }
   @media (max-width: 430px) { .top { gap: 6px; } h1.home { font-size: 1.12rem; } .lgb { max-width: 86px; padding: 0 8px; font-size: .7rem; } .lgd { left: -30px; } .me { padding: 0 9px; font-size: .72rem; } }
   /* a saved secondary league: only league-aware content */
-  body.other-league #next, body.other-league #irrow, body.other-league #ir2, body.other-league #feed, body.other-league #lower, body.other-league #rcp, body.other-league #me { display: none !important; }
+  body.other-league #next, body.other-league #irrow, body.other-league #ir2, body.other-league #lower, body.other-league #rcp, body.other-league #me { display: none !important; }
   .dtf-wrap a.rcp { color: #04210f; }
   h1.home { white-space: nowrap; }
   @media (max-width: 400px) { .rcp .rw { display: none; } .rcp { padding: 0 9px; } }
@@ -353,7 +353,7 @@
     });
     document.addEventListener('click', function (e) { if (!d.hidden && !d.contains(e.target)) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-    if (LG) { var c = $('lgcard'); c.innerHTML = '<b>' + esc(LG.name) + '</b>' + (LG.season ? ' <span style="color:var(--dtf-dim)">\u00b7 ' + esc(LG.season) + '</span>' : '') + '<p>Rumble Central shows this league\u2019s standings, matchups and scenarios with its own scoring. The other tools are for DTF Club.</p>'; c.hidden = false; }
+    if (LG) { var c = $('lgcard'); c.innerHTML = '<b>' + esc(LG.name) + '</b>' + (LG.season ? ' <span style="color:var(--dtf-dim)">\u00b7 ' + esc(LG.season) + '</span>' : '') + '<p>Rumble Central shows this league\u2019s standings, matchups and scenarios with its own scoring, and Lifetime covers its history. The other tools are for DTF Club.</p>'; c.hidden = false; }
   })();
   // the weekly recap: a green pill beside the title once there is one (data/recap.json, built from the finished week)
   (LG ? Promise.reject(0) : get('/data/recap.json')).then(function (r) { var a = $('rcp'); if (!r || !r.week) return; a.href = '/recap/?week=' + r.week; a.innerHTML = '\u25B6 <span class="rw">Wk ' + r.week + '&nbsp;</span>recap'; a.hidden = false; }).catch(function () {});
@@ -403,6 +403,56 @@
     }).catch(function () {});
   }
 
+
+  // ---- feed for a saved (non-DTF) league, built straight from Sleeper
+  function leagueFeed(L) {
+    var G = 'https://api.sleeper.app/v1', jg = function (u) { return fetch(G + u).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
+    function pool(ids, fn, n) { var out = new Array(ids.length), i = 0; return new Promise(function (ok) { var live = 0; (function next() { if (i >= ids.length && !live) return ok(out); while (live < n && i < ids.length) { (function (k) { live++; fn(ids[k]).then(function (v) { out[k] = v; }, function () { out[k] = null; }).then(function () { live--; next(); }); })(i++); } })(); }); }
+    return Promise.all([jg('/league/' + L.id), jg('/league/' + L.id + '/users'), jg('/league/' + L.id + '/rosters'), jg('/state/nfl')]).then(function (a) {
+      var lg = a[0], users = a[1], rosters = a[2], st = a[3], season = String(lg.season);
+      var leg = String(st.season) === season ? Math.max(1, Math.min(18, st.leg || st.week || 1)) : 18, weeks = []; for (var w = 1; w <= leg; w++) weeks.push(w);
+      var uname = {}; users.forEach(function (u) { uname[u.user_id] = u.display_name; });
+      var rn = {}; rosters.forEach(function (r) { rn[r.roster_id] = uname[r.owner_id] || ('Team ' + r.roster_id); });
+      return Promise.all([pool(weeks, function (w) { return jg('/league/' + L.id + '/matchups/' + w); }, 6), pool(weeks, function (w) { return jg('/league/' + L.id + '/transactions/' + w); }, 6)]).then(function (b) {
+        var M = b[0], T = b[1], games = [], tops = [], claims = [], pids = {};
+        M.forEach(function (ms, wi) {
+          if (!ms || !ms.some(function (m) { return m.points > 0; })) return;
+          var by = {}; ms.forEach(function (m) { if (m.matchup_id != null) (by[m.matchup_id] = by[m.matchup_id] || []).push(m); });
+          Object.keys(by).forEach(function (k) { var p = by[k]; if (p.length === 2) { p.sort(function (x, y) { return y.points - x.points; }); games.push({ w: wi + 1, a: p[0], b: p[1], d: p[0].points - p[1].points }); } });
+          ms.forEach(function (m) { (m.starters || []).forEach(function (pid) { var v = m.players_points && m.players_points[pid]; if (v > 0) { tops.push({ pid: pid, pts: v, w: wi + 1, rid: m.roster_id }); } }); });
+        });
+        games.sort(function (x, y) { return x.d - y.d; });
+        tops.sort(function (x, y) { return y.pts - x.pts; }); tops = tops.slice(0, 10);
+        tops.forEach(function (t) { pids[t.pid] = 1; });
+        T.forEach(function (ts, wi) { (ts || []).forEach(function (t) {
+          if (t.status !== 'complete' || (t.type !== 'waiver' && t.type !== 'free_agent') || !t.adds) return;
+          Object.keys(t.adds).forEach(function (pid) {
+            var rid = t.adds[pid], tot = 0, n = 0;
+            for (var w = wi; w < M.length; w++) { var m = M[w] && M[w].filter(function (x) { return x.roster_id === rid; })[0]; if (!m || (m.players || []).indexOf(pid) < 0) break; if ((m.starters || []).indexOf(pid) >= 0 && m.players_points) { tot += m.players_points[pid] || 0; n++; } }
+            if (tot > 0) { claims.push({ pid: pid, rid: rid, w: wi + 1, pts: tot, n: n, type: t.type, bid: t.settings && t.settings.waiver_bid }); }
+          }); }); });
+        var wv = claims.filter(function (c) { return c.type === 'waiver'; }).sort(function (x, y) { return y.pts - x.pts; }).slice(0, 10), fa = claims.filter(function (c) { return c.type === 'free_agent'; }).sort(function (x, y) { return y.pts - x.pts; }).slice(0, 10);
+        wv.concat(fa).forEach(function (c) { pids[c.pid] = 1; });
+        var need = Object.keys(pids), PN = {}; try { PN = JSON.parse(localStorage.getItem('dtf.pnames') || '{}'); } catch (e) {}
+        var missing = need.filter(function (id) { return !PN[id]; });
+        var pn = missing.length ? fetch(G + '/players/nfl').then(function (r) { return r.json(); }).then(function (all) {
+          missing.forEach(function (id) { var p = all[id]; PN[id] = p ? (p.position === 'DEF' ? id + ' D/ST' : ((p.first_name || '').charAt(0) + '. ' + (p.last_name || '')) + '|' + (p.position || '') + ' ' + (p.team || '')) : id; });
+          try { localStorage.setItem('dtf.pnames', JSON.stringify(PN)); } catch (e) {}
+        }).catch(function () {}) : Promise.resolve();
+        return pn.then(function () {
+          var nm = function (id) { return (PN[id] || id).split('|')[0]; }, ps = function (id) { return (PN[id] || '').split('|')[1] || ''; };
+          var url = 'https://sleeper.com/leagues/' + L.id;
+          var f1 = function (x) { return Number(x).toFixed(1); };
+          return { season: season, standings: [], ir: null, generatedAt: new Date().toISOString(), sections: [
+            { id: 'top', items: tops.map(function (t, i) { return { rank: i + 1, title: nm(t.pid) + ' ' + f1(t.pts) + ' pts', sub: rn[t.rid] + ' · Wk ' + t.w + (ps(t.pid) ? ' · ' + ps(t.pid) : ''), managers: [rn[t.rid]], href: url }; }) },
+            { id: 'matchups', items: games.slice(0, 10).map(function (g, i) { return { rank: i + 1, title: rn[g.a.roster_id] + ' ' + f1(g.a.points) + ' – ' + f1(g.b.points) + ' ' + rn[g.b.roster_id], sub: 'Week ' + g.w + ' · ' + f1(g.d) + '-pt finish', managers: [rn[g.a.roster_id], rn[g.b.roster_id]], href: '/SleeperLiveRumbles/rumbles.html?season=' + season }; }) },
+            { id: 'waivers', items: wv.map(function (c, i) { return { rank: i + 1, title: nm(c.pid) + ' · ' + rn[c.rid], sub: '+' + f1(c.pts) + ' pts started' + (c.bid != null ? ' · $' + c.bid : '') + ' · Wk ' + c.w, managers: [rn[c.rid]], href: url }; }) },
+            { id: 'free-agents', items: fa.map(function (c, i) { return { rank: i + 1, title: nm(c.pid) + ' · ' + rn[c.rid], sub: '+' + f1(c.pts) + ' pts started · Wk ' + c.w, managers: [rn[c.rid]], href: url }; }) }
+          ] };
+        });
+      });
+    });
+  }
   // ---- IR eligibility check (computed from FAB-Management's ir_check.py by the hourly feed job)
   function paintIR(ir, gen) {
     var b = $('ir'), b2 = $('ir2'); b.hidden = true; b2.hidden = true;
@@ -467,6 +517,7 @@
     waivers: { tab: 'Waivers', title: function (y) { return 'Best waiver claims of ' + y; }, cap: 'Ranked by points above replacement (PAR) · $ = FAB bid', ac: '#a3e635' },
     'free-agents': { tab: 'Free agents', title: function (y) { return 'Best free-agent pickups of ' + y; }, cap: 'Ranked by points above replacement (PAR).', ac: '#a3e635' },
     plays: { tab: 'Plays', title: function (y) { return 'Top plays of ' + y; }, cap: 'Biggest head-to-head win-probability swings · scroll for more, tap to watch', ac: '#22c55e' },
+    top: { tab: 'Top games', title: function (y) { return 'Biggest starter games of ' + y; }, cap: 'The highest-scoring single-player games by a starter, under this league\u2019s scoring', ac: '#22c55e' },
     slack: { tab: 'Slack', title: function () { return 'Hot in Slack this week'; }, cap: 'The busiest conversations of the past 7 days.', ac: '#e8eaf0' }
   };
   function rowHtml(it, id) {
@@ -762,7 +813,7 @@
       return o.month + '/' + o.day + ' ' + o.hour + (o.dayPeriod || '').toLowerCase();
     } catch (e) { return ''; }
   }
-  Promise.allSettled(LG ? [Promise.reject(0), Promise.reject(0)] : [get('/feed.json'), get('/slack.json')]).then(function (res) {
+  Promise.allSettled(LG ? [leagueFeed(LG), Promise.reject(0)] : [get('/feed.json'), get('/slack.json')]).then(function (res) {
     var sections = [], feed = res[0].status === 'fulfilled' ? res[0].value : null, slack = res[1].status === 'fulfilled' ? res[1].value : null;
     if (feed) { STANDINGS = feed.standings || []; feed.sections.forEach(function (s) { if (META[s.id]) sections.push({ id: s.id, items: s.items }); if (s.id === 'plays') { PL.feed = s.items; PLYEAR = feed.season; } }); paintNext(); }
     if (slack && slack.topics && slack.topics.length && (Date.now() - Date.parse(slack.generatedAt)) < 10 * 864e5) {
@@ -776,6 +827,7 @@
     // desktop extras: an (i) tooltip in place of the caption, and a link on to the full tool
     var SEEALL = { matchups: ['/SleeperLiveRumbles/rumbles.html', 'See all \u203a'], trades: ['/SleeperTradeNodes/', 'See all \u203a'],
       waivers: ['/FAB-Management/', 'See all \u203a'], 'free-agents': ['/FAB-Management/', 'See all \u203a'], slack: [(LEAGUE && LEAGUE.slack) || 'https://slack.com/', 'Open Slack \u203a'] };
+    if (LG) { SEEALL = { matchups: ['/SleeperLiveRumbles/rumbles.html', 'See all \u203a'] }; META.waivers.cap = META['free-agents'].cap = 'Ranked by points the player scored in the claimer\u2019s starting lineup after the pickup'; }
     function tipHtml(id, m) { return '<span class="tip" tabindex="0" role="img" aria-label="' + esc(m.cap) + '" data-tip="' + esc(m.cap) + '">i</span>'; }
     function seeAll(id) { var l = SEEALL[id]; return l ? '<a class="seeall" href="' + esc(l[0]) + '"' + (/^https?:/.test(l[0]) ? ' target="_blank" rel="noopener"' : '') + '>' + l[1] + '</a>' : ''; }
     $('panels').innerHTML = sections.map(function (s) {
@@ -827,7 +879,7 @@
       e.preventDefault(); openPlay(r);
     });
     // wide: two cards (each with its own tabs); phone: one card. The same tab buttons and panels are moved between the two layouts.
-    var GROUPS = [['plays', 'matchups', 'slack'], ['trades', 'waivers', 'free-agents']], FEEDMQ = window.matchMedia('(min-width: 900px)');
+    var GROUPS = LG ? [['top', 'matchups'], ['waivers', 'free-agents']] : [['plays', 'matchups', 'slack'], ['trades', 'waivers', 'free-agents']], FEEDMQ = window.matchMedia('(min-width: 900px)');
     function setOn(scope, id) {
       [].forEach.call(scope.querySelectorAll('button[data-id]'), function (b) { b.setAttribute('aria-selected', b.dataset.id === id); });
       [].forEach.call(scope.querySelectorAll('.panel'), function (p) { p.classList.toggle('on', p.dataset.id === id); });
