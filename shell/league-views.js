@@ -325,6 +325,7 @@
   var TITLES = { trades: 'Trade Network', h2h: 'Head-to-Head', fab: 'FAB & Sit/Start', players: 'Players', managers: 'Managers' };
   W.DTFViews = {
     titles: TITLES,
+    util: { jg: jg, names: names, esc: esc, f1: f1 },
     mount: function (el, view, L, sub) {
       ({ trades: trades, h2h: h2h, fab: function (e, l) { fab(e, l, sub); }, players: players, managers: managers }[view] || function (e) { e.innerHTML = '<p class="dim">Unknown view.</p>'; })(el, L);
     }

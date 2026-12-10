@@ -207,6 +207,21 @@
       "description": "Owners, moves, auction history, injuries, plays and Shotguns for every player who started or was drafted",
       "sq": true,
       "label": "Players"
+    },
+    {
+      "id": "mine",
+      "name": "My Matchups",
+      "short": "Mine",
+      "color": "#f0914a",
+      "color2": "#4f8cff",
+      "logo": "/shell/icons/tools/mine.svg",
+      "tagline": "Your matchup in every league",
+      "tab": "league",
+      "path": "/mine/",
+      "leagues": true,
+      "description": "Your matchup card from every saved league, by week",
+      "sq": true,
+      "label": "My Matchups"
     }
   ],
   "external": [

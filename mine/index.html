@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Matchups</title>
+<link rel="stylesheet" href="/shell/tokens.css">
+<style>
+  .dtf-wrap { max-width: 980px; padding: 14px 16px 90px; }
+  h1 { font-size: 1.35rem; margin: 6px 0 2px; } .dim { color: var(--dtf-dim); font-size: .85rem; }
+  .wk { display: flex; align-items: center; gap: 8px; margin: 10px 0 14px; position: sticky; top: 0; padding: 8px 0; background: var(--dtf-bg); z-index: 3; }
+  .wk button, .wk select { background: var(--dtf-panel); color: var(--dtf-text); border: 1px solid var(--dtf-border); border-radius: 8px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  .wk button:disabled { opacity: .35; cursor: default; } .wk select { flex: 1; max-width: 160px; }
+  .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+  .card { border: 1px solid var(--dtf-border); background: var(--dtf-panel); border-radius: 14px; overflow: hidden; }
+  .ch { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 10px 14px; border-bottom: 1px solid var(--dtf-border); font-size: .8rem; color: var(--dtf-dim); }
+  .ch b { color: var(--dtf-text); font-size: .95rem; } .ch a, .ch button { color: var(--dtf-accent); background: none; border: 0; font: inherit; cursor: pointer; padding: 0; text-decoration: none; }
+  .sc { display: grid; grid-template-columns: 1fr 1fr; } .tm { padding: 12px 14px; min-width: 0; } .tm + .tm { border-left: 1px solid var(--dtf-border); text-align: right; }
+  .tm .n { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tm .p { font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; } .tm.win .p { color: #4ade80; }
+  .tm .r { font-size: .72rem; color: var(--dtf-dim); }
+  .pl { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--dtf-border); font-size: .78rem; } .pl > div { padding: 5px 14px; display: flex; justify-content: space-between; gap: 6px; min-width: 0; }
+  .pl > div + div { border-left: 1px solid var(--dtf-border); flex-direction: row-reverse; } .pl .s { color: var(--dtf-dim); width: 2.4em; flex: none; } .pl .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pl > div + div .nm { text-align: right; }
+  .pl .v { font-variant-numeric: tabular-nums; } .none { padding: 14px; color: var(--dtf-dim); font-size: .9rem; }
+  .ask { padding: 14px; } .ask p { margin: 0 0 8px; } .ask select { width: 100%; background: var(--dtf-bg); color: var(--dtf-text); border: 1px solid var(--dtf-border); border-radius: 8px; padding: 9px; font: inherit; }
+</style></head>
+<body class="dtf-page">
+<div class="dtf-wrap"><h1>My Matchups</h1><p class="dim" id="sub"></p>
+<div class="wk"><button id="pv" aria-label="Previous week">‹</button><select id="ws" aria-label="Week"></select><button id="nx" aria-label="Next week">›</button></div>
+<div class="cards" id="cards"><p class="dim">Loading…</p></div></div>
+<script src="/shell/league-views.js"></script>
+<script>
+(function () {
+  var U = DTFViews.util, esc = U.esc, f1 = U.f1, $ = function (id) { return document.getElementById(id); };
+  var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  var saved = []; try { saved = JSON.parse(LS.get('dtf.leagues') || '[]').filter(function (x) { return x && x.id; }); } catch (e) {}
+  var cache = {}, week = 1, maxWeek = 18, STATE = {}, DTFMGR = [];
+  function mineMap() { try { return JSON.parse(LS.get('dtf.mine') || '{}') || {}; } catch (e) { return {}; } }
+  function setMine(lid, uid) { var m = mineMap(); m[lid] = uid; LS.set('dtf.mine', JSON.stringify(m)); }
+
+  function loadLeague(L) {
+    if (cache[L.id]) return cache[L.id];
+    return cache[L.id] = Promise.all([U.jg('/league/' + L.id), U.jg('/league/' + L.id + '/users'), U.jg('/league/' + L.id + '/rosters')]).then(function (a) {
+      var un = {}, ro = {}; a[1].forEach(function (u) { un[u.user_id] = u.display_name; });
+      var dn = {}; if (L.dtf) DTFMGR.forEach(function (m) { dn[m.sleeper_user_id] = m.name; });
+      a[2].forEach(function (r) { ro[r.roster_id] = { uid: r.owner_id, name: dn[r.owner_id] || un[r.owner_id] || ('Team ' + r.roster_id) }; });
+      return { L: L, lg: a[0], ro: ro, users: a[1], rosters: a[2], weeks: {} };
+    });
+  }
+  function loadWeek(D, w) { return D.weeks[w] || (D.weeks[w] = U.jg('/league/' + D.L.id + '/matchups/' + w).catch(function () { return []; })); }
+  function myRoster(D) {   // the roster id that is you in this league, from what is saved (or the Hub / Rumble Central picks)
+    var uid = mineMap()[D.L.id], i, r;
+    if (!uid && D.L.dtf) { var nm = (function () { try { return JSON.parse(LS.get('dtf.me') || 'null'); } catch (e) { return null; } })(); if (nm && nm.name) DTFMGR.forEach(function (m) { if (String(m.name).toLowerCase() === String(nm.name).toLowerCase()) uid = m.sleeper_user_id; }); }
+    if (!uid && !D.L.dtf) {
+      var rid = LS.get('rumbles.me.' + D.L.id), nm2 = LS.get('rumbles.me.' + D.L.id + '.name');
+      for (i = 0; i < D.rosters.length; i++) { r = D.rosters[i]; if ((rid && String(r.roster_id) === String(rid)) || (nm2 && D.ro[r.roster_id].name === nm2)) uid = r.owner_id; }
+    }
+    for (i = 0; i < D.rosters.length; i++) if (uid && D.rosters[i].owner_id === uid) return D.rosters[i].roster_id;
+    return null;
+  }
+  function pick(D, rid) {
+    var r = D.rosters.filter(function (x) { return x.roster_id === rid; })[0]; if (!r) return;
+    setMine(D.L.id, r.owner_id);
+    if (D.L.dtf) { var nm = D.ro[rid].name; try { if (window.DTF && DTF.setMe) DTF.setMe({ id: String(nm).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), name: nm }); else LS.set('dtf.me', JSON.stringify({ id: String(nm).toLowerCase(), name: nm })); } catch (e) {} }
+    else { LS.set('rumbles.me.' + D.L.id, String(rid)); LS.set('rumbles.me.' + D.L.id + '.name', D.ro[rid].name); }
+  }
+
+  function cardHtml(D, ms, PN, ask) {
+    var L = D.L, head = '<div class="ch"><b>' + esc(L.name) + '</b><span>' + (L.season ? esc(L.season) + ' · ' : '') + 'Week ' + week + '</span></div>';
+    var rid = ask ? null : myRoster(D);
+    if (!rid) {
+      return '<section class="card" data-l="' + esc(L.id) + '">' + head + '<div class="ask"><p>Which team are you in <b>' + esc(L.name) + '</b>?</p><select data-pick="' + esc(L.id) + '"><option value="">Choose your team…</option>' +
+        D.rosters.map(function (r) { return '<option value="' + r.roster_id + '">' + esc(D.ro[r.roster_id].name) + '</option>'; }).join('') + '</select><p class="dim" style="margin-top:8px">Saved on this device, so you only pick once.</p></div></section>';
+    }
+    var me = ms.filter(function (m) { return m.roster_id === rid; })[0], opp = me && me.matchup_id != null ? ms.filter(function (m) { return m.matchup_id === me.matchup_id && m.roster_id !== rid; })[0] : null;
+    var open = L.dtf ? '/SleeperLiveRumbles/rumbles.html' : '#';
+    var link = '<a href="' + open + '" data-open="' + (L.dtf ? '' : esc(L.id)) + '">Rumble Central ›</a> · <button data-chg="' + esc(L.id) + '">Not you?</button>';
+    var out = '<section class="card" data-l="' + esc(L.id) + '">' + head;
+    if (!me) out += '<div class="none">No matchup for you in week ' + week + '.</div>';
+    else {
+      var a = me.points || 0, b = opp ? (opp.points || 0) : 0, played = a > 0 || b > 0;
+      var slots = (D.lg.roster_positions || []).filter(function (s) { return s !== 'BN' && s !== 'IR' && s !== 'TAXI'; });
+      function side(m, cls, nm, win) { return '<div class="tm' + (win ? ' win' : '') + '"><div class="n">' + esc(nm) + '</div><div class="p">' + f1(m ? m.points : 0) + '</div><div class="r">' + (cls === 'me' ? 'You' : (m ? 'Opponent' : 'Bye')) + '</div></div>'; }
+      out += '<div class="sc">' + side(me, 'me', D.ro[rid].name, played && a > b) + side(opp, 'opp', opp ? D.ro[opp.roster_id].name : 'No opponent', played && b > a) + '</div>';
+      var n = Math.max((me.starters || []).length, opp ? (opp.starters || []).length : 0), rows = '';
+      function cell(m, i) { if (!m) return '<div></div>'; var p = (m.starters || [])[i]; if (!p || p === '0') return '<div><span class="s">' + esc((slots[i] || '').replace('SUPER_FLEX', 'SF')) + '</span><span class="nm dim">—</span></div>'; var x = PN[p] || [p, '', '']; return '<div><span class="s">' + esc(x[1] || (slots[i] || '')) + '</span><span class="nm">' + esc(x[0]) + '</span><span class="v">' + f1(m.players_points && m.players_points[p]) + '</span></div>'; }
+      for (var i = 0; i < n; i++) rows += '<div class="pl">' + cell(me, i) + cell(opp, i) + '</div>';
+      out += rows;
+    }
+    return out + '<div class="ch" style="border-top:1px solid var(--dtf-border);border-bottom:0;justify-content:flex-end;gap:10px">' + link + '</div></section>';
+  }
+
+  var askFor = {};
+  function render() {
+    $('cards').innerHTML = '<p class="dim">Loading week ' + week + '…</p>';
+    var tok = ++render.t;
+    Promise.all(LEAGUES.map(function (L) { return loadLeague(L).then(function (D) { return loadWeek(D, week).then(function (ms) { return { D: D, ms: ms }; }); }).catch(function (e) { return { err: L, e: e }; }); })).then(function (rs) {
+      if (tok !== render.t) return;
+      var pids = {}; rs.forEach(function (r) { if (r.ms) r.ms.forEach(function (m) { (m.starters || []).forEach(function (p) { if (p && p !== '0') pids[p] = 1; }); }); });
+      return U.names(Object.keys(pids)).then(function (PN) {
+        if (tok !== render.t) return;
+        $('cards').innerHTML = rs.map(function (r) { return r.err ? '<section class="card"><div class="ch"><b>' + esc(r.err.name) + '</b></div><div class="none">Couldn’t load this league from Sleeper.</div></section>' : cardHtml(r.D, r.ms, PN, askFor[r.D.L.id]); }).join('');
+      });
+    });
+  }
+  render.t = 0;
+  function setWeek(w) { week = Math.max(1, Math.min(maxWeek, w)); $('ws').value = week; $('pv').disabled = week <= 1; $('nx').disabled = week >= maxWeek; render(); }
+
+  $('cards').addEventListener('change', function (e) {
+    var s = e.target.closest('select[data-pick]'); if (!s || !s.value) return;
+    loadLeague(LEAGUES.filter(function (l) { return String(l.id) === s.dataset.pick; })[0]).then(function (D) { pick(D, +s.value); delete askFor[D.L.id]; render(); });
+  });
+  $('cards').addEventListener('click', function (e) {
+    var c = e.target.closest('[data-chg]'); if (c) { askFor[c.dataset.chg] = true; render(); return; }
+    var o = e.target.closest('a[data-open]'); if (o) { var id = o.dataset.open; if (id) { e.preventDefault(); LS.set('dtf.league', id); location.href = '/SleeperLiveRumbles/rumbles.html'; } else { try { localStorage.removeItem('dtf.league'); } catch (x) {} } }
+  });
+  $('pv').addEventListener('click', function () { setWeek(week - 1); }); $('nx').addEventListener('click', function () { setWeek(week + 1); }); $('ws').addEventListener('change', function () { setWeek(+$('ws').value); });
+
+  var LEAGUES = [];
+  Promise.all([fetch('/league.json').then(function (r) { return r.json(); }).catch(function () { return {}; }), fetch('/managers.json').then(function (r) { return r.json(); }).catch(function () { return {}; }), U.jg('/state/nfl').catch(function () { return {}; })]).then(function (a) {
+    DTFMGR = a[1].managers || []; STATE = a[2];
+    LEAGUES = (a[0].league_id ? [{ id: String(a[0].league_id), name: 'DTF Club', season: a[0].season, dtf: true }] : []).concat(saved.map(function (l) { return { id: String(l.id), name: l.name, season: l.season }; }));
+    $('sub').textContent = LEAGUES.length + ' league' + (LEAGUES.length === 1 ? '' : 's') + ' · pick your team once per league and it is remembered. Add more under League in the menu.';
+    var cur = Math.max(1, Math.min(18, STATE.leg || STATE.week || 1)); $('ws').innerHTML = ''; for (var w = 1; w <= maxWeek; w++) { var o = document.createElement('option'); o.value = w; o.textContent = 'Week ' + w; $('ws').appendChild(o); }
+    setWeek(cur);
+  });
+})();
+</script>
+<script src="/shell/nav.js" defer></script></body></html>
