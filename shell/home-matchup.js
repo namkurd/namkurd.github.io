@@ -5,7 +5,7 @@
   var G = 'https://api.sleeper.app/v1', PAL = ['#a855f7', '#c98500', '#d6399e', '#008300', '#14b8a6', '#a13d54'], busy = 0;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(v) { return typeof v === 'number' && !isNaN(v) ? v : 0; }
-  function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function get(u) { return fetch(u, { priority: 'high' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   // ---- game clock + projection model (the same as Rumble Central)
   function gStatus(g) {
@@ -57,9 +57,14 @@
     }
     var nm = null; try { var v = JSON.parse(ls('dtf.me') || 'null'); nm = v && v.name; } catch (e) { nm = ls('dtf.me'); }
     if (!nm) return Promise.resolve(null);
+    var ik = 'dtf.hmme.' + String(nm).toLowerCase(), hit = null;   // who the DTF manager is rarely changes: reuse it, so the card's data requests start at once
+    try { hit = JSON.parse(ls(ik) || 'null'); } catch (e) {}
+    if (hit && hit.lid && hit.uid) return Promise.resolve(hit);
     return Promise.all([get('/league.json'), get('/managers.json')]).then(function (a) {
       var m = (a[1].managers || []).filter(function (x) { return String(x.name).toLowerCase() === String(nm).toLowerCase(); })[0];
-      return m ? { lid: String(a[0].league_id), uid: m.sleeper_user_id, rid: m.roster_id, dtf: true, name: m.name } : null;
+      var w = m ? { lid: String(a[0].league_id), uid: m.sleeper_user_id, rid: m.roster_id, dtf: true, name: m.name } : null;
+      if (w) try { localStorage.setItem(ik, JSON.stringify(w)); } catch (e) {}
+      return w;
     });
   }
   // The projections feed is big (every player in the league), so keep just the players who have a projection, only the stats this league scores, for 20 minutes
@@ -82,19 +87,21 @@
     return fetchIt(0).catch(function () { return (old && old.p) || {}; });
   }
   function build(W) {
+    var histP = W.dtf ? get('/SleeperLiveRumbles/rumbles_history.json').catch(function () { return null; }) : Promise.resolve(null), pp = null;
     return Promise.all([get(G + '/league/' + W.lid), get(G + '/league/' + W.lid + '/rosters'), get(G + '/state/nfl').catch(function () { return {}; })]).then(function (a) {
       var lg = a[0], rosters = a[1], st = a[2], season = lg.season || st.season, wk = Math.max(1, Math.min(18, st.leg || st.week || 1)), my = null;
       rosters.forEach(function (r) { if ((W.uid && r.owner_id === W.uid) || (!W.uid && W.rid && String(r.roster_id) === String(W.rid))) my = r; });
       if (!my) return null;
       return Promise.all([get(G + '/league/' + W.lid + '/matchups/' + wk), get(G + '/league/' + W.lid + '/users'),
-        loadProj(season, wk, W.lid, lg.scoring_settings || {}),
+        // the big projections feed must not hold the card up: after 1.5s paint with what we have, then repaint when it lands
+        Promise.race([(pp = loadProj(season, wk, W.lid, lg.scoring_settings || {})), new Promise(function (r) { setTimeout(function () { r(null); }, 1500); })]),
         get('https://api.sleeper.app/scores/nfl/regular/' + season + '/' + wk).catch(function () { return []; }),
-        W.dtf ? get('/SleeperLiveRumbles/rumbles_history.json').catch(function () { return null; }) : Promise.resolve(null),
+        histP,
         get('https://api.sleeper.app/stats/nfl/' + season + '/' + wk + '?season_type=regular').catch(function () { return []; })]).then(function (b) {
         var ms = b[0], mine = ms.filter(function (m) { return m.roster_id === my.roster_id; })[0]; if (!mine || mine.matchup_id == null) return null;
         var opp = ms.filter(function (m) { return m.matchup_id === mine.matchup_id && m.roster_id !== my.roster_id; })[0]; if (!opp) return null;
         var un = {}; b[1].forEach(function (u) { un[u.user_id] = u.display_name; });
-        var proj = b[2] || {};
+        var proj = b[2] || {}, late = b[2] === null ? pp : null;
         var sc = sched(b[3] || []), scoring = lg.scoring_settings || {}, hist = b[4], stats = {}, gs0 = Object.keys(sched(b[3] || [])).map(function (k) { return sched(b[3] || [])[k].status; }), liveWk = gs0.length && !gs0.every(function (x) { return x === 'complete'; });
         (b[5] || []).forEach(function (e) { if (e && e.player_id) stats[e.player_id] = e.stats || {}; });
         var rr = function (r) { return rosters.filter(function (x) { return x.roster_id === r; })[0] || {}; };
@@ -110,8 +117,9 @@
         var A = team(mine), B = team(opp), gs = Object.keys(sc).map(function (k) { return sc[k].status; });
         var kind = !gs.length || gs.every(function (x) { return x === 'complete'; }) ? 'past' : gs.every(function (x) { return x === 'pre_game'; }) ? 'fut' : 'live';
         if (kind === 'fut') { A.pts = A.proj; B.pts = B.proj; }
-        var pct = kind === 'past' ? (A.pts > B.pts + 0.004 ? 100 : A.pts < B.pts - 0.004 ? 0 : 50) : Math.max(1, Math.min(99, Math.round(winChance(kind === 'fut' ? 0 : A.pts - B.pts, A.st, B.st) * 100)));
-        return { A: A, B: B, kind: kind, pct: pct, wk: wk, col: PAL[mine.matchup_id % PAL.length], dtf: !!W.dtf };
+        var pct = late ? 50 : kind === 'past' ? (A.pts > B.pts + 0.004 ? 100 : A.pts < B.pts - 0.004 ? 0 : 50) : Math.max(1, Math.min(99, Math.round(winChance(kind === 'fut' ? 0 : A.pts - B.pts, A.st, B.st) * 100)));
+        if (late && kind === 'fut') return { late: late, skip: true };   // before kickoff the numbers ARE the projections: wait for them
+        return { A: A, B: B, kind: kind, pct: pct, wk: wk, col: PAL[mine.matchup_id % PAL.length], dtf: !!W.dtf, late: late };
       });
     });
   }
@@ -120,21 +128,30 @@
     var rec = function (t) { return (t.rm != null ? '<b>' + t.rm + '</b><span class="hm-k"> Rmbls</span> · ' : '') + '<span class="hm-k">H2H </span>' + t.w + '-' + t.l; };
     var pc = function (p) { return '<span class="hm-p ' + (p > 53 ? 'g' : p < 47 ? 'r' : 'y') + '">' + p + '%</span>'; };
     return '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-s">' + A.pts.toFixed(2) + '</span></div><span class="hm-v">VS</span><div class="hm-r"><span class="hm-s">' + B.pts.toFixed(2) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
-      '<div class="hm-l hm-sm">' + rec(A) + (d.kind === 'past' ? '' : ' · proj <b>' + A.proj.toFixed(1) + '</b>') + '</div><span></span><div class="hm-r hm-sm">' + (d.kind === 'past' ? '' : 'proj <b>' + B.proj.toFixed(1) + '</b> · ') + rec(B) + '</div>' +
+      '<div class="hm-l hm-sm">' + rec(A) + (d.kind === 'past' ? '' : ' · proj <b>' + (d.late ? '–' : A.proj.toFixed(1)) + '</b>') + '</div><span></span><div class="hm-r hm-sm">' + (d.kind === 'past' ? '' : 'proj <b>' + (d.late ? '–' : B.proj.toFixed(1)) + '</b> · ') + rec(B) + '</div>' +
       '<div class="hm-bw">' + (past ? '' : pc(d.pct)) + '<div class="hm-bar"><i></i><span class="hm-dot' + (past ? ' win' : '') + '" style="left:' + pos + '%;--c:' + (lead === A ? 'var(--c)' : 'var(--dtf-bad,#e5484d)') + '" title="' + esc(lead.name) + (past ? ' won' : ' is ahead') + '">' + esc(lead.name.charAt(0).toUpperCase()) + '</span></div>' + (past ? '' : pc(100 - d.pct)) + '</div>';
   }
   function mount(el, LG) {
     if (!el) return;
-    var again = 0, lastSig = '';
+    var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
+    try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
+    function show(d) {
+      el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = '<span class="hm-wk">Wk ' + d.wk + '</span>' + html(d); el.hidden = false;
+      var sig = el.offsetHeight + '|' + (tile && !tile.hidden); if (sig !== lastSig) { lastSig = sig; try { window.dispatchEvent(new Event('dtf:refit')); } catch (e) {} }   // Home re-fits itself to one screen, only when this changed its size
+    }
+    // The last card we showed, straight from storage: it is on screen before any network request has come back, then the fresh numbers replace it
+    try { var snap = sk && JSON.parse(ls(sk) || 'null'); if (snap && snap.d && Date.now() - snap.t < 12 * 3600000) show(snap.d); } catch (e) {}
     function paint() {
       if (busy) { again = 1; return; } busy = 1; var guard = setTimeout(function () { busy = 0; }, 25000);
       me(LG).then(function (W) { return W ? build(W) : null; }).then(function (d) {
         busy = 0; clearTimeout(guard); if (again) { again = 0; setTimeout(paint, 0); }
-        if (!d) { el.hidden = true; return; }
-        el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = '<span class="hm-wk">Wk ' + d.wk + '</span>' + html(d); el.hidden = false; var sig = el.offsetHeight + '|' + (tile && !tile.hidden); if (sig !== lastSig) { lastSig = sig; try { window.dispatchEvent(new Event('dtf:refit')); } catch (e) {} }   // Home re-fits itself to one screen, only when this changed its size
-      }).catch(function () { busy = 0; clearTimeout(guard); el.hidden = true; });
+        if (d && d.late) d.late.then(function () { setTimeout(paint, 0); }, function () {});
+        if (d && d.skip) return;
+        if (!d) { el.hidden = true; try { localStorage.removeItem(sk); } catch (e) {} return; }
+        show(d);
+        if (!d.late) try { localStorage.setItem(sk, JSON.stringify({ t: Date.now(), d: d }, function (k, v) { return k === 'st' || k === 'late' ? undefined : v; })); } catch (e) {}
+      }).catch(function () { busy = 0; clearTimeout(guard); if (!el.innerHTML) el.hidden = true; });
     }
-    var tile = document.getElementById('hmt');
     function tilePaint() { var n = 0; try { n = JSON.parse(ls('dtf.leagues') || '[]').filter(function (x) { return x && x.id; }).length; } catch (e) {} if (tile) tile.hidden = n < 1; }   // DTF Club plus at least one saved league
     tilePaint(); window.addEventListener('storage', tilePaint);
     paint(); window.addEventListener('dtf:me', paint);
