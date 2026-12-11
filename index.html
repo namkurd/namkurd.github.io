@@ -1064,4 +1064,4 @@
   sh.addEventListener('click', function (e) { if (e.target === sh) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sh.hidden) close(); });
 })();
-</script><script src="/shell/home-matchup.js"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script><script src="/shell/nav.js" defer></script></body></html>
+</script><script src="/shell/home-matchup.js?v=2"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script><script src="/shell/nav.js" defer></script></body></html>
