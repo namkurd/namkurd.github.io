@@ -127,7 +127,7 @@
     var A = d.A, B = d.B, past = d.kind === 'past', pos = past ? (d.pct > 50 ? 0 : d.pct < 50 ? 100 : 50) : Math.max(8, Math.min(92, 100 - d.pct)), lead = d.pct >= 50 ? A : B;
     var rec = function (t) { return (t.rm != null ? '<b>' + t.rm + '</b><span class="hm-k"> Rmbls</span> · ' : '') + '<span class="hm-k">H2H </span>' + t.w + '-' + t.l; };
     var pc = function (p) { return '<span class="hm-p ' + (p > 53 ? 'g' : p < 47 ? 'r' : 'y') + '">' + p + '%</span>'; };
-    return '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-s">' + A.pts.toFixed(2) + '</span></div><span class="hm-v">VS</span><div class="hm-r"><span class="hm-s">' + B.pts.toFixed(2) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
+    return '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-s">' + A.pts.toFixed(2) + '</span></div><span class="hm-v"><i>Wk ' + d.wk + '</i>VS</span><div class="hm-r"><span class="hm-s">' + B.pts.toFixed(2) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
       '<div class="hm-l hm-sm">' + rec(A) + (d.kind === 'past' ? '' : ' · proj <b>' + (d.late ? '–' : A.proj.toFixed(1)) + '</b>') + '</div><span></span><div class="hm-r hm-sm">' + (d.kind === 'past' ? '' : 'proj <b>' + (d.late ? '–' : B.proj.toFixed(1)) + '</b> · ') + rec(B) + '</div>' +
       '<div class="hm-bw">' + (past ? '' : pc(d.pct)) + '<div class="hm-bar"><i></i><span class="hm-dot' + (past ? ' win' : '') + '" style="left:' + pos + '%;--c:' + (lead === A ? 'var(--c)' : 'var(--dtf-bad,#e5484d)') + '" title="' + esc(lead.name) + (past ? ' won' : ' is ahead') + '">' + esc(lead.name.charAt(0).toUpperCase()) + '</span></div>' + (past ? '' : pc(100 - d.pct)) + '</div>';
   }
@@ -136,7 +136,7 @@
     var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
     try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
     function show(d) {
-      el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = '<span class="hm-wk">Wk ' + d.wk + '</span>' + html(d); el.hidden = false;
+      el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = html(d); el.hidden = false;
       var sig = el.offsetHeight + '|' + (tile && !tile.hidden); if (sig !== lastSig) { lastSig = sig; try { window.dispatchEvent(new Event('dtf:refit')); } catch (e) {} }   // Home re-fits itself to one screen, only when this changed its size
     }
     // The last card we showed, straight from storage: it is on screen before any network request has come back, then the fresh numbers replace it
