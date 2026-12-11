@@ -25,7 +25,7 @@
     },
     {
      "k": "Race",
-     "t": "On the bubble: Ryan 69%, Alex 33%"
+     "t": "On the bubble: Ryan 58%, Alex 44%"
     }
    ],
    "id": 0
@@ -1405,6 +1405,11 @@
      "to": 31,
      "swing": 21,
      "clip": {
+      "id": "-qCXabZyafM",
+      "s": 0,
+      "e": 15
+     },
+     "alt": {
       "id": "f6v8APpK2Nc",
       "s": 198,
       "e": 209.5
@@ -1425,7 +1430,7 @@
       "ms": 159.36,
       "os": 161.74
      },
-     "href": "https://www.youtube.com/watch?v=f6v8APpK2Nc&t=198s",
+     "href": "https://www.youtube.com/watch?v=-qCXabZyafM&t=0s",
      "replay": "/SleeperLiveRumbles/rumbles.html?wp=13.4.7&t=348733",
      "_ck": "13.4.7",
      "star": {
@@ -2021,7 +2026,7 @@
    "dur": 7,
    "title": "Playoff hunt",
    "head": "",
-   "bubble": "On the bubble: Ryan 69%, Alex 33%",
+   "bubble": "On the bubble: Ryan 58%, Alex 44%",
    "spots": 6,
    "byes": 2,
    "weeksLeft": 1,
@@ -2032,7 +2037,7 @@
      "R": 174,
      "make": 1,
      "prev": 1,
-     "bye": 0.988,
+     "bye": 0.983,
      "x": true,
      "z": false,
      "top": false,
@@ -2044,7 +2049,7 @@
      "R": 169,
      "make": 1,
      "prev": 1,
-     "bye": 0.96,
+     "bye": 0.945,
      "x": true,
      "z": false,
      "top": false,
@@ -2056,7 +2061,7 @@
      "R": 158,
      "make": 1,
      "prev": 1.0,
-     "bye": 0.051,
+     "bye": 0.071,
      "x": true,
      "z": false,
      "top": false,
@@ -2078,7 +2083,7 @@
      "m": "Stephanie",
      "rank": 5,
      "R": 148,
-     "make": 0.988,
+     "make": 0.986,
      "prev": 0.993,
      "bye": 0,
      "x": false,
@@ -2090,7 +2095,7 @@
      "m": "Ryan",
      "rank": 6,
      "R": 143,
-     "make": 0.691,
+     "make": 0.58,
      "prev": 0.727,
      "bye": 0,
      "x": false,
@@ -2102,7 +2107,7 @@
      "m": "Alex",
      "rank": 7,
      "R": 129,
-     "make": 0.326,
+     "make": 0.438,
      "prev": 0.321,
      "bye": 0,
      "x": false,
@@ -2214,7 +2219,7 @@
        "th": 19
       }
      ],
-     "make": 0.988
+     "make": 0.986
     },
     {
      "m": "Ben",
@@ -2232,7 +2237,7 @@
        "th": 16
       }
      ],
-     "make": 0.988
+     "make": 0.983
     },
     {
      "m": "Alex",
@@ -2241,7 +2246,7 @@
      "need": 14,
      "must": 1,
      "help": [],
-     "make": 0.326
+     "make": 0.438
     }
    ],
    "noElim": false,
@@ -2700,18 +2705,18 @@
      "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796644125887099"
     },
     {
+     "t": "*BREAKING: CBC FED ANNOUNCEMENT* The Content Boys Federal…",
+     "ch": "general",
+     "n": 22,
+     "p": 5,
+     "href": "https://dtf-club.slack.com/archives/CCFN6K3EX/p1796913679879469"
+    },
+    {
      "t": "Washington hopefully gives up and puts B team in soon w…",
      "ch": "gameday",
      "n": 17,
      "p": 6,
      "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796582994780989"
-    },
-    {
-     "t": "Open to suggestions for matchup progress",
-     "ch": "gameday",
-     "n": 16,
-     "p": 6,
-     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796725800978309"
     }
    ],
    "id": 7
@@ -2957,7 +2962,7 @@
     {
      "label": "Playoffs begin",
      "when": "Thu Dec 17",
-     "days": 7,
+     "days": 6,
      "kind": "playoffs"
     }
    ],
@@ -2965,5 +2970,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=13",
- "generatedAt": "2026-12-10T19:54:53Z"
+ "generatedAt": "2026-12-11T10:24:48Z"
 }
