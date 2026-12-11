@@ -1,0 +1,109 @@
+/* Home: a condensed, collapsed matchup card for the selected manager's matchup this week.
+ * Same numbers as a Matchups card in Rumble Central: score, projection (pregame projection blended with the game clock), win chance, record. Tap = open Matchups there.
+ * DTFHomeMatchup.mount(el, savedLeagueOrNull) */
+(function () {
+  var G = 'https://api.sleeper.app/v1', PAL = ['#a855f7', '#c98500', '#d6399e', '#008300', '#14b8a6', '#a13d54'], busy = 0;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function num(v) { return typeof v === 'number' && !isNaN(v) ? v : 0; }
+  function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // ---- game clock + projection model (the same as Rumble Central)
+  function gStatus(g) {
+    var m = (g && g.metadata) || {}; if (m.is_over === true) return 'complete'; if (m.is_in_progress === true) return 'in_progress';
+    var st = String((g && g.status) || '').toLowerCase();
+    if (st.indexOf('final') >= 0 || st === 'complete' || st === 'post_game' || (g && g.quarter === 'F') || m.quarter === 'F') return 'complete';
+    if (st.indexOf('progress') >= 0 || st === 'halftime' || st === 'live' || st === 'in_game') return 'in_progress';
+    return parseInt(m.quarter_num, 10) >= 1 ? 'in_progress' : 'pre_game';
+  }
+  function clockMin(m) { var r = m && m.time_remaining; if (typeof r === 'string' && r.indexOf(':') >= 0) { var p = r.split(':'), a = parseInt(p[0], 10), b = parseInt(p[1], 10); if (!isNaN(a) && !isNaN(b)) return a + b / 60; } return null; }
+  function remFrac(m) { var q = parseInt(m && m.quarter_num, 10); if (!q || q < 1) return 1; if (q >= 5) return 0; var c = clockMin(m), rem = c == null ? 15 : c; return Math.max(0, Math.min(1, 1 - ((q - 1) * 15 + (15 - rem)) / 60)); }
+  function sched(games) {
+    var map = {};
+    games.forEach(function (g) { if (!g) return; var m = g.metadata || {}, st = gStatus(g), rem = st === 'complete' ? 0 : st === 'in_progress' ? remFrac(m) : 1, a = m.away_team || g.away_team, h = m.home_team || g.home_team; if (a) map[a] = { status: st, rem: rem }; if (h) map[h] = { status: st, rem: rem }; });
+    return map;
+  }
+  function dot(src, sc) { if (!src) return 0; var t = 0; for (var k in sc) if (typeof sc[k] === 'number' && typeof src[k] === 'number') t += sc[k] * src[k]; return t; }
+  function blend(act, pre, rem) {
+    if (rem <= 0) return act;
+    var pace = pre > 0 ? Math.max(0, act / pre) : 0, floor, k;
+    if (rem > 0.75) { floor = 0.90; k = 1.75; } else if (rem <= 0.25) { floor = 0.15; k = 1.40; } else { floor = 0.40; k = 1.10; }
+    return act + rem * pre * (floor + (1 - floor) * Math.exp(-k * pace));
+  }
+  var SD = { QB: 2.05, RB: 2.25, WR: 2.3, TE: 2.25, K: 1.85, DEF: 2.7 };
+  function cdf(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
+  function winChance(gap, mine, theirs) {
+    var exp = 0, v = 0;
+    function add(l, s) { l.forEach(function (p) { var r = Math.max(0, p.proj - p.act); exp += s * r; var sd = (SD[p.pos] || 2.3) * Math.sqrt(r); v += sd * sd; }); }
+    add(mine, 1); add(theirs, -1);
+    var d = gap + exp; if (v <= 0) return d > 0.004 ? 1 : d < -0.004 ? 0 : 0.5;
+    return cdf(d / Math.sqrt(v));
+  }
+  // ---- who am I, in which league
+  function me(LG) {   // -> Promise<{lid, uid|null, rid|null}>
+    if (LG) {
+      var lid = String(LG.id), uid = null;
+      try { uid = (JSON.parse(ls('dtf.mine') || '{}') || {})[lid] || null; } catch (e) {}
+      return Promise.resolve({ lid: lid, uid: uid, rid: uid ? null : (ls('rumbles.me.' + lid) || null), name: ls('rumbles.me.' + lid + '.name') });
+    }
+    var nm = null; try { var v = JSON.parse(ls('dtf.me') || 'null'); nm = v && v.name; } catch (e) { nm = ls('dtf.me'); }
+    if (!nm) return Promise.resolve(null);
+    return Promise.all([get('/league.json'), get('/managers.json')]).then(function (a) {
+      var m = (a[1].managers || []).filter(function (x) { return String(x.name).toLowerCase() === String(nm).toLowerCase(); })[0];
+      return m ? { lid: String(a[0].league_id), uid: m.sleeper_user_id, rid: m.roster_id, dtf: true, name: m.name } : null;
+    });
+  }
+  function build(W) {
+    return Promise.all([get(G + '/league/' + W.lid), get(G + '/league/' + W.lid + '/rosters'), get(G + '/state/nfl').catch(function () { return {}; })]).then(function (a) {
+      var lg = a[0], rosters = a[1], st = a[2], season = lg.season || st.season, wk = Math.max(1, Math.min(18, st.leg || st.week || 1)), my = null;
+      rosters.forEach(function (r) { if ((W.uid && r.owner_id === W.uid) || (!W.uid && W.rid && String(r.roster_id) === String(W.rid))) my = r; });
+      if (!my) return null;
+      return Promise.all([get(G + '/league/' + W.lid + '/matchups/' + wk), get(G + '/league/' + W.lid + '/users'),
+        get('https://api.sleeper.app/projections/nfl/' + season + '/' + wk + '?season_type=regular').catch(function () { return []; }),
+        get('https://api.sleeper.app/scores/nfl/regular/' + season + '/' + wk).catch(function () { return []; }),
+        W.dtf ? get('/SleeperLiveRumbles/rumbles_history.json').catch(function () { return null; }) : Promise.resolve(null)]).then(function (b) {
+        var ms = b[0], mine = ms.filter(function (m) { return m.roster_id === my.roster_id; })[0]; if (!mine || mine.matchup_id == null) return null;
+        var opp = ms.filter(function (m) { return m.matchup_id === mine.matchup_id && m.roster_id !== my.roster_id; })[0]; if (!opp) return null;
+        var un = {}; b[1].forEach(function (u) { un[u.user_id] = u.display_name; });
+        var proj = {}; b[2].forEach(function (e) { if (e && e.player_id) proj[e.player_id] = { s: e.stats || {}, pos: e.player && e.player.position, team: e.team || (e.player && e.player.team) }; });
+        var sc = sched(b[3] || []), scoring = lg.scoring_settings || {}, hist = b[4];
+        var rr = function (r) { return rosters.filter(function (x) { return x.roster_id === r; })[0] || {}; };
+        function team(m) {
+          var ros = rr(m.roster_id), s = ros.settings || {}, pp = m.players_points || {};
+          var st = (m.starters || []).filter(function (p) { return p && p !== '0'; }).map(function (pid) {
+            var e = proj[pid] || {}, g = sc[e.team], act = num(pp[pid]), pre = dot(e.s, scoring), rem = g ? (e.pos === 'DEF' && g.rem < 1 ? 0 : g.rem) : null;
+            return { act: act, pos: e.pos, proj: g ? blend(act, pre, rem) : (act > 0 ? act : pre) };
+          });
+          var h = hist && (hist.standings || []).filter(function (x) { return x.roster_id === m.roster_id; })[0];
+          return { name: (h && h.manager) || un[ros.owner_id] || ('Team ' + m.roster_id), pts: num(m.points), proj: st.reduce(function (t, x) { return t + x.proj; }, 0), st: st, w: s.wins || 0, l: s.losses || 0, rm: h ? h.rumbles : null };
+        }
+        var A = team(mine), B = team(opp), gs = Object.keys(sc).map(function (k) { return sc[k].status; });
+        var kind = !gs.length || gs.every(function (x) { return x === 'complete'; }) ? 'past' : gs.every(function (x) { return x === 'pre_game'; }) ? 'fut' : 'live';
+        if (kind === 'fut') { A.pts = A.proj; B.pts = B.proj; }
+        var pct = kind === 'past' ? (A.pts > B.pts + 0.004 ? 100 : A.pts < B.pts - 0.004 ? 0 : 50) : Math.max(1, Math.min(99, Math.round(winChance(kind === 'fut' ? 0 : A.pts - B.pts, A.st, B.st) * 100)));
+        return { A: A, B: B, kind: kind, pct: pct, wk: wk, col: PAL[mine.matchup_id % PAL.length], dtf: !!W.dtf };
+      });
+    });
+  }
+  function html(d) {
+    var A = d.A, B = d.B, past = d.kind === 'past', pos = past ? (d.pct > 50 ? 0 : d.pct < 50 ? 100 : 50) : Math.max(8, Math.min(92, 100 - d.pct)), lead = d.pct >= 50 ? A : B;
+    var rec = function (t) { return (t.rm != null ? '<b>' + t.rm + '</b> Rmbls · ' : '') + 'H2H ' + t.w + '-' + t.l; };
+    var pc = function (p) { return '<span class="hm-p ' + (p > 53 ? 'g' : p < 47 ? 'r' : 'y') + '">' + p + '%</span>'; };
+    return '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-s">' + A.pts.toFixed(2) + '</span></div><span class="hm-v">VS</span><div class="hm-r"><span class="hm-s">' + B.pts.toFixed(2) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
+      '<div class="hm-l hm-sm">' + rec(A) + (d.kind === 'past' ? '' : ' · proj <b>' + A.proj.toFixed(1) + '</b>') + '</div><span></span><div class="hm-r hm-sm">' + (d.kind === 'past' ? '' : 'proj <b>' + B.proj.toFixed(1) + '</b> · ') + rec(B) + '</div>' +
+      '<div class="hm-bw">' + (past ? '' : pc(d.pct)) + '<div class="hm-bar"><i></i><span class="hm-dot' + (past ? ' win' : '') + '" style="left:' + pos + '%;--c:' + (lead === A ? 'var(--c)' : 'var(--dtf-bad,#e5484d)') + '" title="' + esc(lead.name) + (past ? ' won' : ' is ahead') + '">' + esc(lead.name.charAt(0).toUpperCase()) + '</span></div>' + (past ? '' : pc(100 - d.pct)) + '</div>';
+  }
+  function mount(el, LG) {
+    if (!el) return;
+    function paint() {
+      var tok = ++busy;
+      me(LG).then(function (W) { return W ? build(W) : null; }).then(function (d) {
+        if (tok !== busy) return;
+        if (!d) { el.hidden = true; return; }
+        el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = '<span class="hm-wk">Wk ' + d.wk + '</span>' + html(d); el.hidden = false; try { window.dispatchEvent(new Event('resize')); } catch (e) {}   // Home re-fits itself to one screen
+      }).catch(function () { if (tok === busy) el.hidden = true; });
+    }
+    paint(); window.addEventListener('dtf:me', paint);
+    setInterval(function () { if (!document.hidden) paint(); }, 60000);
+  }
+  window.DTFHomeMatchup = { mount: mount };
+})();
