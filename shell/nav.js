@@ -382,6 +382,21 @@
       });
     }, { passive: true });
     D.addEventListener('focusin', function () { away(false); });
+    pinBars();
+  }
+  // iOS can leave the fixed bars where the page WAS when its height changes under a scrolled view (a card collapsed then expanded).
+  // After any height change or tap: clamp the scroll position to the new page and make the browser re-place the fixed bars.
+  function pinBars() {
+    var t = 0, lastH = 0;
+    function fix() {
+      var h = D.querySelector('dtf-nav'), max = Math.max(0, D.documentElement.scrollHeight - W.innerHeight);
+      if (W.scrollY > max) W.scrollTo(W.scrollX, max);
+      if (h) { var v = h.style.display; h.style.display = 'none'; void h.offsetHeight; h.style.display = v; }
+    }
+    function soon(ms) { clearTimeout(t); t = setTimeout(function () { W.requestAnimationFrame(fix); }, ms); }
+    if (W.ResizeObserver) { try { new W.ResizeObserver(function () { var n = D.documentElement.scrollHeight; if (Math.abs(n - lastH) > 4) { lastH = n; soon(120); } }).observe(D.documentElement); } catch (e) {} }
+    D.addEventListener('click', function () { soon(60); setTimeout(function () { soon(0); }, 450); }, true);
+    W.addEventListener('orientationchange', function () { soon(250); });
   }
 
   function build(reg) {
