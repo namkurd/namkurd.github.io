@@ -22,6 +22,16 @@
     games.forEach(function (g) { if (!g) return; var m = g.metadata || {}, st = gStatus(g), rem = st === 'complete' ? 0 : st === 'in_progress' ? remFrac(m) : 1, a = m.away_team || g.away_team, h = m.home_team || g.home_team; if (a) map[a] = { status: st, rem: rem }; if (h) map[h] = { status: st, rem: rem }; });
     return map;
   }
+  // live actuals are scored from Sleeper's raw stat lines (like Rumble Central), not the matchup feed, which lags a few minutes behind the plays
+  function dotA(src, sc) {
+    if (!src) return 0; var t = 0;
+    for (var k in sc) {
+      var w = sc[k]; if (typeof w !== 'number') continue; var v = src[k];
+      if (typeof v !== 'number' && k === 'fgmiss') { var tt = 0, saw = false; for (var x in src) if (x.indexOf('fgmiss_') === 0 && typeof src[x] === 'number') { tt += src[x]; saw = true; } if (saw) v = tt; }
+      if (typeof v === 'number') t += w * v;
+    }
+    return t;
+  }
   function dot(src, sc) { if (!src) return 0; var t = 0; for (var k in sc) if (typeof sc[k] === 'number' && typeof src[k] === 'number') t += sc[k] * src[k]; return t; }
   function blend(act, pre, rem) {
     if (rem <= 0) return act;
@@ -60,21 +70,23 @@
       return Promise.all([get(G + '/league/' + W.lid + '/matchups/' + wk), get(G + '/league/' + W.lid + '/users'),
         get('https://api.sleeper.app/projections/nfl/' + season + '/' + wk + '?season_type=regular').catch(function () { return []; }),
         get('https://api.sleeper.app/scores/nfl/regular/' + season + '/' + wk).catch(function () { return []; }),
-        W.dtf ? get('/SleeperLiveRumbles/rumbles_history.json').catch(function () { return null; }) : Promise.resolve(null)]).then(function (b) {
+        W.dtf ? get('/SleeperLiveRumbles/rumbles_history.json').catch(function () { return null; }) : Promise.resolve(null),
+        get('https://api.sleeper.app/stats/nfl/' + season + '/' + wk + '?season_type=regular').catch(function () { return []; })]).then(function (b) {
         var ms = b[0], mine = ms.filter(function (m) { return m.roster_id === my.roster_id; })[0]; if (!mine || mine.matchup_id == null) return null;
         var opp = ms.filter(function (m) { return m.matchup_id === mine.matchup_id && m.roster_id !== my.roster_id; })[0]; if (!opp) return null;
         var un = {}; b[1].forEach(function (u) { un[u.user_id] = u.display_name; });
         var proj = {}; b[2].forEach(function (e) { if (e && e.player_id) proj[e.player_id] = { s: e.stats || {}, pos: e.player && e.player.position, team: e.team || (e.player && e.player.team) }; });
-        var sc = sched(b[3] || []), scoring = lg.scoring_settings || {}, hist = b[4];
+        var sc = sched(b[3] || []), scoring = lg.scoring_settings || {}, hist = b[4], stats = {}, gs0 = Object.keys(sched(b[3] || [])).map(function (k) { return sched(b[3] || [])[k].status; }), liveWk = gs0.length && !gs0.every(function (x) { return x === 'complete'; });
+        (b[5] || []).forEach(function (e) { if (e && e.player_id) stats[e.player_id] = e.stats || {}; });
         var rr = function (r) { return rosters.filter(function (x) { return x.roster_id === r; })[0] || {}; };
         function team(m) {
           var ros = rr(m.roster_id), s = ros.settings || {}, pp = m.players_points || {};
           var st = (m.starters || []).filter(function (p) { return p && p !== '0'; }).map(function (pid) {
-            var e = proj[pid] || {}, g = sc[e.team], act = num(pp[pid]), pre = dot(e.s, scoring), rem = g ? (e.pos === 'DEF' && g.rem < 1 ? 0 : g.rem) : null;
+            var e = proj[pid] || {}, g = sc[e.team], act = liveWk ? dotA(stats[pid], scoring) : num(pp[pid]), pre = dot(e.s, scoring), rem = g ? (e.pos === 'DEF' && g.rem < 1 ? 0 : g.rem) : null;
             return { act: act, pos: e.pos, proj: g ? blend(act, pre, rem) : (act > 0 ? act : pre) };
           });
           var h = hist && (hist.standings || []).filter(function (x) { return x.roster_id === m.roster_id; })[0];
-          return { name: (h && h.manager) || un[ros.owner_id] || ('Team ' + m.roster_id), pts: num(m.points), proj: st.reduce(function (t, x) { return t + x.proj; }, 0), st: st, w: s.wins || 0, l: s.losses || 0, rm: h ? h.rumbles : null };
+          return { name: (h && h.manager) || un[ros.owner_id] || ('Team ' + m.roster_id), pts: liveWk ? st.reduce(function (t, x) { return t + x.act; }, 0) : num(m.points), proj: st.reduce(function (t, x) { return t + x.proj; }, 0), st: st, w: s.wins || 0, l: s.losses || 0, rm: h ? h.rumbles : null };
         }
         var A = team(mine), B = team(opp), gs = Object.keys(sc).map(function (k) { return sc[k].status; });
         var kind = !gs.length || gs.every(function (x) { return x === 'complete'; }) ? 'past' : gs.every(function (x) { return x === 'pre_game'; }) ? 'fut' : 'live';
@@ -103,7 +115,7 @@
       }).catch(function () { if (tok === busy) el.hidden = true; });
     }
     paint(); window.addEventListener('dtf:me', paint);
-    setInterval(function () { if (!document.hidden) paint(); }, 60000);
+    setInterval(function () { if (!document.hidden) paint(); }, 30000);
   }
   window.DTFHomeMatchup = { mount: mount };
 })();
