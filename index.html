@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rumble Hub</title>
+<link rel="preconnect" href="https://api.sleeper.app" crossorigin>
 <link rel="stylesheet" href="/shell/tokens.css">
 <style>
   /* Home fits one screen on a phone: header, the eight tool tiles (big), and a compact tabbed feed. Sizes follow the screen height. */
@@ -559,14 +560,22 @@
     });
   }
   // every player stays visible: the "gets" line shrinks (down to 8.5px) and only then wraps
+  // Fitting text is done in batches: reset everything, then read every size and overflow in one pass (one layout), then write all the new sizes in one pass.
+  // Text width is close to linear in font size, so the first guess is a ratio; the few remaining corrections run as whole-batch passes, never one element at a time.
+  function fitBatch(items) {   // items: {el, size, min, step, over()}; every item already reset to its natural size
+    items.forEach(function (it) { it.size = parseFloat(getComputedStyle(it.el).fontSize); });
+    for (var pass = 0; pass < 14; pass++) {
+      var todo = items.filter(function (it) { return it.size > it.min && it.over(); });
+      if (!todo.length) break;
+      todo.forEach(function (it) { var r = it.ratio ? it.ratio() : 0; it.size = Math.max(it.min, pass === 0 && r > 0 && r < 1 ? Math.floor(it.size * r * 0.99 / it.step) * it.step : it.size - it.step); });
+      todo.forEach(function (it) { it.el.style.fontSize = it.size + 'px'; });
+    }
+  }
   function fitGets() {
-    [].forEach.call(document.querySelectorAll('.gets'), function (el) {
-      if (!el.offsetWidth) return;
-      el.classList.remove('wrap'); el.style.fontSize = '';
-      var size = parseFloat(getComputedStyle(el).fontSize);
-      while (el.scrollWidth > el.clientWidth && size > 8.5) { size -= 0.3; el.style.fontSize = size + 'px'; }
-      if (el.scrollWidth > el.clientWidth) el.classList.add('wrap');
-    });
+    var gs = [].filter.call(document.querySelectorAll('.gets'), function (el) { return el.offsetWidth; });
+    gs.forEach(function (el) { el.classList.remove('wrap'); el.style.fontSize = ''; });
+    fitBatch(gs.map(function (el) { return { el: el, min: 8.5, step: 0.3, over: function () { return el.scrollWidth > el.clientWidth; }, ratio: function () { return el.clientWidth / el.scrollWidth; } }; }));
+    gs.forEach(function (el) { if (el.scrollWidth > el.clientWidth) el.classList.add('wrap'); });
     [].forEach.call(document.querySelectorAll('.row.trade'), function (row) {   // a trade's two lines share one size
       var g = [].slice.call(row.querySelectorAll('.gets')); if (g.length < 2 || !g[0].offsetWidth) return;
       var m = Math.min.apply(null, g.map(function (e) { return parseFloat(getComputedStyle(e).fontSize); }));
@@ -575,19 +584,21 @@
   }
   // matchup titles and sublines stay on one line and slack summaries inside two, by shrinking the text (never below a readable size)
   function fitText() {
-    [].forEach.call(document.querySelectorAll('.row.mu b, .row.mu small, .row.play b, .row.play small, .row.slack b, .row.slack small, .sgp'), function (el) {
-      if (!el.offsetWidth) return;
-      el.style.fontSize = '';
-      var two = el.closest('.row.slack'), size = parseFloat(getComputedStyle(el).fontSize), min = el.classList.contains('sgp') ? 8 : el.tagName === 'SMALL' ? 7.5 : two ? 9.5 : el.closest('.row.play') ? 7.5 : 10;
-      var over = function () { return two ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1; };
-      while (over() && size > min) { size -= 0.25; el.style.fontSize = size + 'px'; }
-    });
+    var els = [].filter.call(document.querySelectorAll('.row.mu b, .row.mu small, .row.play b, .row.play small, .row.slack b, .row.slack small, .sgp'), function (el) { return el.offsetWidth; });
+    els.forEach(function (el) { el.style.fontSize = ''; });
+    fitBatch(els.map(function (el) {
+      var two = el.closest('.row.slack'), min = el.classList.contains('sgp') ? 8 : el.tagName === 'SMALL' ? 7.5 : two ? 9.5 : el.closest('.row.play') ? 7.5 : 10;
+      return { el: el, min: min, step: 0.25, over: function () { return two ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1; }, ratio: two ? null : function () { return el.clientWidth / el.scrollWidth; } };
+    }));
   }
   // every tile label sits on one line at one shared size (the longest name sets it), so the tiles are identical
   function fitTiles() {
     var bs = [].slice.call(document.querySelectorAll('.grid .tile:not(.wide) b')); if (!bs.length || !bs[0].offsetWidth) return;
     bs.forEach(function (b) { b.style.fontSize = ''; });
-    var size = parseFloat(getComputedStyle(bs[0]).fontSize), min = 8, over = function () { return bs.some(function (b) { return b.scrollWidth > b.clientWidth + 0.5 || b.scrollWidth > b.parentNode.clientWidth - 6; }); };
+    var size = parseFloat(getComputedStyle(bs[0]).fontSize), min = 8, need = 1;   // the widest label sets one shared size: its natural width against the room it has
+    bs.forEach(function (b) { var room = Math.min(b.clientWidth + 0.5, b.parentNode.clientWidth - 6); if (b.scrollWidth > room && room > 0) need = Math.min(need, room / b.scrollWidth); });
+    if (need < 1) { size = Math.max(min, Math.floor(size * need * 0.985 / 0.25) * 0.25); bs.forEach(function (b) { b.style.fontSize = size + 'px'; }); }
+    var over = function () { return bs.some(function (b) { return b.scrollWidth > b.clientWidth + 0.5 || b.scrollWidth > b.parentNode.clientWidth - 6; }); };
     while (over() && size > min) { size -= 0.25; bs.forEach(function (b) { b.style.fontSize = size + 'px'; }); }
   }
   // each list shows three rows (five on a wide screen) and scrolls for the rest
@@ -595,8 +606,8 @@
     if (window.innerWidth >= 900) { [].forEach.call(document.querySelectorAll('.flist'), function (l) { l.style.maxHeight = ''; }); return; }   // wide: a fixed height from the stylesheet
     var wide = false, n = 3, hs = [];
     var lists = [].slice.call(document.querySelectorAll('.flist'));
+    lists.forEach(function (l) { l.style.maxHeight = ''; });   // every reset first, then every measurement: one layout, not one per list
     lists.forEach(function (l) {
-      l.style.maxHeight = '';
       var rows = [].slice.call(l.children).filter(function (c) { return c.classList.contains('row') && !c.classList.contains('pend'); });
       l._h = 0;
       if (!l.offsetWidth || rows.length <= n) return;
@@ -607,25 +618,39 @@
     var cap = wide && hs.length ? Math.min.apply(null, hs) : 0;
     lists.forEach(function (l) { if (l._h) l.style.maxHeight = (cap || l._h) + 'px'; });
   }
-  function fitAll() { fitGets(); fitText(); fitLists(); fitHome(); fitTiles(); }
+  // fitting forces layout, and many things ask for it while Home loads (each clip that checks out, each tab, late data): ask as often as you like, it runs once per frame
+  var fitQ = 0, fitRaf = 0;
+  function fitSched(bit) { fitQ |= bit; if (fitRaf) return; fitRaf = requestAnimationFrame(function () { fitRaf = 0; var q = fitQ; fitQ = 0; if (q & 2) fitAllNow(); else if (q & 1) fitHomeNow(); }); }
+  function fitAll() { fitSched(2); }
+  function fitHome() { fitSched(1); }
+  function fitAllNow() { fitGets(); fitText(); fitLists(); fitHomeNow(); }
   // Home is meant to fit one screen: if the content is taller than the space between the bars it is tightened in steps (the lower cards
   // shrink, the feed loses its caption, the tiles get smaller) and stops as soon as it fits; below the last step the page just scrolls
   // [Shotguns zoom, player width %, layout]: negative layouts are roomier (loose1, loose2), positive ones tighter (tight1, tight2). The roomiest that fits wins.
   var HOME_STEPS = [[1.22, 56, -2], [1.14, 54, -2], [1.14, 54, -1], [1.08, 52, -1], [1, 50, 0], [1, 50, 1], [.92, 48, 1], [.84, 46, 1], [.84, 46, 2], [.76, 44, 2], [.76, 44, 3], [.7, 42, 4], [.64, 40, 4]];   // [type scale, the episode picture's share of its card, tightness]
-  function fitHome() {
+  function fitHomeNow() {
     var lo = $('lower'), sg = $('sg'), root = document.querySelector('.dtf-wrap'); if (!lo || !root) return;
     var over = function () { return document.documentElement.scrollHeight > window.innerHeight; };
-    for (var i = 0; i < HOME_STEPS.length; i++) {
-      var st = HOME_STEPS[i];
+    var cur = -1;
+    function apply(i, tiles) {
+      cur = i; var st = HOME_STEPS[i];
       sg.style.zoom = st[0] === 1 ? '' : st[0]; lo.style.setProperty('--pw', st[1] + '%');
       root.classList.toggle('loose2', st[2] <= -2); root.classList.toggle('loose1', st[2] <= -1);
       root.classList.toggle('tight1', st[2] >= 1); root.classList.toggle('tight2', st[2] >= 2); root.classList.toggle('tight3', st[2] >= 3); root.classList.toggle('tight4', st[2] >= 4);
-      fitTiles(); fitLists();
-      if (!over()) break;
+      if (tiles) fitTiles(); fitLists();
+      return !over();
     }
+    var a = 0, z = HOME_STEPS.length - 1, best = z;   // binary search: the roomiest step that fits (a tighter step never takes more room)
+    while (a <= z) { var mid = (a + z) >> 1; if (apply(mid)) { best = mid; z = mid - 1; } else a = mid + 1; }
+    apply(best, true);   // the tile labels' shared size barely changes the height, so it is set once, for the step that won
+    while (over() && best < HOME_STEPS.length - 1) apply(++best, true);
   }
-  window.addEventListener('resize', fitAll);
-  window.addEventListener('load', function () { setTimeout(fitHome, 150); setTimeout(fitHome, 900); });   // fonts, the player and late data settle after the first fit
+  var fitT = 0;
+  function fitSoon(all) { clearTimeout(fitT); fitT = setTimeout(function () { fitT = 0; (all ? fitAll : fitHome)(); }, 120); }
+  window.addEventListener('resize', function () { fitSoon(true); });
+  window.addEventListener('dtf:refit', function () { fitSoon(false); });   // the matchup card appeared or changed size
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHome);   // text widths settle once the fonts are in
+  window.addEventListener('load', function () { setTimeout(fitHome, 1200); });   // fonts, the player and late data settle after the first fit
   // Plays: only clips that really embed. Each candidate (its clip, else its alternate) is tried once in a hidden YouTube player, the way Rumble Central does it
   // (an owner who blocks embedding answers with an error); answers are kept in the same localStorage key Rumble Central uses. The first ten that play are shown.
   var EMB = (function () { try { return JSON.parse(ls('rumbles.embed') || '{}') || {}; } catch (e) { return {}; } })(), YTAPI = null;
@@ -663,7 +688,10 @@
     if (im.getAttribute('src') !== u) { im.onerror = function () { im.removeAttribute('src'); }; im.src = u; }
   }
   var PVTOK = 0;
+  var idleVerify = 0;
   function verifyPlays() {
+    if (!idleVerify) { idleVerify = 1; var go = function () { idleVerify = 2; verifyPlays(); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 1200); return; }
+    if (idleVerify === 1) return;   // waiting for the page to be idle: the check starts once, with whatever the view is by then
     var list = document.querySelector('.panel[data-id="plays"] .flist'); if (!list) return;
     var tok = ++PVTOK, rows = [].slice.call(list.querySelectorAll('.row.play')), shown = 0, MAX = 10, note = document.createElement('p'), blocked = [], at = 0;
     if (!rows.length) return;
