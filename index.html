@@ -67,7 +67,10 @@
   .mrv[hidden] { display: none; } .mrv b { color: var(--dtf-accent); font-weight: 700; } .mrv .sh { display: none; }
   @media (max-width: 440px) { .mrv .lg { display: none; } .mrv .sh { display: inline; } }
   /* the selected manager's matchup this week: a condensed collapsed Matchups card (tap to open Matchups in Rumble Central) */
-  .hm { --c: var(--dtf-accent); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); align-items: baseline; gap: 1px 0; margin: 5px 0 6px; padding: 4px 12px 6px; border: 1px solid color-mix(in srgb, var(--c) 55%, var(--dtf-border)); border-radius: 12px; color: var(--dtf-text); text-decoration: none; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, var(--dtf-panel)), var(--dtf-panel) 70px); }
+  .hm { --c: var(--dtf-accent); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); align-items: baseline; gap: 1px 0; margin: 0; flex: 1 1 0; min-width: 0; padding: 4px 12px 6px; border: 1px solid color-mix(in srgb, var(--c) 55%, var(--dtf-border)); border-radius: 12px; color: var(--dtf-text); text-decoration: none; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, var(--dtf-panel)), var(--dtf-panel) 70px); }
+  .hmrow { display: flex; gap: 6px; align-items: stretch; margin: 5px 0 6px; } .hmrow:not(:has(:not([hidden]))) { display: none; }
+  .hmt { flex: none; width: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 3px 2px; border: 1px solid color-mix(in srgb, var(--dtf-accent) 45%, var(--dtf-border)); border-radius: 12px; background: var(--dtf-panel); color: var(--dtf-text); text-decoration: none; text-align: center; } .hmt[hidden] { display: none; } .hmt:hover { border-color: var(--dtf-accent); } .hmt img { width: 24px; height: 24px; } .hmt span { font-size: .56rem; font-weight: 700; line-height: 1.1; }
+  .hmrow:has(.hmt:not([hidden])) .hm-k { display: none; } .hmrow:has(.hmt:not([hidden])) .hm { padding-left: 9px; padding-right: 9px; }
   .hm[hidden] { display: none; } .hm:hover { border-color: var(--c); } .hm-wk { position: absolute; top: -7px; left: 12px; font-size: .52rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--dtf-dim); background: var(--dtf-bg); padding: 0 5px; border-radius: 6px; }
   .hm-l, .hm-r { display: flex; align-items: baseline; gap: 6px; min-width: 0; } .hm-r { justify-content: flex-end; text-align: right; } .hm-n { flex: 0 1 auto; min-width: 0; color: var(--c); font-weight: 800; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hm-s { font-weight: 800; font-size: 1.02rem; font-variant-numeric: tabular-nums; }
   .hm-v { text-align: center; font-size: .5rem; font-weight: 800; color: var(--dtf-dim); } .hm-sm { font-size: .6rem; color: var(--dtf-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; } .hm-sm b { color: var(--dtf-text); }
@@ -284,8 +287,8 @@
   .tight1 .tile:not(.wide) .t { display: none; }
   .tight1 .panel .cap { display: none; } .tight1 .tabs { margin-bottom: 2px; } .tight1 .tabs button { height: 28px; } .tight1 .row { min-height: 30px; }
   .tight1 .feed { padding: 5px 8px 3px; } .tight1 .top { margin: 0; } .tight1 .next { margin-bottom: 5px; } .tight1 .ir { margin-bottom: 3px; }
-  .tight1 .hm { margin: 3px 0 4px; padding: 3px 12px 4px; } .tight1 .hm-bw { margin-top: 2px; } .tight1 .hm-s { font-size: .95rem; } .tight1 .hm-n { font-size: .86rem; }
-  .tight4 .row { min-height: 24px; } .tight4 .tabs button { height: 24px; } .tight4 .hm { margin: 2px 0 3px; padding: 2px 10px 3px; } .tight4 .grid { --plate: 18px; } .tight4 .tile { padding-top: 2px; padding-bottom: 2px; } .tight4 .top h1 { font-size: 1rem; }
+  .tight1 .hmrow { margin: 3px 0 4px; } .tight1 .hm { padding: 3px 12px 4px; } .tight1 .hm-bw { margin-top: 2px; } .tight1 .hm-s { font-size: .95rem; } .tight1 .hm-n { font-size: .86rem; }
+  .tight4 .row { min-height: 24px; } .tight4 .tabs button { height: 24px; } .tight4 .hmrow { margin: 2px 0 3px; } .tight4 .hm { padding: 2px 10px 3px; } .tight4 .grid { --plate: 18px; } .tight4 .tile { padding-top: 2px; padding-bottom: 2px; } .tight4 .top h1 { font-size: 1rem; }
   .tight3 .hm-dot { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; font-size: .5rem; } .tight3 .hm-sm { font-size: .56rem; }
   .tight2 .grid { --plate: 26px; } .tight2 .tile { padding-top: 3px; padding-bottom: 3px; } .tight2 .tile b { font-size: .62rem; margin-top: 2px; }
   .tight3 .grid { --plate: 22px; } .tight3 .tile b { font-size: .6rem; margin-top: 1px; } .tight3 .row { min-height: 27px; } .tight3 .panel h2 { font-size: .78rem; } .tight3 .meta { display: none; }
@@ -307,7 +310,7 @@
 <div class="next" id="next" hidden></div>
 <div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button><a class="mrv" id="mrv" href="#" target="_blank" rel="noopener" hidden></a></div>
   <button class="ir warn" id="ir2" type="button" hidden></button>
-<a class="hm" id="hmu" href="/SleeperLiveRumbles/rumbles.html?tab=matchups" hidden></a>
+<div class="hmrow" id="hmrow"><a class="hm" id="hmu" href="/SleeperLiveRumbles/rumbles.html?tab=matchups" hidden></a><a class="hmt" id="hmt" href="/mine/" hidden aria-label="My Matchups: this week's matchup in every saved league"><img src="/shell/icons/tools/mine.svg" alt="" width="24" height="24"><span>My matchups</span></a></div>
 <section class="feed" id="feed" aria-label="This season at a glance" hidden>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="panels" id="panels"></div>
@@ -1064,4 +1067,4 @@
   sh.addEventListener('click', function (e) { if (e.target === sh) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sh.hidden) close(); });
 })();
-</script><script src="/shell/home-matchup.js"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script><script src="/shell/nav.js" defer></script></body></html>
+</script><script src="/shell/home-matchup.js?v=3"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script><script src="/shell/nav.js" defer></script></body></html>
