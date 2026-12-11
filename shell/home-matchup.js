@@ -51,9 +51,9 @@
   // Playoff round names follow the league's own Sleeper format: first playoff week, number of playoff teams
   function roundLabel(wk, st) {
     var start = num(st.playoff_week_start), teams = num(st.playoff_teams);
-    if (!start || teams < 2 || wk < start) return { label: 'Wk ' + wk, round: 0 };
+    if (!start || teams < 2 || wk < start) return { label: 'Week ' + wk, round: 0 };
     var R = Math.ceil(Math.log(teams) / Math.LN2), idx = wk - start;
-    if (idx >= R) { if (num(st.playoff_round_type) === 1 && idx === R) return { label: 'Finals', round: R }; return { label: 'Wk ' + wk, round: 0 }; }   // a two-week final counts its second week
+    if (idx >= R) { if (num(st.playoff_round_type) === 1 && idx === R) return { label: 'Finals', round: R }; return { label: 'Week ' + wk, round: 0 }; }   // a two-week final counts its second week
     var fromEnd = R - 1 - idx, nm = fromEnd === 0 ? 'Finals' : fromEnd === 1 ? 'Semi Finals' : fromEnd === 2 ? (teams === 6 || teams === 5 ? 'Wild Card' : 'Quarter Finals') : fromEnd === 3 ? 'Wild Card' : 'Round ' + (idx + 1);
     return { label: nm, round: idx + 1, R: R, teams: teams, pow: Math.pow(2, R) };
   }
@@ -154,7 +154,7 @@
     var A = d.A, B = d.B, past = d.kind === 'past', pos = past ? (d.pct > 50 ? 0 : d.pct < 50 ? 100 : 50) : Math.max(8, Math.min(92, 100 - d.pct)), lead = d.pct >= 50 ? A : B;
     var rec = function (t) { return (t.rm != null ? '<b>' + t.rm + '</b><span class="hm-k"> Rmbls</span> · ' : '') + '<span class="hm-k">H2H </span>' + t.w + '-' + t.l; };
     var pc = function (p) { return '<span class="hm-p ' + (p > 53 ? 'g' : p < 47 ? 'r' : 'y') + '">' + p + '%</span>'; };
-    return '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-s">' + A.pts.toFixed(2) + '</span></div><span class="hm-v"><i>' + esc(d.label || 'Wk ' + d.wk) + '</i>VS</span><div class="hm-r"><span class="hm-s">' + B.pts.toFixed(2) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
+    return '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-s">' + A.pts.toFixed(2) + '</span></div><span class="hm-v"><i style="display:block;font-style:normal;white-space:nowrap">' + esc(d.label || 'Week ' + d.wk) + '</i><span style="display:block">VS</span></span><div class="hm-r"><span class="hm-s">' + B.pts.toFixed(2) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
       '<div class="hm-l hm-sm">' + rec(A) + (d.kind === 'past' ? '' : ' · proj <b>' + (d.late ? '–' : A.proj.toFixed(1)) + '</b>') + '</div><span></span><div class="hm-r hm-sm">' + (d.kind === 'past' ? '' : 'proj <b>' + (d.late ? '–' : B.proj.toFixed(1)) + '</b> · ') + rec(B) + '</div>' +
       '<div class="hm-bw">' + (past ? '' : pc(d.pct)) + '<div class="hm-bar"><i></i><span class="hm-dot' + (past ? ' win' : '') + '" style="left:' + pos + '%;--c:' + (lead === A ? 'var(--c)' : 'var(--dtf-bad,#e5484d)') + '" title="' + esc(lead.name) + (past ? ' won' : ' is ahead') + '">' + esc(lead.name.charAt(0).toUpperCase()) + '</span></div>' + (past ? '' : pc(100 - d.pct)) + '</div>';
   }
