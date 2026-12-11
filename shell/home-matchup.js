@@ -125,13 +125,13 @@
   }
   function mount(el, LG) {
     if (!el) return;
-    var again = 0;
+    var again = 0, lastSig = '';
     function paint() {
       if (busy) { again = 1; return; } busy = 1; var guard = setTimeout(function () { busy = 0; }, 25000);
       me(LG).then(function (W) { return W ? build(W) : null; }).then(function (d) {
         busy = 0; clearTimeout(guard); if (again) { again = 0; setTimeout(paint, 0); }
         if (!d) { el.hidden = true; return; }
-        el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = '<span class="hm-wk">Wk ' + d.wk + '</span>' + html(d); el.hidden = false; try { window.dispatchEvent(new Event('resize')); } catch (e) {}   // Home re-fits itself to one screen
+        el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = '<span class="hm-wk">Wk ' + d.wk + '</span>' + html(d); el.hidden = false; var sig = el.offsetHeight + '|' + (tile && !tile.hidden); if (sig !== lastSig) { lastSig = sig; try { window.dispatchEvent(new Event('dtf:refit')); } catch (e) {} }   // Home re-fits itself to one screen, only when this changed its size
       }).catch(function () { busy = 0; clearTimeout(guard); el.hidden = true; });
     }
     var tile = document.getElementById('hmt');
