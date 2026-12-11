@@ -48,6 +48,21 @@
     var d = gap + exp; if (v <= 0) return d > 0.004 ? 1 : d < -0.004 ? 0 : 0.5;
     return cdf(d / Math.sqrt(v));
   }
+  // Playoff round names follow the league's own Sleeper format: first playoff week, number of playoff teams
+  function roundLabel(wk, st) {
+    var start = num(st.playoff_week_start), teams = num(st.playoff_teams);
+    if (!start || teams < 2 || wk < start) return { label: 'Wk ' + wk, round: 0 };
+    var R = Math.ceil(Math.log(teams) / Math.LN2), idx = wk - start;
+    if (idx >= R) { if (num(st.playoff_round_type) === 1 && idx === R) return { label: 'Finals', round: R }; return { label: 'Wk ' + wk, round: 0 }; }   // a two-week final counts its second week
+    var fromEnd = R - 1 - idx, nm = fromEnd === 0 ? 'Finals' : fromEnd === 1 ? 'Semi Finals' : fromEnd === 2 ? (teams === 6 || teams === 5 ? 'Wild Card' : 'Quarter Finals') : fromEnd === 3 ? 'Wild Card' : 'Round ' + (idx + 1);
+    return { label: nm, round: idx + 1, R: R, teams: teams, pow: Math.pow(2, R) };
+  }
+  // Where is this roster in the winners bracket? -> 'alive' | 'out' (lost, or never made it)
+  function bracketState(br, rid) {
+    var inB = false, lost = false;
+    (br || []).forEach(function (m) { if (m.t1 === rid || m.t2 === rid) inB = true; if (m.l === rid) lost = true; });
+    return lost || !inB ? 'out' : 'alive';
+  }
   // ---- who am I, in which league
   function me(LG) {   // -> Promise<{lid, uid|null, rid|null}>
     if (LG) {
@@ -97,9 +112,12 @@
         Promise.race([(pp = loadProj(season, wk, W.lid, lg.scoring_settings || {})), new Promise(function (r) { setTimeout(function () { r(null); }, 1500); })]),
         get('https://api.sleeper.app/scores/nfl/regular/' + season + '/' + wk).catch(function () { return []; }),
         histP,
-        get('https://api.sleeper.app/stats/nfl/' + season + '/' + wk + '?season_type=regular').catch(function () { return []; })]).then(function (b) {
-        var ms = b[0], mine = ms.filter(function (m) { return m.roster_id === my.roster_id; })[0]; if (!mine || mine.matchup_id == null) return null;
-        var opp = ms.filter(function (m) { return m.matchup_id === mine.matchup_id && m.roster_id !== my.roster_id; })[0]; if (!opp) return null;
+        get('https://api.sleeper.app/stats/nfl/' + season + '/' + wk + '?season_type=regular').catch(function () { return []; }),
+        (roundLabel(wk, lg.settings || {}).round ? get(G + '/league/' + W.lid + '/winners_bracket').catch(function () { return null; }) : Promise.resolve(null))]).then(function (b) {
+        var ms = b[0], mine = ms.filter(function (m) { return m.roster_id === my.roster_id; })[0], RL = roundLabel(wk, lg.settings || {}), out = RL.round && b[6] && b[6].length ? bracketState(b[6], my.roster_id) === 'out' : false;
+        var noGame = !mine || mine.matchup_id == null;
+        var opp = noGame ? null : ms.filter(function (m) { return m.matchup_id === mine.matchup_id && m.roster_id !== my.roster_id; })[0]; if (!noGame && !opp) return null;
+        if (noGame && !(RL.round && b[6] && b[6].length)) return null;
         var un = {}; b[1].forEach(function (u) { un[u.user_id] = u.display_name; });
         var proj = b[2] || {}, late = b[2] === null ? pp : null;
         var sc = sched(b[3] || []), scoring = lg.scoring_settings || {}, hist = b[4], stats = {}, gs0 = Object.keys(sched(b[3] || [])).map(function (k) { return sched(b[3] || [])[k].status; }), liveWk = gs0.length && !gs0.every(function (x) { return x === 'complete'; });
@@ -114,20 +132,29 @@
           var h = hist && (hist.standings || []).filter(function (x) { return x.roster_id === m.roster_id; })[0];
           return { name: (h && h.manager) || un[ros.owner_id] || ('Team ' + m.roster_id), pts: liveWk ? st.reduce(function (t, x) { return t + x.act; }, 0) : num(m.points), proj: st.reduce(function (t, x) { return t + x.proj; }, 0), st: st, w: s.wins || 0, l: s.losses || 0, rm: h ? h.rumbles : null };
         }
+        if (noGame) {   // a playoff week with no game: either a first-round bye, or out
+          var bye = !out && RL.round === 1 && RL.teams < RL.pow;
+          return { A: team({ roster_id: my.roster_id }), note: bye ? 'bye' : 'out', label: RL.label, wk: wk, col: PAL[0], dtf: !!W.dtf };
+        }
         var A = team(mine), B = team(opp), gs = Object.keys(sc).map(function (k) { return sc[k].status; });
         var kind = !gs.length || gs.every(function (x) { return x === 'complete'; }) ? 'past' : gs.every(function (x) { return x === 'pre_game'; }) ? 'fut' : 'live';
         if (kind === 'fut') { A.pts = A.proj; B.pts = B.proj; }
         var pct = late ? 50 : kind === 'past' ? (A.pts > B.pts + 0.004 ? 100 : A.pts < B.pts - 0.004 ? 0 : 50) : Math.max(1, Math.min(99, Math.round(winChance(kind === 'fut' ? 0 : A.pts - B.pts, A.st, B.st) * 100)));
         if (late && kind === 'fut') return { late: late, skip: true };   // before kickoff the numbers ARE the projections: wait for them
-        return { A: A, B: B, kind: kind, pct: pct, wk: wk, col: PAL[mine.matchup_id % PAL.length], dtf: !!W.dtf, late: late };
+        return { A: A, B: B, kind: kind, pct: pct, wk: wk, col: PAL[mine.matchup_id % PAL.length], dtf: !!W.dtf, late: late, label: out ? 'Eliminated' : RL.label };
       });
     });
   }
   function html(d) {
+    if (d.note) {
+      var t0 = d.A, rc = (t0.rm != null ? '<b>' + t0.rm + '</b><span class="hm-k"> Rmbls</span> · ' : '') + '<span class="hm-k">H2H </span>' + t0.w + '-' + t0.l;
+      return '<div class="hm-l"><span class="hm-n">' + esc(t0.name) + '</span></div><span class="hm-v"><i>' + esc(d.label) + '</i></span><div class="hm-r"><span class="hm-s hm-note ' + d.note + '">' + (d.note === 'bye' ? 'On a bye' : 'Eliminated') + '</span></div>' +
+        '<div class="hm-l hm-sm">' + rc + '</div><span></span><div class="hm-r hm-sm">' + (d.note === 'bye' ? 'Advances to the next round' : 'Out of the playoffs') + '</div>';
+    }
     var A = d.A, B = d.B, past = d.kind === 'past', pos = past ? (d.pct > 50 ? 0 : d.pct < 50 ? 100 : 50) : Math.max(8, Math.min(92, 100 - d.pct)), lead = d.pct >= 50 ? A : B;
     var rec = function (t) { return (t.rm != null ? '<b>' + t.rm + '</b><span class="hm-k"> Rmbls</span> · ' : '') + '<span class="hm-k">H2H </span>' + t.w + '-' + t.l; };
     var pc = function (p) { return '<span class="hm-p ' + (p > 53 ? 'g' : p < 47 ? 'r' : 'y') + '">' + p + '%</span>'; };
-    return '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-s">' + A.pts.toFixed(2) + '</span></div><span class="hm-v">VS</span><div class="hm-r"><span class="hm-s">' + B.pts.toFixed(2) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
+    return '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-s">' + A.pts.toFixed(2) + '</span></div><span class="hm-v"><i>' + esc(d.label || 'Wk ' + d.wk) + '</i>VS</span><div class="hm-r"><span class="hm-s">' + B.pts.toFixed(2) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
       '<div class="hm-l hm-sm">' + rec(A) + (d.kind === 'past' ? '' : ' · proj <b>' + (d.late ? '–' : A.proj.toFixed(1)) + '</b>') + '</div><span></span><div class="hm-r hm-sm">' + (d.kind === 'past' ? '' : 'proj <b>' + (d.late ? '–' : B.proj.toFixed(1)) + '</b> · ') + rec(B) + '</div>' +
       '<div class="hm-bw">' + (past ? '' : pc(d.pct)) + '<div class="hm-bar"><i></i><span class="hm-dot' + (past ? ' win' : '') + '" style="left:' + pos + '%;--c:' + (lead === A ? 'var(--c)' : 'var(--dtf-bad,#e5484d)') + '" title="' + esc(lead.name) + (past ? ' won' : ' is ahead') + '">' + esc(lead.name.charAt(0).toUpperCase()) + '</span></div>' + (past ? '' : pc(100 - d.pct)) + '</div>';
   }
@@ -136,7 +163,7 @@
     var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
     try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
     function show(d) {
-      el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = '<span class="hm-wk">Wk ' + d.wk + '</span>' + html(d); el.hidden = false;
+      el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = html(d); el.hidden = false;
       var sig = el.offsetHeight + '|' + (tile && !tile.hidden); if (sig !== lastSig) { lastSig = sig; try { window.dispatchEvent(new Event('dtf:refit')); } catch (e) {} }   // Home re-fits itself to one screen, only when this changed its size
     }
     // The last card we showed, straight from storage: it is on screen before any network request has come back, then the fresh numbers replace it
