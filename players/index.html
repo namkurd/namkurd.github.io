@@ -58,7 +58,7 @@
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -.05em; }
   .tlr { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)); gap: 2px; margin: 2px 0; align-items: center; } .tlr b { font-size: .68rem; color: var(--dtf-dim); font-weight: 600; }
   .tlr i { display: block; height: 15px; border-radius: 3px; background: color-mix(in srgb, var(--dtf-text) 7%, transparent); } .tlr i.off { opacity: .25; background: none; }
-  .tlr i.bye { display: grid; place-items: center; font-style: normal; font-size: .54rem; font-weight: 800; color: var(--c); opacity: 1; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 30%, transparent) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1.5px var(--c); border-style: dashed; }
+  .tlr i.bye { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 55%, transparent) 0 2px, transparent 2px 4px); box-shadow: none; border: 0; }
   .tlr i.b { box-shadow: inset 0 0 0 1.5px var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); } .tlr i.s { background: var(--c); }
   .tlh { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)); gap: 2px; font-size: .55rem; color: var(--dtf-dim); text-align: center; } .tlh span:first-child { visibility: hidden; }
   .key { display: flex; gap: 12px; font-size: .68rem; color: var(--dtf-dim); margin: 6px 0 2px; } .key i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -.1em; margin-right: 4px; background: var(--dtf-dim); } .key i.b { background: none; box-shadow: inset 0 0 0 1.5px var(--dtf-dim); }
@@ -236,7 +236,8 @@
     var sub = [r.pos, r.team && r.pos !== 'DEF' ? r.team : '', r.college || '', r.first ? (r.first === r.last ? r.first : r.first + '–' + r.last) : ''].filter(Boolean).join(' · ');
     var me = mi >= 0 ? mg.filter(function (x) { return x[0] === mi; })[0] : null;
     if (me) r = Object.assign({}, r, { owners: '\u2013', wkRost: me[1], wkStart: me[2], wins: me[13], losses: me[14], pts: me[3], adds: me[4], drops: me[5], trades: me[6], fab: me[7] });
-    var kp = [['Mgrs', r.owners, 'Managers who have owned him'], ['Rost', r.wkRost, 'Weeks on a roster (bye weeks not counted)'], ['Start', r.wkStart, 'Weeks started'], ['W-L', r.wins + '-' + r.losses, 'Record of his managers\u2019 teams in weeks he started'],
+    var um = {}; (d.own || []).forEach(function (o) { um[o[0]] = 1; }); var nm = Object.keys(um).length;
+    var kp = [['Mgrs', me || !nm ? r.owners : nm, 'Managers who have owned him'], ['Rost', r.wkRost, 'Weeks on a roster (bye weeks not counted)'], ['Start', r.wkStart, 'Weeks started'], ['W-L', r.wins + '-' + r.losses, 'Record of his managers\u2019 teams in weeks he started'],
       ['Pts', f0(r.pts), 'Points as a starter'], ['Titles', (d.ch || []).length, 'Championship rosters'], ['Trades', r.trades, 'Times traded'], ['Drops', r.drops, 'Times dropped']];
     var h = '<div class="dh"><button class="x1" aria-label="Close" id="dx">×</button><h2>' + logo(r.team) + esc(r.name) + '</h2><div class="sub">' + esc(sub) + (me ? ' \u00B7 <b>' + esc(MG[mi]) + '\u2019s numbers</b>' : '') + '</div><div class="kp">' + kp.map(function (k) { return '<div data-tip="' + esc(k[2]) + '"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>'; }).join('') + '</div>' + (honors ? '<div class="hon">' + honors + '</div>' : '') + '</div>';
     var tabs = [['own', 'Ownership'], ['mov', 'Moves'], ['auc', 'Auction'], ['hi', 'Highlights'], ['inj', 'Injuries']];
@@ -257,7 +258,7 @@
       var cells = []; for (var w = 0; w < 17; w++) cells.push(['', null]);
       d.own.forEach(function (o) { if (o[1] !== y) return; for (var w = 0; w < o[2].length && w < 17; w++) { var c = o[2][w]; if (c !== '-') cells[w] = [c, o[0]]; } });
       return '<div class="tlr"><b>' + yy(y) + '</b>' + cells.map(function (c, w) { var off = w + 1 > (thr[y] || 17); var bye = (d.bye || {})[y] === w + 1;
-        if (bye) return '<i class="bye" style="' + (c[1] ? '--c:' + mcol(IX.managers.indexOf(c[1])) : '--c:var(--dtf-dim)') + '" data-tip="' + y + ' wk ' + (w + 1) + ' \u00B7 bye week' + (c[1] ? ' \u00B7 ' + esc(c[1]) + (c[0] === 's' ? ' had him in the lineup' : ' had him on the roster') : ' \u00B7 not rostered') + '">B</i>';
+        if (bye) return '<i class="bye" style="' + (c[1] ? '--c:' + mcol(IX.managers.indexOf(c[1])) : '--c:var(--dtf-dim)') + '" data-tip="' + y + ' wk ' + (w + 1) + ' \u00B7 bye week' + (c[1] ? ' \u00B7 ' + esc(c[1]) + (c[0] === 's' ? ' had him in the lineup' : ' had him on the roster') : ' \u00B7 not rostered') + '"></i>';
         return c[1] ? '<i class="' + c[0] + '" style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + y + ' wk ' + (w + 1) + ' · ' + esc(c[1]) + ' · ' + (c[0] === 's' ? 'started' : 'on the bench') + '"></i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '</div>';
     }).join('');
     var rows = d.mgr.map(function (m) { return { m: m[0], R: m[1], S: m[2], B: m[1] - m[2], W: m[5], L: m[6], P: m[3], G: m[2] ? m[3] / m[2] : null, pc: m[1] ? m[2] / m[1] : null }; });
