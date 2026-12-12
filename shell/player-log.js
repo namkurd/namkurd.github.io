@@ -59,6 +59,18 @@
     ['YA', 'Yards allowed', ['yds_allow'], ['yds_allow', 'yds_allow_0_100', 'yds_allow_100_199', 'yds_allow_200_299', 'yds_allow_300_349', 'yds_allow_350_399', 'yds_allow_400_449', 'yds_allow_450_499', 'yds_allow_500_549', 'yds_allow_550p'], ['DEF']],
     ['2PT', 'Two-point returns', ['def_2pt'], ['def_2pt'], ['DEF']], ['STTD', 'Special teams TDs', ['def_st_td', 'st_td'], ['def_st_td', 'st_td'], ['DEF']], ['STFR', 'Special teams fumble recoveries', ['def_st_fum_rec', 'st_fum_rec'], ['def_st_fum_rec', 'st_fum_rec'], ['DEF']], ['STFF', 'Special teams forced fumbles', ['def_st_ff', 'st_ff'], ['def_st_ff', 'st_ff'], ['DEF']]
   ];
+  // the grouped header over the columns, like Sleeper's FANTASY / RECEIVING bands
+  function groupOf(c, pos) {
+    var l = c[0];
+    if (pos === 'DEF') return ['PA', 'YA'].indexOf(l) >= 0 ? 'ALLOWED' : ['STTD', 'STFR', 'STFF', '2PT'].indexOf(l) >= 0 ? 'SPECIAL TEAMS' : 'DEFENSE';
+    if (pos === 'K') return 'KICKING';
+    if (['ATT', 'CMP', 'INC', 'PYD', 'PTD', 'INT', 'SCK', 'PFD', 'P2'].indexOf(l) >= 0) return 'PASSING';
+    if (['CAR', 'RYD', 'RTD'].indexOf(l) >= 0) return 'RUSHING';
+    if (['TAR', 'REC', 'YD', 'TD'].indexOf(l) >= 0) return 'RECEIVING';
+    if (l === 'FD') return 'FIRST DOWNS';
+    if (['KR', 'PR', 'STTD'].indexOf(l) >= 0) return 'RETURNS';
+    return 'OTHER';
+  }
   function cell(c, s) { if (typeof c[2] === 'function') return c[2](s); var t = 0; c[2].forEach(function (k) { t += typeof s[k] === 'number' ? s[k] : 0; }); return t; }
   function columns(pos, sc) {
     var P = pos === 'FB' ? 'RB' : pos;
@@ -100,18 +112,28 @@
     var snp = lines.map(function (e) { var s = e && e.stats || {}; return e && s.off_snp && s.tm_off_snp ? Math.round(100 * s.off_snp / s.tm_off_snp) : null; });
     var cv = cols.map(function (c) { return lines.map(function (e) { return e ? cell(c, e.stats || {}) : null; }); });
     var showSnp = pos !== 'K' && pos !== 'DEF' && snp.some(function (x) { return x != null; });
-    var h = '<div class="gl"><table><thead><tr><th class="s1">WK</th><th class="s2">OPP</th><th>FPTS</th>' + (showSnp ? '<th>SNP%</th>' : '') + cols.map(function (c) { return '<th title="' + esc(c[1]) + '">' + esc(c[0]) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    var groups = [], base = 1 + (showSnp ? 1 : 0);
+    cols.forEach(function (c) { var g = groupOf(c, pos === 'FB' ? 'RB' : pos), L = groups[groups.length - 1]; if (L && L.g === g) L.n++; else groups.push({ g: g, n: 1 }); });
+    var h = '<div class="gl"><table><thead><tr class="gg"><th class="s1"></th><th class="s2"></th><th colspan="' + (1 + (showSnp ? 1 : 0)) + '">FANTASY</th>' + groups.map(function (g) { return '<th colspan="' + g.n + '">' + esc(g.g) + '</th>'; }).join('') + '</tr>' +
+      '<tr><th class="s1">WK</th><th class="s2">OPP</th><th>FPTS</th>' + (showSnp ? '<th>SNP%</th>' : '') + cols.map(function (c) { return '<th title="' + esc(c[1]) + '">' + esc(c[0]) + '</th>'; }).join('') + '</tr></thead><tbody>';
     wk.forEach(function (w, i) {
       var e = lines[i], bye = byeWk === w && !e, opp = e && e.opponent ? (e.is_away_team ? '@' : '') + e.opponent : bye ? 'BYE' : '\u2013';
-      h += '<tr><td class="s1">' + w + '</td><td class="s2' + (bye ? ' bye' : '') + '">' + esc(opp) + '</td>';
-      if (bye) { h += '<td class="n" colspan="' + (1 + (showSnp ? 1 : 0) + cols.length) + '"></td></tr>'; return; }
-      h += '<td class="n' + shade(fp, i, 1) + '">' + (fp[i] == null ? '-' : fmt(fp[i])) + '</td>' + (showSnp ? '<td class="n' + shade(snp, i, 1) + '">' + (snp[i] == null ? '-' : snp[i]) + '</td>' : '');
-      cols.forEach(function (c, j) { h += '<td class="n' + (e ? shade(cv[j], i, colSign(c, sc)) : '') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
+      var oc = e ? shade(fp, i, 1).trim() : '';
+      h += '<tr><td class="s1">' + w + '</td><td class="s2' + (bye ? ' bye' : '') + (oc ? ' o' + oc : '') + '">' + esc(opp) + '</td>';
+      if (bye) { h += '<td class="n d" colspan="' + (1 + (showSnp ? 1 : 0) + cols.length) + '"></td></tr>'; return; }
+      h += '<td class="n ' + (e ? 'f' : 'd') + '">' + (fp[i] == null ? '-' : fmt(fp[i])) + '</td>' + (showSnp ? '<td class="n' + (e ? shade(snp, i, 1) : ' d') + '">' + (snp[i] == null ? '-' : snp[i]) + '</td>' : '');
+      cols.forEach(function (c, j) { h += '<td class="n' + (e ? shade(cv[j], i, colSign(c, sc)) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
       h += '</tr>';
     });
     return h + '</tbody></table></div>';
   }
 
+  function info(id) {
+    return once('in' + id, function () {
+      return fetch('https://api.sleeper.app/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: 'query { get_player(sport:"nfl",player_id:' + JSON.stringify(String(id)) + '){first_name last_name position team age height weight years_exp number birth_date} }' }) })
+        .then(function (r) { return r.json(); }).then(function (j) { return (j && j.data && j.data.get_player) || {}; });
+    }, 24 * 3600 * 1000);
+  }
   function render(p) {
     var id = String(p.id);
     return leagueId(p.lid).then(function (lid) {
@@ -136,13 +158,14 @@
       });
     });
   }
-  var CSS = '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -14px;padding:0 14px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:2px;font-size:.78rem;font-variant-numeric:tabular-nums;min-width:100%}' +
-    '.gl th{font-size:.64rem;font-weight:800;letter-spacing:.05em;color:var(--text-dim,var(--dtf-dim,#9aa1b0));text-align:center;padding:4px 6px;white-space:nowrap;position:sticky;top:0;background:var(--panel,var(--dtf-panel,#171a21))}' +
-    '.gl td{padding:5px 6px;text-align:center;border-radius:5px;background:rgba(255,255,255,.06);white-space:nowrap}.gl td.s1,.gl td.s2{background:none;font-weight:800}.gl td.s2{color:var(--accent,var(--dtf-accent,#ff8a3d))}.gl td.s2.bye{color:var(--text-dim,var(--dtf-dim,#9aa1b0))}' +
-    '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;background:var(--panel,var(--dtf-panel,#171a21));text-align:center}.gl th.s2,.gl td.s2{position:sticky;left:30px;z-index:2;background:var(--panel,var(--dtf-panel,#171a21))}' +
-    '.gl td.g{background:rgba(94,200,120,.30)}.gl td.y{background:rgba(236,196,74,.28)}.gl td.r{background:rgba(232,92,92,.30)}.gl tr td.n[colspan]{background:rgba(255,255,255,.05)}' +
-    '.gh{margin:14px 0 6px;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim,var(--dtf-dim,#9aa1b0))}' +
-    '.rk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.rk div{border:1px solid var(--panel-border,var(--dtf-border,#262b36));border-radius:12px;padding:8px 6px;text-align:center;background:rgba(255,255,255,.04)}.rk b{display:block;font-size:1.15rem;font-weight:800}.rk span{font-size:.62rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim,var(--dtf-dim,#9aa1b0))}' +
-    '.rn{margin-top:6px;font-size:.68rem;color:var(--text-dim,var(--dtf-dim,#9aa1b0))}';
-  window.DTFLog = { render: render, css: CSS };
+  var CSS = '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -14px;padding:0 14px 4px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:4px;font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:100%}' +
+    '.gl th{font-size:.68rem;font-weight:800;letter-spacing:.04em;color:#e8eaf6;text-align:center;padding:6px 4px;white-space:nowrap;background:#11152b}.gl tr.gg th{font-size:.74rem;letter-spacing:.03em;padding-top:12px}.gl tr.gg th[colspan]:not([colspan="1"]){color:#f2f4ff}' +
+    '.gl td{padding:0 5px;min-width:38px;height:24px;text-align:center;border-radius:6px;background:#2b3046;color:#9aa1bd;white-space:nowrap}.gl td.n{color:#1a1d2e}.gl td.n.f{background:#cfd2da}' +
+    '.gl td.s1,.gl td.s2{background:#11152b;color:#e8eaf6;min-width:0}.gl td.s2{font-weight:800;color:#ffa24a}.gl td.s2.og{color:#8be08e}.gl td.s2.oy{color:#ffa24a}.gl td.s2.or{color:#ff8a6b}.gl td.s2.bye{color:#e8eaf6}' +
+    '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;min-width:30px}.gl th.s2,.gl td.s2{position:sticky;left:34px;z-index:2;min-width:46px}' +
+    '.gl td.g{background:#c9e5b5}.gl td.y{background:#f6e29b}.gl td.r{background:#eba9a9}.gl tr td.n[colspan]{background:#2b3046}.gl td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#cfd2da}.gl td.n.d{background:#2b3046;color:#9aa1bd}' +
+    '.gh{margin:16px 0 4px;font-size:1.05rem;font-weight:800;color:#e8eaf6}' +
+    '.rk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.rk div{border:1px solid #2b3046;border-radius:12px;padding:9px 6px;text-align:center;background:#171c36}.rk b{display:block;font-size:1.25rem;font-weight:800;color:#fff}.rk span{font-size:.62rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#9aa1bd}' +
+    '.rn{margin-top:8px;font-size:.68rem;color:#9aa1bd}';
+  window.DTFLog = { render: render, info: info, css: CSS };
 })();
