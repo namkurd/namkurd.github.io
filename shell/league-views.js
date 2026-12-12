@@ -64,13 +64,13 @@
   function names(pids) { nq = nq.then(function () { return names0(pids); }, function () { return names0(pids); }); return nq; }
   function names0(pids) {
     var PN = {}; try { PN = JSON.parse(localStorage.getItem('dtf.pn2') || '{}'); } catch (e) {}
-    Object.keys(PN).forEach(function (k) { if (PN[k] && (PN[k][0] === k || /^Player /.test(String(PN[k][0])))) delete PN[k]; });
+    Object.keys(PN).forEach(function (k) { if (PN[k] && (PN[k][0] === k || /^Player /.test(String(PN[k][0])) || / D\/ST$/.test(String(PN[k][0])))) delete PN[k]; });
     var miss = pids.filter(function (id) { return !PN[id]; });
     if (!miss.length) return Promise.resolve(PN);
     return loadDB().then(function (all) {
       var keep = {}; Object.keys(PN).forEach(function (k) { keep[k] = PN[k]; });
       var gone = [];
-      miss.forEach(function (id) { var p = all[id]; if (p) { PN[id] = keep[id] = (p.position === 'DEF' ? [id + ' D/ST', 'DEF', id] : [((p.first_name || '').charAt(0) + '. ' + (p.last_name || '')).trim() || id, p.position || '', p.team || '']); } else gone.push(id); });
+      miss.forEach(function (id) { var p = all[id]; if (p) { PN[id] = keep[id] = (p.position === 'DEF' ? [((p.first_name || '') + ' ' + (p.last_name || '')).trim() || (id + ' D/ST'), 'DEF', id] : [((p.first_name || '').charAt(0) + '. ' + (p.last_name || '')).trim() || id, p.position || '', p.team || '']); } else gone.push(id); });
       // players Sleeper no longer lists (retired): look them up by Sleeper id in the public DynastyProcess id table
       return (gone.length ? retired(gone) : Promise.resolve({})).then(function (R) {
         gone.forEach(function (id) { if (R[id]) PN[id] = keep[id] = R[id]; else PN[id] = ['Player ' + id, '', '']; });   // still unknown: shown by id, not remembered
