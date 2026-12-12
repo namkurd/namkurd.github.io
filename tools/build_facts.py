@@ -2,7 +2,7 @@
 """Builds data/facts.json: the "Did you know" facts for Rumble Central's loading screen.
 Reads sibling checkouts of the league repos (default: next to this repo) and keeps only facts about COMPLETED seasons,
 so the file rarely changes. Usage: python3 tools/build_facts.py [parent_dir_of_repos]"""
-import csv, datetime, json, os, sys, collections
+import csv, datetime, glob, json, os, sys, collections
 HUB = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.dirname(HUB)
 def P(*a): return os.path.join(ROOT, *a)
@@ -147,6 +147,69 @@ for m, v in tt.items():
     if v > 1: add('champions', '%s has won %d championships.' % (m, v))
 for m, v in ss.items():
     if v > 1: add('champions', '%s has finished with the Sacko %d times.' % (m, v))
+
+
+# ---------- players (data/players/index.json: every player rostered since 2021) ----------
+try:
+    pl = json.load(open(P('namkurd.github.io', 'data/players/index.json'))) if os.path.exists(P('namkurd.github.io', 'data/players/index.json')) else json.load(open(os.path.join(HUB, 'data/players/index.json')))
+    C = {c: i for i, c in enumerate(pl['cols'])}
+    rows = [{c: r[i] for c, i in C.items() if c != 'mg'} for r in pl['rows']]
+    def top(key, n=3, flt=None, rev=True):
+        rs = [r for r in rows if (flt is None or flt(r)) and isinstance(r.get(key), (int, float))]
+        return sorted(rs, key=lambda r: r[key], reverse=rev)[:n]
+    for r in top('owners', 3): add('players', '%s has been on %d different managers’ rosters since 2021, more than almost any player.' % (r['name'], r['owners']))
+    for r in top('trades', 3): add('players', '%s has been traded %d times since the league moved to Sleeper.' % (r['name'], r['trades']))
+    for r in top('spent', 4): add('players', 'Over the years, $%d of auction money has gone toward %s.' % (r['spent'], r['name']))
+    for r in top('maxBid', 3): add('players', '%s once went for $%d at auction.' % (r['name'], r['maxBid']))
+    for r in top('wkStart', 3): add('players', '%s has been started %d times in this league since 2021, more than anyone.' % (r['name'], r['wkStart']) if r is top('wkStart',1)[0] else '%s has been started %d times in this league since 2021.' % (r['name'], r['wkStart']))
+    for r in top('ppg', 4, lambda r: r['wkStart'] >= 20): add('players', '%s has averaged %.1f points per start in this league (20+ starts).' % (r['name'], r['ppg']))
+    for r in top('pts', 3): add('players', '%s has scored %s points as a starter in this league since 2021.' % (r['name'], format(round(r['pts']), ',')))
+    for r in top('titles', 3, lambda r: r['titles'] > 0): add('players', '%s has been on %d championship rosters.' % (r['name'], r['titles']))
+    for r in top('shotguns', 5, lambda r: r['shotguns'] >= 2): add('shotguns', '%s has been a Shotgun %d times: started and scored nothing.' % (r['name'], r['shotguns']))
+    for r in top('startedOut', 3, lambda r: r['startedOut'] >= 2): add('shotguns', '%s has been started %d times after being ruled out.' % (r['name'], r['startedOut']))
+    for pos in ('QB', 'RB', 'WR', 'TE', 'K'):
+        r = (top('pts', 1, lambda r: r['pos'] == pos) or [None])[0]
+        if r: add('players', 'The top %s by points started for this league’s managers since 2021 is %s (%s).' % (pos, r['name'], format(round(r['pts']), ',')))
+    tm = collections.Counter(); cl = collections.Counter()
+    for r in rows:
+        if r['team'] and r['pos'] != 'DEF': tm[r['team']] += r['wkStart']
+        if r['college']: cl[r['college']] += r['wkStart']
+    for t, v in tm.most_common(3): add('nfl', '%s players have been started %s times in this league since 2021, more than any other NFL team.' % (t, format(v, ',')) if t == tm.most_common(1)[0][0] else '%s players have been started %s times in this league since 2021.' % (t, format(v, ',')))
+    for t, v in cl.most_common(4): add('college', '%s alumni have been started %s times in this league since 2021.' % (t, format(v, ',')))
+except Exception as e:
+    print('players skipped', e)
+
+# ---------- shotguns by season ----------
+try:
+    sg = json.load(open(os.path.join(HUB, 'shotguns_all.json')))['seasons']
+    cnt = {}; pc = collections.Counter()
+    for y, v in sg.items():
+        if int(y) >= 2026: continue
+        n = sum(len(x) for x in v['rosters'].values()); cnt[y] = n
+        for x in v['rosters'].values():
+            for s_ in x: pc[s_['pos']] += 1
+    for y, n in cnt.items(): add('shotguns', 'There were %d Shotguns (a starter who scored zero) in %s.' % (n, y))
+    if cnt: add('shotguns', '%s was the Shotgun-heaviest season so far with %d.' % (max(cnt, key=cnt.get), max(cnt.values())))
+    for pos, n in pc.most_common(2): add('shotguns', 'Starting %ss have produced %d of the Shotguns since 2021.' % (pos, n))
+except Exception as e:
+    print('shotguns skipped', e)
+
+# ---------- manager profiles (data/managers/*.json) ----------
+for f in sorted(g for g in glob.glob(os.path.join(HUB, 'data/managers/*.json')) if not g.endswith('index.json')):
+    try:
+        m = json.load(open(f)); nm = m['name']
+        nf = (m.get('nfl') or {}).get('teams') or []
+        if nf: add('profiles', '%s has started more %s players than players from any other NFL team (%d starts).' % (nm, nf[0]['team'], nf[0]['n']))
+        sc = ((m.get('college') or {}).get('schools') or [])
+        if sc: add('profiles', '%s’s most-started college is %s (%d starts).' % (nm, sc[0]['school'], sc[0]['n']))
+        bp = ((m.get('moves') or {}).get('bestPickups') or [])
+        if bp and bp[0]['s'] < 2026: add('pickups', '%s’s best waiver pickup ever: %s in %d, who added %.0f points above replacement.' % (nm, bp[0]['name'], bp[0]['s'], bp[0]['par']))
+        hg = ((m.get('games') or {}).get('high') or [])
+        if hg and hg[0]['s'] < 2026: add('scores', '%s’s highest score ever was %.1f in week %d of %d.' % (nm, hg[0]['pts'], hg[0]['w'], hg[0]['s']))
+        tp = ((m.get('players') or {}).get('topPoints') or [])
+        if tp: add('profiles', '%s’s top scorer across all seasons is %s (%s points over %d starts).' % (nm, tp[0]['name'], format(round(tp[0]['pts']), ','), tp[0]['n']))
+    except Exception as e:
+        print('profile skipped', f, e)
 
 seen = set(); out = []
 for f in facts:
