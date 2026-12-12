@@ -184,5 +184,5 @@
     paint(); window.addEventListener('dtf:me', paint);
     setInterval(function () { if (!document.hidden) paint(); }, 30000);
   }
-  window.DTFHomeMatchup = { mount: mount };
+  window.DTFHomeMatchup = { mount: mount, me: me };
 })();

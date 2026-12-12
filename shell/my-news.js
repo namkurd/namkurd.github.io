@@ -1,0 +1,101 @@
+/* Home: "My News" - a full-screen list of everyone on the selected manager's roster with their latest news from Sleeper's own feed.
+ * Each card shows the newest blurb; the right arrow steps back to older blurbs, the left arrow forward to newer ones. */
+(function () {
+  var slots = [], G = 'https://api.sleeper.app/v1', GQL = 'https://api.sleeper.app/graphql', btn = document.getElementById('newsb'), W = null, data = null, loading = null, ov = null;
+  if (!btn) return;
+  var SRC = { rotoballer: 'RotoBaller', fantasy_pros: 'FantasyPros', rotoworld: 'Rotoworld', nbc: 'NBC Sports', espn: 'ESPN', yahoo: 'Yahoo Sports', rotowire: 'RotoWire', fantasylabs: 'FantasyLabs' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function src(s) { return SRC[s] || String(s || 'News').replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
+  function ago(ms) { var m = Math.round(Math.max(0, Date.now() - ms) / 60000); if (m < 2) return 'just now'; if (m < 60) return m + 'm ago'; var h = Math.round(m / 60); if (h < 24) return h + 'h ago'; var d = Math.round(h / 24); return d < 14 ? d + 'd ago' : new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
+  function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function league() { try { var id = localStorage.getItem('dtf.league'); if (!id) return null; return JSON.parse(localStorage.getItem('dtf.leagues') || '[]').filter(function (x) { return String(x.id) === String(id); })[0] || null; } catch (e) { return null; } }
+  // who am I -> roster player ids
+  function roster() {
+    var H = window.DTFHomeMatchup; if (!H || !H.me) return Promise.resolve(null);
+    return H.me(league()).then(function (w) {
+      if (!w) return null; W = w;
+      return Promise.all([get(G + '/league/' + w.lid + '/rosters'), get(G + '/league/' + w.lid).catch(function () { return {}; })]).then(function (a) {
+        var rs = a[0]; slots = (a[1] && a[1].roster_positions) || [];
+        var mine = rs.filter(function (r) { return (w.uid && r.owner_id === w.uid) || (!w.uid && w.rid && String(r.roster_id) === String(w.rid)); })[0];
+        return mine ? { ids: (mine.players || []).slice(), starters: mine.starters || [], reserve: mine.reserve || [] } : null;
+      });
+    });
+  }
+  function query(ids) {
+    var q = ids.map(function (id, i) { var j = JSON.stringify(String(id)); return 'p' + i + ':get_player(sport:"nfl",player_id:' + j + '){player_id first_name last_name position team injury_status} n' + i + ':get_player_news(sport:"nfl",player_id:' + j + ',limit:12){metadata source published source_key}'; }).join(' ');
+    return fetch(GQL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: 'query { ' + q + ' }' }) }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+      var d = (j && j.data) || {}; return ids.map(function (id, i) {
+        var p = d['p' + i] || {}, n = (d['n' + i] || []).filter(function (x) { return x && x.metadata; }).sort(function (a, b) { return (b.published || 0) - (a.published || 0); });
+        var isDef = !p.first_name && /^[A-Z]{2,3}$/.test(String(id));
+        return { id: id, name: isDef ? id + ' D/ST' : ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || String(id), pos: isDef ? 'DEF' : (p.position || ''), team: p.team || (isDef ? id : ''), inj: p.injury_status || '', news: n, i: 0 };
+      });
+    });
+  }
+  function load() {
+    if (data) return Promise.resolve(data); if (loading) return loading;
+    loading = roster().then(function (r) {
+      if (!r || !r.ids.length) return [];
+      return query(r.ids).then(function (list) {
+        var st = {}; r.starters.forEach(function (x) { st[x] = 1; }); var rs = {}; r.reserve.forEach(function (x) { rs[x] = 1; });
+        list.forEach(function (p) { p.starter = !!st[p.id]; p.ir = !!rs[p.id]; });
+        // the same order as the matchup cards: starters by slot (Super Flex/QBs, RB, WR, flexes, TE, K, DEF), then the bench, then IR
+        var SO = ['SUPER_FLEX', 'RB', 'REC_FLEX', 'FLEX', 'TE', 'K', 'DEF'], PR = { QB: 0, RB: 1, WR: 2, TE: 4, K: 5, DEF: 6 }, at = {};
+        r.starters.forEach(function (x, i) { at[x] = i; });
+        list.forEach(function (p) {
+          var pr = PR[p.pos] != null ? PR[p.pos] : 7;
+          if (p.starter) { var k = SO.indexOf(slots[at[p.id]]); p.rk = (k !== -1 ? k : pr); p.grp = 0; } else { p.rk = pr; p.grp = p.ir ? 2 : 1; }
+          p.ix = at[p.id] != null ? at[p.id] : 99;
+        });
+        list.sort(function (a, b) { return a.grp - b.grp || a.rk - b.rk || a.ix - b.ix; });
+        data = list; return list;
+      });
+    }); loading.then(null, function () { loading = null; }); return loading;
+  }
+  var PC = { QB: '#dc2626', RB: '#16a34a', WR: '#2563eb', TE: '#eab308', K: '#9333ea', DEF: '#8b4513' };
+  var CSS = '#mynews{position:fixed;inset:0;z-index:2147483100;display:flex;flex-direction:column;background:var(--dtf-bg,#0f1115);color:var(--dtf-text,#e8eaf0);opacity:0;transition:opacity .2s;font-family:inherit}#mynews.on{opacity:1}' +
+    '#mynews .hd{flex:none;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--dtf-border,#262b36)}#mynews .hd b{flex:1;font-size:1.15rem;font-weight:800}#mynews .hd small{display:block;font-size:.72rem;font-weight:600;color:var(--dtf-dim,#9aa1b0)}' +
+    '#mynews .x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--dtf-panel,#171a21);color:inherit;font-size:1.1rem;cursor:pointer}' +
+    '#mynews .ls{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}' +
+    '#mynews .em{padding:40px 10px;text-align:center;color:var(--dtf-dim,#9aa1b0)}' +
+    '#mynews .cd{border:1px solid var(--dtf-border,#262b36);border-radius:14px;background:var(--dtf-panel,#171a21);padding:8px 6px 8px 10px}' +
+    '#mynews .ph{display:flex;align-items:center;gap:8px;margin-bottom:6px}#mynews .pp{flex:none;min-width:30px;padding:2px 0;border-radius:5px;text-align:center;font-size:.62rem;font-weight:800;color:#fff}#mynews .pn{font-weight:800;font-size:.98rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mynews .pt{font-size:.72rem;color:var(--dtf-dim,#9aa1b0);white-space:nowrap}#mynews .tg{margin-left:auto;flex:none;font-size:.6rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--dtf-dim,#9aa1b0)}#mynews .tg.i{color:#e5484d}' +
+    '#mynews .bd{display:flex;align-items:stretch;gap:2px}#mynews .bl{flex:1;min-width:0;padding:2px 4px}' +
+    '#mynews .ti{font-weight:700;font-size:.78rem;line-height:1.3;margin-bottom:3px}#mynews .mt{white-space:nowrap;font-size:.6rem;font-weight:700;letter-spacing:.03em;color:var(--dtf-dim,#9aa1b0)}#mynews .mt i{font-style:normal;color:var(--dtf-accent,#ff8a3d);text-transform:uppercase;margin:0 5px 0 4px}' +
+    '#mynews .tx{font-size:.76rem;line-height:1.35;color:var(--dtf-text,#e8eaf0)}#mynews .tx{max-height:5.4em;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}#mynews .no{font-size:.84rem;color:var(--dtf-dim,#9aa1b0)}' +
+    '#mynews .ar{flex:none;width:30px;border:0;border-radius:10px;background:transparent;color:var(--dtf-text,#e8eaf0);font-size:1.5rem;cursor:pointer;display:flex;align-items:center;justify-content:center}#mynews .ar:disabled{opacity:.15;cursor:default}#mynews .ar:not(:disabled):active{background:rgba(255,255,255,.08)}' +
+    '#mynews .ct{text-align:center;font-size:.62rem;font-weight:700;color:var(--dtf-dim,#9aa1b0);margin-top:4px}';
+  function cardHtml(p, k) {
+    var n = p.news[p.i], m = n ? n.metadata : null, tot = p.news.length;
+    return '<div class="ph"><span class="pp" style="background:' + (PC[p.pos] || '#555') + (p.pos === 'TE' ? ';color:#1a1d24' : '') + '">' + esc(p.pos || '?') + '</span><span class="pn">' + esc(p.name) + '</span><span class="pt">' + esc(p.team) + '</span>' +
+      (p.inj ? '<span class="tg i">' + esc(p.inj) + '</span>' : (p.ir ? '<span class="tg">IR</span>' : p.starter ? '<span class="tg">Starter</span>' : '<span class="tg">Bench</span>')) + '</div>' +
+      '<div class="bd"><button class="ar" type="button" data-k="' + k + '" data-d="-1" aria-label="Newer news"' + (p.i > 0 ? '' : ' disabled') + '>&#8249;</button>' +
+      '<div class="bl">' + (m ? '<div class="ti">' + esc(m.title || 'Update') + ' <span class="mt"><i>' + esc(src(n.source)) + '</i>' + esc(n.published ? ago(n.published) : '') + '</span></div>' +
+        '<div class="tx" tabindex="0">' + esc(m.description || '') + (m.analysis ? ' ' + esc(m.analysis) : '') + '</div>' : '<div class="no">No recent news</div>') + '</div>' +
+      '<button class="ar" type="button" data-k="' + k + '" data-d="1" aria-label="Older news"' + (p.i < tot - 1 ? '' : ' disabled') + '>&#8250;</button></div>' + (tot > 1 ? '<div class="ct">' + (p.i + 1) + ' of ' + tot + '</div>' : '');
+  }
+  function paintCard(el, p, k) { el.innerHTML = cardHtml(p, k); }
+  function close() { if (!ov) return; var e = ov; ov = null; e.classList.remove('on'); document.documentElement.style.overflow = ''; setTimeout(function () { e.remove(); }, 200); document.removeEventListener('keydown', key, true); }
+  function key(e) { if (e.key === 'Escape') close(); }
+  function open() {
+    if (ov) return;
+    if (!document.getElementById('mynews-css')) { var s = document.createElement('style'); s.id = 'mynews-css'; s.textContent = CSS; document.head.appendChild(s); }
+    ov = document.createElement('div'); ov.id = 'mynews'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'My News');
+    ov.innerHTML = '<div class="hd"><b>My News<small>Your roster’s latest, from Sleeper</small></b><button class="x" type="button" aria-label="Close">&#10005;</button></div><div class="ls"><div class="em">Loading your players’ news…</div></div>';
+    document.body.appendChild(ov); document.documentElement.style.overflow = 'hidden'; document.addEventListener('keydown', key, true);
+    var mine = ov, ls = ov.querySelector('.ls'); ov.querySelector('.x').addEventListener('click', close);
+    requestAnimationFrame(function () { mine.classList.add('on'); });
+    load().then(function (list) {
+      if (ov !== mine) return;
+      if (!list.length) { ls.innerHTML = '<div class="em">No roster found. Pick your team on Home first.</div>'; return; }
+      ls.innerHTML = list.map(function (p, k) { return '<div class="cd" data-k="' + k + '">' + cardHtml(p, k) + '</div>'; }).join('');
+    }, function () { if (ov === mine) ls.innerHTML = '<div class="em">Couldn’t load news right now. Try again in a moment.</div>'; });
+    ls.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('button'); if (!b || !data) return; var k = +b.getAttribute('data-k'), p = data[k], card = b.closest('.cd'); if (!p || !card) return;
+      var d = +b.getAttribute('data-d'); if (!d) return; p.i = Math.max(0, Math.min(p.news.length - 1, p.i + d)); paintCard(card, p, k);
+    });
+  }
+  btn.addEventListener('click', open);
+  // show the button once we know whose roster this is, and warm the data
+  function ready() { var H = window.DTFHomeMatchup; if (!H || !H.me) return setTimeout(ready, 200); H.me(league()).then(function (w) { btn.hidden = !w; if (w) setTimeout(load, 1500); }, function () {}); }
+  ready(); window.addEventListener('dtf:me', function () { data = null; loading = null; ready(); });
+})();

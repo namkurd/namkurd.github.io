@@ -25,7 +25,7 @@
   .lgcard { margin: 14px 0; padding: 16px; } .lgcard b { font-size: 1.05rem; } .lgcard p { margin: 6px 0 0; color: var(--dtf-dim); font-size: .86rem; }
   @media (max-width: 430px) { .top { gap: 6px; } h1.home { font-size: 1.12rem; } .lgb { max-width: 86px; padding: 0 8px; font-size: .7rem; } .lgd { left: -30px; } .me { padding: 0 9px; font-size: .72rem; } }
   /* a saved secondary league: only league-aware content */
-  body.other-league #next, body.other-league #irrow, body.other-league #ir2, body.other-league #lower, body.other-league #rcp, body.other-league #me { display: none !important; }
+  body.other-league #next, body.other-league #ir, body.other-league #mrv, body.other-league #ir2, body.other-league #lower, body.other-league #rcp, body.other-league #me { display: none !important; }
   .dtf-wrap a.rcp { color: #04210f; }
   h1.home { white-space: nowrap; }
   @media (max-width: 400px) { .rcp .rw { display: none; } .rcp { padding: 0 9px; } }
@@ -65,6 +65,7 @@
   .irrow { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 5px; } .irrow:not(:has(:not([hidden]))) { display: none; }
   .irrow #ir:not([hidden]) { flex: 0 1 auto; min-width: 0; margin: 0; }
   .mrv { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border: 1px solid color-mix(in srgb, var(--dtf-accent) 55%, var(--dtf-border)); border-radius: 10px; background: color-mix(in srgb, var(--dtf-accent) 14%, var(--dtf-panel)); color: var(--dtf-text); font-size: .72rem; font-weight: 600; text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+  .newsb { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border: 1px solid color-mix(in srgb, var(--dtf-accent) 55%, var(--dtf-border)); border-radius: 10px; background: color-mix(in srgb, var(--dtf-accent) 12%, var(--dtf-panel)); color: var(--dtf-text); font: inherit; font-size: .72rem; font-weight: 700; line-height: 1.5; cursor: pointer; white-space: nowrap; } .newsb[hidden] { display: none; }
   .mrv[hidden] { display: none; } .mrv b { color: var(--dtf-accent); font-weight: 700; } .mrv .sh { display: none; }
   @media (max-width: 440px) { .mrv .lg { display: none; } .mrv .sh { display: inline; } }
   /* the selected manager's matchup this week: a condensed collapsed Matchups card (tap to open Matchups in Rumble Central) */
@@ -309,7 +310,7 @@
 <div class="top"><h1 class="home">Rumble Hub</h1><div class="lgw"><button class="lgb" id="lgb" type="button" aria-haspopup="true" aria-expanded="false" aria-label="League"><span id="lgn">DTF Club</span><i aria-hidden="true">&#9662;</i></button><div class="lgd" id="lgd" hidden></div></div><a class="rcp" id="rcp" href="/recap/" hidden></a><button class="me ask" id="me" type="button" aria-label="Who are you?">Who are you?</button></div>
 <section class="card lgcard" id="lgcard" hidden></section>
 <div class="next" id="next" hidden></div>
-<div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button><a class="mrv" id="mrv" href="#" target="_blank" rel="noopener" hidden></a></div>
+<div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button><a class="mrv" id="mrv" href="#" target="_blank" rel="noopener" hidden></a><button class="newsb" id="newsb" type="button" hidden aria-label="My News: latest news on your roster">📰 My News</button></div>
   <button class="ir warn" id="ir2" type="button" hidden></button>
 <div class="hmrow" id="hmrow"><a class="hm" id="hmu" href="/SleeperLiveRumbles/rumbles.html?tab=matchups" hidden></a><a class="hmt" id="hmt" href="/mine/" hidden aria-label="My Matchups: this week's matchup in every saved league"><img src="/shell/icons/tools/mine.svg" alt="" width="24" height="24"><span>My matchups</span></a></div>
 <script src="/shell/home-matchup.js?v=8"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script>
@@ -481,8 +482,8 @@
     var v = ir.violations || [], k = ir.blocked || [], who = function (r) { return '<b>' + esc(r.player) + '</b> (<a class="irm" href="/SleeperLiveRumbles/rumbles.html?card=' + encodeURIComponent(r.m) + '">' + esc(r.m) + '</a>)'; };
     function show(el, cls, html, title) { el.className = 'ir ' + cls; el.title = title; el.innerHTML = '<span class="tx">' + html + '</span>'; el.hidden = false; }
     // two separate lines: a rule being broken right now, and a heads-up about a player who cannot go on IR yet
-    if (v.length) show(b, 'bad', '⛔ ' + v.map(who).join(', ') + ' on IR but shouldn’t be', 'IR violation · Week ' + ir.week);
-    if (k.length) show(v.length ? b2 : b, 'warn', '🟡 ' + k.map(who).join(', ') + ' not IR eligible until next week', 'IR warning · Week ' + ir.week);
+    if (v.length) show(b, 'bad', '⛔ ' + v.map(who).join(', '), 'On IR but shouldn’t be · Week ' + ir.week);
+    if (k.length) show(v.length ? b2 : b, 'warn', '🟡 ' + k.map(who).join(', '), 'Not IR eligible until next week · Week ' + ir.week);
     if (!v.length && !k.length) show(b, '', '✅ <b>IR check · Wk ' + ir.week + '</b> <span class="dim">· all clear</span>', 'IR check · Week ' + ir.week);
   }
   // tapping a manager's name in an alert opens that manager's full card in Rumble Central; tapping anywhere else on the alert expands it
@@ -1096,4 +1097,4 @@
   sh.addEventListener('click', function (e) { if (e.target === sh) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sh.hidden) close(); });
 })();
-</script><script src="/shell/nav.js" defer></script></body></html>
+</script><script src="/shell/my-news.js?v=1" defer></script><script src="/shell/nav.js" defer></script></body></html>
