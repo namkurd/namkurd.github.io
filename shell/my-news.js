@@ -1,7 +1,7 @@
 /* Home: "My News" - a full-screen list of everyone on the selected manager's roster with their latest news from Sleeper's own feed.
  * Each card shows the newest blurb; the right arrow steps back to older blurbs, the left arrow forward to newer ones. */
 (function () {
-  var G = 'https://api.sleeper.app/v1', GQL = 'https://api.sleeper.app/graphql', btn = document.getElementById('newsb'), W = null, data = null, loading = null, ov = null;
+  var slots = [], G = 'https://api.sleeper.app/v1', GQL = 'https://api.sleeper.app/graphql', btn = document.getElementById('newsb'), W = null, data = null, loading = null, ov = null;
   if (!btn) return;
   var SRC = { rotoballer: 'RotoBaller', fantasy_pros: 'FantasyPros', rotoworld: 'Rotoworld', nbc: 'NBC Sports', espn: 'ESPN', yahoo: 'Yahoo Sports', rotowire: 'RotoWire', fantasylabs: 'FantasyLabs' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -14,7 +14,8 @@
     var H = window.DTFHomeMatchup; if (!H || !H.me) return Promise.resolve(null);
     return H.me(league()).then(function (w) {
       if (!w) return null; W = w;
-      return get(G + '/league/' + w.lid + '/rosters').then(function (rs) {
+      return Promise.all([get(G + '/league/' + w.lid + '/rosters'), get(G + '/league/' + w.lid).catch(function () { return {}; })]).then(function (a) {
+        var rs = a[0]; slots = (a[1] && a[1].roster_positions) || [];
         var mine = rs.filter(function (r) { return (w.uid && r.owner_id === w.uid) || (!w.uid && w.rid && String(r.roster_id) === String(w.rid)); })[0];
         return mine ? { ids: (mine.players || []).slice(), starters: mine.starters || [], reserve: mine.reserve || [] } : null;
       });
@@ -37,7 +38,15 @@
       return query(r.ids).then(function (list) {
         var st = {}; r.starters.forEach(function (x) { st[x] = 1; }); var rs = {}; r.reserve.forEach(function (x) { rs[x] = 1; });
         list.forEach(function (p) { p.starter = !!st[p.id]; p.ir = !!rs[p.id]; });
-        list.sort(function (a, b) { return ((b.news[0] && b.news[0].published) || 0) - ((a.news[0] && a.news[0].published) || 0); });
+        // the same order as the matchup cards: starters by slot (Super Flex/QBs, RB, WR, flexes, TE, K, DEF), then the bench, then IR
+        var SO = ['SUPER_FLEX', 'RB', 'REC_FLEX', 'FLEX', 'TE', 'K', 'DEF'], PR = { QB: 0, RB: 1, WR: 2, TE: 4, K: 5, DEF: 6 }, at = {};
+        r.starters.forEach(function (x, i) { at[x] = i; });
+        list.forEach(function (p) {
+          var pr = PR[p.pos] != null ? PR[p.pos] : 7;
+          if (p.starter) { var k = SO.indexOf(slots[at[p.id]]); p.rk = (k !== -1 ? k : pr); p.grp = 0; } else { p.rk = pr; p.grp = p.ir ? 2 : 1; }
+          p.ix = at[p.id] != null ? at[p.id] : 99;
+        });
+        list.sort(function (a, b) { return a.grp - b.grp || a.rk - b.rk || a.ix - b.ix; });
         data = list; return list;
       });
     }); loading.then(null, function () { loading = null; }); return loading;
@@ -48,11 +57,11 @@
     '#mynews .x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--dtf-panel,#171a21);color:inherit;font-size:1.1rem;cursor:pointer}' +
     '#mynews .ls{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}' +
     '#mynews .em{padding:40px 10px;text-align:center;color:var(--dtf-dim,#9aa1b0)}' +
-    '#mynews .cd{border:1px solid var(--dtf-border,#262b36);border-radius:14px;background:var(--dtf-panel,#171a21);padding:10px 8px 10px 12px}' +
+    '#mynews .cd{border:1px solid var(--dtf-border,#262b36);border-radius:14px;background:var(--dtf-panel,#171a21);padding:8px 6px 8px 10px}' +
     '#mynews .ph{display:flex;align-items:center;gap:8px;margin-bottom:6px}#mynews .pp{flex:none;min-width:30px;padding:2px 0;border-radius:5px;text-align:center;font-size:.62rem;font-weight:800;color:#fff}#mynews .pn{font-weight:800;font-size:.98rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mynews .pt{font-size:.72rem;color:var(--dtf-dim,#9aa1b0);white-space:nowrap}#mynews .tg{margin-left:auto;flex:none;font-size:.6rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--dtf-dim,#9aa1b0)}#mynews .tg.i{color:#e5484d}' +
     '#mynews .bd{display:flex;align-items:stretch;gap:2px}#mynews .bl{flex:1;min-width:0;padding:2px 4px}' +
-    '#mynews .ti{font-weight:700;font-size:.9rem}#mynews .mt{margin:2px 0 5px;font-size:.68rem;font-weight:700;letter-spacing:.03em;color:var(--dtf-dim,#9aa1b0)}#mynews .mt i{font-style:normal;color:var(--dtf-accent,#ff8a3d);text-transform:uppercase;margin-right:6px}' +
-    '#mynews .tx{font-size:.84rem;line-height:1.4;color:var(--dtf-text,#e8eaf0)}#mynews .tx.clip{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}#mynews .mr{margin-top:3px;background:none;border:0;padding:0;color:var(--dtf-accent,#ff8a3d);font-weight:700;font-size:.74rem;cursor:pointer}#mynews .no{font-size:.84rem;color:var(--dtf-dim,#9aa1b0)}' +
+    '#mynews .ti{font-weight:700;font-size:.78rem;line-height:1.3;margin-bottom:3px}#mynews .mt{white-space:nowrap;font-size:.6rem;font-weight:700;letter-spacing:.03em;color:var(--dtf-dim,#9aa1b0)}#mynews .mt i{font-style:normal;color:var(--dtf-accent,#ff8a3d);text-transform:uppercase;margin:0 5px 0 4px}' +
+    '#mynews .tx{font-size:.76rem;line-height:1.35;color:var(--dtf-text,#e8eaf0)}#mynews .tx.clip{display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical;overflow:hidden}#mynews .mr{margin-top:3px;background:none;border:0;padding:0;color:var(--dtf-accent,#ff8a3d);font-weight:700;font-size:.74rem;cursor:pointer}#mynews .no{font-size:.84rem;color:var(--dtf-dim,#9aa1b0)}' +
     '#mynews .ar{flex:none;width:30px;border:0;border-radius:10px;background:transparent;color:var(--dtf-text,#e8eaf0);font-size:1.5rem;cursor:pointer;display:flex;align-items:center;justify-content:center}#mynews .ar:disabled{opacity:.15;cursor:default}#mynews .ar:not(:disabled):active{background:rgba(255,255,255,.08)}' +
     '#mynews .ct{text-align:center;font-size:.62rem;font-weight:700;color:var(--dtf-dim,#9aa1b0);margin-top:4px}';
   function cardHtml(p, k) {
@@ -60,7 +69,7 @@
     return '<div class="ph"><span class="pp" style="background:' + (PC[p.pos] || '#555') + (p.pos === 'TE' ? ';color:#1a1d24' : '') + '">' + esc(p.pos || '?') + '</span><span class="pn">' + esc(p.name) + '</span><span class="pt">' + esc(p.team) + '</span>' +
       (p.inj ? '<span class="tg i">' + esc(p.inj) + '</span>' : (p.ir ? '<span class="tg">IR</span>' : p.starter ? '<span class="tg">Starter</span>' : '<span class="tg">Bench</span>')) + '</div>' +
       '<div class="bd"><button class="ar" type="button" data-k="' + k + '" data-d="-1" aria-label="Newer news"' + (p.i > 0 ? '' : ' disabled') + '>&#8249;</button>' +
-      '<div class="bl">' + (m ? '<div class="ti">' + esc(m.title || 'Update') + '</div><div class="mt"><i>' + esc(src(n.source)) + '</i>' + esc(n.published ? ago(n.published) : '') + '</div>' +
+      '<div class="bl">' + (m ? '<div class="ti">' + esc(m.title || 'Update') + ' <span class="mt"><i>' + esc(src(n.source)) + '</i>' + esc(n.published ? ago(n.published) : '') + '</span></div>' +
         '<div class="tx clip">' + esc(m.description || '') + (m.analysis ? ' ' + esc(m.analysis) : '') + '</div><button class="mr" type="button" data-k="' + k + '">Read more</button>' : '<div class="no">No recent news</div>') + '</div>' +
       '<button class="ar" type="button" data-k="' + k + '" data-d="1" aria-label="Older news"' + (p.i < tot - 1 ? '' : ' disabled') + '>&#8250;</button></div>' + (tot > 1 ? '<div class="ct">' + (p.i + 1) + ' of ' + tot + '</div>' : '');
   }

@@ -482,8 +482,8 @@
     var v = ir.violations || [], k = ir.blocked || [], who = function (r) { return '<b>' + esc(r.player) + '</b> (<a class="irm" href="/SleeperLiveRumbles/rumbles.html?card=' + encodeURIComponent(r.m) + '">' + esc(r.m) + '</a>)'; };
     function show(el, cls, html, title) { el.className = 'ir ' + cls; el.title = title; el.innerHTML = '<span class="tx">' + html + '</span>'; el.hidden = false; }
     // two separate lines: a rule being broken right now, and a heads-up about a player who cannot go on IR yet
-    if (v.length) show(b, 'bad', '⛔ ' + v.map(who).join(', ') + ' on IR but shouldn’t be', 'IR violation · Week ' + ir.week);
-    if (k.length) show(v.length ? b2 : b, 'warn', '🟡 ' + k.map(who).join(', ') + ' not IR eligible until next week', 'IR warning · Week ' + ir.week);
+    if (v.length) show(b, 'bad', '⛔ ' + v.map(who).join(', '), 'On IR but shouldn’t be · Week ' + ir.week);
+    if (k.length) show(v.length ? b2 : b, 'warn', '🟡 ' + k.map(who).join(', '), 'Not IR eligible until next week · Week ' + ir.week);
     if (!v.length && !k.length) show(b, '', '✅ <b>IR check · Wk ' + ir.week + '</b> <span class="dim">· all clear</span>', 'IR check · Week ' + ir.week);
   }
   // tapping a manager's name in an alert opens that manager's full card in Rumble Central; tapping anywhere else on the alert expands it
