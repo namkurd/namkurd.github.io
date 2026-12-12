@@ -192,7 +192,7 @@
     var when = '';
     if (!bench && !p.empty) { if (p.gs === 'in_progress') when = p.left != null ? p.left + 'm left' : 'live'; else if (p.gs === 'pre_game') when = startLabel(p.start); else if (p.gs !== 'complete' && kind !== 'past' && p.gs !== 'unknown') when = 'Bye'; else if (p.gs === 'unknown' && kind === 'fut') when = ''; }
     var cls = (p.gs === 'in_progress' ? ' live' : '') + (p.gs === 'pre_game' && kind === 'live' ? ' pre' : '');
-    return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + esc(p.pos || '') + '</i>' : '') + '<span class="mu-pn" title="' + esc(p.name) + '">' + esc(shortName(p)) + '</span></span><span class="mu-ps">' + p.pts.toFixed(2) + '</span></div>' +
+    return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + esc(p.pos || '') + '</i>' : '') + '<span class="mu-pn" title="' + esc(p.name) + '"' + (p.pid && p.pid !== '0' && !p.empty ? ' data-news="' + esc(p.pid) + '" data-n="' + esc(p.name) + '" data-pos="' + esc(p.pos || '') + '" data-team="' + esc(p.team || '') + '"' : '') + '>' + esc(shortName(p)) + '</span></span><span class="mu-ps">' + p.pts.toFixed(2) + '</span></div>' +
       '<div class="mu-pb"><span class="mu-pm">' + (bench ? '' : esc(p.team || '')) + (when ? (p.team && !bench ? ' · ' : '') + esc(when) : '') + '</span>' + (kind === 'live' && !p.empty ? '<span class="mu-pj">' + p.proj.toFixed(2) + '</span>' : '') + '</div>' + (p.empty ? '' : statHtml(p.pos, stats && stats[p.pid], sc)) + '</div>';
   }
   function slotBadge(slot, pa, pb) {
@@ -303,4 +303,6 @@
   });
 })();
 </script>
-<script src="/shell/nav.js" defer></script></body></html>
+<script src="/shell/nav.js" defer></script><script src="/shell/player-news.js" defer></script>
+<script>document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-news]') : null; if (!t || !window.DTFNews) return; e.preventDefault(); e.stopPropagation(); window.DTFNews.open({ id: t.getAttribute('data-news'), name: t.getAttribute('data-n'), pos: t.getAttribute('data-pos'), team: t.getAttribute('data-team') }); }, true);</script>
+</body></html>
