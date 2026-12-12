@@ -197,6 +197,10 @@
   }
   function slotBadge(slot, pa, pb) {
     var raw = (pa && pa.pos) || (pb && pb.pos) || slot || '', lab = MU_SLOT[raw] || raw, known = { QB: 1, RB: 1, WR: 1, TE: 1, K: 1, DEF: 1 };
+    if (pa && pb && pa.pos && pb.pos && pa.pos !== pb.pos) {   // different positions in one row: the pill is split, each half in its own colour
+      var half = function (x) { return '<span class="' + (known[x] ? 'pos-' + x : '') + '">' + esc(MU_SLOT[x] || x) + '</span>'; };
+      return '<span class="pos-badge mu-slot mu-split">' + half(pa.pos) + half(pb.pos) + '</span>';
+    }
     return '<span class="pos-badge mu-slot' + (known[raw] ? ' pos-' + raw : '') + '">' + esc(lab) + '</span>';
   }
   function teamOf(D, m, PN, LVd, kind) {   // a roster's entry for the week as player lists
