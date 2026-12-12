@@ -3,6 +3,14 @@
  "windowDays": 7,
  "topics": [
   {
+   "title": "Admittedly have not listened to it all but surprised no…",
+   "needs_summary": true,
+   "channel": "podcast",
+   "messages": 33,
+   "people": 6,
+   "href": "https://dtf-club.slack.com/archives/CCFGS58UQ/p1797029462424309"
+  },
+  {
    "title": "0 QB not looking like the answer for superflex",
    "needs_summary": true,
    "channel": "gameday",
@@ -27,14 +35,6 @@
    "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796582994780989"
   },
   {
-   "title": "Open to suggestions for matchup progress",
-   "needs_summary": true,
-   "channel": "gameday",
-   "messages": 16,
-   "people": 6,
-   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796725800978309"
-  },
-  {
    "title": "Week 13 Standings *Sent using* Claude",
    "needs_summary": true,
    "channel": "standings",
@@ -51,5 +51,5 @@
    "href": "https://dtf-club.slack.com/archives/C06ARECPAN4/p1796829855621179"
   }
  ],
- "generatedAt": "2026-12-11T04:41:41Z"
+ "generatedAt": "2026-12-12T04:28:26Z"
 }
