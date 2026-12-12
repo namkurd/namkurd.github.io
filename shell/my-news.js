@@ -46,6 +46,7 @@
           if (p.starter) { var k = SO.indexOf(slots[at[p.id]]); p.rk = (k !== -1 ? k : pr); p.grp = 0; } else { p.rk = pr; p.grp = p.ir ? 2 : 1; }
           p.ix = at[p.id] != null ? at[p.id] : 99;
         });
+        list = list.filter(function (p) { return p.pos !== 'DEF'; });
         list.sort(function (a, b) { return a.grp - b.grp || a.rk - b.rk || a.ix - b.ix; });
         data = list; return list;
       });
@@ -58,20 +59,22 @@
     '#mynews .ls{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}' +
     '#mynews .em{padding:40px 10px;text-align:center;color:var(--dtf-dim,#9aa1b0)}' +
     '#mynews .cd{border:1px solid var(--dtf-border,#262b36);border-radius:14px;background:var(--dtf-panel,#171a21);padding:8px 6px 8px 10px}' +
-    '#mynews .ph{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}#mynews .pp{flex:none;min-width:30px;padding:2px 0;border-radius:5px;text-align:center;font-size:.62rem;font-weight:800;color:#fff}#mynews .pn{font-weight:800;font-size:.98rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mynews .pt{font-size:.72rem;color:var(--dtf-dim,#9aa1b0);white-space:nowrap}#mynews .ag{flex:none;font-size:.72rem;font-weight:800;color:var(--dtf-accent,#ff8a3d);white-space:nowrap}#mynews .tg{margin-left:auto;flex:none;font-size:.6rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--dtf-dim,#9aa1b0)}#mynews .tg.i{color:#e5484d}' +
-    '#mynews .bd{display:flex;align-items:stretch;gap:2px}#mynews .bl{flex:1;min-width:0;padding:2px 4px}' +
-    '#mynews .ti{font-weight:700;font-size:.78rem;line-height:1.3;margin-bottom:3px}#mynews .mt{white-space:nowrap;font-size:.6rem;font-weight:700;letter-spacing:.03em;color:var(--dtf-dim,#9aa1b0)}#mynews .mt i{font-style:normal;color:var(--dtf-accent,#ff8a3d);text-transform:uppercase;margin:0 5px 0 4px}' +
-    '#mynews .tx{font-size:.76rem;line-height:1.35;color:var(--dtf-text,#e8eaf0)}#mynews .tx{max-height:5.4em;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}#mynews .no{font-size:.84rem;color:var(--dtf-dim,#9aa1b0)}' +
-    '#mynews .ar{flex:none;width:30px;border:0;border-radius:10px;background:transparent;color:var(--dtf-text,#e8eaf0);font-size:1.5rem;cursor:pointer;display:flex;align-items:center;justify-content:center}#mynews .ar:disabled{opacity:.15;cursor:default}#mynews .ar:not(:disabled):active{background:rgba(255,255,255,.08)}' +
+    '#mynews .ph{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}#mynews .pp{flex:none;min-width:30px;padding:2px 0;border-radius:5px;text-align:center;font-size:.62rem;font-weight:800;color:#fff}#mynews .pn{font-weight:800;font-size:.98rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mynews .pt{font-size:.72rem;color:var(--dtf-dim,#9aa1b0);white-space:nowrap}#mynews .mt .ag{font-style:normal;font-size:.62rem;font-weight:800;color:var(--dtf-accent,#ff8a3d)}#mynews .tg{flex:none;font-size:.6rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--dtf-dim,#9aa1b0)}#mynews .tg.i{color:#e5484d}' +
+    '#mynews .bd{display:flex;align-items:stretch;gap:4px}#mynews .ax{flex:none;display:flex;flex-direction:column;justify-content:center;gap:2px}#mynews .hr{display:flex;align-items:flex-start;gap:8px;margin-bottom:4px}#mynews .hr .ti{flex:1;min-width:0;margin:0}#mynews .ft{display:flex;align-items:center;justify-content:space-between;margin-top:4px}#mynews .ft .ct{margin:0}#mynews .bl{flex:1;min-width:0;padding:2px 4px}' +
+    '#mynews .ti{font-weight:700;font-size:.78rem;line-height:1.3;margin-bottom:3px}#mynews .mt{white-space:nowrap;font-size:.6rem;font-weight:700;letter-spacing:.03em;color:var(--dtf-dim,#9aa1b0)}#mynews .mt i{font-style:normal;color:var(--dtf-dim,#9aa1b0);text-transform:uppercase;margin:0 5px 0 4px}' +
+    '#mynews .tx{font-size:.76rem;line-height:1.35;color:var(--dtf-text,#e8eaf0)}#mynews .tx{max-height:6.5em;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}#mynews .no{font-size:.84rem;color:var(--dtf-dim,#9aa1b0)}' +
+    '#mynews .ar{flex:none;width:30px;height:34px;border:0;border-radius:10px;background:transparent;color:var(--dtf-text,#e8eaf0);font-size:1.5rem;cursor:pointer;display:flex;align-items:center;justify-content:center}#mynews .ar:disabled{opacity:.15;cursor:default}#mynews .ar:not(:disabled):active{background:rgba(255,255,255,.08)}' +
     '#mynews .ct{text-align:center;font-size:.62rem;font-weight:700;color:var(--dtf-dim,#9aa1b0);margin-top:4px}';
   function cardHtml(p, k) {
     var n = p.news[p.i], m = n ? n.metadata : null, tot = p.news.length;
-    return '<div class="ph"><span class="pp" style="background:' + (PC[p.pos] || '#555') + (p.pos === 'TE' ? ';color:#1a1d24' : '') + '">' + esc(p.pos || '?') + '</span><span class="pn">' + esc(p.name) + '</span><span class="pt">' + esc(p.team) + '</span>' + (n && n.published ? '<span class="ag">' + esc(ago(n.published)) + '</span>' : '') +
-      (p.inj ? '<span class="tg i">' + esc(p.inj) + '</span>' : (p.ir ? '<span class="tg">IR</span>' : p.starter ? '<span class="tg">Starter</span>' : '<span class="tg">Bench</span>')) + '</div>' +
-      '<div class="bd"><button class="ar" type="button" data-k="' + k + '" data-d="-1" aria-label="Newer news"' + (p.i > 0 ? '' : ' disabled') + '>&#8249;</button>' +
-      '<div class="bl">' + (m ? '<div class="ti">' + esc(m.title || 'Update') + ' <span class="mt"><i>' + esc(src(n.source)) + '</i></span></div>' +
-        '<div class="tx" tabindex="0">' + esc(m.description || '') + (m.analysis ? ' ' + esc(m.analysis) : '') + '</div>' : '<div class="no">No recent news</div>') + '</div>' +
-      '<button class="ar" type="button" data-k="' + k + '" data-d="1" aria-label="Older news"' + (p.i < tot - 1 ? '' : ' disabled') + '>&#8250;</button></div>' + (tot > 1 ? '<div class="ct">' + (p.i + 1) + ' of ' + tot + '</div>' : '');
+    var pill = '<span class="pp" style="background:' + (PC[p.pos] || '#555') + (p.pos === 'TE' ? ';color:#1a1d24' : '') + '">' + esc(p.pos || '?') + '</span>';
+    var tag = p.inj ? '<span class="tg i">' + esc(p.inj) + '</span>' : (p.ir ? '<span class="tg">IR</span>' : p.starter ? '<span class="tg">Starter</span>' : '<span class="tg">Bench</span>');
+    var ti = m ? '<div class="ti">' + esc(m.title || 'Update') + ' <span class="mt"><i>' + esc(src(n.source)) + '</i>' + (n.published ? '<b class="ag">' + esc(ago(n.published)) + '</b>' : '') + '</span></div>' : '<div class="ti">' + esc(p.name) + '</div>';
+    return '<div class="bd"><div class="ax"><button class="ar" type="button" data-k="' + k + '" data-d="-1" aria-label="Newer news"' + (p.i > 0 ? '' : ' disabled') + '>&#8249;</button>' +
+      '<button class="ar" type="button" data-k="' + k + '" data-d="1" aria-label="Older news"' + (p.i < tot - 1 ? '' : ' disabled') + '>&#8250;</button></div>' +
+      '<div class="bl"><div class="hr">' + pill + ti + '</div>' +
+      (m ? '<div class="tx" tabindex="0">' + esc(m.description || '') + (m.analysis ? ' ' + esc(m.analysis) : '') + '</div>' : '<div class="no">No recent news</div>') +
+      '<div class="ft"><span class="ct">' + (tot > 1 ? (p.i + 1) + ' of ' + tot : '') + '</span>' + tag + '</div></div></div>';
   }
   function paintCard(el, p, k) { el.innerHTML = cardHtml(p, k); }
   function close() { if (!ov) return; var e = ov; ov = null; e.classList.remove('on'); document.documentElement.style.overflow = ''; setTimeout(function () { e.remove(); }, 200); document.removeEventListener('keydown', key, true); }
