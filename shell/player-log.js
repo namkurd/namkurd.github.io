@@ -134,38 +134,49 @@
         .then(function (r) { return r.json(); }).then(function (j) { return (j && j.data && j.data.get_player) || {}; });
     }, 24 * 3600 * 1000);
   }
+  function weeksOf(id, season) {
+    return once('wk' + season + id, function () { return get(S + '/player/' + encodeURIComponent(id) + '?season_type=regular&season=' + season + '&grouping=week'); }).then(function (raw) {
+      var weeks = {}, last = 0; Object.keys(raw || {}).forEach(function (k) { var w = Number(k); if (w >= 1 && raw[k] && raw[k].stats) { weeks[w] = raw[k]; last = Math.max(last, w); } });
+      return { weeks: weeks, last: last };
+    });
+  }
+  function byes() { return once('byes', function () { return get('/data/cache/pl_byes.json').catch(function () { return {}; }); }, 24 * 3600 * 1000); }
+  // -> { ranks: html, log: html, ctx } ; ctx is handed back to prior() for the collapsed earlier seasons
   function render(p) {
     var id = String(p.id);
     return leagueId(p.lid).then(function (lid) {
       return league(lid).then(function (lg) {
         var sc = lg.scoring_settings || {}, season = String(lg.season || new Date().getFullYear());
-        var wkP = once('wk' + season + id, function () { return get(S + '/player/' + encodeURIComponent(id) + '?season_type=regular&season=' + season + '&grouping=week'); });
-        var byeP = once('byes', function () { return get('/data/cache/pl_byes.json').catch(function () { return {}; }); }, 24 * 3600 * 1000);
-        return Promise.all([wkP, byeP, seasonAll(season).catch(function () { return null; })]).then(function (a) {
-          var weeks = {}, last = 0; Object.keys(a[0] || {}).forEach(function (k) { var w = Number(k); if (w >= 1 && a[0][k] && a[0][k].stats) { weeks[w] = a[0][k]; last = Math.max(last, w); } });
-          var all = a[2], pos = p.pos || ((all || []).filter(function (x) { return x.id === id; })[0] || {}).pos || '';
-          var team = p.team || '', bye = ((a[1] || {})[season] || {})[team];
-          var rk = all && pos ? ranks(all, sc, id, pos) : null;
+        return Promise.all([weeksOf(id, season), byes(), seasonAll(season).catch(function () { return null; })]).then(function (a) {
+          var W = a[0], all = a[2], pos = p.pos || ((all || []).filter(function (x) { return x.id === id; })[0] || {}).pos || '', team = p.team || '';
+          var rk = all && pos ? ranks(all, sc, id, pos) : null, ctx = { id: id, sc: sc, pos: pos, team: team, season: season };
           var chips = '';
           if (rk) {
-            var gp = Number(rk.gp) || Object.keys(weeks).length;
-            chips = '<div class="rk"><div><b>#' + rk.pos + '</b><span>' + esc(pos) + ' rank</span></div><div><b>#' + rk.ov + '</b><span>Overall</span></div><div><b>' + fmt(rk.pts) + '</b><span>Season pts</span></div><div><b>' + (gp ? fmt(rk.pts / gp) : '-') + '</b><span>Per game</span></div></div>' +
-              '<div class="rn">Ranks among all ' + rk.tot + ' players with a stat line this season, scored with this league&rsquo;s settings (' + rk.ptot + ' ' + esc(pos) + 's).</div>';
-          } else if (!Object.keys(weeks).length) chips = '';
-          if (!Object.keys(weeks).length && !rk) return '<div class="em">No stats for this player this season yet.</div>';
-          return chips + '<div class="gh">' + esc(season) + ' game log</div>' + table(weeks, bye, last, pos, team, sc, season);
+            var gp = Number(rk.gp) || Object.keys(W.weeks).length;
+            chips = '<div class="rk" title="Ranked among all ' + rk.tot + ' players with a stat line this season, scored with this league&rsquo;s settings (' + rk.ptot + ' at ' + esc(pos) + ')"><div><b>#' + rk.pos + '</b>' + esc(pos) + '</div><div><b>#' + rk.ov + '</b>OVR</div><div><b>' + fmt(rk.pts) + '</b>PTS</div><div><b>' + (gp ? fmt(rk.pts / gp) : '-') + '</b>PPG</div></div>';
+          }
+          var log = Object.keys(W.weeks).length || rk ? '<div class="gh">' + esc(season) + '</div>' + table(W.weeks, ((a[1] || {})[season] || {})[team], W.last, pos, team, sc, season) : '<div class="em">No stats for this player this season yet.</div>';
+          return { ranks: chips, log: log, ctx: ctx };
         });
       });
     });
   }
-  var CSS = '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -14px;padding:0 14px 4px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:4px;font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:100%}' +
-    '.gl th{font-size:.68rem;font-weight:800;letter-spacing:.04em;color:#e8eaf6;text-align:center;padding:6px 4px;white-space:nowrap;background:#11152b}.gl tr.gg th{font-size:.74rem;letter-spacing:.03em;padding-top:12px}.gl tr.gg th[colspan]:not([colspan="1"]){color:#f2f4ff}' +
-    '.gl td{padding:0 5px;min-width:38px;height:24px;text-align:center;border-radius:6px;background:#2b3046;color:#9aa1bd;white-space:nowrap}.gl td.n{color:#1a1d2e}.gl td.n.f{background:#cfd2da}' +
+  // an earlier season's table, scored with the same (current) league settings
+  function prior(ctx, season) {
+    return Promise.all([weeksOf(ctx.id, season), byes()]).then(function (a) {
+      if (!a[0].last) return '<div class="em">No games this season.</div>';
+      return table(a[0].weeks, ((a[1] || {})[season] || {})[ctx.team], a[0].last, ctx.pos, ctx.team, ctx.sc, season);
+    });
+  }
+  function seasons(ctx) { var out = [], y = Number(ctx.season) - 1; for (; y >= 2021; y--) out.push(String(y)); return out; }
+  var CSS = '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px 2px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:2px;font-size:.7rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:100%}' +
+    '.gl th{font-size:.58rem;font-weight:800;letter-spacing:.03em;color:#e8eaf6;text-align:center;padding:2px 3px;white-space:nowrap;background:#11152b}.gl tr.gg th{font-size:.58rem;color:#9aa1bd;padding-top:2px}' +
+    '.gl td{padding:0 4px;min-width:30px;height:19px;line-height:19px;text-align:center;border-radius:4px;background:#2b3046;color:#9aa1bd;white-space:nowrap}.gl td.n{color:#1a1d2e}.gl td.n.f{background:#cfd2da}' +
     '.gl td.s1,.gl td.s2{background:#11152b;color:#e8eaf6;min-width:0}.gl td.s2{font-weight:800;color:#ffa24a}.gl td.s2.og{color:#8be08e}.gl td.s2.oy{color:#ffa24a}.gl td.s2.or{color:#ff8a6b}.gl td.s2.bye{color:#e8eaf6}' +
-    '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;min-width:30px}.gl th.s2,.gl td.s2{position:sticky;left:34px;z-index:2;min-width:46px}' +
+    '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;min-width:22px}.gl th.s2,.gl td.s2{position:sticky;left:26px;z-index:2;min-width:38px}' +
     '.gl td.g{background:#c9e5b5}.gl td.y{background:#f6e29b}.gl td.r{background:#eba9a9}.gl tr td.n[colspan]{background:#2b3046}.gl td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#cfd2da}.gl td.n.d{background:#2b3046;color:#9aa1bd}' +
-    '.gh{margin:16px 0 4px;font-size:1.05rem;font-weight:800;color:#e8eaf6}' +
-    '.rk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.rk div{border:1px solid #2b3046;border-radius:12px;padding:9px 6px;text-align:center;background:#171c36}.rk b{display:block;font-size:1.25rem;font-weight:800;color:#fff}.rk span{font-size:.62rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#9aa1bd}' +
-    '.rn{margin-top:8px;font-size:.68rem;color:#9aa1bd}';
-  window.DTFLog = { render: render, info: info, css: CSS };
+    '.gh{margin:8px 0 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em}' +
+    '.rk{display:flex;gap:6px;margin:6px 0 0}.rk div{flex:1;border:1px solid #2b3046;border-radius:8px;padding:3px 4px;text-align:center;background:#171c36;font-size:.56rem;font-weight:800;letter-spacing:.05em;color:#9aa1bd;white-space:nowrap}.rk b{display:block;font-size:.85rem;color:#fff;letter-spacing:0;line-height:1.15}' +
+    '.pv{margin-top:8px}.pv details{border-top:1px solid #262b46}.pv summary{cursor:pointer;list-style:none;padding:8px 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em;display:flex;justify-content:space-between}.pv summary::-webkit-details-marker{display:none}.pv summary:after{content:"VIEW";font-size:.62rem;color:#5f9bff}.pv details[open] summary:after{content:"HIDE"}';
+  window.DTFLog = { render: render, prior: prior, seasons: seasons, info: info, css: CSS };
 })();
