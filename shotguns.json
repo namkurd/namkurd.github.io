@@ -84,7 +84,7 @@
      "pos": "K",
      "pts": 0.0,
      "key": "2026-12-6650-2",
-     "done": false
+     "done": true
     },
     {
      "week": 13,
@@ -93,7 +93,7 @@
      "pos": "TE",
      "pts": 0.0,
      "key": "2026-13-12502-2",
-     "done": false
+     "done": true
     }
    ]
   },
