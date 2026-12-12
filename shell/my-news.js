@@ -47,7 +47,7 @@
           p.ix = at[p.id] != null ? at[p.id] : 99;
         });
         list = list.filter(function (p) { return p.pos !== 'DEF'; });
-        list.sort(function (a, b) { return a.grp - b.grp || a.rk - b.rk || a.ix - b.ix; });
+        list.sort(function (a, b) { return (PR[a.pos] != null ? PR[a.pos] : 7) - (PR[b.pos] != null ? PR[b.pos] : 7) || a.grp - b.grp || a.rk - b.rk || a.ix - b.ix; });   // position group first, then starters (by slot), bench, IR
         data = list; return list;
       });
     }); loading.then(null, function () { loading = null; }); return loading;
@@ -83,7 +83,7 @@
     if (ov) return;
     if (!document.getElementById('mynews-css')) { var s = document.createElement('style'); s.id = 'mynews-css'; s.textContent = CSS; document.head.appendChild(s); }
     ov = document.createElement('div'); ov.id = 'mynews'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'My News');
-    ov.innerHTML = '<div class="hd"><b>My News<small>Your roster’s latest, from Sleeper</small></b><button class="x" type="button" aria-label="Close">&#10005;</button></div><div class="ls"><div class="em">Loading your players’ news…</div></div>';
+    ov.innerHTML = '<div class="hd"><b>My News</b><button class="x" type="button" aria-label="Close">&#10005;</button></div><div class="ls"><div class="em">Loading your players’ news…</div></div>';
     document.body.appendChild(ov); document.documentElement.style.overflow = 'hidden'; document.addEventListener('keydown', key, true);
     var mine = ov, ls = ov.querySelector('.ls'); ov.querySelector('.x').addEventListener('click', close);
     requestAnimationFrame(function () { mine.classList.add('on'); });
