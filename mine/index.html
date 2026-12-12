@@ -212,6 +212,10 @@
       return p;
     };
     var starters = (m.starters || []).map(function (p) { if (p) st[p] = 1; return !p || p === '0' ? { pid: '0', name: '—', pos: '', team: '', pts: 0, empty: true } : mk(p); });
+    // the same order as Rumble Central's matchup cards: Super Flex (QBs), RB, WR, W/T flex, flex, TE, K, DEF
+    var rp = (D.lg && D.lg.roster_positions) || [], SLOT_ORD = ['SUPER_FLEX', 'RB', 'REC_FLEX', 'FLEX', 'TE', 'K', 'DEF'], POS_RK = { QB: 0, RB: 1, WR: 2, TE: 4, K: 5, DEF: 6 };
+    starters = starters.map(function (p, i) { var sl = rp[i], k = SLOT_ORD.indexOf(sl); p.__r = k !== -1 ? k : (POS_RK[p.pos] != null ? POS_RK[p.pos] : 7); p.__i = i; return p; })
+      .sort(function (x, y) { return x.__r - y.__r || x.__i - y.__i; });
     var byPts = function (a, b) { return b.pts - a.pts; };
     var bench = (m.players || []).filter(function (p) { return !st[p] && !reserve[p] && !taxi[p]; }).map(mk).sort(byPts), ir = (m.players || []).filter(function (p) { return reserve[p] && !st[p]; }).map(mk).sort(byPts);
     var s = ros.settings || {};
