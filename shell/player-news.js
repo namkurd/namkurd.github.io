@@ -24,8 +24,9 @@
     '#dtfn .sh{width:min(560px,100%);max-height:96vh;display:flex;flex-direction:column;background:#11152b;color:#e8eaf6;border-radius:16px 16px 0 0;transform:translateY(24px);transition:transform .22s;font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}#dtfn.on .sh{transform:none}' +
     '#dtfn .bn{position:relative;flex:none;height:78px;display:flex;align-items:flex-end;overflow:hidden;border-radius:16px 16px 0 0;background:linear-gradient(135deg,var(--tc,#3a4160),#11152b 92%)}#dtfn .bn .lg{position:absolute;left:-14px;top:-8px;width:110px;height:110px;object-fit:contain;opacity:.2}' +
     '#dtfn .bn .ph{position:relative;flex:none;width:76px;height:72px;object-fit:cover;object-position:top;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}#dtfn .bn .ph.df{object-fit:contain;width:56px;height:56px;margin:0 10px 10px 12px;-webkit-mask-image:none;mask-image:none}' +
-    '#dtfn .bn .nm{position:relative;flex:1;min-width:0;padding:0 44px 8px 6px}#dtfn .bn .nm i{display:block;font-style:normal;font-weight:800;font-size:.7rem;letter-spacing:.03em;text-transform:uppercase;color:#fff;line-height:1.1}#dtfn .bn .nm b{display:block;font-weight:900;font-size:1.2rem;text-transform:uppercase;color:#fff;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#dtfn .bn .nm{position:relative;flex:1;min-width:0;padding:0 84px 8px 6px}#dtfn .bn .nm i{display:block;font-style:normal;font-weight:800;font-size:.7rem;letter-spacing:.03em;text-transform:uppercase;color:#fff;line-height:1.1}#dtfn .bn .nm b{display:block;font-weight:900;font-size:1.2rem;text-transform:uppercase;color:#fff;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#dtfn .bn .ab{margin-top:3px;font-size:.62rem;font-weight:800;letter-spacing:.03em;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dtfn .bn .ab em{font-style:normal;color:#9cc2ff}' +
+    '#dtfn .bn .lt{position:absolute;right:10px;bottom:7px;text-align:right;font-weight:800;font-size:.6rem;line-height:1.25;color:rgba(255,255,255,.85);white-space:nowrap}#dtfn .bn .lt b{color:#fff;font-size:.7rem}' +
     '#dtfn .x{position:absolute;right:8px;top:8px;z-index:3;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.38);color:#fff;font-size:1rem;cursor:pointer}' +
     '#dtfn .bd{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 12px calc(14px + env(safe-area-inset-bottom));overscroll-behavior:contain}#dtfn .em{padding:14px 6px;text-align:center;color:#9aa1bd;font-size:.85rem}' +
     '#dtfn .nc{margin-top:8px;border:1px solid #262b46;border-radius:12px;background:#171c36;padding:6px 6px 6px 4px;display:flex;gap:2px}#dtfn .ax{flex:none;display:flex;flex-direction:column;justify-content:center;gap:0}#dtfn .ar{flex:none;width:28px;height:30px;border:0;border-radius:8px;background:transparent;color:#e8eaf6;font-size:1.4rem;cursor:pointer;display:flex;align-items:center;justify-content:center}#dtfn .ar:disabled{opacity:.15;cursor:default}' +
@@ -55,7 +56,15 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=7'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=9'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  }
+  var LTP = null;
+  function lifetime(id) {
+    if (!LTP) LTP = fetch('/data/players/index.json').then(function (r) { return r.json(); }).then(function (ix) {
+      var c = ix.cols, m = {}; ['id', 'wins', 'losses', 'titles', 'sackos'].forEach(function (k) { m[k] = c.indexOf(k); });
+      var out = {}; ix.rows.forEach(function (r) { out[r[m.id]] = { w: r[m.wins] || 0, l: r[m.losses] || 0, t: r[m.titles] || 0, s: r[m.sackos] || 0 }; }); return out;
+    }).catch(function () { LTP = null; return {}; });
+    return LTP.then(function (o) { return o[id] || null; });
   }
   function open(p) {
     if (!p || !p.id) return; close();
@@ -73,6 +82,11 @@
     el.addEventListener('click', function (e) { if (e.target === mine) close(); }); el.querySelector('.x').addEventListener('click', close);
     document.addEventListener('keydown', onKey, true);
     requestAnimationFrame(function () { mine.classList.add('on'); });
+    lifetime(p.id).then(function (v) {
+      if (el !== mine || !v || !(v.w + v.l + v.t + v.s)) return; var bn = mine.querySelector('.bn'), d = document.createElement('div'); d.className = 'lt';
+      d.setAttribute('title', 'Lifetime in this league: record of his managers\u2019 teams in weeks he started, championship rosters, sacko rosters');
+      d.innerHTML = 'W-L <b>' + v.w + '-' + v.l + '</b><br>\uD83C\uDFC6 <b>' + v.t + '</b> &nbsp;\uD83D\uDCA9 <b>' + v.s + '</b>'; bn.appendChild(d);
+    });
     // news
     var nst = { i: 0, list: [] }, nc = q('dtfn-nc');
     nc.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.ar'); if (!b || b.disabled) return; nst.i = Math.max(0, Math.min(nst.list.length - 1, nst.i + Number(b.getAttribute('data-d')))); newsCard(nc, nst.list, nst); });
