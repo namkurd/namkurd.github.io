@@ -52,17 +52,17 @@
     ['FGX', 'Missed field goals', ['fgmiss'], ['fgmiss'], ['K']], ['XP', 'Extra points made', ['xpm'], ['xpm'], ['K']], ['XPX', 'Missed extra points', ['xpmiss'], ['xpmiss'], ['K']],
     // team defenses
     ['SCK', 'Sacks', ['sack'], ['sack'], ['DEF']], ['INT', 'Interceptions', ['int'], ['int', 'int_td'], ['DEF']], ['IRY', 'Interception return yards', ['int_ret_yd'], ['int_ret_yd'], ['DEF']],
-    ['FR', 'Fumble recoveries', ['fum_rec'], ['fum_rec'], ['DEF']], ['FF', 'Forced fumbles', ['ff'], ['ff'], ['DEF']], ['FRY', 'Fumble return yards', ['fum_ret_yd'], ['fum_ret_yd'], ['DEF']],
-    ['TD', 'Defensive TDs', ['def_td'], ['def_td'], ['DEF']], ['SAF', 'Safeties', ['safe'], ['safe'], ['DEF']], ['BLK', 'Blocked kicks', ['blk_kick'], ['blk_kick', 'blk_kick_ret_yd'], ['DEF']],
-    ['TFL', 'Tackles for loss', ['tkl_loss'], ['tkl_loss'], ['DEF']], ['3&O', 'Three-and-outs', ['def_3_and_out'], ['def_3_and_out'], ['DEF']], ['4&S', 'Fourth-down stops', ['def_4_and_stop'], ['def_4_and_stop'], ['DEF']],
+    ['FR', 'Fumble recoveries (defense and special teams)', ['fum_rec', 'def_st_fum_rec', 'st_fum_rec'], ['fum_rec', 'def_st_fum_rec', 'st_fum_rec'], ['DEF']], ['FF', 'Forced fumbles (defense and special teams)', ['ff', 'def_st_ff', 'st_ff'], ['ff', 'def_st_ff', 'st_ff'], ['DEF']], ['FRY', 'Fumble return yards', ['fum_ret_yd'], ['fum_ret_yd'], ['DEF']],
+    ['TD', 'Defensive TDs', ['def_td'], ['def_td'], ['DEF']], ['STY', 'Safeties', ['safe'], ['safe'], ['DEF']], ['BLK', 'Blocked kicks', ['blk_kick'], ['blk_kick', 'blk_kick_ret_yd'], ['DEF']],
+    ['TFL', 'Tackles for loss', ['tkl_loss'], ['tkl_loss'], ['DEF']], ['3&O', 'Three-and-outs', ['def_3_and_out'], ['def_3_and_out'], ['DEF']], ['4DS', 'Fourth-down stops', ['def_4_and_stop'], ['def_4_and_stop'], ['DEF']],
     ['PA', 'Points allowed', ['pts_allow'], ['pts_allow', 'pts_allow_0', 'pts_allow_1_6', 'pts_allow_7_13', 'pts_allow_14_20', 'pts_allow_21_27', 'pts_allow_28_34', 'pts_allow_35p'], ['DEF']],
     ['YA', 'Yards allowed', ['yds_allow'], ['yds_allow', 'yds_allow_0_100', 'yds_allow_100_199', 'yds_allow_200_299', 'yds_allow_300_349', 'yds_allow_350_399', 'yds_allow_400_449', 'yds_allow_450_499', 'yds_allow_500_549', 'yds_allow_550p'], ['DEF']],
-    ['2PT', 'Two-point returns', ['def_2pt'], ['def_2pt'], ['DEF']], ['STTD', 'Special teams TDs', ['def_st_td', 'st_td'], ['def_st_td', 'st_td'], ['DEF']], ['STFR', 'Special teams fumble recoveries', ['def_st_fum_rec', 'st_fum_rec'], ['def_st_fum_rec', 'st_fum_rec'], ['DEF']], ['STFF', 'Special teams forced fumbles', ['def_st_ff', 'st_ff'], ['def_st_ff', 'st_ff'], ['DEF']]
+    ['2PT', 'Two-point returns', ['def_2pt'], ['def_2pt'], ['DEF']], ['STTD', 'Special teams TDs', ['def_st_td', 'st_td'], ['def_st_td', 'st_td'], ['DEF']]
   ];
   // the grouped header over the columns, like Sleeper's FANTASY / RECEIVING bands
   function groupOf(c, pos) {
     var l = c[0]; if (pos === 'ALL') pos = c[4].length === 1 ? c[4][0] : (c[4].indexOf('QB') >= 0 && c[4].length === 1 ? 'QB' : 'RB');
-    if (pos === 'DEF') return ['PA', 'YA'].indexOf(l) >= 0 ? 'ALLOWED' : ['STTD', 'STFR', 'STFF', '2PT'].indexOf(l) >= 0 ? 'SPECIAL TEAMS' : 'DEFENSE';
+    if (pos === 'DEF') return ['PA', 'YA'].indexOf(l) >= 0 ? 'ALLOWED' : ['STTD', '2PT'].indexOf(l) >= 0 ? 'SPECIAL TEAMS' : 'DEFENSE';
     if (pos === 'K') return 'KICKING';
     if (['ATT', 'CMP', 'INC', 'PYD', 'PTD', 'INT', 'SCK', 'PFD', 'P2', 'CMP%', 'Y/A'].indexOf(l) >= 0) return 'PASSING';
     if (['CAR', 'RYD', 'RTD', 'YPC'].indexOf(l) >= 0) return 'RUSHING';
