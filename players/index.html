@@ -112,7 +112,7 @@
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   var ESPN = { LAR: 'lar', WAS: 'wsh', JAC: 'jax' };
   function logo(t) { return t ? '<img class="lg" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://a.espncdn.com/i/teamlogos/nfl/500/' + esc((ESPN[t] || t).toLowerCase()) + '.png" onerror="this.style.display=\'none\'">' : ''; }
-  var IX = null, R = [], MG = [], MC = [], CI = {}, DET = {}, ST = { g: ls('dtf.pl.g2') || 'lb', lbs: '', lbShown: 60, pos: '', q: '', mgr: '', sort: null, shown: 80, sel: null, tab: ls('dtf.pl.tab') || 'own' };
+  var IX = null, R = [], MG = [], MC = [], CI = {}, DET = {}, ST = { g: ls('dtf.pl.g2') || 'lb', lbs: '', lbShown: 60, lbSort: null, pos: '', q: '', mgr: '', sort: null, shown: 80, sel: null, tab: ls('dtf.pl.tab') || 'own' };
 
   /* ---------- tooltips (header cells, chips, timeline cells) ---------- */
   var tip = $('tip'), tipT = null;
@@ -219,7 +219,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=10'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=11'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
@@ -234,10 +234,15 @@
       }).catch(function () { LB.busy = false; host.innerHTML = '<div class="note" style="padding:14px">Couldn’t load the leaderboard. Check your connection and try again.</div>'; });
       return;
     }
-    var past = LB.data.season !== LB.data.current, t = window.DTFLog.lbTable(LB.data, ST.pos, past ? null : LB.own, ST.q.toLowerCase().trim(), ST.lbShown);
+    var past = LB.data.season !== LB.data.current, t = window.DTFLog.lbTable(LB.data, ST.pos, past ? null : LB.own, ST.q.toLowerCase().trim(), ST.lbShown, ST.lbSort);
     $('cnt').textContent = t.total.toLocaleString() + ' players';
     host.innerHTML = '<div id="lbw">' + t.html + (t.total > t.shown ? '<div class="note" style="text-align:center">Showing ' + t.shown + ' of ' + t.total + ' — scroll for more</div>' : '') + '</div>';
   }
+  document.addEventListener('click', function (e) {
+    var h = e.target.closest && e.target.closest('.gl.lb th[data-k]'); if (!h || !LB.data) return;
+    var k = h.getAttribute('data-k'), cur = ST.lbSort || { k: 'pts', d: -1 };
+    ST.lbSort = { k: k, d: cur.k === k ? -cur.d : (k === 'name' ? 1 : -1) }; ST.lbShown = 60; $('tw').scrollTop = 0; paintLb();
+  });
   $('lbs').addEventListener('change', function () { ST.lbs = this.value; LB.data = null; ST.lbShown = 60; $('tw').scrollTop = 0; paint(); });
   document.addEventListener('click', function (e) {
     var tr = e.target.closest && e.target.closest('.gl.lb tr[data-id]'); if (!tr) return;

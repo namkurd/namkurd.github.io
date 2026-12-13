@@ -27,7 +27,8 @@
     '#dtfn .bn .nm{position:relative;flex:0 1 auto;min-width:0;padding:0 8px 8px 6px}#dtfn .bn .nm i{display:block;font-style:normal;font-weight:800;font-size:.7rem;letter-spacing:.03em;text-transform:uppercase;color:#fff;line-height:1.1}#dtfn .bn .nm b{display:block;font-weight:900;font-size:1.2rem;text-transform:uppercase;color:#fff;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#dtfn .bn .ab{margin-top:3px;font-size:.62rem;font-weight:800;letter-spacing:.03em;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dtfn .bn .ab em{font-style:normal;color:#9cc2ff}' +
     '#dtfn .bn .lt{position:absolute;right:8px;top:0;text-align:right;font-weight:800;font-size:.6rem;line-height:1.25;color:rgba(255,255,255,.85);white-space:nowrap}#dtfn .bn .nm .lt b{display:inline;color:#fff;font-size:.7rem;font-weight:800;text-transform:none;line-height:inherit;overflow:visible}' +
-    '#dtfn .x{position:absolute;right:8px;top:8px;z-index:3;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.38);color:#fff;font-size:1rem;cursor:pointer}' +
+    '#dtfn .x{display:block;position:absolute;right:5px;top:3px;z-index:3;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-size:1.15rem;font-weight:800;line-height:1;cursor:pointer}' +
+    '#dtfn .pb{display:block}#dtfn .bn{touch-action:none}#dtfn .bn .hd{position:absolute;left:50%;top:5px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgba(255,255,255,.45);z-index:2}#dtfn .bn .nk{font-size:.74rem;font-weight:700;text-transform:none;letter-spacing:0;color:rgba(255,255,255,.78);margin-left:5px}#dtfn .bn .lg.mg{border-radius:22%}' +
     '#dtfn .bd{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 12px calc(14px + env(safe-area-inset-bottom));overscroll-behavior:contain}#dtfn .em{padding:14px 6px;text-align:center;color:#9aa1bd;font-size:.85rem}' +
     '#dtfn .nc{margin-top:8px;border:1px solid #262b46;border-radius:12px;background:#171c36;padding:6px 6px 6px 4px;display:flex;gap:2px}#dtfn .ax{flex:none;display:flex;flex-direction:column;justify-content:center;gap:0}#dtfn .ar{flex:none;width:28px;height:30px;border:0;border-radius:8px;background:transparent;color:#e8eaf6;font-size:1.4rem;cursor:pointer;display:flex;align-items:center;justify-content:center}#dtfn .ar:disabled{opacity:.15;cursor:default}' +
     '#dtfn .nb{flex:1;min-width:0;padding:2px 4px}#dtfn .nh{display:flex;gap:8px;align-items:flex-start}#dtfn .nh .t{flex:1;min-width:0;font-weight:700;font-size:.78rem;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#dtfn .rt{flex:none;display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}#dtfn .rt b{font-size:.66rem;color:#ffa24a}#dtfn .rt i{font-style:normal;font-size:.56rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#9aa1bd}' +
@@ -56,7 +57,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=10'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=11'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   function lifetime(id) {
@@ -73,20 +74,28 @@
     el = document.createElement('div'); el.id = 'dtfn'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Player');
     var nmParts = String(p.name || 'Player').split(' '), first = nmParts.shift(), last = nmParts.join(' ');
     if (p.pos === 'DEF') { first = ''; last = p.name || 'Defense'; }
-    el.innerHTML = '<div class="sh"><div class="bn" style="--tc:' + (TC[p.team] || '#3a4160') + '">' + (p.team && p.pos !== 'DEF' ? '<img class="lg" alt="" src="https://sleepercdn.com/images/team_logos/nfl/' + esc(String(p.team).toLowerCase()) + '.png" onerror="this.remove()">' : '') +
+    el.innerHTML = '<div class="sh"><div class="bn" style="--tc:' + (TC[p.team] || '#3a4160') + '"><i class="hd"></i><span class="lgw"></span>' +
       (p.pos === 'DEF' ? (p.team ? '<img class="ph df" alt="" src="https://sleepercdn.com/images/team_logos/nfl/' + esc(String(p.team).toLowerCase()) + '.png" onerror="this.remove()">' : '') : '<img class="ph" alt="" src="https://sleepercdn.com/content/nfl/players/thumb/' + esc(p.id) + '.jpg" onerror="this.remove()">') +
-      '<div class="nm"><i>' + esc(first) + '</i><b>' + esc(last) + '</b><div class="ab" id="dtfn-ab"><em>' + esc(p.pos || '') + '</em>' + (p.team ? ' &bull; ' + esc(p.team) : '') + '</div></div><button class="x" type="button" aria-label="Close">&#10005;</button></div>' +
+      '<div class="nm"><i>' + esc(first) + '</i><b><span id="dtfn-ln">' + esc(last) + '</span></b><div class="ab" id="dtfn-ab"><em>' + esc(p.pos || '') + '</em>' + (p.team ? ' &bull; ' + esc(p.team) : '') + '</div></div><button class="x" type="button" aria-label="Close">&#10005;</button></div>' +
       '<div class="bd"><div id="dtfn-rk"></div><div class="nc" id="dtfn-nc"><div class="nb"><div class="nh"><div class="t">Loading news&hellip;</div></div></div></div><div id="dtfn-log"><div class="em">Loading game log&hellip;</div></div><div class="pv" id="dtfn-pv"></div></div></div>';
     document.body.appendChild(el);
     var mine = el, q = function (id) { return mine.querySelector('#' + id); };
     el.addEventListener('click', function (e) { if (e.target === mine) close(); }); el.querySelector('.x').addEventListener('click', close);
     document.addEventListener('keydown', onKey, true);
+    // swipe down on the header (or the dimmed area above it) to close
+    var sh = el.querySelector('.sh'), y0 = null, dy = 0;
+    function dragStart(e) { if (e.currentTarget === el && e.target !== el) return; if (e.touches && e.touches.length === 1) { y0 = e.touches[0].clientY; dy = 0; } }
+    function dragMove(e) { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transition = 'none'; sh.style.transform = 'translateY(' + dy + 'px)'; }
+    function dragEnd() { if (y0 == null) return; y0 = null; sh.style.transition = 'transform .2s'; if (dy > 70) { sh.style.transform = 'translateY(100%)'; close(); } else sh.style.transform = ''; }
+    [el.querySelector('.bn'), el].forEach(function (t) { t.addEventListener('touchstart', dragStart, { passive: true }); t.addEventListener('touchmove', dragMove, { passive: true }); t.addEventListener('touchend', dragEnd); t.addEventListener('touchcancel', dragEnd); });
     requestAnimationFrame(function () { mine.classList.add('on'); });
+    // keep the stat line clear of the close button
+    function tidy() { var d = mine.querySelector('.lt'), x = mine.querySelector('.x'); if (!d || !x) return; d.style.right = '8px'; var a = d.getBoundingClientRect(), b = x.getBoundingClientRect(); if (a.right > b.left - 6 && a.top < b.bottom) d.style.right = (8 + a.right - (b.left - 6)) + 'px'; }
     lifetime(p.id).then(function (v) {
       if (v && v.c) { COL = v.c; var ab = mine.querySelector('#dtfn-ab'); if (ab && ab.getAttribute('data-c') !== '1' && ab.getAttribute('data-f') === '1') { ab.setAttribute('data-c', '1'); ab.insertAdjacentHTML('beforeend', ' \u00B7 ' + esc(v.c)); } }
       if (el !== mine || !v || !(v.w + v.l + v.t + v.s)) return; var bn = mine.querySelector('.nm'), d = document.createElement('div'); d.className = 'lt';
       d.setAttribute('title', 'Lifetime in this league: record of his managers\u2019 teams in weeks he started, championship rosters, sacko rosters');
-      d.innerHTML = 'W-L <b>' + v.w + '-' + v.l + '</b> &nbsp;\uD83C\uDFC6 <b>' + v.t + '</b> &nbsp;\uD83D\uDCA9 <b>' + v.s + '</b>'; bn.appendChild(d);
+      d.innerHTML = 'W-L <b>' + v.w + '-' + v.l + '</b> &nbsp;\uD83C\uDFC6 <b>' + v.t + '</b> &nbsp;\uD83D\uDCA9 <b>' + v.s + '</b>'; bn.appendChild(d); tidy(); setTimeout(tidy, 700); setTimeout(tidy, 2000);
     });
     // news
     var nst = { i: 0, list: [] }, nc = q('dtfn-nc');
@@ -97,6 +106,13 @@
       if (el !== mine) return;
       if (!document.getElementById('dtfl-css')) { var s2 = document.createElement('style'); s2.id = 'dtfl-css'; s2.textContent = window.DTFLog.css; document.head.appendChild(s2); }
       fillAbout(p);
+      var nfl = p.team && p.pos !== 'DEF' ? 'https://sleepercdn.com/images/team_logos/nfl/' + String(p.team).toLowerCase() + '.png' : '';
+      function logo(src, cls) { var w = mine.querySelector('.lgw'); if (!w || !src) return; var im = new Image(); im.className = 'lg' + (cls ? ' ' + cls : ''); im.alt = ''; im.onload = function () { if (el === mine) w.appendChild(im); }; im.onerror = function () { if (cls && nfl) logo(nfl); }; im.src = src; }
+      window.DTFLog.teamOf(p.lid, p.id).then(function (t) {
+        if (el !== mine) return;
+        logo(t && t.av ? t.av : nfl, t && t.av ? 'mg' : '');
+        if (t && t.nick) { var ln = mine.querySelector('#dtfn-ln'); if (ln) ln.insertAdjacentHTML('afterend', '<span class="nk">(' + esc(t.nick) + ')</span>'); }
+      }, function () { logo(nfl); });
       return window.DTFLog.render(p).then(function (r) {
         if (el !== mine) return;
         q('dtfn-rk').innerHTML = r.ranks; q('dtfn-log').innerHTML = r.log;
