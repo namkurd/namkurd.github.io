@@ -454,7 +454,7 @@
         wv.concat(fa).forEach(function (c) { pids[c.pid] = 1; });
         var need = Object.keys(pids), PN = {}; try { PN = JSON.parse(localStorage.getItem('dtf.pnames') || '{}'); } catch (e) {}
         var missing = need.filter(function (id) { return !PN[id]; });
-        var pn = missing.length ? fetch(G + '/players/nfl').then(function (r) { return r.json(); }).then(function (all) {
+        var pn = missing.length ? fetch('/data/players_slim.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (sl) { return missing.every(function (id) { return sl[id]; }) ? sl : fetch(G + '/players/nfl').then(function (r) { return r.json(); }); }, function () { return fetch(G + '/players/nfl').then(function (r) { return r.json(); }); }).then(function (all) {
           missing.forEach(function (id) { var p = all[id]; PN[id] = p ? (p.position === 'DEF' ? id + ' D/ST' : ((p.first_name || '').charAt(0) + '. ' + (p.last_name || '')) + '|' + (p.position || '') + ' ' + (p.team || '')) : id; });
           try { localStorage.setItem('dtf.pnames', JSON.stringify(PN)); } catch (e) {}
         }).catch(function () {}) : Promise.resolve();
