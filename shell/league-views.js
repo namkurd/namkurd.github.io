@@ -47,10 +47,13 @@
   // player names, positions and teams, kept on the phone: pid -> [name, pos, team]
   function loadDB() { return once('db', function () { return fetch(API + '/players/nfl').then(function (r) { return r.json(); }); }); }
   // slim copy (built hourly, ~120KB) answers name lookups; the full 2.5MB list is fetched only if it lacks one of the ids or fails to load
+  function slim() { return once('dbslim', function () { return fetch('/data/players_slim.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }); }); }
   function loadDBFor(ids) {
-    return once('dbslim', function () { return fetch('/data/players_slim.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }); })
+    return slim()
       .then(function (s) { return ids.every(function (id) { return s[id]; }) ? s : loadDB(); }, function () { return loadDB(); });
   }
+  // injury_status by player id from the slim file (hourly); {} if it can't be read
+  function injuries() { return slim().then(function (s) { var o = {}; Object.keys(s).forEach(function (k) { if (s[k].injury_status) o[k] = s[k].injury_status; }); return o; }, function () { return {}; }); }
   function csvRow(line) { var o = [], cur = '', q = false; for (var i = 0; i < line.length; i++) { var c = line[i]; if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; } else if (c === '"') q = true; else if (c === ',') { o.push(cur); cur = ''; } else cur += c; } o.push(cur); return o; }
   function retired(ids) {   // {sleeperId: [name, pos, team]} for the ids the public table knows
     return once('retired', function () { return fetch('https://raw.githubusercontent.com/dynastyprocess/data/master/files/db_playerids.csv').then(function (r) { if (!r.ok) throw 0; return r.text(); }); }).then(function (txt) {
@@ -856,7 +859,7 @@
   var TITLES = { trades: 'Trade Network', h2h: 'Head-to-Head', fab: 'FAB & Sit/Start', players: 'Players', managers: 'Managers', records: 'Record Book' };
   W.DTFViews = {
     titles: TITLES,
-    util: { jg: jg, names: names, esc: esc, f1: f1 },
+    util: { jg: jg, names: names, injuries: injuries, esc: esc, f1: f1 },
     mount: function (el, view, L, sub) {
       ({ trades: function (e, l) { trades(e, l, sub); }, h2h: function (e, l) { h2h(e, l, sub); }, fab: function (e, l) { fab(e, l, sub); }, players: players, managers: managers, records: records }[view] || function (e) { e.innerHTML = '<p class="dim">Unknown view.</p>'; })(el, L);
     }

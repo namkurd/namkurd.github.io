@@ -33,8 +33,18 @@
     '#dtfn .nc{margin-top:8px;border:1px solid #262b46;border-radius:12px;background:#171c36;padding:6px 6px 6px 4px;display:flex;gap:2px}#dtfn .ax{flex:none;display:flex;flex-direction:column;justify-content:center;gap:0}#dtfn .ar{flex:none;width:28px;height:30px;border:0;border-radius:8px;background:transparent;color:#e8eaf6;font-size:1.4rem;cursor:pointer;display:flex;align-items:center;justify-content:center}#dtfn .ar:disabled{opacity:.15;cursor:default}' +
     '#dtfn .nb{flex:1;min-width:0;padding:2px 4px}#dtfn .nh{display:flex;gap:8px;align-items:flex-start}#dtfn .nh .t{flex:1;min-width:0;font-weight:700;font-size:.78rem;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#dtfn .rt{flex:none;display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}#dtfn .rt b{font-size:.66rem;color:#ffa24a}#dtfn .rt i{font-style:normal;font-size:.56rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#9aa1bd}' +
     '#dtfn .tx{margin-top:3px;font-size:.74rem;line-height:1.35;min-height:7.1em;max-height:7.1em;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}#dtfn .nf{display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:.6rem;font-weight:700;color:#9aa1bd}#dtfn .nf a{color:#5f9bff;text-decoration:none}' +
+    '#dtfn .nm .ij{display:inline-block;margin-left:6px;padding:1px 5px;border-radius:4px;font-size:.58rem;font-weight:800;letter-spacing:.04em;vertical-align:1px}#dtfn .ij.q{color:#f4c542;background:rgba(244,197,66,.16)}#dtfn .ij.d{color:#ff9a3c;background:rgba(255,154,60,.16)}#dtfn .ij.o{color:#ff6b6b;background:rgba(255,90,90,.16)}'+
     '@media(prefers-reduced-motion:reduce){#dtfn,#dtfn .sh{transition:none}}';
   var TC = { ARI: '#97233F', ATL: '#A71930', BAL: '#4b2fa8', BUF: '#00338D', CAR: '#0085CA', CHI: '#1c3d73', CIN: '#FB4F14', CLE: '#d9531e', DAL: '#1f4fb4', DEN: '#FB4F14', DET: '#0076B6', GB: '#2e5a4b', HOU: '#1b4a66', IND: '#1a4f9c', JAX: '#006778', KC: '#E31837', LV: '#4a4f57', LAC: '#0080C6', LA: '#1f4fb4', MIA: '#008E97', MIN: '#4F2683', NE: '#1b3d73', NO: '#9a8452', NYG: '#2447b5', NYJ: '#125740', PHI: '#004C54', PIT: '#b8860b', SF: '#AA0000', SEA: '#1e5aa8', TB: '#D50A0A', TEN: '#4B92DB', WAS: '#7a1f1f' };
+  // current injury designation from the hourly slim player file (kept per page load)
+  var INJ_TAG = { questionable: ['Q', 'q', 'Questionable'], doubtful: ['D', 'd', 'Doubtful'], out: ['OUT', 'o', 'Out'], ir: ['IR', 'o', 'Injured reserve'], pup: ['PUP', 'o', 'Physically unable to perform'], sus: ['SUS', 'o', 'Suspended'] }, slimP = null;
+  function showInjury(p) {
+    if (!slimP) slimP = fetch('/data/players_slim.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    slimP.then(function (d) {
+      var st = d[p.id] && d[p.id].injury_status, t = st && INJ_TAG[String(st).toLowerCase()], f = el && el.querySelector('.nm i');
+      if (t && f && !f.querySelector('.ij')) f.insertAdjacentHTML('beforeend', '<span class="ij ' + t[1] + '" title="' + esc(t[2]) + '">' + t[0] + '</span>');
+    }).catch(function () { slimP = null; });
+  }
   function fillAbout(p) {
     if (!window.DTFLog || !window.DTFLog.info || p.pos === 'DEF') return;
     window.DTFLog.info(p.id).then(function (i) {
@@ -80,6 +90,7 @@
       '<div class="nm"><i>' + esc(first) + '</i><b><span id="dtfn-ln">' + esc(last) + '</span></b><div class="ab" id="dtfn-ab"></div></div><button class="x" type="button" aria-label="Close">&#10005;</button></div>' +
       '<div class="bd"><div class="rkr"><div id="dtfn-rk" class="rkw"></div><div class="tbs" role="tablist"><button type="button" role="tab" data-t="s" aria-selected="true">Season</button><button type="button" role="tab" data-t="h" aria-selected="false">History</button></div></div><div id="dtfn-ss"><div class="nc" id="dtfn-nc"><div class="nb"><div class="nh"><div class="t"><span class="sk t w80" style="margin-bottom:7px"></span><span class="sk t w60"></span></div></div></div></div><div id="dtfn-log"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div><div class="pv" id="dtfn-pv"></div></div><div id="dtfn-hs" hidden></div></div></div>';
     document.body.appendChild(el);
+    showInjury(p);
     var mine = el, q = function (id) { return mine.querySelector('#' + id); };
     // Season | History: History shows the Players page's history card (ownership, moves, auction, plays, injuries) under the same header
     var tbs = mine.querySelector('.tbs'), hs = q('dtfn-hs'), ss = q('dtfn-ss');

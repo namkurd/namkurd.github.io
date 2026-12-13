@@ -201,7 +201,7 @@
     var lbl = p.opp ? (p.home ? 'vs ' : '@') + p.opp : (p.team || ''), wxs = wxIcons(p.wx, p.gs === 'complete');
     var cls = (p.gs === 'in_progress' ? ' live' : '') + (p.gs === 'pre_game' && kind === 'live' ? ' pre' : '');
     return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + esc(p.pos || '') + '</i>' : '') + '<span class="mu-pn" title="' + esc(p.name) + '"' + (p.pid && p.pid !== '0' && !p.empty ? ' data-news="' + esc(p.pid) + '" data-n="' + esc(p.name) + '" data-pos="' + esc(p.pos || '') + '" data-team="' + esc(p.team || '') + '"' : '') + '>' + esc(shortName(p)) + '</span></span><span class="mu-ps">' + p.pts.toFixed(2) + '</span></div>' +
-      (p.gs === 'complete' && !(p.wx && p.wx.dome && !p.empty) ? '' : '<div class="mu-pb"><span class="mu-pm">' + esc(lbl) + (when ? (lbl ? ' · ' : '') + esc(when) : '') + (wxs && !p.empty ? ' ' + wxs : '') + '</span>' + (kind === 'live' && !p.empty && p.gs !== 'complete' ? '<span class="mu-pj">' + p.proj.toFixed(2) + '</span>' : '') + '</div>') + (p.empty ? '' : statHtml(p.pos, stats && stats[p.pid], sc)) + '</div>';
+      (p.gs === 'complete' && !(p.wx && p.wx.dome && !p.empty) ? '' : '<div class="mu-pb"><span class="mu-pm">' + esc(lbl) + (when ? (lbl ? ' · ' : '') + esc(when) : '') + (wxs && !p.empty ? ' ' + wxs : '') + injHtml(p, kind) + '</span>' + (kind === 'live' && !p.empty && p.gs !== 'complete' ? '<span class="mu-pj">' + p.proj.toFixed(2) + '</span>' : '') + '</div>') + (p.empty ? '' : statHtml(p.pos, stats && stats[p.pid], sc)) + '</div>';
   }
   function slotBadge(slot, pa, pb) {
     var raw = (pa && pa.pos) || (pb && pb.pos) || slot || '', lab = MU_SLOT[raw] || raw, known = { QB: 1, RB: 1, WR: 1, TE: 1, K: 1, DEF: 1 };
@@ -211,6 +211,12 @@
     }
     return '<span class="pos-badge mu-slot' + (known[raw] ? ' pos-' + raw : '') + '">' + esc(lab) + '</span>';
   }
+  var INJ = {};   // injury_status by player id
+  var INJ_TAG = { questionable: ['Q', 'q'], doubtful: ['D', 'd'], out: ['OUT', 'o'], ir: ['IR', 'o'], pup: ['PUP', 'o'], sus: ['SUS', 'o'] };
+  function injHtml(p, kind) {   // a status tag for a player whose game hasn't finished (the status is a live snapshot, so not for past or future weeks)
+    var t = !p.empty && kind === 'live' && p.gs !== 'complete' && INJ_TAG[String(p.inj || '').toLowerCase()];
+    return t ? ' <i class="mu-inj ' + t[1] + '" title="' + esc(p.inj) + '">' + t[0] + '</i>' : '';
+  }
   function teamOf(D, m, PN, LVd, kind) {   // a roster's entry for the week as player lists
     var ros = D.rosters.filter(function (r) { return r.roster_id === m.roster_id; })[0] || {}, reserve = {}, st = {}, pp = m.players_points || {};
     (ros.reserve || []).forEach(function (p) { reserve[p] = 1; }); var taxi = {}; (ros.taxi || []).forEach(function (p) { taxi[p] = 1; });
@@ -218,6 +224,7 @@
     var mk = function (pid) {
       var x = PN[pid] || [pid, '', ''], p = { pid: pid, name: x[0], pos: x[1], team: x[2], pts: num(pp[pid]), act: num(pp[pid]) }, g = sched[x[2]], pre = dot(projs[pid], sc);
       var rem = g ? (x[1] === 'DEF' && g.rem < 1 ? 0 : g.rem) : null;
+      p.inj = INJ[pid] || null;
       p.gs = g ? g.status : 'unknown'; p.left = g ? g.left : null; p.start = g ? g.start : null; p.gscore = g ? g.score : null; p.opp = g ? g.opp : null; p.home = g ? g.home : null; p.wx = g ? g.wx : null; p.pre = pre;
       p.proj = g ? blend(p.pts, pre, rem) : (p.pts > 0 ? p.pts : pre);
       if (kind === 'fut') p.pts = p.proj;
@@ -278,7 +285,8 @@
     Promise.all(LEAGUES.map(function (L) { return loadLeague(L).then(function (D) { return Promise.all([loadWeek(D, week), loadStats(D, week), loadLive(D.lg.season || D.L.season, week)]).then(function (a) { return { D: D, ms: a[0], st: a[1], lv: a[2] }; }); }).catch(function (e) { return { err: L, e: e }; }); })).then(function (rs) {
       if (tok !== render.t) return;
       var pids = {}; rs.forEach(function (r) { if (!r.ms) return; var rid = myRoster(r.D); r.ms.forEach(function (m) { var me = r.ms.filter(function (x) { return x.roster_id === rid; })[0]; if (!rid || !me || (m.roster_id !== rid && m.matchup_id !== me.matchup_id)) return; (m.players || []).forEach(function (p) { if (p) pids[p] = 1; }); }); if (!rid) r.ms.forEach(function () { }); });
-      return U.names(Object.keys(pids)).then(function (PN) {
+      return Promise.all([U.names(Object.keys(pids)), U.injuries()]).then(function (z) {
+        var PN = z[0]; INJ = z[1];
         if (tok !== render.t) return;
         var stats = {}; rs.forEach(function (r) { if (r.D) stats[r.D.L.id] = r.st; });
         var el = $('cards'); el.className = 'mu-list' + (rs.length > 1 ? ' multi' : '');
