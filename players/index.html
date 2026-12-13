@@ -87,6 +87,8 @@
   .pcard .pw { position: relative; aspect-ratio: 16 / 9; background: #000; } .pcard iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .pcard .pi { padding: 12px 14px; } .pcard .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .pcard .acts a, .pcard .acts button { font: inherit; font-size: .8rem; font-weight: 700; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--dtf-border); background: none; color: var(--dtf-text); text-decoration: none; cursor: pointer; } .pcard .acts a.yt { border-color: #ff8a3d; color: #ff8a3d; }
+  body.emb { overflow: hidden; background: transparent; } body.emb .shell { height: 100dvh; padding: 0; max-width: none; } body.emb .head, body.emb .bar2, body.emb .tw { display: none; } body.emb .split { display: block; height: 100%; }
+  body.emb .det { position: static !important; height: 100%; border: 0; border-radius: 12px; } body.emb .dh .x1, body.emb .dh h2, body.emb .dh .sub { display: none; } body.emb .dh { padding-top: 2px; }
   body.lb .det { display: none; } body.lb .split { grid-template-columns: minmax(0, 1fr); } body.lb #mgr { display: none; }
   #lbs { font: inherit; font-size: .78rem; font-weight: 700; color: var(--dtf-text); background: none; border: 1px solid var(--dtf-border); border-radius: 10px; padding: 4px 8px; flex: none; } #lbs[hidden] { display: none; }
   #tip { position: fixed; z-index: 2147483000; max-width: 240px; background: #000; color: #fff; border: 1px solid var(--dtf-border); border-radius: 8px; padding: 6px 9px; font-size: .74rem; line-height: 1.3; pointer-events: none; opacity: 0; transition: opacity .1s; }
@@ -393,18 +395,19 @@
   };
 
   /* ---------- boot ---------- */
+  var EMBED = /[?&]embed=1/.test(location.search); if (EMBED) { document.body.classList.add('emb'); var bs = document.createElement('base'); bs.target = '_top'; document.head.appendChild(bs); }
   function boot(ix) {
     IX = ix; MC = ix.cols; MG = ix.managers;
     R = ix.rows.map(function (a) { var o = {}; MC.forEach(function (c, i) { o[c] = a[i]; }); o._s = (o.name + ' ' + (o.team || '') + ' ' + (o.college || '') + ' ' + o.pos).toLowerCase(); CI[o.id] = o; return o; });
     $('mgr').innerHTML = '<option value="">All</option>' + MG.map(function (m, i) { return '<option value="' + i + '">' + esc(m) + '</option>'; }).join('');
     $('mgr').setAttribute('data-tip', 'Show only players this manager has owned, with that manager’s own weeks, points, adds, drops and trades');
     [].forEach.call($('grp').children, function (b) { b.setAttribute('aria-pressed', b.dataset.g === ST.g); });
-    paint();
+    if (!EMBED) paint();
     var qs = new URLSearchParams(location.search), lbq = qs.get('lb'), p = qs.get('p');
     if (lbq) window.DTFPlayersGo(lbq === 'ALL' ? '' : lbq.toUpperCase(), qs.get('s') || '');
-    if (p && CI[p]) select(p);
+    if (p && CI[p]) select(p); else if (EMBED) { $('det').className = 'det'; $('det').style.padding = '14px'; $('det').textContent = 'No league history for this player yet.'; }
   }
   fetch('/data/players/index.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(boot).catch(function () { $('lt').innerHTML = '<tbody><tr class="more"><td>Couldn’t load player data. Check your connection and refresh.</td></tr></tbody>'; });
 })();
 </script>
-<script src="/shell/nav.js" defer></script></body></html>
+<script>if (!/[?&]embed=1/.test(location.search)) { var nv = document.createElement('script'); nv.src = '/shell/nav.js'; document.body.appendChild(nv); }</script></body></html>
