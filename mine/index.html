@@ -50,14 +50,20 @@
   function clockMin(m) { var r = m && m.time_remaining; if (typeof r === 'string' && r.indexOf(':') >= 0) { var p = r.split(':'), a = parseInt(p[0], 10), b = parseInt(p[1], 10); if (!isNaN(a) && !isNaN(b)) return a + b / 60; } return null; }
   function remFrac(m) { var q = parseInt(m && m.quarter_num, 10); if (!q || q < 1) return 1; if (q >= 5) return 0; var c = clockMin(m); var rem = c == null ? 15 : c; return Math.max(0, Math.min(1, 1 - ((q - 1) * 15 + (15 - rem)) / 60)); }
   function minsLeft(m) { var q = parseInt(m && m.quarter_num, 10), c = clockMin(m); if ((m && m.is_overtime === true) || q >= 5) return c == null ? null : Math.round(c); if (!q || q < 1) return c == null ? null : 60; return Math.round(remFrac(m) * 60); }
+  // forecast flags: dome (roofed), wind 15+ mph, moderate-or-heavier rain / snow (outdoor games only)
+  function gameWx(m) {
+    m = m || {}; var t = String((m.stadium_details && m.stadium_details.type) || '').toLowerCase(), dome = t !== '' && t !== 'outdoor', d = String(m.forecast_description || '').toLowerCase(), mph = Number(m.forecast_wind_speed);
+    return { dome: dome, wind: !dome && mph >= 15, rain: !dome && (/thunderstorm/.test(d) || (/rain/.test(d) && !/light/.test(d))), snow: !dome && /snow/.test(d) && !/light/.test(d) };
+  }
+  function wxIcons(w, done) { if (!w) return ''; if (w.dome) return '\uD83C\uDFDF\uFE0F'; if (done) return ''; return (w.wind ? '\uD83D\uDCA8' : '') + (w.rain ? '\uD83C\uDF27\uFE0F' : '') + (w.snow ? '\u2744\uFE0F' : ''); }
   function buildSched(games) {
     var map = {};
     games.forEach(function (g) {
       if (!g) return; var m = g.metadata || {}, st = gStatus(g), start = typeof g.start_time === 'number' ? g.start_time : (m.date_time || g.date_time ? new Date(m.date_time || g.date_time).getTime() : null);
       var live = st === 'in_progress', hs = parseInt(m.home_score, 10), as = parseInt(m.away_score, 10), away = m.away_team || g.away_team, home = m.home_team || g.home_team;
-      var base = { status: st, start: isNaN(start) ? null : start, rem: st === 'complete' ? 0 : live ? remFrac(m) : 1, left: live ? minsLeft(m) : null };
-      if (away) map[away] = Object.assign({}, base, { score: live && !isNaN(as) && !isNaN(hs) ? as + '-' + hs : null });
-      if (home) map[home] = Object.assign({}, base, { score: live && !isNaN(as) && !isNaN(hs) ? hs + '-' + as : null });
+      var base = { status: st, start: isNaN(start) ? null : start, rem: st === 'complete' ? 0 : live ? remFrac(m) : 1, left: live ? minsLeft(m) : null, wx: gameWx(m) };
+      if (away) map[away] = Object.assign({}, base, { score: live && !isNaN(as) && !isNaN(hs) ? as + '-' + hs : null, opp: home || null, home: false });
+      if (home) map[home] = Object.assign({}, base, { score: live && !isNaN(as) && !isNaN(hs) ? hs + '-' + as : null, opp: away || null, home: true });
     });
     return map;
   }
@@ -191,9 +197,10 @@
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
     var when = '';
     if (!bench && !p.empty) { if (p.gs === 'in_progress') when = p.left != null ? p.left + 'm left' : 'live'; else if (p.gs === 'pre_game') when = startLabel(p.start); else if (p.gs !== 'complete' && kind !== 'past' && p.gs !== 'unknown') when = 'Bye'; else if (p.gs === 'unknown' && kind === 'fut') when = ''; }
+    var lbl = p.opp ? (p.home ? 'vs ' : '@') + p.opp : (p.team || ''), wxs = wxIcons(p.wx, p.gs === 'complete');
     var cls = (p.gs === 'in_progress' ? ' live' : '') + (p.gs === 'pre_game' && kind === 'live' ? ' pre' : '');
     return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + esc(p.pos || '') + '</i>' : '') + '<span class="mu-pn" title="' + esc(p.name) + '"' + (p.pid && p.pid !== '0' && !p.empty ? ' data-news="' + esc(p.pid) + '" data-n="' + esc(p.name) + '" data-pos="' + esc(p.pos || '') + '" data-team="' + esc(p.team || '') + '"' : '') + '>' + esc(shortName(p)) + '</span></span><span class="mu-ps">' + p.pts.toFixed(2) + '</span></div>' +
-      (p.gs === 'complete' ? '' : '<div class="mu-pb"><span class="mu-pm">' + (bench ? '' : esc(p.team || '')) + (when ? (p.team && !bench ? ' · ' : '') + esc(when) : '') + '</span>' + (kind === 'live' && !p.empty ? '<span class="mu-pj">' + p.proj.toFixed(2) + '</span>' : '') + '</div>') + (p.empty ? '' : statHtml(p.pos, stats && stats[p.pid], sc)) + '</div>';
+      (p.gs === 'complete' && !(p.wx && p.wx.dome && !bench && !p.empty) ? '' : '<div class="mu-pb"><span class="mu-pm">' + (bench ? '' : esc(lbl)) + (when ? (lbl && !bench ? ' · ' : '') + esc(when) : '') + (wxs && !bench && !p.empty ? ' ' + wxs : '') + '</span>' + (kind === 'live' && !p.empty && p.gs !== 'complete' ? '<span class="mu-pj">' + p.proj.toFixed(2) + '</span>' : '') + '</div>') + (p.empty ? '' : statHtml(p.pos, stats && stats[p.pid], sc)) + '</div>';
   }
   function slotBadge(slot, pa, pb) {
     var raw = (pa && pa.pos) || (pb && pb.pos) || slot || '', lab = MU_SLOT[raw] || raw, known = { QB: 1, RB: 1, WR: 1, TE: 1, K: 1, DEF: 1 };
@@ -210,7 +217,7 @@
     var mk = function (pid) {
       var x = PN[pid] || [pid, '', ''], p = { pid: pid, name: x[0], pos: x[1], team: x[2], pts: num(pp[pid]), act: num(pp[pid]) }, g = sched[x[2]], pre = dot(projs[pid], sc);
       var rem = g ? (x[1] === 'DEF' && g.rem < 1 ? 0 : g.rem) : null;
-      p.gs = g ? g.status : 'unknown'; p.left = g ? g.left : null; p.start = g ? g.start : null; p.gscore = g ? g.score : null; p.pre = pre;
+      p.gs = g ? g.status : 'unknown'; p.left = g ? g.left : null; p.start = g ? g.start : null; p.gscore = g ? g.score : null; p.opp = g ? g.opp : null; p.home = g ? g.home : null; p.wx = g ? g.wx : null; p.pre = pre;
       p.proj = g ? blend(p.pts, pre, rem) : (p.pts > 0 ? p.pts : pre);
       if (kind === 'fut') p.pts = p.proj;
       return p;
