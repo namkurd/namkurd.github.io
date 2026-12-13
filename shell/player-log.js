@@ -40,7 +40,7 @@
     ['SCK', 'Times sacked', ['pass_sack'], ['pass_sack'], ['QB']], ['PFD', 'Passing first downs', ['pass_fd'], ['pass_fd'], ['QB']], ['P2', 'Passing 2-pt', ['pass_2pt'], ['pass_2pt'], ['QB']],
     // runners and receivers
     ['CAR', 'Carries', ['rush_att'], ['rush_att'], SK.concat('QB')], ['RYD', 'Rushing yards', ['rush_yd'], ['rush_yd'], SK.concat('QB')], ['RTD', 'Rushing TDs', ['rush_td'], ['rush_td', 'rush_td_40p'], SK.concat('QB')],
-    ['TAR', 'Targets', ['rec_tgt'], ['rec_tgt'], SK], ['REC', 'Receptions', ['rec'], ['rec', 'rec_0_4', 'rec_5_9', 'rec_10_19', 'rec_20_29', 'rec_30_39', 'rec_40p'], SK],
+    ['TAR', 'Targets', ['rec_tgt'], ['*'], SK], ['REC', 'Receptions', ['rec'], ['rec', 'rec_0_4', 'rec_5_9', 'rec_10_19', 'rec_20_29', 'rec_30_39', 'rec_40p'], SK],
     ['YD', 'Receiving yards', ['rec_yd'], ['rec_yd'], SK], ['TD', 'Receiving TDs', ['rec_td'], ['rec_td', 'rec_td_40p', 'rec_td_50p'], SK],
     ['1st D', 'First downs (rushing + receiving)', ['rush_fd', 'rec_fd'], ['rush_fd', 'rec_fd', 'bonus_fd_rb', 'bonus_fd_wr', 'bonus_fd_te'], SK],
     ['KR', 'Kick return yards', ['kr_yd'], ['kr_yd', 'kr_td'], SK], ['PR', 'Punt return yards', ['pr_yd'], ['pr_yd', 'pr_td'], SK], ['STTD', 'Special teams TDs', ['st_td', 'kr_td', 'pr_td'], ['st_td', 'kr_td', 'pr_td'], SK],
@@ -61,33 +61,33 @@
   ];
   // the grouped header over the columns, like Sleeper's FANTASY / RECEIVING bands
   function groupOf(c, pos) {
-    var l = c[0];
+    var l = c[0]; if (pos === 'ALL') pos = c[4].length === 1 ? c[4][0] : (c[4].indexOf('QB') >= 0 && c[4].length === 1 ? 'QB' : 'RB');
     if (pos === 'DEF') return ['PA', 'YA'].indexOf(l) >= 0 ? 'ALLOWED' : ['STTD', 'STFR', 'STFF', '2PT'].indexOf(l) >= 0 ? 'SPECIAL TEAMS' : 'DEFENSE';
     if (pos === 'K') return 'KICKING';
     if (['ATT', 'CMP', 'INC', 'PYD', 'PTD', 'INT', 'SCK', 'PFD', 'P2'].indexOf(l) >= 0) return 'PASSING';
     if (['CAR', 'RYD', 'RTD'].indexOf(l) >= 0) return 'RUSHING';
     if (['TAR', 'REC', 'YD', 'TD'].indexOf(l) >= 0) return 'RECEIVING';
-    if (l === '1st D') return 'FIRST DOWNS';
+    if (l === '1st D') return '';
     if (['KR', 'PR', 'STTD'].indexOf(l) >= 0) return 'RETURNS';
-    return 'OTHER';
+    return 'MISC';
   }
   function cell(c, s) { if (typeof c[2] === 'function') return c[2](s); var t = 0; c[2].forEach(function (k) { t += typeof s[k] === 'number' ? s[k] : 0; }); return t; }
   function columns(pos, sc) {
     var P = pos === 'FB' ? 'RB' : pos;
     // groups run in the order that matters for the position: receivers read receiving then rushing, backs rushing then receiving, QBs passing then rushing
-    var ORD = { QB: ['PASSING', 'RUSHING'], RB: ['RUSHING', 'RECEIVING'], WR: ['RECEIVING', 'RUSHING'], TE: ['RECEIVING', 'RUSHING'] }[P] || [], rest = ['FIRST DOWNS', 'RETURNS', 'OTHER'];
+    var ORD = { QB: ['PASSING', 'RUSHING'], RB: ['RUSHING', 'RECEIVING'], WR: ['RECEIVING', 'RUSHING'], TE: ['RECEIVING', 'RUSHING'] }[P] || [], rest = ['', 'RETURNS', 'MISC'];
     function rank(c) { var g = groupOf(c, P), i = ORD.indexOf(g); return i >= 0 ? i : ORD.length + Math.max(0, rest.indexOf(g)); }
-    return COLS.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { var c = x.c; return c[4].indexOf(P) >= 0 && c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); })
+    return COLS.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { var c = x.c; return c[4].indexOf(P) >= 0 && (c[3].indexOf('*') >= 0 || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; })); })
       .sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
   }
-  function colSign(c, sc) { var t = 0; c[3].forEach(function (k) { if (typeof sc[k] === 'number') t += sc[k]; }); return t < 0 ? -1 : 1; }
+  function colSign(c, sc) { var t = 0; c[3].forEach(function (k) { if (typeof sc[k] === 'number') t += sc[k]; }); return t < 0 ? -1 : 1; }   // (TAR has no weight: counts as a plain more-is-better stat)
   function fmt(v) { if (v == null) return '-'; var r = Math.round(v * 100) / 100; return String(r % 1 ? r.toFixed(Math.abs(r * 10 - Math.round(r * 10)) < 1e-9 ? 1 : 2) : r); }
 
   // ---- ranks, from every player's season totals under this league's scoring
   function seasonAll(season) {
     return once('all' + season, function () {
       return get(S + '/' + season + '?season_type=regular&position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=K&position[]=DEF').then(function (a) {
-        return (a || []).map(function (x) { var p = x.player || {}; return { id: String(x.player_id), pos: p.position, s: x.stats || {} }; }).filter(function (x) { return x.pos && (x.s.gp || x.s.gms_active); });
+        return (a || []).map(function (x) { var p = x.player || {}; return { id: String(x.player_id), pos: p.position, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(), team: x.team || p.team || '', s: x.stats || {} }; }).filter(function (x) { return x.pos && (x.s.gp || x.s.gms_active); });
       });
     });
   }
@@ -180,14 +180,70 @@
     });
   }
   function seasons(ctx) { var out = [], y = Number(ctx.season) - 1; for (; y >= 2021; y--) out.push(String(y)); return out; }
-  var CSS = '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px 2px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:2px;font-size:.7rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:100%}' +
-    '.gl th{font-size:.58rem;font-weight:800;letter-spacing:.03em;color:#e8eaf6;text-align:center;padding:2px 3px;white-space:nowrap;background:#11152b}.gl tr.gg th{font-size:.58rem;color:#9aa1bd;padding-top:2px}' +
-    '.gl td{padding:0 4px;min-width:30px;height:19px;line-height:19px;text-align:center;border-radius:4px;background:#2b3046;color:#9aa1bd;white-space:nowrap}.gl td.n{color:#1a1d2e}.gl td.n.f{background:#cfd2da}' +
-    '.gl td.s1,.gl td.s2{background:#11152b;color:#e8eaf6;min-width:0}.gl td.s2{font-weight:800;color:#ffa24a}.gl td.s2.og{color:#8be08e}.gl td.s2.oy{color:#ffa24a}.gl td.s2.or{color:#ff8a6b}.gl td.s2.bye{color:#e8eaf6}' +
-    '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;min-width:22px}.gl th.s2,.gl td.s2{position:sticky;left:26px;z-index:2;min-width:38px}' +
-    '.gl td.g{background:#c9e5b5}.gl td.y{background:#f6e29b}.gl td.r{background:#eba9a9}.gl tr td.n[colspan]{background:#2b3046}.gl td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#cfd2da}.gl td.n.d{background:#2b3046;color:#9aa1bd}' +
-    '.gl tr.tot td.n,.gl tr.tot td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#e8eaf6;color:#11152b;font-weight:800}.gl tr.tot td.s1{font-size:.58rem;font-weight:800;color:#9aa1bd}.gh{margin:8px 0 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em}' +
-    '.rk{display:flex;gap:6px;margin:6px 0 0}.rk div{flex:1;border:1px solid #2b3046;border-radius:8px;padding:3px 4px;text-align:center;background:#171c36;font-size:.56rem;font-weight:800;letter-spacing:.05em;color:#9aa1bd;white-space:nowrap}.rk b{display:block;font-size:.85rem;color:#fff;letter-spacing:0;line-height:1.15}' +
-    '.pv{margin-top:8px}.pv details{border-top:1px solid #262b46}.pv summary{cursor:pointer;list-style:none;padding:8px 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em;display:flex;justify-content:space-between}.pv summary::-webkit-details-marker{display:none}.pv summary:after{content:"VIEW";font-size:.62rem;color:#5f9bff}.pv details[open] summary:after{content:"HIDE"}';
-  window.DTFLog = { render: render, prior: prior, seasons: seasons, info: info, css: CSS };
+
+  // ---- league-wide leaderboard (the Players tool): everyone's season totals under this league's scoring
+  function columnsAll(sc) { return COLS.filter(function (c) { return c[3].indexOf('*') >= 0 || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); }); }
+  function applies(c, pos) { var P = pos === 'FB' ? 'RB' : pos; return c[4].indexOf(P) >= 0; }
+  function leaderboard(lid, season) {
+    return leagueId(lid).then(function (id) {
+      return league(id).then(function (lg) {
+        var sc = lg.scoring_settings || {}, cur = String(lg.season || new Date().getFullYear()), y = String(season || cur);
+        return seasonAll(y).then(function (all) {
+          var rows = all.filter(function (x) { return x.pos !== 'FB'; }).map(function (x) { var gp = Number(x.s.gp) || Number(x.s.gms_active) || 0, pts = score(x.s, sc); return { id: x.id, name: x.name || x.id, pos: x.pos, team: x.team, s: x.s, pts: pts, gp: gp, ppg: gp ? pts / gp : 0 }; });
+          rows.sort(function (a, b) { return b.pts - a.pts; });
+          return { sc: sc, season: y, current: cur, lid: id, rows: rows };
+        });
+      });
+    });
+  }
+  // current roster owner of every rostered player: { playerId: managerName }  (names from Rumble Central's standings)
+  function owners(lid) {
+    return leagueId(lid).then(function (id) {
+      return once('own' + id, function () {
+        return Promise.all([get(G + '/league/' + id + '/rosters'), get('/SleeperLiveRumbles/rumbles_history.json').catch(function () { return {}; }), get(G + '/league/' + id + '/users').catch(function () { return []; })]).then(function (a) {
+          var nm = {}; ((a[1] && a[1].standings) || []).forEach(function (r) { nm[r.roster_id] = r.manager; });
+          var un = {}; (a[2] || []).forEach(function (u) { un[u.user_id] = u.display_name; });
+          var out = {}; (a[0] || []).forEach(function (r) { var m = nm[r.roster_id] || un[r.owner_id] || ('Team ' + r.roster_id); (r.players || []).forEach(function (pid) { out[String(pid)] = m; }); });
+          return out;
+        });
+      });
+    });
+  }
+  // the table: rank, pos pill + name (+ manager), games, FPTS, PPG, then one column per scored stat. pos '' = all positions
+  function lbTable(lbd, pos, own, q, limit) {
+    var rows = lbd.rows.filter(function (r) { return (!pos || r.pos === pos) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
+    var total = rows.length; rows = rows.slice(0, limit || 80);
+    var cols = pos ? columns(pos, lbd.sc) : columnsAll(lbd.sc), P = pos || 'ALL';
+    var groups = [];
+    cols.forEach(function (c) { var g = groupOf(c, P), L = groups[groups.length - 1]; if (L && L.g === g) L.n++; else groups.push({ g: g, n: 1 }); });
+    var cv = cols.map(function (c) { return rows.map(function (r) { return applies(c, r.pos) ? cell(c, r.s) : null; }); });
+    var ppgv = rows.map(function (r) { return r.ppg; }), ptv = rows.map(function (r) { return r.pts; });
+    var h = '<div class="gl lb"><table><thead><tr class="gg"><th class="s1"></th><th class="s2"></th><th colspan="3">FANTASY</th>' + groups.map(function (g) { return '<th colspan="' + g.n + '">' + esc(g.g) + '</th>'; }).join('') + '</tr>' +
+      '<tr><th class="s1">#</th><th class="s2">PLAYER</th><th>GP</th><th>FPTS</th><th>PPG</th>' + cols.map(function (c) { return '<th title="' + esc(c[1]) + '">' + esc(c[0]) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    var PCOL = { QB: '#dc2626', RB: '#16a34a', WR: '#2563eb', TE: '#eab308', K: '#9333ea', DEF: '#8b4513' };
+    rows.forEach(function (r, i) {
+      var mg = own && own[r.id];
+      h += '<tr data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" data-pos="' + esc(r.pos) + '" data-team="' + esc(r.team) + '"><td class="s1">' + (i + 1) + '</td><td class="s2 pl"><i style="background:' + (PCOL[r.pos] || '#555') + (r.pos === 'TE' ? ';color:#1a1d24' : '') + '">' + esc(r.pos) + '</i><span class="pn">' + esc(r.name) + '</span>' + (mg ? '<small>' + esc(mg) + '</small>' : '') + '</td>' +
+        '<td class="n f">' + r.gp + '</td><td class="n' + shade(ptv, i, 1) + '">' + fmt(r.pts) + '</td><td class="n' + shade(ppgv, i, 1) + '">' + fmt(r.ppg) + '</td>';
+      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d"></td>' : '<td class="n' + shade(cv[j], i, colSign(c, lbd.sc)) + '">' + fmt(v) + '</td>'; });
+      h += '</tr>';
+    });
+    return { html: h + '</tbody></table></div>', total: total, shown: rows.length };
+  }
+  function seasonList(cur) { var out = [], y = Number(cur); for (; y >= 2021; y--) out.push(String(y)); return out; }
+  var CSS = '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 6px 2px 4px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:3px 2px;font-size:.72rem;font-weight:800;font-variant-numeric:tabular-nums;min-width:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}' +
+    '.gl th{font-size:.6rem;font-weight:800;letter-spacing:.06em;color:#8f98bb;text-align:center;padding:2px 2px;white-space:nowrap;background:#11152b;text-transform:uppercase}' +
+    '.gl tr.gg th{font-size:.62rem;letter-spacing:.07em;color:#c9cee6;padding:4px 2px 3px;border-bottom:1px solid #2a3050}.gl tr.gg th:empty{border-bottom-color:transparent}' +
+    '.gl td{padding:0 3px;width:33px;min-width:33px;height:20px;line-height:20px;text-align:center;border-radius:6px;background:#262b44;color:#7d86a8;white-space:nowrap}.gl td.n{color:#1b1f33}.gl td.n.f{background:#cdd0d8}' +
+    '.gl td.s1,.gl td.s2{background:#11152b;color:#9aa3c6;width:auto;min-width:0;border-radius:0}.gl td.s2{font-weight:800;color:#ffa24a}.gl td.s2.og{color:#6fd07a}.gl td.s2.oy{color:#ffa24a}.gl td.s2.or{color:#ff7d6e}.gl td.s2.bye{color:#c9cee6}' +
+    '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;width:20px;min-width:20px;padding:0 2px}.gl th.s2,.gl td.s2{position:sticky;left:23px;z-index:2;width:36px;min-width:36px;padding:0 2px}' +
+    '.gl td.g{background:#c6e4b0}.gl td.y{background:#f6e29a}.gl td.r{background:#ecaaa8}.gl td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#cdd0d8}.gl td.n.d{background:#262b44;color:#7d86a8}.gl td.n[colspan]{background:#262b44}' +
+    '.gl td.n.f{width:44px;min-width:44px}' +
+    '.gl tr.tot td.n,.gl tr.tot td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#e6e8f4;color:#11152b;font-weight:800}.gl tr.tot td.s1{font-size:.58rem;font-weight:800;color:#8f98bb}' +
+    '.gh{margin:8px 0 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em}' +
+    '.rk{display:flex;gap:6px;margin:6px 0 0}.rk div{flex:1;border:1px solid #262b44;border-radius:8px;padding:3px 4px;text-align:center;background:#171c36;font-size:.56rem;font-weight:800;letter-spacing:.05em;color:#8f98bb;white-space:nowrap}.rk b{display:block;font-size:.85rem;color:#fff;letter-spacing:0;line-height:1.15}' +
+    '.pv{margin-top:8px}.pv details{border-top:1px solid #262b46}.pv summary{cursor:pointer;list-style:none;padding:8px 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em;display:flex;justify-content:space-between}.pv summary::-webkit-details-marker{display:none}.pv summary:after{content:"VIEW";font-size:.62rem;color:#5f9bff}.pv details[open] summary:after{content:"HIDE"}' +
+    '.gl.lb{margin:0;padding:0 4px 8px}.gl.lb td.s2.pl{display:table-cell;text-align:left;width:auto;min-width:112px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8eaf6;padding:0 6px 0 2px;cursor:pointer}.gl.lb td.pl i{display:inline-block;font-style:normal;min-width:26px;margin-right:5px;padding:0 3px;border-radius:4px;text-align:center;font-size:.56rem;line-height:15px;color:#fff;vertical-align:1px}' +
+    '.gl.lb td.pl .pn{font-weight:800}.gl.lb td.pl small{display:block;margin:-2px 0 0 31px;line-height:1;font-size:.58rem;font-weight:700;color:#8f98bb}.gl.lb th.s2{text-align:left;padding-left:34px;min-width:112px}.gl.lb tr[data-id]:hover td.s2{background:#1a1f3a}';
+  window.DTFLog = { render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, lbTable: lbTable, seasonList: seasonList, css: CSS };
 })();
