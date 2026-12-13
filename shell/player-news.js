@@ -32,7 +32,7 @@
     '#dtfn .bd{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 12px calc(14px + env(safe-area-inset-bottom));overscroll-behavior:contain}#dtfn .em{padding:14px 6px;text-align:center;color:#9aa1bd;font-size:.85rem}' +
     '#dtfn .nc{margin-top:8px;border:1px solid #262b46;border-radius:12px;background:#171c36;padding:6px 6px 6px 4px;display:flex;gap:2px}#dtfn .ax{flex:none;display:flex;flex-direction:column;justify-content:center;gap:0}#dtfn .ar{flex:none;width:28px;height:30px;border:0;border-radius:8px;background:transparent;color:#e8eaf6;font-size:1.4rem;cursor:pointer;display:flex;align-items:center;justify-content:center}#dtfn .ar:disabled{opacity:.15;cursor:default}' +
     '#dtfn .nb{flex:1;min-width:0;padding:2px 4px}#dtfn .nh{display:flex;gap:8px;align-items:flex-start}#dtfn .nh .t{flex:1;min-width:0;font-weight:700;font-size:.78rem;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#dtfn .rt{flex:none;display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}#dtfn .rt b{font-size:.66rem;color:#ffa24a}#dtfn .rt i{font-style:normal;font-size:.56rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#9aa1bd}' +
-    '#dtfn .tx{margin-top:3px;font-size:.74rem;line-height:1.35;max-height:4.1em;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}#dtfn .nf{display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:.6rem;font-weight:700;color:#9aa1bd}#dtfn .nf a{color:#5f9bff;text-decoration:none}' +
+    '#dtfn .tx{margin-top:3px;font-size:.74rem;line-height:1.35;min-height:7.1em;max-height:7.1em;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}#dtfn .nf{display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:.6rem;font-weight:700;color:#9aa1bd}#dtfn .nf a{color:#5f9bff;text-decoration:none}' +
     '@media(prefers-reduced-motion:reduce){#dtfn,#dtfn .sh{transition:none}}';
   var TC = { ARI: '#97233F', ATL: '#A71930', BAL: '#4b2fa8', BUF: '#00338D', CAR: '#0085CA', CHI: '#1c3d73', CIN: '#FB4F14', CLE: '#d9531e', DAL: '#1f4fb4', DEN: '#FB4F14', DET: '#0076B6', GB: '#2e5a4b', HOU: '#1b4a66', IND: '#1a4f9c', JAX: '#006778', KC: '#E31837', LV: '#4a4f57', LAC: '#0080C6', LA: '#1f4fb4', MIA: '#008E97', MIN: '#4F2683', NE: '#1b3d73', NO: '#9a8452', NYG: '#2447b5', NYJ: '#125740', PHI: '#004C54', PIT: '#b8860b', SF: '#AA0000', SEA: '#1e5aa8', TB: '#D50A0A', TEN: '#4B92DB', WAS: '#7a1f1f' };
   function fillAbout(p) {
@@ -52,13 +52,13 @@
     if (!list.length) { box.innerHTML = '<div class="nb"><div class="nh"><div class="t">No recent news for this player.</div></div></div>'; return; }
     var n = list[st.i], m = n.metadata || {}, tot = list.length;
     box.innerHTML = '<div class="ax"><button class="ar" type="button" data-d="-1" aria-label="Newer news"' + (st.i > 0 ? '' : ' disabled') + '>&#8249;</button><button class="ar" type="button" data-d="1" aria-label="Older news"' + (st.i < tot - 1 ? '' : ' disabled') + '>&#8250;</button></div>' +
-      '<div class="nb"><div class="nh"><div class="t">' + esc(m.title || 'Update') + '</div><div class="rt"><b>' + esc(n.published ? ago(n.published) : '') + '</b><i>' + esc(srcName(n.source)) + '</i></div></div>' +
+      '<div class="nb"><div class="nh"><div class="t">' + esc(m.title || 'Update') + '</div><div class="rt"><b>' + esc(n.published ? ago(n.published) : '') + '</b></div></div>' +
       '<div class="tx" tabindex="0">' + esc(m.description || '') + (m.analysis ? ' ' + esc(m.analysis) : '') + '</div>' +
-      '<div class="nf"><span>' + (tot > 1 ? (st.i + 1) + ' of ' + tot : '') + '</span>' + (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">Read more &#8599;</a>' : '') + '</div></div>';
+      '<div class="nf"><span>' + (tot > 1 ? (st.i + 1) + ' of ' + tot : '') + '</span>' + (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(srcName(n.source)) + ' &#8599;</a>' : '<span>' + esc(srcName(n.source)) + '</span>') + '</div></div>';
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=21'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=22'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   function lifetime(id) {
@@ -124,6 +124,12 @@
       return window.DTFLog.render(p).then(function (r) {
         if (el !== mine) return;
         q('dtfn-rk').innerHTML = r.ranks; q('dtfn-log').innerHTML = r.log;
+        var rkEl = q('dtfn-rk'), goLb = function (e) {
+          var t = e.target.closest && e.target.closest('.lk'); if (!t || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault();
+          var pos = t.getAttribute('data-lb') || '', s = t.getAttribute('data-s') || '';
+          if (window.DTFPlayersGo) { close(); window.DTFPlayersGo(pos, s); } else location.href = '/players/?lb=' + encodeURIComponent(pos || 'ALL') + (s ? '&s=' + encodeURIComponent(s) : '');
+        };
+        rkEl.addEventListener('click', goLb); rkEl.addEventListener('keydown', goLb);
         q('dtfn-pv').innerHTML = window.DTFLog.seasons(r.ctx).map(function (y) { return '<details data-y="' + y + '"><summary>' + y + '</summary><div class="pb"></div></details>'; }).join('');
         [].forEach.call(q('dtfn-pv').querySelectorAll('details'), function (d) {
           d.addEventListener('toggle', function () {
