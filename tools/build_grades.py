@@ -15,7 +15,7 @@ of the components a manager has data for (weights below), re-ranked among that s
   Free agents  2021 on: the same for free (no-bid) pickups.
   Matchup luck wins minus the wins the weekly scores deserved (every other team's score is a coin flip against yours).
   Injury luck  estimated points lost to players the manager regularly started being ruled Out (nflverse reports), against a 7-point replacement.
-The current season is provisional until it ends."""
+The season in progress is left out until it ends (INCLUDE_PROVISIONAL turns on provisional grades)."""
 import argparse, collections, csv, datetime as dt, io, json, os, re, sys, time, urllib.request
 
 HUB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,6 +25,7 @@ WEIGHTS = {'draft': 30, 'sitstart': 26, 'trades': 16, 'waivers': 16, 'fa': 12}
 INJ_URL = 'https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_%d.csv'
 PLAYERS_URL = 'https://api.sleeper.app/v1/players/nfl'
 REPL = 7.0
+INCLUDE_PROVISIONAL = False   # flip to True to publish a provisional grade for the season in progress
 LETTERS = [(93, 'A+'), (85, 'A'), (78, 'A-'), (71, 'B+'), (63, 'B'), (56, 'B-'), (49, 'C+'), (41, 'C'), (34, 'C-'), (27, 'D+'), (18, 'D'), (10, 'D-'), (0, 'F')]
 NN = lambda s: re.sub(r'[^a-z]', '', re.sub(r'\b(jr|sr|ii|iii|iv|v)\b\.?', '', (s or '').lower()))
 
@@ -236,10 +237,12 @@ def main():
             st = standing({m: v for m, v in raw_score.items() if len(rows[m]['c']) >= 4})
             for m, s in st.items():
                 rows[m]['o'] = {'score': round(raw_score[m], 1), 's': s, 'g': letter(s), 'parts': len(rows[m]['c'])}
+        if y == cur and not fin.get(y, False) and not INCLUDE_PROVISIONAL:
+            continue   # the season in progress is not graded yet
         result[str(y)] = {'n': len(ms), 'provisional': y == cur and not fin.get(y, False), 'm': {m: r for m, r in rows.items() if r['c'] or r['l']}}
     out = {'generated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'weights': WEIGHTS, 'current': cur, 'seasons': result,
            'managers': sorted({m for v in result.values() for m in v['m']}),
-           'active': sorted({m for m in pool.get(cur, ())})}
+           'active': sorted({m for m in pool.get(cur, ())}), 'latest': max(int(k) for k in result)}
     with open(OUT, 'w', encoding='utf-8') as f:
         json.dump(out, f, separators=(',', ':'), ensure_ascii=False)
     print('grades: %d seasons, %d managers, %d KB' % (len(result), len(out['managers']), os.path.getsize(OUT) // 1024))
