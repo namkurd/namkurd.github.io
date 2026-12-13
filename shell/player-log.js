@@ -107,7 +107,7 @@
     var good = sign > 0 ? v >= hi : v <= lo, bad = sign > 0 ? v <= lo : v >= hi;
     return good ? ' g' : bad ? ' r' : ' y';
   }
-  function table(weeks, byeWk, last, pos, team, sc, season, yr) {
+  function table(weeks, byeWk, last, pos, team, sc, season, yr, sch) {
     var cols = columns(pos, sc), rows = [];
     var nw = Number(season) < 2021 ? 17 : 18;   // 17-game seasons before 2021
     var wk = []; for (var w = 1; w <= nw; w++) wk.push(w);
@@ -121,9 +121,9 @@
     var h = '<div class="gl"><table><thead><tr class="gg">' + (yr ? '<th class="s1 yr" colspan="2">' + esc(season) + '</th>' : '<th class="s1"></th><th class="s2"></th>') + '<th colspan="' + (1 + (showSnp ? 1 : 0)) + '">FANTASY</th>' + groups.map(function (g) { return '<th colspan="' + g.n + '">' + esc(g.g) + '</th>'; }).join('') + '</tr>' +
       '<tr><th class="s1">WK</th><th class="s2">OPP</th><th>FPTS</th>' + (showSnp ? '<th>SNP%</th>' : '') + cols.map(function (c) { return '<th title="' + esc(c[1]) + '">' + esc(c[0]) + '</th>'; }).join('') + '</tr></thead><tbody>';
     wk.forEach(function (w, i) {
-      var e = lines[i], bye = byeWk === w && !e, opp = e && e.opponent ? (e.is_away_team ? '@' : '') + e.opponent : bye ? 'BYE' : '\u2013';
+      var e = lines[i], bye = (byeWk === w || (sch && !sch[w])) && !e, up = !e && !bye && sch && sch[w], opp = e && e.opponent ? (e.is_away_team ? '@' : '') + e.opponent : bye ? 'BYE' : up ? sch[w] : '\u2013';
       var oc = e ? shade(fp, i, 1).trim() : '';
-      h += '<tr><td class="s1">' + w + '</td><td class="s2' + (bye ? ' bye' : '') + (oc ? ' o' + oc : '') + '">' + esc(opp) + '</td>';
+      h += '<tr><td class="s1">' + w + '</td><td class="s2' + (bye ? ' bye' : '') + (up ? ' up' : '') + (oc ? ' o' + oc : '') + '">' + esc(opp) + '</td>';
       if (bye) { h += '<td class="n d" colspan="' + (1 + (showSnp ? 1 : 0) + cols.length) + '"></td></tr>'; return; }
       h += '<td class="n ' + (e ? 'f' : 'd') + '">' + (fp[i] == null ? '-' : fmt(fp[i])) + '</td>' + (showSnp ? '<td class="n' + (e ? shade(snp, i, 1) : ' d') + '">' + (snp[i] == null ? '-' : snp[i]) + '</td>' : '');
       cols.forEach(function (c, j) { h += '<td class="n' + (e ? shade(cv[j], i, colSign(c, sc)) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
@@ -151,6 +151,13 @@
       return { weeks: weeks, last: last };
     });
   }
+  // the season's schedule: { week: 'OPP' | '@OPP' } for one team (Sleeper's schedule feed, ~27 KB, cached for the session)
+  function sched(season, team) {
+    if (!team) return Promise.resolve(null);
+    return once('sch' + season, function () { return get('https://api.sleeper.app/schedule/nfl/regular/' + season); }, 6 * 3600 * 1000).then(function (g) {
+      var m = {}; (g || []).forEach(function (x) { if (x.home === team) m[x.week] = x.away; else if (x.away === team) m[x.week] = '@' + x.home; }); return Object.keys(m).length ? m : null;
+    }).catch(function () { return null; });
+  }
   function byes() { return once('byes', function () { return get('/data/cache/pl_byes.json').catch(function () { return {}; }); }, 24 * 3600 * 1000); }
   // -> { ranks: html, log: html, ctx } ; ctx is handed back to prior() for the collapsed earlier seasons
   function render(p) {
@@ -158,7 +165,7 @@
     return leagueId(p.lid).then(function (lid) {
       return league(lid).then(function (lg) {
         var sc = lg.scoring_settings || {}, season = String(lg.season || new Date().getFullYear());
-        return Promise.all([weeksOf(id, season), byes(), seasonAll(season).catch(function () { return null; }), info(id).catch(function () { return {}; })]).then(function (a) {
+        return Promise.all([weeksOf(id, season), byes(), seasonAll(season).catch(function () { return null; }), info(id).catch(function () { return {}; }), info(id).catch(function () { return {}; }).then(function (i) { return sched(season, (i && i.team) || p.team || null); })]).then(function (a) {
           var W = a[0], all = a[2], pos = p.pos || ((all || []).filter(function (x) { return x.id === id; })[0] || {}).pos || '', team = p.team || '';
           var rk = all && pos ? ranks(all, sc, id, pos) : null, ctx = { id: id, sc: sc, pos: pos, team: team, season: season, first: pos !== 'DEF' && a[3] && a[3].years_exp != null ? Number(season) - Number(a[3].years_exp) : 2021 };
           var chips = '';
@@ -166,7 +173,7 @@
             var gp = Number(rk.gp) || Object.keys(W.weeks).length;
             chips = '<div class="rk" title="Ranked among all ' + rk.tot + ' players with a stat line this season, scored with this league&rsquo;s settings (' + rk.ptot + ' at ' + esc(pos) + ')"><div><b>#' + rk.pos + '</b>' + esc(pos) + '</div><div><b>#' + rk.ov + '</b>OVR</div><div><b>' + fmt(rk.pts) + '</b>PTS</div><div><b>' + (gp ? fmt(rk.pts / gp) : '-') + '</b>PPG</div></div>';
           }
-          var log = Object.keys(W.weeks).length || rk ? table(W.weeks, ((a[1] || {})[season] || {})[team], W.last, pos, team, sc, season, true) : '<div class="em">No stats for this player this season yet.</div>';
+          var log = Object.keys(W.weeks).length || rk ? table(W.weeks, ((a[1] || {})[season] || {})[team], W.last, pos, team, sc, season, true, a[4]) : '<div class="em">No stats for this player this season yet.</div>';
           return { ranks: chips, log: log, ctx: ctx };
         });
       });
@@ -277,7 +284,7 @@
     '.gl th{font-size:.6rem;font-weight:800;letter-spacing:.06em;color:#8f98bb;text-align:center;padding:2px 2px;white-space:nowrap;background:#11152b;text-transform:uppercase}' +
     '.gl tr.gg th{font-size:.62rem;letter-spacing:.07em;color:#c9cee6;padding:4px 2px 3px;border-bottom:1px solid #2a3050}.gl tr.gg th:empty{border-bottom-color:transparent}' +
     '.gl td{padding:0 3px;width:33px;min-width:33px;height:22px;line-height:22px;text-align:center;border-radius:2px;background:#262b44;color:#7d86a8;white-space:nowrap}.gl td.n{color:#1b1f33}.gl td.n.f{background:#cdd0d8}' +
-    '.gl td.s1,.gl td.s2{background:#11152b;color:#9aa3c6;width:auto;min-width:0;border-radius:0}.gl td.s2{font-weight:800;color:#ffa24a}.gl td.s2.og{color:#6fd07a}.gl td.s2.oy{color:#ffa24a}.gl td.s2.or{color:#ff7d6e}.gl td.s2.bye{color:#c9cee6}' +
+    '.gl td.s1,.gl td.s2{background:#11152b;color:#9aa3c6;width:auto;min-width:0;border-radius:0}.gl td.s2{font-weight:800;color:#ffa24a}.gl td.s2.og{color:#6fd07a}.gl td.s2.oy{color:#ffa24a}.gl td.s2.or{color:#ff7d6e}.gl td.s2.bye{color:#c9cee6}.gl td.s2.up{color:#8f98bb}' +
     '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;width:20px;min-width:20px;padding:0 2px}.gl th.s2,.gl td.s2{position:sticky;left:23px;z-index:2;width:36px;min-width:36px;padding:0 2px}' +
     '.gl td.g{background:#c6e4b0}.gl td.y{background:#f6e29a}.gl td.r{background:#ecaaa8}.gl td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#cdd0d8}.gl td.n.d{background:#262b44;color:#7d86a8}.gl td.n[colspan]{background:#262b44}' +
     '.gl td.n.f{width:44px;min-width:44px}' +
