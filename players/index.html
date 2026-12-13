@@ -234,9 +234,11 @@
       }).catch(function () { LB.busy = false; host.innerHTML = '<div class="note" style="padding:14px">Couldn’t load the leaderboard. Check your connection and try again.</div>'; });
       return;
     }
+    var oldGl = host.querySelector('.gl.lb'), sl = oldGl ? oldGl.scrollLeft : 0;
     var past = LB.data.season !== LB.data.current, t = window.DTFLog.lbTable(LB.data, ST.pos, past ? null : LB.own, ST.q.toLowerCase().trim(), ST.lbShown, ST.lbSort);
     $('cnt').textContent = t.total.toLocaleString() + ' players';
     host.innerHTML = '<div id="lbw">' + t.html + (t.total > t.shown ? '<div class="note" style="text-align:center">Showing ' + t.shown + ' of ' + t.total + ' — scroll for more</div>' : '') + '</div>';
+    var ngl = host.querySelector('.gl.lb'); if (ngl && sl) ngl.scrollLeft = sl;
   }
   document.addEventListener('click', function (e) {
     var h = e.target.closest && e.target.closest('.gl.lb th[data-k]'); if (!h || !LB.data) return;
