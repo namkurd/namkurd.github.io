@@ -107,7 +107,7 @@
     var good = sign > 0 ? v >= hi : v <= lo, bad = sign > 0 ? v <= lo : v >= hi;
     return good ? ' g' : bad ? ' r' : ' y';
   }
-  function table(weeks, byeWk, last, pos, team, sc, season) {
+  function table(weeks, byeWk, last, pos, team, sc, season, yr) {
     var cols = columns(pos, sc), rows = [];
     var nw = last > 0 ? 18 : 18;
     var wk = []; for (var w = 1; w <= nw; w++) wk.push(w);
@@ -118,7 +118,7 @@
     var showSnp = pos !== 'K' && pos !== 'DEF' && snp.some(function (x) { return x != null; });
     var groups = [], base = 1 + (showSnp ? 1 : 0);
     cols.forEach(function (c) { var g = groupOf(c, pos === 'FB' ? 'RB' : pos), L = groups[groups.length - 1]; if (L && L.g === g) L.n++; else groups.push({ g: g, n: 1 }); });
-    var h = '<div class="gl"><table><thead><tr class="gg"><th class="s1"></th><th class="s2"></th><th colspan="' + (1 + (showSnp ? 1 : 0)) + '">FANTASY</th>' + groups.map(function (g) { return '<th colspan="' + g.n + '">' + esc(g.g) + '</th>'; }).join('') + '</tr>' +
+    var h = '<div class="gl"><table><thead><tr class="gg">' + (yr ? '<th class="s1 yr" colspan="2">' + esc(season) + '</th>' : '<th class="s1"></th><th class="s2"></th>') + '<th colspan="' + (1 + (showSnp ? 1 : 0)) + '">FANTASY</th>' + groups.map(function (g) { return '<th colspan="' + g.n + '">' + esc(g.g) + '</th>'; }).join('') + '</tr>' +
       '<tr><th class="s1">WK</th><th class="s2">OPP</th><th>FPTS</th>' + (showSnp ? '<th>SNP%</th>' : '') + cols.map(function (c) { return '<th title="' + esc(c[1]) + '">' + esc(c[0]) + '</th>'; }).join('') + '</tr></thead><tbody>';
     wk.forEach(function (w, i) {
       var e = lines[i], bye = byeWk === w && !e, opp = e && e.opponent ? (e.is_away_team ? '@' : '') + e.opponent : bye ? 'BYE' : '\u2013';
@@ -166,7 +166,7 @@
             var gp = Number(rk.gp) || Object.keys(W.weeks).length;
             chips = '<div class="rk" title="Ranked among all ' + rk.tot + ' players with a stat line this season, scored with this league&rsquo;s settings (' + rk.ptot + ' at ' + esc(pos) + ')"><div><b>#' + rk.pos + '</b>' + esc(pos) + '</div><div><b>#' + rk.ov + '</b>OVR</div><div><b>' + fmt(rk.pts) + '</b>PTS</div><div><b>' + (gp ? fmt(rk.pts / gp) : '-') + '</b>PPG</div></div>';
           }
-          var log = Object.keys(W.weeks).length || rk ? '<div class="gh">' + esc(season) + '</div>' + table(W.weeks, ((a[1] || {})[season] || {})[team], W.last, pos, team, sc, season) : '<div class="em">No stats for this player this season yet.</div>';
+          var log = Object.keys(W.weeks).length || rk ? table(W.weeks, ((a[1] || {})[season] || {})[team], W.last, pos, team, sc, season, true) : '<div class="em">No stats for this player this season yet.</div>';
           return { ranks: chips, log: log, ctx: ctx };
         });
       });
@@ -272,7 +272,7 @@
     '.gl td.g{background:#c6e4b0}.gl td.y{background:#f6e29a}.gl td.r{background:#ecaaa8}.gl td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#cdd0d8}.gl td.n.d{background:#262b44;color:#7d86a8}.gl td.n[colspan]{background:#262b44}' +
     '.gl td.n.f{width:44px;min-width:44px}' +
     '.gl tr.tot td.n,.gl tr.tot td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#e6e8f4;color:#11152b;font-weight:800}.gl tr.tot td.s1{font-size:.58rem;font-weight:800;color:#8f98bb}' +
-    '.gh{margin:8px 0 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em}' +
+    '.gl th.yr{width:auto;min-width:59px;text-align:left;padding:4px 2px 3px 4px;font-size:.82rem;letter-spacing:.04em;color:#e8eaf6;border-bottom:0}.gh{margin:8px 0 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em}' +
     '.rk{display:flex;gap:6px;margin:6px 0 0}.rk div{flex:1;border:1px solid #262b44;border-radius:8px;padding:3px 4px;text-align:center;background:#171c36;font-size:.56rem;font-weight:800;letter-spacing:.05em;color:#8f98bb;white-space:nowrap}.rk b{display:block;font-size:.85rem;color:#fff;letter-spacing:0;line-height:1.15}' +
     '.pv{margin-top:8px}.pv details{border-top:1px solid #262b46}.pv summary{cursor:pointer;list-style:none;padding:8px 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em;display:flex;justify-content:space-between}.pv summary::-webkit-details-marker{display:none}.pv summary:after{content:"VIEW";font-size:.62rem;color:#5f9bff}.pv details[open] summary:after{content:"HIDE"}' +
     '.gl.lb{margin:0;padding:0 4px 8px}.gl.lb td.s2.pl{display:table-cell;text-align:left;width:auto;min-width:92px;max-width:104px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8eaf6;padding:0 6px 0 2px;cursor:pointer}.gl.lb td.pl i{display:inline-block;font-style:normal;min-width:26px;margin-right:5px;padding:0 3px;border-radius:4px;text-align:center;font-size:.56rem;line-height:15px;color:#fff;vertical-align:1px}' +

@@ -22,13 +22,13 @@
   }
   var CSS = '#dtfn{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);opacity:0;transition:opacity .2s}#dtfn.on{opacity:1}' +
     '#dtfn .sh{width:min(560px,100%);max-height:96vh;display:flex;flex-direction:column;background:#11152b;color:#e8eaf6;border-radius:16px 16px 0 0;transform:translateY(24px);transition:transform .22s;font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}#dtfn.on .sh{transform:none}' +
-    '#dtfn .bn{position:relative;flex:none;height:78px;display:flex;align-items:flex-end;overflow:hidden;border-radius:16px 16px 0 0;background:linear-gradient(135deg,var(--tc,#3a4160),#11152b 92%)}#dtfn .bn .lg{position:absolute;left:-14px;top:-8px;width:110px;height:110px;object-fit:contain;opacity:.2}' +
-    '#dtfn .bn .ph{position:relative;flex:none;width:76px;height:72px;object-fit:cover;object-position:top;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}#dtfn .bn .ph.df{object-fit:contain;width:56px;height:56px;margin:0 10px 10px 12px;-webkit-mask-image:none;mask-image:none}' +
-    '#dtfn .bn .nm{position:relative;flex:0 1 auto;min-width:0;padding:0 8px 8px 6px}#dtfn .bn .nm i{display:block;font-style:normal;font-weight:800;font-size:.7rem;letter-spacing:.03em;text-transform:uppercase;color:#fff;line-height:1.1}#dtfn .bn .nm b{display:block;font-weight:900;font-size:1.2rem;text-transform:uppercase;color:#fff;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '#dtfn .bn .ab{margin-top:3px;font-size:.62rem;font-weight:800;letter-spacing:.03em;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dtfn .bn .ab em{font-style:normal;color:#9cc2ff}' +
-    '#dtfn .bn .lt{position:absolute;right:8px;top:0;text-align:right;font-weight:800;font-size:.6rem;line-height:1.25;color:rgba(255,255,255,.85);white-space:nowrap}#dtfn .bn .nm .lt b{display:inline;color:#fff;font-size:.7rem;font-weight:800;text-transform:none;line-height:inherit;overflow:visible}' +
-    '#dtfn .x{display:block;position:absolute;right:5px;top:3px;z-index:3;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-size:1.15rem;font-weight:800;line-height:1;cursor:pointer}' +
-    '#dtfn .pb{display:block}#dtfn .bn{touch-action:none}#dtfn .bn .hd{position:absolute;left:50%;top:5px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgba(255,255,255,.45);z-index:2}#dtfn .bn .nk{font-size:.74rem;font-weight:700;text-transform:none;letter-spacing:0;color:rgba(255,255,255,.78);margin-left:5px}#dtfn .bn .lg.mg{border-radius:22%}' +
+    '#dtfn .bn{position:relative;flex:none;height:98px;display:flex;align-items:flex-end;overflow:hidden;border-radius:16px 16px 0 0;background:linear-gradient(135deg,var(--tc,#3a4160),#11152b 92%)}#dtfn .bn .lg{position:absolute;left:96px;top:-12px;width:122px;height:122px;object-fit:contain;opacity:.2}' +
+    '#dtfn .bn .ph{position:relative;flex:none;width:95px;height:90px;object-fit:cover;object-position:top;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}#dtfn .bn .ph.df{object-fit:contain;width:70px;height:70px;margin:0 12px 12px 15px;-webkit-mask-image:none;mask-image:none}' +
+    '#dtfn .bn .nm{position:relative;flex:0 1 auto;min-width:0;padding:0 10px 10px 8px}#dtfn .bn .nm i{display:block;font-style:normal;font-weight:800;font-size:.875rem;letter-spacing:.03em;text-transform:uppercase;color:#fff;line-height:1.1}#dtfn .bn .nm b{display:block;font-weight:900;font-size:1.5rem;text-transform:uppercase;color:#fff;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#dtfn .bn .ab{margin-top:4px;font-size:.78rem;font-weight:800;letter-spacing:.03em;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dtfn .bn .ab em{font-style:normal;color:#9cc2ff}' +
+    '#dtfn .bn .lt{position:absolute;right:10px;top:0;text-align:right;font-weight:800;font-size:.75rem;line-height:1.25;color:rgba(255,255,255,.85);white-space:nowrap}#dtfn .bn .nm .lt b{display:inline;color:#fff;font-size:.88rem;font-weight:800;text-transform:none;line-height:inherit;overflow:visible}' +
+    '#dtfn .x{display:block;position:absolute;right:6px;top:4px;z-index:3;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-size:1.15rem;font-weight:800;line-height:1;cursor:pointer}' +
+    '#dtfn .pb{display:block}#dtfn .bn .hd{position:absolute;left:50%;top:5px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgba(255,255,255,.45);z-index:2}#dtfn .bn .nk{font-size:.9rem;font-weight:700;text-transform:none;letter-spacing:0;color:rgba(255,255,255,.78);margin-left:5px}#dtfn .bn .lg.mg{border-radius:22%}' +
     '#dtfn .bd{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 12px calc(14px + env(safe-area-inset-bottom));overscroll-behavior:contain}#dtfn .em{padding:14px 6px;text-align:center;color:#9aa1bd;font-size:.85rem}' +
     '#dtfn .nc{margin-top:8px;border:1px solid #262b46;border-radius:12px;background:#171c36;padding:6px 6px 6px 4px;display:flex;gap:2px}#dtfn .ax{flex:none;display:flex;flex-direction:column;justify-content:center;gap:0}#dtfn .ar{flex:none;width:28px;height:30px;border:0;border-radius:8px;background:transparent;color:#e8eaf6;font-size:1.4rem;cursor:pointer;display:flex;align-items:center;justify-content:center}#dtfn .ar:disabled{opacity:.15;cursor:default}' +
     '#dtfn .nb{flex:1;min-width:0;padding:2px 4px}#dtfn .nh{display:flex;gap:8px;align-items:flex-start}#dtfn .nh .t{flex:1;min-width:0;font-weight:700;font-size:.78rem;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#dtfn .rt{flex:none;display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}#dtfn .rt b{font-size:.66rem;color:#ffa24a}#dtfn .rt i{font-style:normal;font-size:.56rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#9aa1bd}' +
@@ -57,7 +57,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=11'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=12'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   function lifetime(id) {
@@ -82,15 +82,22 @@
     var mine = el, q = function (id) { return mine.querySelector('#' + id); };
     el.addEventListener('click', function (e) { if (e.target === mine) close(); }); el.querySelector('.x').addEventListener('click', close);
     document.addEventListener('keydown', onKey, true);
-    // swipe down on the header (or the dimmed area above it) to close
-    var sh = el.querySelector('.sh'), y0 = null, dy = 0;
-    function dragStart(e) { if (e.currentTarget === el && e.target !== el) return; if (e.touches && e.touches.length === 1) { y0 = e.touches[0].clientY; dy = 0; } }
-    function dragMove(e) { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transition = 'none'; sh.style.transform = 'translateY(' + dy + 'px)'; }
-    function dragEnd() { if (y0 == null) return; y0 = null; sh.style.transition = 'transform .2s'; if (dy > 70) { sh.style.transform = 'translateY(100%)'; close(); } else sh.style.transform = ''; }
-    [el.querySelector('.bn'), el].forEach(function (t) { t.addEventListener('touchstart', dragStart, { passive: true }); t.addEventListener('touchmove', dragMove, { passive: true }); t.addEventListener('touchend', dragEnd); t.addEventListener('touchcancel', dragEnd); });
+    // pull down to close: works anywhere on the card once its content is scrolled to the top (and on the dimmed area above it)
+    var sh = el.querySelector('.sh'), bd = el.querySelector('.bd'), drag = null;
+    function atTop(t) { for (var n = t; n && n !== sh; n = n.parentNode) { if (n.scrollTop > 0 && n.scrollHeight > n.clientHeight) return false; } return bd.scrollTop <= 0; }
+    function dStart(e) { if (e.touches.length !== 1) { drag = null; return; } drag = { y: e.touches[0].clientY, x: e.touches[0].clientX, py: e.touches[0].clientY, on: false, t: e.target, dy: 0 }; }
+    function dMove(e) {
+      if (!drag) return; var y = e.touches[0].clientY, x = e.touches[0].clientX;
+      if (!drag.on) {
+        if (y > drag.py && Math.abs(y - drag.y) > 6 && Math.abs(y - drag.y) > Math.abs(x - drag.x) && atTop(drag.t)) { drag.on = true; drag.y = y; } else { drag.py = y; return; }
+      }
+      drag.dy = Math.max(0, y - drag.y); drag.py = y; sh.style.transition = 'none'; sh.style.transform = 'translateY(' + drag.dy + 'px)'; if (e.cancelable) e.preventDefault();
+    }
+    function dEnd() { if (!drag) return; var d = drag; drag = null; if (!d.on) return; sh.style.transition = 'transform .2s'; if (d.dy > 90) { sh.style.transform = 'translateY(100%)'; close(); } else sh.style.transform = ''; }
+    [sh, el].forEach(function (t) { t.addEventListener('touchstart', function (e) { if (t === el && e.target !== el) return; dStart(e); }, { passive: true }); t.addEventListener('touchmove', function (e) { if (t === el && e.target !== el) return; dMove(e); }, { passive: false }); t.addEventListener('touchend', dEnd); t.addEventListener('touchcancel', dEnd); });
     requestAnimationFrame(function () { mine.classList.add('on'); });
     // keep the stat line clear of the close button
-    function tidy() { var d = mine.querySelector('.lt'), x = mine.querySelector('.x'); if (!d || !x) return; d.style.right = '8px'; var a = d.getBoundingClientRect(), b = x.getBoundingClientRect(); if (a.right > b.left - 6 && a.top < b.bottom) d.style.right = (8 + a.right - (b.left - 6)) + 'px'; }
+    function tidy() { var d = mine.querySelector('.lt'), x = mine.querySelector('.x'); if (!d || !x) return; d.style.right = '10px'; var a = d.getBoundingClientRect(), b = x.getBoundingClientRect(); if (a.right > b.left - 6 && a.top < b.bottom) d.style.right = (10 + a.right - (b.left - 6)) + 'px'; }
     lifetime(p.id).then(function (v) {
       if (v && v.c) { COL = v.c; var ab = mine.querySelector('#dtfn-ab'); if (ab && ab.getAttribute('data-c') !== '1' && ab.getAttribute('data-f') === '1') { ab.setAttribute('data-c', '1'); ab.insertAdjacentHTML('beforeend', ' \u00B7 ' + esc(v.c)); } }
       if (el !== mine || !v || !(v.w + v.l + v.t + v.s)) return; var bn = mine.querySelector('.nm'), d = document.createElement('div'); d.className = 'lt';
