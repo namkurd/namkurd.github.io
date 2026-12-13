@@ -351,6 +351,8 @@ def main():
             for w, c in wks.items():
                 st, ty = rep[w]
                 pl['inj'][st + ('S' if c == 's' else '')] += 1; pl['injtypes'][ty] += 1
+                if st == 'O':
+                    pl.setdefault('outwk', collections.defaultdict(set))[y].add(w)   # weeks he was ruled Out while on a roster (the skull in the week-by-week chart)
     # started points when listed Questionable/Doubtful vs. when not listed
     for pid, pl in P.items():
         g = gid(pid)
@@ -446,7 +448,7 @@ def main():
         mgr = sorted([[m, a[0], a[1], r1(a[2]), r1(a[3]), a[4], a[5]] for m, a in pl['mgr'].items()], key=lambda x: (-x[2], -x[1], x[0]))
         games = sorted(pl['games'], key=lambda g: -g[0])[:5]
         tp = sorted(pl['tp'], key=lambda p: -(p['swing'] or 0))[:8]
-        det = {'bye': {str(y): bye_of(pid, y) for y in sorted({o[1] for o in own}) if bye_of(pid, y)}, 'own': own, 'mgr': mgr, 'tx': sorted(pl['tx'], key=lambda t: (t[0], t[1])), 'dr': sorted(pl['dr']), 'ch': sorted(pl['ch']), 'sk': sorted(pl['sk']), 'fn': sorted(pl['fn']), 'tp': tp, 'sg': sorted(pl['sg']),
+        det = {'bye': {str(y): bye_of(pid, y) for y in sorted({o[1] for o in own}) if bye_of(pid, y)}, 'own': own, 'mgr': mgr, 'tx': sorted(pl['tx'], key=lambda t: (t[0], t[1])), 'dr': sorted(pl['dr']), 'ch': sorted(pl['ch']), 'sk': sorted(pl['sk']), 'fn': sorted(pl['fn']), 'tp': tp, 'sg': sorted(pl['sg']), 'out': {str(y): sorted(ws) for y, ws in (pl.get('outwk') or {}).items()},
                'best': [[r1(g[0]), g[1], g[2], g[3], g[4], g[5]] for g in games], 'tpn': len(pl['tp']),
                'inj': {'O': inj['O'], 'OS': inj['OS'], 'D': inj['D'], 'DS': inj['DS'], 'Q': inj['Q'], 'QS': inj['QS'], 'types': pl['injtypes'].most_common(4),
                        'ppgQ': r1(sum(pl['sp_q']) / len(pl['sp_q'])) if pl['sp_q'] else None, 'nQ': len(pl['sp_q']), 'ppgOk': r1(sum(pl['sp_ok']) / len(pl['sp_ok'])) if pl['sp_ok'] else None}}
