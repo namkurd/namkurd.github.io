@@ -88,6 +88,13 @@ jobs:
       - name: "Players page data"
         continue-on-error: true
         run: python3 tools/build_players.py --rb recordbook
+      # Slim player list (120 KB instead of Sleeper's 2.5 MB) and icon-size copies of the managers' uploaded logos, for the apps
+      - name: "Slim players + small team logos"
+        continue-on-error: true
+        run: |
+          pip install pillow
+          python3 tools/build_players_slim.py
+          python3 tools/build_avatars.py
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
