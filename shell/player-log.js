@@ -51,8 +51,8 @@
     ['FGM', 'Field goals made', ['fgm'], ['fgm', 'fgm_0_19', 'fgm_20_29', 'fgm_30_39', 'fgm_40_49', 'fgm_50p'], ['K']], ['FG>30', 'Made-FG yards beyond 30', ['fgm_yds_over_30'], ['fgm_yds_over_30'], ['K']],
     ['FGX', 'Missed field goals', ['fgmiss'], ['fgmiss'], ['K']], ['XP', 'Extra points made', ['xpm'], ['xpm'], ['K']], ['XPX', 'Missed extra points', ['xpmiss'], ['xpmiss'], ['K']],
     // team defenses
-    ['SCK', 'Sacks', ['sack'], ['sack'], ['DEF']], ['INT', 'Interceptions', ['int'], ['int', 'int_td'], ['DEF']], ['IRY', 'Interception return yards', ['int_ret_yd'], ['int_ret_yd'], ['DEF']],
-    ['FR', 'Fumble recoveries (defense and special teams)', ['fum_rec', 'def_st_fum_rec', 'st_fum_rec'], ['fum_rec', 'def_st_fum_rec', 'st_fum_rec'], ['DEF']], ['FF', 'Forced fumbles (defense and special teams)', ['ff', 'def_st_ff', 'st_ff'], ['ff', 'def_st_ff', 'st_ff'], ['DEF']], ['FRY', 'Fumble return yards', ['fum_ret_yd'], ['fum_ret_yd'], ['DEF']],
+    ['SCK', 'Sacks', ['sack'], ['sack'], ['DEF']], ['INT', 'Interceptions', ['int'], ['int', 'int_td'], ['DEF']], ['D Ret Y', 'Return yards (interceptions, fumbles, blocked kicks)', ['int_ret_yd', 'fum_ret_yd', 'blk_kick_ret_yd'], ['int_ret_yd', 'fum_ret_yd', 'blk_kick_ret_yd'], ['DEF']],
+    ['FR', 'Fumble recoveries (defense and special teams)', ['fum_rec', 'def_st_fum_rec', 'st_fum_rec'], ['fum_rec', 'def_st_fum_rec', 'st_fum_rec'], ['DEF']], ['FF', 'Forced fumbles (defense and special teams)', ['ff', 'def_st_ff', 'st_ff'], ['ff', 'def_st_ff', 'st_ff'], ['DEF']],
     ['TD', 'Defensive TDs', ['def_td'], ['def_td'], ['DEF']], ['STY', 'Safeties', ['safe'], ['safe'], ['DEF']], ['BLK', 'Blocked kicks', ['blk_kick'], ['blk_kick', 'blk_kick_ret_yd'], ['DEF']],
     ['TFL', 'Tackles for loss', ['tkl_loss'], ['tkl_loss'], ['DEF']], ['3&O', 'Three-and-outs', ['def_3_and_out'], ['def_3_and_out'], ['DEF']], ['4DS', 'Fourth-down stops', ['def_4_and_stop'], ['def_4_and_stop'], ['DEF']],
     ['PA', 'Points allowed', ['pts_allow'], ['pts_allow', 'pts_allow_0', 'pts_allow_1_6', 'pts_allow_7_13', 'pts_allow_14_20', 'pts_allow_21_27', 'pts_allow_28_34', 'pts_allow_35p'], ['DEF']],
@@ -286,7 +286,7 @@
     '.gl tr.gg th{font-size:.62rem;letter-spacing:.07em;color:#c9cee6;padding:4px 2px 3px;border-bottom:1px solid #2a3050}.gl tr.gg th:empty{border-bottom-color:transparent}' +
     '.gl td{padding:0 3px;width:33px;min-width:33px;height:22px;line-height:22px;text-align:center;border-radius:2px;background:#262b44;color:#7d86a8;white-space:nowrap}.gl td.n{color:#1b1f33}.gl td.n.f{background:#cdd0d8}' +
     '.gl td.s1,.gl td.s2{background:#11152b;color:#9aa3c6;width:auto;min-width:0;border-radius:0}.gl td.s2{font-weight:800;color:#ffa24a}.gl td.s2.og{color:#6fd07a}.gl td.s2.oy{color:#ffa24a}.gl td.s2.or{color:#ff7d6e}.gl td.s2.bye{color:#c9cee6}.gl td.s2.up{color:#8f98bb}' +
-    '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;width:20px;min-width:20px;padding:0 2px}.gl th.s2,.gl td.s2{position:sticky;left:23px;z-index:2;width:36px;min-width:36px;padding:0 2px}' +
+    '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;width:20px;min-width:20px;padding:0 2px;box-shadow:-4px 0 0 #11152b,3px 0 0 #11152b}.gl th.s2,.gl td.s2{position:sticky;left:23px;z-index:2;width:36px;min-width:36px;padding:0 2px}' +
     '.gl td.g{background:#c6e4b0}.gl td.y{background:#f6e29a}.gl td.r{background:#ecaaa8}.gl td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#cdd0d8}.gl td.n.d{background:#262b44;color:#7d86a8}.gl td.n[colspan]{background:#262b44}' +
     '.gl td.n.f{width:44px;min-width:44px}' +
     '.gl tr.tot td.n,.gl tr.tot td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#e6e8f4;color:#11152b;font-weight:800}.gl tr.tot td.s1{font-size:.58rem;font-weight:800;color:#8f98bb}' +
