@@ -51,9 +51,9 @@
     if (!list.length) { box.innerHTML = '<div class="nb"><div class="nh"><div class="t">No recent news for this player.</div></div></div>'; return; }
     var n = list[st.i], m = n.metadata || {}, tot = list.length;
     box.innerHTML = '<div class="ax"><button class="ar" type="button" data-d="-1" aria-label="Newer news"' + (st.i > 0 ? '' : ' disabled') + '>&#8249;</button><button class="ar" type="button" data-d="1" aria-label="Older news"' + (st.i < tot - 1 ? '' : ' disabled') + '>&#8250;</button></div>' +
-      '<div class="nb"><div class="nh"><div class="t">' + esc(m.title || 'Update') + '</div><div class="rt"><b>' + esc(n.published ? ago(n.published) : '') + '</b><i>' + esc(srcName(n.source)) + '</i></div></div>' +
+      '<div class="nb"><div class="nh"><div class="t">' + esc(m.title || 'Update') + '</div><div class="rt"><b>' + esc(n.published ? ago(n.published) : '') + '</b></div></div>' +
       '<div class="tx" tabindex="0">' + esc(m.description || '') + (m.analysis ? ' ' + esc(m.analysis) : '') + '</div>' +
-      '<div class="nf"><span>' + (tot > 1 ? (st.i + 1) + ' of ' + tot : '') + '</span>' + (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">Read more &#8599;</a>' : '') + '</div></div>';
+      '<div class="nf"><span>' + (tot > 1 ? (st.i + 1) + ' of ' + tot : '') + '</span>' + (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(srcName(n.source)) + ' &#8599;</a>' : '<span>' + esc(srcName(n.source)) + '</span>') + '</div></div>';
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
