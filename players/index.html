@@ -86,6 +86,8 @@
   .pcard .pw { position: relative; aspect-ratio: 16 / 9; background: #000; } .pcard iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .pcard .pi { padding: 12px 14px; } .pcard .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .pcard .acts a, .pcard .acts button { font: inherit; font-size: .8rem; font-weight: 700; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--dtf-border); background: none; color: var(--dtf-text); text-decoration: none; cursor: pointer; } .pcard .acts a.yt { border-color: #ff8a3d; color: #ff8a3d; }
+  body.lb .det { display: none; } body.lb .split { grid-template-columns: minmax(0, 1fr); } body.lb #mgr { display: none; }
+  #lbs { font: inherit; font-size: .78rem; font-weight: 700; color: var(--dtf-text); background: none; border: 1px solid var(--dtf-border); border-radius: 10px; padding: 4px 8px; flex: none; } #lbs[hidden] { display: none; }
   #tip { position: fixed; z-index: 2147483000; max-width: 240px; background: #000; color: #fff; border: 1px solid var(--dtf-border); border-radius: 8px; padding: 6px 9px; font-size: .74rem; line-height: 1.3; pointer-events: none; opacity: 0; transition: opacity .1s; }
   #tip.on { opacity: 1; }
 </style></head>
@@ -93,10 +95,10 @@
 <div class="shell">
   <div class="head"><h1>Players</h1><span class="cnt" id="cnt"></span><input type="search" id="q" placeholder="Search player, team or college" aria-label="Search players"><select id="mgr" aria-label="View as manager"></select></div>
   <div class="bar2">
-    <div class="seg" id="grp"><button data-g="overview" aria-pressed="true">Overview</button><button data-g="moves" aria-pressed="false">Moves</button><button data-g="auction" aria-pressed="false">Auction</button><button data-g="health" aria-pressed="false">Injuries</button></div>
-    <div class="seg" id="pos"><button data-p="" aria-pressed="true">All</button><button data-p="QB" aria-pressed="false">QB</button><button data-p="RB" aria-pressed="false">RB</button><button data-p="WR" aria-pressed="false">WR</button><button data-p="TE" aria-pressed="false">TE</button><button data-p="K" aria-pressed="false">K</button><button data-p="DEF" aria-pressed="false">DEF</button></div>
+    <div class="seg" id="grp"><button data-g="lb" aria-pressed="true">Leaderboard</button><button data-g="overview" aria-pressed="false">Overview</button><button data-g="moves" aria-pressed="false">Moves</button><button data-g="auction" aria-pressed="false">Auction</button><button data-g="health" aria-pressed="false">Injuries</button></div>
+    <select id="lbs" aria-label="Season" hidden></select><div class="seg" id="pos"><button data-p="" aria-pressed="true">All</button><button data-p="QB" aria-pressed="false">QB</button><button data-p="RB" aria-pressed="false">RB</button><button data-p="WR" aria-pressed="false">WR</button><button data-p="TE" aria-pressed="false">TE</button><button data-p="K" aria-pressed="false">K</button><button data-p="DEF" aria-pressed="false">DEF</button></div>
   </div>
-  <div class="split"><div class="tw" id="tw"><table class="lt" id="lt"></table></div><aside class="det empty" id="det">Pick a player to see his ownership, moves, auction history, plays and injuries.</aside></div>
+  <div class="split"><div class="tw" id="tw"><table class="lt" id="lt"></table><div id="lbh" hidden></div></div><aside class="det empty" id="det">Pick a player to see his ownership, moves, auction history, plays and injuries.</aside></div>
 </div>
 <div id="tip" role="tooltip"></div>
 <script>
@@ -110,7 +112,7 @@
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   var ESPN = { LAR: 'lar', WAS: 'wsh', JAC: 'jax' };
   function logo(t) { return t ? '<img class="lg" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://a.espncdn.com/i/teamlogos/nfl/500/' + esc((ESPN[t] || t).toLowerCase()) + '.png" onerror="this.style.display=\'none\'">' : ''; }
-  var IX = null, R = [], MG = [], MC = [], CI = {}, DET = {}, ST = { g: ls('dtf.pl.g') || 'overview', pos: '', q: '', mgr: '', sort: null, shown: 80, sel: null, tab: ls('dtf.pl.tab') || 'own' };
+  var IX = null, R = [], MG = [], MC = [], CI = {}, DET = {}, ST = { g: ls('dtf.pl.g2') || 'lb', lbs: '', lbShown: 60, pos: '', q: '', mgr: '', sort: null, shown: 80, sel: null, tab: ls('dtf.pl.tab') || 'own' };
 
   /* ---------- tooltips (header cells, chips, timeline cells) ---------- */
   var tip = $('tip'), tipT = null;
@@ -180,6 +182,8 @@
     return out;
   }
   function paint() {
+    document.body.classList.toggle('lb', ST.g === 'lb'); $('lbs').hidden = ST.g !== 'lb'; $('lt').hidden = ST.g === 'lb'; $('lbh').hidden = ST.g !== 'lb';
+    if (ST.g === 'lb') return paintLb();
     var rows = view(), cols = GROUPS[ST.g], s = ST.sort || { k: DEFSORT[ST.g], d: -1 };
     $('cnt').textContent = rows.length.toLocaleString() + ' players';
     var th = '<th class="l' + (s.k === 'name' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="name" data-tip="Every player who has started a game (2021 on) or been drafted (2012 on)">Player</th><th class="l' + (s.k === 'pos' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="pos">Pos</th>';
@@ -205,11 +209,41 @@
     var h = e.target.closest('th'); if (h) { var k = h.dataset.k, s = ST.sort || { k: DEFSORT[ST.g], d: -1 }; ST.sort = { k: k, d: s.k === k ? -s.d : (k === 'name' || k === 'pos' || k === 'first' ? 1 : -1) }; ST.shown = 80; $('tw').scrollTop = 0; paint(); return; }
     var tr = e.target.closest('tr[data-id]'); if (tr) select(tr.dataset.id);
   });
-  $('tw').addEventListener('scroll', function () { var t = $('tw'); if (t.scrollTop + t.clientHeight > t.scrollHeight - 300 && ST.shown < view().length) { ST.shown += 80; var top = t.scrollTop; paint(); t.scrollTop = top; } });
-  $('q').addEventListener('input', function () { ST.q = this.value; ST.shown = 80; $('tw').scrollTop = 0; paint(); });
+  $('tw').addEventListener('scroll', function () { var t = $('tw'); if (ST.g === 'lb') { if (LB.data && t.scrollTop + t.clientHeight > t.scrollHeight - 300 && ST.lbShown < LB.data.rows.length) { ST.lbShown += 60; var tp = t.scrollTop; paintLb(); t.scrollTop = tp; } return; } if (t.scrollTop + t.clientHeight > t.scrollHeight - 300 && ST.shown < view().length) { ST.shown += 80; var top = t.scrollTop; paint(); t.scrollTop = top; } });
+  $('q').addEventListener('input', function () { ST.q = this.value; ST.shown = 80; ST.lbShown = 60; $('tw').scrollTop = 0; paint(); });
   $('mgr').addEventListener('change', function () { ST.mgr = this.value; ST.shown = 80; $('tw').scrollTop = 0; if (ST.sel) renderDet(); paint(); });
-  $('grp').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.g = b.dataset.g; ST.sort = null; ST.shown = 80; ls('dtf.pl.g', ST.g); [].forEach.call($('grp').children, function (x) { x.setAttribute('aria-pressed', x === b); }); $('tw').scrollTop = 0; paint(); });
-  $('pos').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.pos = b.dataset.p; ST.shown = 80; [].forEach.call($('pos').children, function (x) { x.setAttribute('aria-pressed', x === b); }); $('tw').scrollTop = 0; paint(); });
+  $('grp').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.g = b.dataset.g; ST.sort = null; ST.shown = 80; ls('dtf.pl.g2', ST.g); [].forEach.call($('grp').children, function (x) { x.setAttribute('aria-pressed', x === b); }); $('tw').scrollTop = 0; paint(); });
+  $('pos').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.pos = b.dataset.p; ST.shown = 80; ST.lbShown = 60; [].forEach.call($('pos').children, function (x) { x.setAttribute('aria-pressed', x === b); }); $('tw').scrollTop = 0; paint(); });
+
+
+  /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
+  var LB = { data: null, own: null, key: '', busy: false };
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=7'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function paintLb() {
+    var host = $('lbh'); $('cnt').textContent = '';
+    if (!LB.data || LB.key !== ST.lbs) {
+      if (LB.busy) return; LB.busy = true;
+      host.innerHTML = '<div class="note" style="padding:14px">Loading the leaderboard…</div>';
+      loadLogLib().then(function () { return Promise.all([window.DTFLog.leaderboard(null, ST.lbs || null), window.DTFLog.owners(null).catch(function () { return {}; })]); }).then(function (a) {
+        LB.data = a[0]; LB.own = a[1]; LB.key = ST.lbs; LB.busy = false;
+        if (!ST.lbs) ST.lbs = LB.key = a[0].season;
+        var sel = $('lbs'); sel.innerHTML = window.DTFLog.seasonList(a[0].current).map(function (y) { return '<option value="' + y + '"' + (y === a[0].season ? ' selected' : '') + '>' + y + '</option>'; }).join(''); sel.value = a[0].season;
+        if (!document.getElementById('dtfl-css')) { var st = document.createElement('style'); st.id = 'dtfl-css'; st.textContent = window.DTFLog.css + '#lbw{background:#11152b;padding:4px 0 0;min-height:100%}'; document.head.appendChild(st); }
+        paintLb();
+      }).catch(function () { LB.busy = false; host.innerHTML = '<div class="note" style="padding:14px">Couldn’t load the leaderboard. Check your connection and try again.</div>'; });
+      return;
+    }
+    var past = LB.data.season !== LB.data.current, t = window.DTFLog.lbTable(LB.data, ST.pos, past ? null : LB.own, ST.q.toLowerCase().trim(), ST.lbShown);
+    $('cnt').textContent = t.total.toLocaleString() + ' players';
+    host.innerHTML = '<div id="lbw">' + t.html + (t.total > t.shown ? '<div class="note" style="text-align:center">Showing ' + t.shown + ' of ' + t.total + ' — scroll for more</div>' : '') + '</div>';
+  }
+  $('lbs').addEventListener('change', function () { ST.lbs = this.value; LB.data = null; ST.lbShown = 60; $('tw').scrollTop = 0; paint(); });
+  document.addEventListener('click', function (e) {
+    var tr = e.target.closest && e.target.closest('.gl.lb tr[data-id]'); if (!tr) return;
+    var o = { id: tr.dataset.id, name: tr.dataset.n, pos: tr.dataset.pos, team: tr.dataset.team };
+    var go = function () { window.DTFNews.open(o); };
+    if (window.DTFNews) go(); else { var sc = document.createElement('script'); sc.src = '/shell/player-news.js'; sc.onload = go; document.head.appendChild(sc); }
+  });
 
   /* ---------- detail ---------- */
   function mcol(i) { return 'hsl(' + Math.round(i * 360 / Math.max(1, IX.managers.length) + 8) + ' 68% 58%)'; }
