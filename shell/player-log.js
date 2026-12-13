@@ -37,14 +37,14 @@
     // quarterbacks (passing, rushing, turnovers: no first-down or return columns)
     ['ATT', 'Pass attempts', ['pass_att'], ['pass_att'], ['QB']], ['CMP', 'Completions', ['pass_cmp'], ['pass_cmp'], ['QB']], ['INC', 'Incompletions', ['pass_inc'], ['pass_inc'], ['QB']],
     ['PYD', 'Passing yards', ['pass_yd'], ['pass_yd'], ['QB']], ['PTD', 'Passing TDs', ['pass_td'], ['pass_td', 'pass_td_40p', 'pass_td_50p'], ['QB']], ['INT', 'Interceptions thrown', ['pass_int'], ['pass_int'], ['QB']],
-    ['SCK', 'Times sacked', ['pass_sack'], ['pass_sack'], ['QB']], ['PFD', 'Passing first downs', ['pass_fd'], ['pass_fd'], ['QB']], ['P2', 'Passing 2-pt', ['pass_2pt'], ['pass_2pt'], ['QB']],
+    ['SCK', 'Times sacked', ['pass_sack'], ['pass_sack'], ['QB']],
     // runners and receivers
     ['CAR', 'Carries', ['rush_att'], ['rush_att'], SK.concat('QB')], ['RYD', 'Rushing yards', ['rush_yd'], ['rush_yd'], SK.concat('QB')], ['RTD', 'Rushing TDs', ['rush_td'], ['rush_td', 'rush_td_40p'], SK.concat('QB')],
     ['TAR', 'Targets', ['rec_tgt'], ['*'], SK], ['REC', 'Receptions', ['rec'], ['rec', 'rec_0_4', 'rec_5_9', 'rec_10_19', 'rec_20_29', 'rec_30_39', 'rec_40p'], SK],
     ['YD', 'Receiving yards', ['rec_yd'], ['rec_yd'], SK], ['TD', 'Receiving TDs', ['rec_td'], ['rec_td', 'rec_td_40p', 'rec_td_50p'], SK],
-    ['1st D', 'First downs (rushing + receiving)', ['rush_fd', 'rec_fd'], ['rush_fd', 'rec_fd', 'bonus_fd_rb', 'bonus_fd_wr', 'bonus_fd_te'], SK],
+    ['1st D', 'First downs (passing + rushing + receiving)', ['pass_fd', 'rush_fd', 'rec_fd'], ['*'], SK.concat('QB')],
     ['KR', 'Kick return yards', ['kr_yd'], ['kr_yd', 'kr_td'], SK], ['PR', 'Punt return yards', ['pr_yd'], ['pr_yd', 'pr_td'], SK], ['STTD', 'Special teams TDs', ['st_td', 'kr_td', 'pr_td'], ['st_td', 'kr_td', 'pr_td'], SK],
-    ['2PT', 'Two-point conversions', ['rush_2pt', 'rec_2pt'], ['rush_2pt', 'rec_2pt'], SK.concat('QB')],
+    ['2PT', 'Two-point conversions', ['pass_2pt', 'rush_2pt', 'rec_2pt'], ['pass_2pt', 'rush_2pt', 'rec_2pt'], SK.concat('QB')],
     ['FUM', 'Fumbles', ['fum'], ['fum'], SK.concat('QB')], ['FL', 'Fumbles lost', ['fum_lost'], ['fum_lost'], SK.concat('QB')], ['FR', 'Fumble recoveries', ['fum_rec'], ['fum_rec', 'fum_rec_td'], SK],
     ['BON', 'Yardage / TD bonuses earned', BON, ['bonus_rec_yd_100', 'bonus_rush_yd_100', 'bonus_pass_yd_300', 'bonus_pass_yd_400', 'bonus_rec_yd_200', 'bonus_rush_yd_200', 'bonus_rush_td_qb'], SK.concat('QB')],
     // kickers
@@ -75,7 +75,7 @@
   function columns(pos, sc) {
     var P = pos === 'FB' ? 'RB' : pos;
     // groups run in the order that matters for the position: receivers read receiving then rushing, backs rushing then receiving, QBs passing then rushing
-    var ORD = { QB: ['PASSING', 'RUSHING'], RB: ['RUSHING', 'RECEIVING'], WR: ['RECEIVING', 'RUSHING'], TE: ['RECEIVING', 'RUSHING'] }[P] || [], rest = ['', 'RETURNS', 'MISC'];
+    var ORD = { QB: ['', 'PASSING', 'RUSHING'], RB: ['', 'RUSHING', 'RECEIVING'], WR: ['', 'RECEIVING', 'RUSHING'], TE: ['', 'RECEIVING', 'RUSHING'] }[P] || [], rest = ['RETURNS', 'MISC'];
     function rank(c) { var g = groupOf(c, P), i = ORD.indexOf(g); return i >= 0 ? i : ORD.length + Math.max(0, rest.indexOf(g)); }
     return COLS.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { var c = x.c; return c[4].indexOf(P) >= 0 && (c[3].indexOf('*') >= 0 || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; })); })
       .sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
@@ -228,7 +228,7 @@
   // ALL view: just the headline passing / rushing / receiving numbers. A position view: every stat that position has, scored or not, plus per-play rates
   function lbColumns(pos, sc) {
     if (!pos) return COLS.filter(function (c) { return ALLSET.indexOf(c[0]) >= 0 && c[4].indexOf('DEF') < 0 && c[4].indexOf('K') < 0; });
-    var P = pos === 'FB' ? 'RB' : pos, ORD = { QB: ['PASSING', 'RUSHING'], RB: ['RUSHING', 'RECEIVING'], WR: ['RECEIVING', 'RUSHING'], TE: ['RECEIVING', 'RUSHING'] }[P] || [], rest = ['', 'RETURNS', 'MISC'];
+    var P = pos === 'FB' ? 'RB' : pos, ORD = { QB: ['', 'PASSING', 'RUSHING'], RB: ['', 'RUSHING', 'RECEIVING'], WR: ['', 'RECEIVING', 'RUSHING'], TE: ['', 'RECEIVING', 'RUSHING'] }[P] || [], rest = ['RETURNS', 'MISC'];
     function rank(c) { var g = groupOf(c, P), i = ORD.indexOf(g); return i >= 0 ? i : ORD.length + Math.max(0, rest.indexOf(g)); }
     return COLS.concat(EXTRA).map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { return x.c[4].indexOf(P) >= 0; }).sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
   }

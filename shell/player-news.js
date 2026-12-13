@@ -22,10 +22,10 @@
   }
   var CSS = '#dtfn{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);opacity:0;transition:opacity .2s}#dtfn.on{opacity:1}' +
     '#dtfn .sh{width:min(560px,100%);max-height:96vh;display:flex;flex-direction:column;background:#11152b;color:#e8eaf6;border-radius:16px 16px 0 0;transform:translateY(24px);transition:transform .22s;font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}#dtfn.on .sh{transform:none}' +
-    '#dtfn .bn{position:relative;flex:none;height:98px;display:flex;align-items:flex-end;overflow:hidden;border-radius:16px 16px 0 0;background:linear-gradient(135deg,var(--tc,#3a4160),#11152b 92%)}#dtfn .bn .lg{position:absolute;left:96px;top:-12px;width:122px;height:122px;object-fit:contain;opacity:.2}' +
+    '#dtfn .bn{position:relative;flex:none;min-height:98px;padding-top:14px;box-sizing:border-box;display:flex;align-items:flex-end;overflow:hidden;border-radius:16px 16px 0 0;background:linear-gradient(135deg,var(--tc,#3a4160),#11152b 92%)}#dtfn .bn .lg{position:absolute;left:96px;top:-12px;width:122px;height:122px;object-fit:contain;opacity:.2}' +
     '#dtfn .bn .ph{position:relative;flex:none;width:95px;height:90px;object-fit:cover;object-position:top;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}#dtfn .bn .ph.df{object-fit:contain;width:70px;height:70px;margin:0 12px 12px 15px;-webkit-mask-image:none;mask-image:none}' +
-    '#dtfn .bn .nm{position:relative;flex:0 1 auto;min-width:0;padding:0 10px 10px 8px}#dtfn .bn .nm i{display:block;font-style:normal;font-weight:800;font-size:.875rem;letter-spacing:.03em;text-transform:uppercase;color:#fff;line-height:1.1}#dtfn .bn .nm b{display:block;font-weight:900;font-size:1.5rem;text-transform:uppercase;color:#fff;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '#dtfn .bn .ab{margin-top:4px;font-size:.78rem;font-weight:800;letter-spacing:.03em;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dtfn .bn .ab em{font-style:normal;color:#9cc2ff}' +
+    '#dtfn .bn .nm{position:relative;flex:0 1 auto;min-width:0;padding:0 10px 10px 8px}#dtfn .bn .nm i{display:block;font-style:normal;font-weight:800;font-size:.875rem;letter-spacing:.03em;text-transform:uppercase;color:#fff;line-height:1.1}#dtfn .bn .nm b{display:block;font-weight:900;font-size:1.5rem;text-transform:uppercase;color:#fff;line-height:1.05;white-space:normal;overflow:visible}' +
+    '#dtfn .bn .ab{margin-top:4px;font-size:.78rem;font-weight:800;letter-spacing:.03em;color:rgba(255,255,255,.78);white-space:normal;line-height:1.25}#dtfn .bn .ab em{font-style:normal;color:#9cc2ff}' +
     '#dtfn .bn .lt{position:absolute;right:10px;top:0;text-align:right;font-weight:800;font-size:.75rem;line-height:1.25;color:rgba(255,255,255,.85);white-space:nowrap}#dtfn .bn .nm .lt b{display:inline;color:#fff;font-size:.88rem;font-weight:800;text-transform:none;line-height:inherit;overflow:visible}' +
     '#dtfn .x{display:block;position:absolute;right:6px;top:4px;z-index:3;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-size:1.15rem;font-weight:800;line-height:1;cursor:pointer}' +
     '#dtfn .pb{display:block}#dtfn .bn .hd{position:absolute;left:50%;top:5px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgba(255,255,255,.45);z-index:2}#dtfn .bn .nk{font-size:.9rem;font-weight:700;text-transform:none;letter-spacing:0;color:rgba(255,255,255,.78);margin-left:5px}#dtfn .bn .lg.mg{border-radius:22%}' +
@@ -57,7 +57,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=12'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=13'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   function lifetime(id) {
