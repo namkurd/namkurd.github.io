@@ -207,12 +207,13 @@
   function rosterInfo(lid) {
     return leagueId(lid).then(function (id) {
       return once('ri' + id, function () {
-        return Promise.all([get(G + '/league/' + id + '/rosters'), get('/SleeperLiveRumbles/rumbles_history.json').catch(function () { return {}; }), get(G + '/league/' + id + '/users').catch(function () { return []; })]).then(function (a) {
+        return Promise.all([get(G + '/league/' + id + '/rosters'), get('/SleeperLiveRumbles/rumbles_history.json').catch(function () { return {}; }), get(G + '/league/' + id + '/users').catch(function () { return []; }), get('/data/avatars/index.json').catch(function () { return []; })]).then(function (a) {
           var nm = {}; ((a[1] && a[1].standings) || []).forEach(function (r) { nm[r.roster_id] = r.manager; });
           var un = {}; (a[2] || []).forEach(function (u) { un[u.user_id] = u; });
           var out = {}; (a[0] || []).forEach(function (r) {
             var u = un[r.owner_id] || {}, um = u.metadata || {}, m = nm[r.roster_id] || u.display_name || ('Team ' + r.roster_id), md = r.metadata || {};
-            var av = um.avatar || (u.avatar ? 'https://sleepercdn.com/avatars/' + u.avatar : '');
+            var av = um.avatar || (u.avatar ? 'https://sleepercdn.com/avatars/thumbs/' + u.avatar : ''), hm = /sleepercdn\.com\/uploads\/([0-9a-f]+)$/.exec(av);
+            if (hm && (a[3] || []).indexOf(hm[1]) >= 0) av = '/data/avatars/' + hm[1] + '.webp';
             (r.players || []).forEach(function (pid) { out[String(pid)] = { m: m, av: av, team: um.team_name || '', nick: md['p_nick_' + pid] || '' }; });
           });
           return out;

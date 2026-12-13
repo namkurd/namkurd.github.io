@@ -196,11 +196,11 @@
   function playerHtml(p, side, bench, stats, sc, kind) {
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
     var when = '';
-    if (!bench && !p.empty) { if (p.gs === 'in_progress') when = p.left != null ? p.left + 'm left' : 'live'; else if (p.gs === 'pre_game') when = startLabel(p.start); else if (p.gs !== 'complete' && kind !== 'past' && p.gs !== 'unknown') when = 'Bye'; else if (p.gs === 'unknown' && kind === 'fut') when = ''; }
+    if (!p.empty) { if (p.gs === 'in_progress') when = p.left != null ? p.left + 'm left' : 'live'; else if (p.gs === 'pre_game') when = startLabel(p.start); else if (p.gs !== 'complete' && kind !== 'past' && p.gs !== 'unknown') when = 'Bye'; else if (p.gs === 'unknown' && kind === 'fut') when = ''; }
     var lbl = p.opp ? (p.home ? 'vs ' : '@') + p.opp : (p.team || ''), wxs = wxIcons(p.wx, p.gs === 'complete');
     var cls = (p.gs === 'in_progress' ? ' live' : '') + (p.gs === 'pre_game' && kind === 'live' ? ' pre' : '');
     return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + esc(p.pos || '') + '</i>' : '') + '<span class="mu-pn" title="' + esc(p.name) + '"' + (p.pid && p.pid !== '0' && !p.empty ? ' data-news="' + esc(p.pid) + '" data-n="' + esc(p.name) + '" data-pos="' + esc(p.pos || '') + '" data-team="' + esc(p.team || '') + '"' : '') + '>' + esc(shortName(p)) + '</span></span><span class="mu-ps">' + p.pts.toFixed(2) + '</span></div>' +
-      (p.gs === 'complete' && !(p.wx && p.wx.dome && !bench && !p.empty) ? '' : '<div class="mu-pb"><span class="mu-pm">' + (bench ? '' : esc(lbl)) + (when ? (lbl && !bench ? ' · ' : '') + esc(when) : '') + (wxs && !bench && !p.empty ? ' ' + wxs : '') + '</span>' + (kind === 'live' && !p.empty && p.gs !== 'complete' ? '<span class="mu-pj">' + p.proj.toFixed(2) + '</span>' : '') + '</div>') + (p.empty ? '' : statHtml(p.pos, stats && stats[p.pid], sc)) + '</div>';
+      (p.gs === 'complete' && !(p.wx && p.wx.dome && !p.empty) ? '' : '<div class="mu-pb"><span class="mu-pm">' + esc(lbl) + (when ? (lbl ? ' · ' : '') + esc(when) : '') + (wxs && !p.empty ? ' ' + wxs : '') + '</span>' + (kind === 'live' && !p.empty && p.gs !== 'complete' ? '<span class="mu-pj">' + p.proj.toFixed(2) + '</span>' : '') + '</div>') + (p.empty ? '' : statHtml(p.pos, stats && stats[p.pid], sc)) + '</div>';
   }
   function slotBadge(slot, pa, pb) {
     var raw = (pa && pa.pos) || (pb && pb.pos) || slot || '', lab = MU_SLOT[raw] || raw, known = { QB: 1, RB: 1, WR: 1, TE: 1, K: 1, DEF: 1 };

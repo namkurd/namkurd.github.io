@@ -417,7 +417,7 @@
     if (LG) return;
     get('/champions/data.json').then(function (d) {
       var ss = (d.seasons || []).slice().sort(function (a, b) { return b.season - a.season; }), c = ss.filter(function (x) { return x.champion; })[0], k = ss.filter(function (x) { return x.sacko; })[0];
-      if (c) el.innerHTML = '<img class="tr" src="/shell/icons/trophy.png" alt="" decoding="async"> <b>' + esc(c.champion.m) + '</b> ' + c.season + (k ? ' · 💩 <b>' + esc(k.sacko.m) + '</b> ' + k.season : '');
+      if (c) el.innerHTML = '<img class="tr" src="/shell/icons/trophy.webp" alt="" width="11" height="20" decoding="async"> <b>' + esc(c.champion.m) + '</b> ' + c.season + (k ? ' · 💩 <b>' + esc(k.sacko.m) + '</b> ' + k.season : '');
     }).catch(function () {});
   }
 
