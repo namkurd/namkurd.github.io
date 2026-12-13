@@ -47,7 +47,7 @@
   .kp div { background: color-mix(in srgb, var(--dtf-bg) 55%, var(--dtf-panel)); border: 1px solid var(--dtf-border); border-radius: 9px; padding: 4px 7px; min-width: 0; }
   .kp b { display: block; font-size: 1rem; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; } .kp span { display: block; font-size: .58rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dtf-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hon { margin-top: 6px; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; } .hon::-webkit-scrollbar { display: none; }
-  .tag { flex: none; font-size: .68rem; padding: 2px 8px; border-radius: 9px; border: 1px solid var(--dtf-border); white-space: nowrap; } .tag.gold { background: #fbbf24; color: #0f1115; border-color: #fbbf24; font-weight: 800; }
+  .tag { flex: none; font-size: .68rem; padding: 2px 8px; border-radius: 9px; border: 1px solid var(--dtf-border); white-space: nowrap; } .tag.brown { background: #8b5a2b; color: #fff; border-color: #8b5a2b; font-weight: 800; } .tag.gold { background: #fbbf24; color: #0f1115; border-color: #fbbf24; font-weight: 800; }
   .dtabs { display: flex; gap: 0; border-bottom: 1px solid var(--dtf-border); overflow-x: auto; scrollbar-width: none; flex: none; } .dtabs::-webkit-scrollbar { display: none; }
   .dtabs button { flex: 1 0 auto; font: inherit; font-size: .78rem; font-weight: 700; color: var(--dtf-dim); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px; cursor: pointer; white-space: nowrap; }
   .dtabs button[aria-selected=true] { color: var(--dtf-text); border-bottom-color: var(--dtf-accent); }
@@ -132,6 +132,7 @@
     pts: { h: 'Pts', tip: 'Fantasy points scored while in a starting lineup', d: -1, f: f1 },
     ppg: { h: 'PPG', tip: 'Points per start', d: -1, f: f1 },
     titles: { h: '🏆', tip: 'Championship rosters: on the winning team’s roster in the title game week', d: -1 },
+    sackos: { h: '💩', tip: 'Sacko rosters: on the last-place team’s roster in the title game week', d: -1 },
     plays: { h: '▶', tip: 'Clips of his plays in the top plays library', d: -1 },
     adds: { h: 'Adds', tip: 'Times picked up off waivers or free agency', d: -1 },
     drops: { h: 'Drops', tip: 'Times dropped', d: -1 },
@@ -148,7 +149,7 @@
     shotguns: { h: 'Shotguns', tip: 'Shotguns he delivered: started and scored nothing after being ruled out', d: -1 },
     best: { h: 'Best', tip: 'His best single game as a starter', d: -1, f: f1 }
   };
-  var GROUPS = { overview: ['pts', 'wins', 'losses', 'titles', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'startedOut', 'shotguns', 'titles', 'wkStart', 'best', 'pts'] };
+  var GROUPS = { overview: ['pts', 'wins', 'losses', 'titles', 'sackos', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'startedOut', 'shotguns', 'titles', 'wkStart', 'best', 'pts'] };
   var DEFSORT = { overview: 'pts', moves: 'trades', auction: 'spent', health: 'injOut' };
   var MGI = { wkRost: 1, wkStart: 2, pts: 3, adds: 4, drops: 5, trades: 6, fab: 7, drafts: 8, spent: 9, titles: 10, plays: 11, shotguns: 12, wins: 13, losses: 14 };
   function val(r, k) {
@@ -218,7 +219,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=7'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=9'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
@@ -267,6 +268,7 @@
     var honors = '';
     if (d.ch && d.ch.length) honors += d.ch.map(function (c) { return '<span class="tag gold" data-tip="On the champion’s roster in the title game week' + (c[2] ? ' and in the starting lineup' : ' (bench)') + '">🏆 ' + yy(c[0]) + ' ' + esc(c[1]) + '</span>'; }).join('');
     if (d.fn && d.fn.length) honors += d.fn.map(function (c) { return '<span class="tag" data-tip="On the runner-up’s roster in the final">🥈 ' + yy(c[0]) + ' ' + esc(c[1]) + '</span>'; }).join('');
+    if (d.sk && d.sk.length) honors += d.sk.map(function (c) { return '<span class="tag brown" data-tip="On the last-place team’s roster in the title game week' + (c[2] ? ' and in the starting lineup' : ' (bench)') + '">💩 ' + yy(c[0]) + ' ' + esc(c[1]) + '</span>'; }).join('');
     var sub = [r.pos, r.team && r.pos !== 'DEF' ? r.team : '', r.college || '', r.first ? (r.first === r.last ? r.first : r.first + '–' + r.last) : ''].filter(Boolean).join(' · ');
     var me = mi >= 0 ? mg.filter(function (x) { return x[0] === mi; })[0] : null;
     if (me) r = Object.assign({}, r, { owners: '\u2013', wkRost: me[1], wkStart: me[2], wins: me[13], losses: me[14], pts: me[3], adds: me[4], drops: me[5], trades: me[6], fab: me[7] });
