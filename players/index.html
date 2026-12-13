@@ -220,7 +220,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=21'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=22'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
@@ -384,6 +384,14 @@
     return bd + cmp + ty + sg + '<p class="note">Injury weeks come from NFL team reports (2021 on) and only count weeks a manager had him rostered. A Shotgun is a started player who was ruled out and scored nothing.</p>';
   }
 
+  // the rank tiles in the player sheet open the matching leaderboard (pos '' = overall)
+  window.DTFPlayersGo = function (pos, season) {
+    ST.g = 'lb'; ls('dtf.pl.g2', 'lb'); ST.pos = pos || ''; ST.sort = null; ST.lbSort = null; ST.lbShown = 60; ST.q = ''; $('q').value = ''; if (season) ST.lbs = season;
+    [].forEach.call($('grp').children, function (b) { b.setAttribute('aria-pressed', b.dataset.g === 'lb'); });
+    [].forEach.call($('pos').children, function (b) { b.setAttribute('aria-pressed', b.dataset.p === ST.pos); });
+    $('tw').scrollTop = 0; paint();
+  };
+
   /* ---------- boot ---------- */
   function boot(ix) {
     IX = ix; MC = ix.cols; MG = ix.managers;
@@ -392,7 +400,9 @@
     $('mgr').setAttribute('data-tip', 'Show only players this manager has owned, with that manager’s own weeks, points, adds, drops and trades');
     [].forEach.call($('grp').children, function (b) { b.setAttribute('aria-pressed', b.dataset.g === ST.g); });
     paint();
-    var p = new URLSearchParams(location.search).get('p'); if (p && CI[p]) select(p);
+    var qs = new URLSearchParams(location.search), lbq = qs.get('lb'), p = qs.get('p');
+    if (lbq) window.DTFPlayersGo(lbq === 'ALL' ? '' : lbq.toUpperCase(), qs.get('s') || '');
+    if (p && CI[p]) select(p);
   }
   fetch('/data/players/index.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(boot).catch(function () { $('lt').innerHTML = '<tbody><tr class="more"><td>Couldn’t load player data. Check your connection and refresh.</td></tr></tbody>'; });
 })();
