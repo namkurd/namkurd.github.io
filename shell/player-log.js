@@ -109,7 +109,7 @@
   }
   function table(weeks, byeWk, last, pos, team, sc, season, yr) {
     var cols = columns(pos, sc), rows = [];
-    var nw = last > 0 ? 18 : 18;
+    var nw = Number(season) < 2021 ? 17 : 18;   // 17-game seasons before 2021
     var wk = []; for (var w = 1; w <= nw; w++) wk.push(w);
     var lines = wk.map(function (w) { return weeks[w] || null; });
     var fp = lines.map(function (e) { return e ? score(e.stats || {}, sc) : null; });
@@ -158,9 +158,9 @@
     return leagueId(p.lid).then(function (lid) {
       return league(lid).then(function (lg) {
         var sc = lg.scoring_settings || {}, season = String(lg.season || new Date().getFullYear());
-        return Promise.all([weeksOf(id, season), byes(), seasonAll(season).catch(function () { return null; })]).then(function (a) {
+        return Promise.all([weeksOf(id, season), byes(), seasonAll(season).catch(function () { return null; }), info(id).catch(function () { return {}; })]).then(function (a) {
           var W = a[0], all = a[2], pos = p.pos || ((all || []).filter(function (x) { return x.id === id; })[0] || {}).pos || '', team = p.team || '';
-          var rk = all && pos ? ranks(all, sc, id, pos) : null, ctx = { id: id, sc: sc, pos: pos, team: team, season: season };
+          var rk = all && pos ? ranks(all, sc, id, pos) : null, ctx = { id: id, sc: sc, pos: pos, team: team, season: season, first: pos !== 'DEF' && a[3] && a[3].years_exp != null ? Number(season) - Number(a[3].years_exp) : 2021 };
           var chips = '';
           if (rk) {
             var gp = Number(rk.gp) || Object.keys(W.weeks).length;
@@ -179,7 +179,7 @@
       return table(a[0].weeks, ((a[1] || {})[season] || {})[ctx.team], a[0].last, ctx.pos, ctx.team, ctx.sc, season);
     });
   }
-  function seasons(ctx) { var out = [], y = Number(ctx.season) - 1; for (; y >= 2021; y--) out.push(String(y)); return out; }
+  function seasons(ctx) { var out = [], y = Number(ctx.season) - 1, lo = Math.max(2009, ctx.first || 2021); for (; y >= lo; y--) out.push(String(y)); return out; }
 
   // ---- league-wide leaderboard (the Players tool): everyone's season totals under this league's scoring
   function columnsAll(sc) { return COLS.filter(function (c) { return c[3].indexOf('*') >= 0 || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); }); }
