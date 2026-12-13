@@ -4,6 +4,7 @@
 <title>Rumble Hub</title>
 <link rel="preconnect" href="https://api.sleeper.app" crossorigin>
 <link rel="stylesheet" href="/shell/tokens.css">
+<link rel="stylesheet" href="/shell/skeleton.css">
 <style>
   /* Home fits one screen on a phone: header, the eight tool tiles (big), and a compact tabbed feed. Sizes follow the screen height. */
   /* sizes follow the space between the bars (screen minus status bar, notch and tab bar), so the installed app fits as well as a browser tab */
@@ -878,7 +879,7 @@
     $('panels').innerHTML = sections.map(function (s) {
       var m = META[s.id];
       return '<div class="panel' + (s.id === on ? ' on' : '') + '" role="tabpanel" data-id="' + s.id + '" style="--ac:' + m.ac + '"><h2' + (s.id === 'plays' ? ' class="phd"' : '') + '>' + (s.id === 'plays' ? '<select class="psc hs" aria-label="Whose plays"><option value="league">League\u2019s</option><option value="mine">My</option></select><select class="pmd hs" aria-label="How plays are ranked"><option value="impact">Impact</option><option value="biggest">Biggest</option></select><span class="hw">Plays of</span><select class="pwk hs" aria-label="Season or a single week"><option value="season">Season</option></select><span class="hw">\u2013</span><select class="pyr hs" aria-label="Season year"></select><select class="ptp hs" aria-label="Type of play"><option value="all">All</option><option value="stack">Stack</option><option value="indiv">Individual</option><option value="def">Defense</option><option value="kick">Kicking</option></select>' + tipHtml(s.id, m) : '<span class="ht">' + esc(m.title(year)) + '</span>' + tipHtml(s.id, m)) + seeAll(s.id) + '</h2><span class="cap">' + esc(m.cap) + '</span>' +
-        (s.items.length ? '<div class="flist">' + (s.id === 'plays' && !playsDefault() ? '<p class="none">Loading plays\u2026</p>' : s.items.map(function (it) { return rowHtml(it, s.id); }).join('')) + '</div>' : '<p class="none">Nothing yet this season.</p>') + '</div>';
+        (s.items.length ? '<div class="flist">' + (s.id === 'plays' && !playsDefault() ? '<div class="sk-tbl"><span class="sk t w100"></span><span class="sk t w80"></span><span class="sk t w100"></span></div>' : s.items.map(function (it) { return rowHtml(it, s.id); }).join('')) + '</div>' : '<p class="none">Nothing yet this season.</p>') + '</div>';
     }).join('');
     // a play opens in a large overlay: the clip on top, what happened (when, game, quarter, score) under it; the link itself is the fallback
     function closePlay() {

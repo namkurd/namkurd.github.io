@@ -57,7 +57,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=20'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=21'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   function lifetime(id) {
@@ -69,7 +69,7 @@
   }
   function open(p) {
     if (!p || !p.id) return; close(); COL = '';
-    if (!document.getElementById('dtfn-css')) { var st = document.createElement('style'); st.id = 'dtfn-css'; st.textContent = CSS; document.head.appendChild(st); }
+    if (!document.getElementById('dtf-sk')) { var sl = document.createElement('link'); sl.id = 'dtf-sk'; sl.rel = 'stylesheet'; sl.href = '/shell/skeleton.css'; document.head.appendChild(sl); } if (!document.getElementById('dtfn-css')) { var st = document.createElement('style'); st.id = 'dtfn-css'; st.textContent = CSS; document.head.appendChild(st); }
     prevFocus = document.activeElement;
     el = document.createElement('div'); el.id = 'dtfn'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Player');
     var nmParts = String(p.name || 'Player').split(' '), first = nmParts.shift(), last = nmParts.join(' ');
@@ -77,7 +77,7 @@
     el.innerHTML = '<div class="sh"><div class="bn" style="--tc:' + (TC[p.team] || '#3a4160') + '"><i class="hd"></i>' + (p.team ? '<img class="lg nf" alt="" src="https://sleepercdn.com/images/team_logos/nfl/' + esc(String(p.team).toLowerCase()) + '.png" onerror="this.remove()">' : '') + '<span class="lgw"></span>' +
       (p.pos === 'DEF' ? (p.team ? '<img class="ph df" alt="" src="https://sleepercdn.com/images/team_logos/nfl/' + esc(String(p.team).toLowerCase()) + '.png" onerror="this.remove()">' : '') : '<img class="ph" alt="" src="https://sleepercdn.com/content/nfl/players/thumb/' + esc(p.id) + '.jpg" onerror="this.remove()">') +
       '<div class="nm"><i>' + esc(first) + '</i><b><span id="dtfn-ln">' + esc(last) + '</span></b><div class="ab" id="dtfn-ab"><em>' + esc(p.pos || '') + '</em>' + (p.team ? ' &bull; ' + esc(p.team) : '') + '</div></div><button class="x" type="button" aria-label="Close">&#10005;</button></div>' +
-      '<div class="bd"><div id="dtfn-rk"></div><div class="nc" id="dtfn-nc"><div class="nb"><div class="nh"><div class="t">Loading news&hellip;</div></div></div></div><div id="dtfn-log"><div class="em">Loading game log&hellip;</div></div><div class="pv" id="dtfn-pv"></div></div></div>';
+      '<div class="bd"><div id="dtfn-rk"></div><div class="nc" id="dtfn-nc"><div class="nb"><div class="nh"><div class="t"><span class="sk t w80" style="margin-bottom:7px"></span><span class="sk t w60"></span></div></div></div></div><div id="dtfn-log"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div><div class="pv" id="dtfn-pv"></div></div></div>';
     document.body.appendChild(el);
     var mine = el, q = function (id) { return mine.querySelector('#' + id); };
     el.addEventListener('click', function (e) { if (e.target === mine) close(); }); el.querySelector('.x').addEventListener('click', close);
@@ -126,7 +126,7 @@
         q('dtfn-pv').innerHTML = window.DTFLog.seasons(r.ctx).map(function (y) { return '<details data-y="' + y + '"><summary>' + y + '</summary><div class="pb"></div></details>'; }).join('');
         [].forEach.call(q('dtfn-pv').querySelectorAll('details'), function (d) {
           d.addEventListener('toggle', function () {
-            if (!d.open || d.getAttribute('data-l')) return; d.setAttribute('data-l', '1'); var pb = d.querySelector('.pb'); pb.innerHTML = '<div class="em">Loading&hellip;</div>';
+            if (!d.open || d.getAttribute('data-l')) return; d.setAttribute('data-l', '1'); var pb = d.querySelector('.pb'); pb.innerHTML = '<div class="sk-tbl"><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w80"></span></div>';
             window.DTFLog.prior(r.ctx, d.getAttribute('data-y')).then(function (h) { pb.innerHTML = h; }, function () { pb.innerHTML = '<div class="em">Couldn’t load this season.</div>'; d.removeAttribute('data-l'); });
           });
         });

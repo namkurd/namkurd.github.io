@@ -83,7 +83,7 @@
     if (ov) return;
     if (!document.getElementById('mynews-css')) { var s = document.createElement('style'); s.id = 'mynews-css'; s.textContent = CSS; document.head.appendChild(s); }
     ov = document.createElement('div'); ov.id = 'mynews'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'My News');
-    ov.innerHTML = '<div class="hd"><b>My News</b><button class="x" type="button" aria-label="Close">&#10005;</button></div><div class="ls"><div class="em">Loading your players’ news…</div></div>';
+    if (!document.getElementById('dtf-sk')) { var sl = document.createElement('link'); sl.id = 'dtf-sk'; sl.rel = 'stylesheet'; sl.href = '/shell/skeleton.css'; document.head.appendChild(sl); } ov.innerHTML = '<div class="hd"><b>My News</b><button class="x" type="button" aria-label="Close">&#10005;</button></div><div class="ls"><div class="sk-tbl"><span class="sk-lbl">Loading your players’ news</span><div class="sk-row"><span class="sk t" style="flex:none;width:30px;height:24px"></span><span class="sk t"></span></div><span class="sk t w100"></span><div class="sk-row"><span class="sk t" style="flex:none;width:30px;height:24px"></span><span class="sk t"></span></div><span class="sk t w100"></span><div class="sk-row"><span class="sk t" style="flex:none;width:30px;height:24px"></span><span class="sk t"></span></div><span class="sk t w80"></span></div></div>';
     document.body.appendChild(ov); document.documentElement.style.overflow = 'hidden'; document.addEventListener('keydown', key, true);
     var mine = ov, ls = ov.querySelector('.ls'); ov.querySelector('.x').addEventListener('click', close);
     requestAnimationFrame(function () { mine.classList.add('on'); });

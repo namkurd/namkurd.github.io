@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Players</title>
 <link rel="stylesheet" href="/shell/tokens.css">
+<link rel="stylesheet" href="/shell/skeleton.css">
 <style>
   html, body { height: 100%; }
   body { overflow: hidden; }
@@ -219,12 +220,12 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=20'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=21'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
       if (LB.busy) return; LB.busy = true;
-      host.innerHTML = '<div class="note" style="padding:14px">Loading the leaderboard…</div>';
+      host.innerHTML = '<div class="sk-tbl"><span class="sk-lbl">Loading the leaderboard</span>' + new Array(12).join('<div class="sk-row"><span class="sk t" style="flex:1.6"></span><span class="sk n"></span><span class="sk n"></span><span class="sk n"></span><span class="sk n"></span></div>') + '</div>';
       loadLogLib().then(function () { return Promise.all([window.DTFLog.leaderboard(null, ST.lbs || null), window.DTFLog.owners(null).catch(function () { return {}; })]); }).then(function (a) {
         LB.data = a[0]; LB.own = a[1]; LB.key = ST.lbs; LB.busy = false;
         if (!ST.lbs) ST.lbs = LB.key = a[0].season;
@@ -263,7 +264,7 @@
   var CUR = null;
   function select(id) {
     ST.sel = id; try { history.replaceState(null, '', '?p=' + encodeURIComponent(id)); } catch (e) {}
-    var d = $('det'); d.className = 'det'; d.innerHTML = '<div class="none" style="padding:14px">Loading…</div>';
+    var d = $('det'); d.className = 'det'; d.innerHTML = '<div class="sk-tbl"><div class="sk-row"><span class="sk c" style="width:56px;height:56px;flex:none"></span><div style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="sk h w60"></span><span class="sk t w40"></span></div></div><span class="sk t w100"></span><span class="sk t w80"></span><span class="sk t w100"></span><span class="sk t w60"></span></div>';
     shard(id).then(function (det) { CUR = { r: CI[id], d: det }; renderDet(); });
     [].forEach.call(document.querySelectorAll('tr.sel'), function (x) { x.classList.remove('sel'); }); var tr = document.querySelector('tr[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); if (tr) tr.classList.add('sel');
   }

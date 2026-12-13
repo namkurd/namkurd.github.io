@@ -94,7 +94,9 @@
     return '<div class="seg" data-k="season" role="group" aria-label="Season">' + ls.slice().reverse().map(function (l) { return '<button type="button" data-v="' + l.league_id + '" aria-pressed="' + (l.league_id === cur) + '">' + esc(l.season) + '</button>'; }).join('') + '</div>';
   }
   function pickDefault(ls) { for (var i = 0; i < ls.length; i++) if (ls[i].status !== 'pre_draft' && ls[i].status !== 'drafting') return ls[i]; return ls[0]; }
-  function loading(el, what) { el.innerHTML = '<p class="dim">Loading ' + esc(what) + ' from Sleeper…</p>'; }
+  (function () { if (!document.getElementById('dtf-sk')) { var l = document.createElement('link'); l.id = 'dtf-sk'; l.rel = 'stylesheet'; l.href = '/shell/skeleton.css'; document.head.appendChild(l); } })();
+  function skTable(n) { var h = '<div class="sk-tbl"><span class="sk h w40"></span>'; for (var i = 0; i < (n || 6); i++) h += '<div class="sk-row"><span class="sk c" style="width:22px;height:22px;flex:none"></span><span class="sk t"></span><span class="sk n"></span><span class="sk n"></span></div>'; return h + '</div>'; }
+  function loading(el, what) { el.innerHTML = skTable(7) + '<p class="dim">Loading ' + esc(what) + ' from Sleeper…</p>'; }
   function fail(el, e) { el.innerHTML = '<p class="dim">Couldn’t load this from Sleeper (' + esc(e && e.message || e) + '). Try again in a moment.</p>'; }
   function bindSeason(el, render) {
     el.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('select[data-k="season"]')) render(e.target.value); });
@@ -141,7 +143,7 @@
     function load() {   // every trade in the chosen seasons, with the PAR each side's players produced afterwards
       var picks = chronoOf(ls).slice(st.s0, st.s1 + 1), key = picks.map(function (l) { return l.league_id; }).join(',');
       if (cache[key]) return Promise.resolve(cache[key]);
-      body.innerHTML = '<p class="dim">Loading ' + picks.map(function (l) { return l.season; }).join(', ') + (picks.length > 1 ? ' (a few seasons can take a moment the first time)' : '') + ' from Sleeper…</p>';
+      body.innerHTML = skTable(6) + '<p class="dim">Loading ' + picks.map(function (l) { return l.season; }).join(', ') + (picks.length > 1 ? ' (a few seasons can take a moment the first time)' : '') + ' from Sleeper…</p>';
       return pool(picks, function (l) {
         return season(l).then(function (S) {
           var tr = []; S.T.forEach(function (ts, wi) { ts.forEach(function (t) { if (t.type === 'trade' && t.status === 'complete') tr.push({ t: t, w: wi + 1, y: l.season, S: S }); }); });
@@ -343,7 +345,7 @@
       var picks = chrono().slice(st.s0, st.s1 + 1);
       var key = tab + picks.map(function (l) { return l.league_id; }).join(',');
       if (D && dkey === key) return Promise.resolve(D);
-      body.innerHTML = '<p class="dim">Loading ' + picks.map(function (l) { return l.season; }).join(', ') + (picks.length > 1 ? ' (a few seasons can take a moment the first time)' : '') + ' from Sleeper…</p>';
+      body.innerHTML = skTable(6) + '<p class="dim">Loading ' + picks.map(function (l) { return l.season; }).join(', ') + (picks.length > 1 ? ' (a few seasons can take a moment the first time)' : '') + ' from Sleeper…</p>';
       return pool(picks, function (l) { return season(l).then(function (S) { return names(allPids(S)).then(function (PN) { return (tab === 'wv' ? replacement(l, S) : Promise.resolve({})).then(function (R) { return { S: S, PN: PN, R: R, c: tab === 'wv' ? claimsOf(S, R, PN) : [] }; }); }); }); }, 2).then(function (a) { dkey = key; return (D = a); });
     }
     function paint() {
@@ -583,7 +585,7 @@
         h += '<details class="sec" id="s-players"' + (OPEN.players ? ' open' : '') + '><summary>Players</summary><div class="bd" id="pbd"><p class="dim">Open to load his best players…</p></div></details>';
         el.innerHTML = h;
         var pd = el.querySelector('#s-players'), loaded = false;
-        function loadP() { if (loaded) return; loaded = true; el.querySelector('#pbd').innerHTML = '<p class="dim">Loading every roster from Sleeper…</p>'; loadAll(L).then(function (A) {
+        function loadP() { if (loaded) return; loaded = true; el.querySelector('#pbd').innerHTML = skTable(6) + '<p class="dim">Loading every roster from Sleeper…</p>'; loadAll(L).then(function (A) {
           var T = {}; A.SS.forEach(function (S) { S.M.forEach(function (ms) { ms.forEach(function (m) { if (S.rn[m.roster_id] !== n || !m.players_points) return; (m.starters || []).forEach(function (p) { if (!p || p === '0') return; var x = T[p] || (T[p] = { p: p, pts: 0, st: 0, ys: {} }); x.pts += m.players_points[p] || 0; x.st++; x.ys[S.lg.season] = 1; }); }); }); });
           var rows = Object.keys(T).map(function (k) { return T[k]; }).sort(function (a, b) { return b.pts - a.pts; }).slice(0, 15);
           el.querySelector('#pbd').innerHTML = '<div class="tblw"><table class="tb"><thead><tr><th>Player</th><th>Pts</th><th>Starts</th><th>Seasons</th></tr></thead><tbody>' + rows.map(function (r) { var x = A.PN[r.p] || [r.p, '', '']; return '<tr><td>' + esc(x[0]) + ' <span class="dim">' + esc(x[1]) + '</span></td><td>' + f1x(r.pts) + '</td><td>' + r.st + '</td><td>' + Object.keys(r.ys).sort().map(function (y) { return '’' + y.slice(2); }).join(' ') + '</td></tr>'; }).join('') + '</tbody></table></div><p class="dim">Points while in ' + esc(n) + '’s starting lineup.</p>'; }).catch(function (e) { fail(el.querySelector('#pbd'), e); }); }
