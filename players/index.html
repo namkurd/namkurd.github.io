@@ -219,7 +219,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=17'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=18'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
@@ -238,7 +238,7 @@
     var past = LB.data.season !== LB.data.current, t = window.DTFLog.lbTable(LB.data, ST.pos, past ? null : LB.own, ST.q.toLowerCase().trim(), ST.lbShown, ST.lbSort);
     $('cnt').textContent = t.total.toLocaleString() + ' players';
     host.innerHTML = '<div id="lbw">' + t.html + (t.total > t.shown ? '<div class="note" style="text-align:center">Showing ' + t.shown + ' of ' + t.total + ' — scroll for more</div>' : '') + '</div>';
-    var ngl = host.querySelector('.gl.lb'); if (ngl && sl) ngl.scrollLeft = sl;
+    var ngl = host.querySelector('.gl.lb'); if (ngl && sl) ngl.scrollLeft = sl; window.DTFLog.fitNames(host);
   }
   document.addEventListener('click', function (e) {
     var h = e.target.closest && e.target.closest('.gl.lb th[data-k]'); if (!h || !LB.data) return;
