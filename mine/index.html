@@ -4,11 +4,12 @@
 <title>My Matchups</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/shell/league-views.css">
+<link rel="stylesheet" href="/shell/skeleton.css">
 </head>
 <body>
 <div class="wrap"><header><h1>My Matchups</h1><p class="sub" id="sub"></p></header>
 <div class="wk"><button id="pv" aria-label="Previous week">‹</button><select id="ws" aria-label="Week"></select><button id="nx" aria-label="Next week">›</button></div>
-<div class="mu-list" id="cards"><p class="dim">Loading…</p></div></div>
+<div class="mu-list" id="cards"><div class="sk-box"><div class="sk-vs"><div><span class="sk t w80"></span><span class="sk t w40"></span></div><span class="sk t"></span><div><span class="sk t w80"></span><span class="sk t w40"></span></div></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div><div class="sk-box"><div class="sk-vs"><div><span class="sk t w80"></span><span class="sk t w40"></span></div><span class="sk t"></span><div><span class="sk t w80"></span><span class="sk t w40"></span></div></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div></div>
 <script src="/shell/league-views.js"></script>
 <script>
 (function () {
@@ -272,7 +273,7 @@
   }
 
   function render() {
-    $('cards').innerHTML = '<p class="dim">Loading week ' + week + '…</p>';
+    $('cards').innerHTML = '<span class="sk-lbl">Loading week ' + week + '</span>' + [0, 1].map(function () { return '<div class="sk-box"><div class="sk-vs"><div><span class="sk t w80"></span><span class="sk t w40"></span></div><span class="sk t"></span><div><span class="sk t w80"></span><span class="sk t w40"></span></div></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div>'; }).join('');
     var tok = ++render.t;
     Promise.all(LEAGUES.map(function (L) { return loadLeague(L).then(function (D) { return Promise.all([loadWeek(D, week), loadStats(D, week), loadLive(D.lg.season || D.L.season, week)]).then(function (a) { return { D: D, ms: a[0], st: a[1], lv: a[2] }; }); }).catch(function (e) { return { err: L, e: e }; }); })).then(function (rs) {
       if (tok !== render.t) return;
