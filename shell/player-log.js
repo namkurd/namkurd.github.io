@@ -64,9 +64,9 @@
     var l = c[0]; if (pos === 'ALL') pos = c[4].length === 1 ? c[4][0] : (c[4].indexOf('QB') >= 0 && c[4].length === 1 ? 'QB' : 'RB');
     if (pos === 'DEF') return ['PA', 'YA'].indexOf(l) >= 0 ? 'ALLOWED' : ['STTD', 'STFR', 'STFF', '2PT'].indexOf(l) >= 0 ? 'SPECIAL TEAMS' : 'DEFENSE';
     if (pos === 'K') return 'KICKING';
-    if (['ATT', 'CMP', 'INC', 'PYD', 'PTD', 'INT', 'SCK', 'PFD', 'P2'].indexOf(l) >= 0) return 'PASSING';
-    if (['CAR', 'RYD', 'RTD'].indexOf(l) >= 0) return 'RUSHING';
-    if (['TAR', 'REC', 'YD', 'TD'].indexOf(l) >= 0) return 'RECEIVING';
+    if (['ATT', 'CMP', 'INC', 'PYD', 'PTD', 'INT', 'SCK', 'PFD', 'P2', 'CMP%', 'Y/A'].indexOf(l) >= 0) return 'PASSING';
+    if (['CAR', 'RYD', 'RTD', 'YPC'].indexOf(l) >= 0) return 'RUSHING';
+    if (['TAR', 'REC', 'YD', 'TD', 'Y/T', 'Y/R'].indexOf(l) >= 0) return 'RECEIVING';
     if (l === '1st D') return '';
     if (['KR', 'PR', 'STTD'].indexOf(l) >= 0) return 'RETURNS';
     return 'MISC';
@@ -197,30 +197,61 @@
     });
   }
   // current roster owner of every rostered player: { playerId: managerName }  (names from Rumble Central's standings)
-  function owners(lid) {
+  function rosterInfo(lid) {
     return leagueId(lid).then(function (id) {
-      return once('own' + id, function () {
+      return once('ri' + id, function () {
         return Promise.all([get(G + '/league/' + id + '/rosters'), get('/SleeperLiveRumbles/rumbles_history.json').catch(function () { return {}; }), get(G + '/league/' + id + '/users').catch(function () { return []; })]).then(function (a) {
           var nm = {}; ((a[1] && a[1].standings) || []).forEach(function (r) { nm[r.roster_id] = r.manager; });
-          var un = {}; (a[2] || []).forEach(function (u) { un[u.user_id] = u.display_name; });
-          var out = {}; (a[0] || []).forEach(function (r) { var m = nm[r.roster_id] || un[r.owner_id] || ('Team ' + r.roster_id); (r.players || []).forEach(function (pid) { out[String(pid)] = m; }); });
+          var un = {}; (a[2] || []).forEach(function (u) { un[u.user_id] = u; });
+          var out = {}; (a[0] || []).forEach(function (r) {
+            var u = un[r.owner_id] || {}, um = u.metadata || {}, m = nm[r.roster_id] || u.display_name || ('Team ' + r.roster_id), md = r.metadata || {};
+            var av = um.avatar || (u.avatar ? 'https://sleepercdn.com/avatars/' + u.avatar : '');
+            (r.players || []).forEach(function (pid) { out[String(pid)] = { m: m, av: av, team: um.team_name || '', nick: md['p_nick_' + pid] || '' }; });
+          });
           return out;
         });
       });
     });
   }
-  // the table: rank, pos pill + name (+ manager), games, FPTS, PPG, then one column per scored stat. pos '' = all positions
-  function lbTable(lbd, pos, own, q, limit) {
+  // current roster owner of every rostered player: { playerId: managerName }  (names from Rumble Central's standings)
+  function owners(lid) { return rosterInfo(lid).then(function (o) { var r = {}; for (var k in o) r[k] = o[k].m; return r; }); }
+  // who has this player right now: { m, av (team logo url), team, nick (the nickname his manager gave him) } or null
+  function teamOf(lid, pid) { return rosterInfo(lid).then(function (o) { return o[String(pid)] || null; }); }
+  // leaderboard-only derived columns [label, tip, fn, ['*'], positions]
+  var rt = function (n, d) { return function (s) { var a = val(s, n), b = val(s, d); return b ? Math.round(10 * a / b) / 10 : null; }; };
+  var EXTRA = [
+    ['CMP%', 'Completion percentage', function (s) { return s.pass_att ? Math.round(1000 * (s.pass_cmp || 0) / s.pass_att) / 10 : null; }, ['*'], ['QB']], ['Y/A', 'Passing yards per attempt', rt('pass_yd', 'pass_att'), ['*'], ['QB']],
+    ['YPC', 'Rushing yards per carry', rt('rush_yd', 'rush_att'), ['*'], SK.concat('QB')],
+    ['Y/T', 'Receiving yards per target', rt('rec_yd', 'rec_tgt'), ['*'], SK], ['Y/R', 'Receiving yards per reception', rt('rec_yd', 'rec'), ['*'], SK]
+  ];
+  var ALLSET = ['PYD', 'PTD', 'RYD', 'RTD', 'REC', 'YD', 'TD', '1st D'];
+  // ALL view: just the headline passing / rushing / receiving numbers. A position view: every stat that position has, scored or not, plus per-play rates
+  function lbColumns(pos, sc) {
+    if (!pos) return COLS.filter(function (c) { return ALLSET.indexOf(c[0]) >= 0 && c[4].indexOf('DEF') < 0 && c[4].indexOf('K') < 0; });
+    var P = pos === 'FB' ? 'RB' : pos, ORD = { QB: ['PASSING', 'RUSHING'], RB: ['RUSHING', 'RECEIVING'], WR: ['RECEIVING', 'RUSHING'], TE: ['RECEIVING', 'RUSHING'] }[P] || [], rest = ['', 'RETURNS', 'MISC'];
+    function rank(c) { var g = groupOf(c, P), i = ORD.indexOf(g); return i >= 0 ? i : ORD.length + Math.max(0, rest.indexOf(g)); }
+    return COLS.concat(EXTRA).map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { return x.c[4].indexOf(P) >= 0; }).sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
+  }
+  // the table: rank, name (+ manager), games, FPTS, PPG, (snap share), then the stat columns. pos '' = all positions.
+  // sort = { k: 'pts' | 'ppg' | 'gp' | 'snp' | 'name' | a column label, d: 1 | -1 }
+  function lbTable(lbd, pos, own, q, limit, sort) {
     var rows = lbd.rows.filter(function (r) { return (!pos || r.pos === pos) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
-    var total = rows.length; rows = rows.slice(0, limit || 80);
-    var cols = pos ? columns(pos, lbd.sc) : columnsAll(lbd.sc), P = pos || 'ALL', snp = pos === 'RB' || pos === 'WR' || pos === 'TE';
-    var sv = rows.map(function (r) { return r.s.off_snp && r.s.tm_off_snp ? Math.round(100 * r.s.off_snp / r.s.tm_off_snp) : null; });
+    var total = rows.length, cols = lbColumns(pos, lbd.sc), P = pos || 'ALL', snp = pos === 'RB' || pos === 'WR' || pos === 'TE';
+    rows.forEach(function (r) { r._snp = r.s.off_snp && r.s.tm_off_snp ? Math.round(100 * r.s.off_snp / r.s.tm_off_snp) : null; });
+    var k = sort && sort.k || 'pts', d = sort && sort.d || -1, ci = -1;
+    cols.forEach(function (c, j) { if (c[0] === k) ci = j; });
+    if (k === 'snp' && !snp) k = 'pts';
+    if (ci < 0 && ['pts', 'ppg', 'gp', 'snp', 'name'].indexOf(k) < 0) { k = 'pts'; d = -1; }
+    var key = function (r) { return k === 'pts' ? r.pts : k === 'ppg' ? r.ppg : k === 'gp' ? r.gp : k === 'snp' ? r._snp : k === 'name' ? r.name.toLowerCase() : (applies(cols[ci], r.pos) ? cell(cols[ci], r.s) : null); };
+    rows.sort(function (a, b) { var x = key(a), y = key(b); if (x == null && y == null) return b.pts - a.pts; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * d || b.pts - a.pts; });
+    rows = rows.slice(0, limit || 80);
     var groups = [];
     cols.forEach(function (c) { var g = groupOf(c, P), L = groups[groups.length - 1]; if (L && L.g === g) L.n++; else groups.push({ g: g, n: 1 }); });
     var cv = cols.map(function (c) { return rows.map(function (r) { return applies(c, r.pos) ? cell(c, r.s) : null; }); });
-    var ppgv = rows.map(function (r) { return r.ppg; }), ptv = rows.map(function (r) { return r.pts; });
+    var ppgv = rows.map(function (r) { return r.ppg; }), ptv = rows.map(function (r) { return r.pts; }), sv = rows.map(function (r) { return r._snp; });
+    var th = function (key2, label, tip, cls) { var on = key2 === k; return '<th data-k="' + esc(key2) + '"' + (cls ? ' class="' + cls + (on ? ' on' : '') + '"' : on ? ' class="on"' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + label + (on ? (d > 0 ? ' &#9650;' : ' &#9660;') : '') + '</th>'; };
     var h = '<div class="gl lb"><table><thead><tr class="gg"><th class="s1"></th><th class="s2"></th><th colspan="' + (snp ? 4 : 3) + '">FANTASY</th>' + groups.map(function (g) { return '<th colspan="' + g.n + '">' + esc(g.g) + '</th>'; }).join('') + '</tr>' +
-      '<tr><th class="s1">#</th><th class="s2">PLAYER</th><th class="gp">GP</th><th>FPTS</th><th>PPG</th>' + (snp ? '<th title="Share of his team&rsquo;s offensive snaps while active">SNP%</th>' : '') + cols.map(function (c) { return '<th title="' + esc(c[1]) + '">' + esc(c[0]) + '</th>'; }).join('') + '</tr></thead><tbody>';
+      '<tr><th class="s1">#</th>' + th('name', 'PLAYER', '', 's2') + th('gp', 'GP', '', 'gp') + th('pts', 'FPTS') + th('ppg', 'PPG') + (snp ? th('snp', 'SNP%', 'Share of his team&rsquo;s offensive snaps while active') : '') + cols.map(function (c) { return th(c[0], esc(c[0]), c[1]); }).join('') + '</tr></thead><tbody>';
     var PCOL = { QB: '#ff6b6b', RB: '#4ade80', WR: '#60a5fa', TE: '#facc15', K: '#c084fc', DEF: '#d6a06b' };
     rows.forEach(function (r, i) {
       var mg = own && own[r.id];
@@ -229,7 +260,7 @@
       cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d"></td>' : '<td class="n' + shade(cv[j], i, colSign(c, lbd.sc)) + '">' + fmt(v) + '</td>'; });
       h += '</tr>';
     });
-    return { html: h + '</tbody></table></div>', total: total, shown: rows.length };
+    return { html: h + '</tbody></table></div>', total: total, shown: rows.length, sort: { k: k, d: d } };
   }
   function seasonList(cur) { var out = [], y = Number(cur); for (; y >= 2021; y--) out.push(String(y)); return out; }
   var CSS = '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 6px 2px 4px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:1px 1px;font-size:.72rem;font-weight:800;font-variant-numeric:tabular-nums;min-width:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}' +
@@ -245,6 +276,6 @@
     '.rk{display:flex;gap:6px;margin:6px 0 0}.rk div{flex:1;border:1px solid #262b44;border-radius:8px;padding:3px 4px;text-align:center;background:#171c36;font-size:.56rem;font-weight:800;letter-spacing:.05em;color:#8f98bb;white-space:nowrap}.rk b{display:block;font-size:.85rem;color:#fff;letter-spacing:0;line-height:1.15}' +
     '.pv{margin-top:8px}.pv details{border-top:1px solid #262b46}.pv summary{cursor:pointer;list-style:none;padding:8px 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em;display:flex;justify-content:space-between}.pv summary::-webkit-details-marker{display:none}.pv summary:after{content:"VIEW";font-size:.62rem;color:#5f9bff}.pv details[open] summary:after{content:"HIDE"}' +
     '.gl.lb{margin:0;padding:0 4px 8px}.gl.lb td.s2.pl{display:table-cell;text-align:left;width:auto;min-width:92px;max-width:104px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8eaf6;padding:0 6px 0 2px;cursor:pointer}.gl.lb td.pl i{display:inline-block;font-style:normal;min-width:26px;margin-right:5px;padding:0 3px;border-radius:4px;text-align:center;font-size:.56rem;line-height:15px;color:#fff;vertical-align:1px}' +
-    '.gl.lb td.pl .pn{font-weight:800}.gl.lb td.pl small{display:block;margin:-2px 0 0 1px;line-height:1;font-size:.58rem;font-weight:700;color:#8f98bb}.gl.lb th.s2{text-align:left;padding-left:4px;min-width:92px}.gl.lb td{width:30px;min-width:30px;padding:0 2px}.gl.lb td.n.f{width:44px;min-width:44px}.gl.lb td.gp,.gl.lb th.gp{width:22px;min-width:22px;padding:0 1px}.gl.lb th{padding:2px 1px}.gl.lb tr[data-id]:hover td.s2{background:#1a1f3a}';
-  window.DTFLog = { render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, lbTable: lbTable, seasonList: seasonList, css: CSS };
+    '.gl.lb td.pl .pn{font-weight:800}.gl.lb td.pl small{display:block;margin:-2px 0 0 1px;line-height:1;font-size:.58rem;font-weight:700;color:#8f98bb}.gl.lb th.s2{text-align:left;padding-left:4px;min-width:92px}.gl.lb td{width:30px;min-width:30px;padding:0 2px}.gl.lb td.n.f{width:44px;min-width:44px}.gl.lb td.gp,.gl.lb th.gp{width:22px;min-width:22px;padding:0 1px}.gl.lb th{padding:2px 1px}.gl.lb th[data-k]{cursor:pointer;user-select:none}.gl.lb th.on{color:#ffa24a}.gl.lb tr[data-id]:hover td.s2{background:#1a1f3a}';
+  window.DTFLog = { render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, teamOf: teamOf, lbTable: lbTable, seasonList: seasonList, css: CSS };
 })();
