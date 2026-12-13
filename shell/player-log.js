@@ -224,6 +224,13 @@
     ['YPC', 'Rushing yards per carry', rt('rush_yd', 'rush_att'), ['*'], SK.concat('QB')],
     ['Y/T', 'Receiving yards per target', rt('rec_yd', 'rec_tgt'), ['*'], SK], ['Y/R', 'Receiving yards per reception', rt('rec_yd', 'rec'), ['*'], SK]
   ];
+  // names that get cut off: the common nickname (same list Rumble Central's cards use) or just the last name
+  var NICK = { 'amon-ra st brown': 'ARSB', 'jaxson smith-njigba': 'JSN', 'jaxon smith-njigba': 'JSN', 'marvin harrison': 'MHJ', 'christian mccaffrey': 'CMC', 'brian thomas': 'BTJ' };
+  function shortName(name) {
+    var k = String(name || '').toLowerCase().replace(/\./g, '').replace(/\s+(jr|sr|ii|iii|iv)$/, '').trim();
+    if (NICK[k]) return NICK[k];
+    var t = String(name || '').replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/, '').split(' '); return t[t.length - 1] || name;
+  }
   var ALLSET = ['PYD', 'PTD', 'RYD', 'RTD', 'REC', 'YD', 'TD', '1st D'];
   // ALL view: just the headline passing / rushing / receiving numbers. A position view: every stat that position has, scored or not, plus per-play rates
   function lbColumns(pos, sc) {
@@ -256,13 +263,15 @@
     var PCOL = { QB: '#ff6b6b', RB: '#4ade80', WR: '#60a5fa', TE: '#facc15', K: '#c084fc', DEF: '#d6a06b' };
     rows.forEach(function (r, i) {
       var mg = own && own[r.id];
-      h += '<tr data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" data-pos="' + esc(r.pos) + '" data-team="' + esc(r.team) + '"><td class="s1">' + (i + 1) + '</td><td class="s2 pl"><span class="pn" style="color:' + (PCOL[r.pos] || '#e8eaf6') + '">' + esc(r.name) + '</span>' + (mg ? '<small>' + esc(mg) + '</small>' : '') + '</td>' +
+      h += '<tr data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" data-pos="' + esc(r.pos) + '" data-team="' + esc(r.team) + '"><td class="s1">' + (i + 1) + '</td><td class="s2 pl"><span class="pn" data-s="' + esc(shortName(r.name)) + '" style="color:' + (PCOL[r.pos] || '#e8eaf6') + '">' + esc(r.name) + '</span>' + (mg ? '<small>' + esc(mg) + '</small>' : '') + '</td>' +
         '<td class="n f gp">' + r.gp + '</td><td class="n' + shade(ptv, i, 1) + '">' + fmt(r.pts) + '</td><td class="n' + shade(ppgv, i, 1) + '">' + fmt(r.ppg) + '</td>' + (snp ? (sv[i] == null ? '<td class="n d"></td>' : '<td class="n' + shade(sv, i, 1) + '">' + sv[i] + '</td>') : '');
       cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d"></td>' : '<td class="n' + shade(cv[j], i, colSign(c, lbd.sc)) + '">' + fmt(v) + '</td>'; });
       h += '</tr>';
     });
     return { html: h + '</tbody></table></div>', total: total, shown: rows.length, sort: { k: k, d: d } };
   }
+  // after the table is in the page: swap any name that doesn't fit for its short form
+  function fitNames(root) { [].forEach.call(root.querySelectorAll('.gl.lb .pn[data-s]'), function (n) { if (n.scrollWidth > n.clientWidth + 1) n.textContent = n.getAttribute('data-s'); }); }
   function seasonList(cur) { var out = [], y = Number(cur); for (; y >= 2021; y--) out.push(String(y)); return out; }
   var CSS = '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 6px 2px 4px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:1px 1px;font-size:.72rem;font-weight:800;font-variant-numeric:tabular-nums;min-width:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}' +
     '.gl th{font-size:.6rem;font-weight:800;letter-spacing:.06em;color:#8f98bb;text-align:center;padding:2px 2px;white-space:nowrap;background:#11152b;text-transform:uppercase}' +
@@ -277,6 +286,6 @@
     '.rk{display:flex;gap:6px;margin:6px 0 0}.rk div{flex:1;border:1px solid #262b44;border-radius:8px;padding:3px 4px;text-align:center;background:#171c36;font-size:.56rem;font-weight:800;letter-spacing:.05em;color:#8f98bb;white-space:nowrap}.rk b{display:block;font-size:.85rem;color:#fff;letter-spacing:0;line-height:1.15}' +
     '.pv{margin-top:8px}.pv details{border-top:1px solid #262b46}.pv summary{cursor:pointer;list-style:none;padding:8px 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em;display:flex;justify-content:space-between}.pv summary::-webkit-details-marker{display:none}.pv summary:after{content:"VIEW";font-size:.62rem;color:#5f9bff}.pv details[open] summary:after{content:"HIDE"}' +
     '.gl.lb{margin:0;padding:0 4px 8px}.gl.lb td.s2.pl{display:table-cell;text-align:left;width:auto;min-width:92px;max-width:104px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8eaf6;padding:0 6px 0 2px;cursor:pointer}.gl.lb td.pl i{display:inline-block;font-style:normal;min-width:26px;margin-right:5px;padding:0 3px;border-radius:4px;text-align:center;font-size:.56rem;line-height:15px;color:#fff;vertical-align:1px}' +
-    '.gl.lb td.pl .pn{font-weight:800}.gl.lb td.pl small{display:block;margin:-2px 0 0 1px;line-height:1;font-size:.58rem;font-weight:700;color:#8f98bb}.gl.lb th.s2{text-align:left;padding-left:4px;min-width:92px}.gl.lb td{width:30px;min-width:30px;padding:0 2px}.gl.lb td.n.f{width:44px;min-width:44px}.gl.lb td.gp,.gl.lb th.gp{width:22px;min-width:22px;padding:0 1px}.gl.lb th{padding:2px 1px}.gl.lb th[data-k]{cursor:pointer;user-select:none}.gl.lb th.on{color:#ffa24a}.gl.lb tr[data-id]:hover td.s2{background:#1a1f3a}';
-  window.DTFLog = { render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, teamOf: teamOf, lbTable: lbTable, seasonList: seasonList, css: CSS };
+    '.gl.lb td.pl .pn{display:block;overflow:hidden;white-space:nowrap;font-weight:800}.gl.lb td.pl small{display:block;margin:-2px 0 0 1px;line-height:1;font-size:.58rem;font-weight:700;color:#8f98bb}.gl.lb th.s2{text-align:left;padding-left:4px;min-width:92px}.gl.lb td{width:30px;min-width:30px;padding:0 2px}.gl.lb td.n.f{width:44px;min-width:44px}.gl.lb td.n.f.gp,.gl.lb th.gp{width:20px;min-width:20px;max-width:20px;padding:0 1px;font-size:.66rem}.gl.lb th{padding:2px 1px}.gl.lb th[data-k]{cursor:pointer;user-select:none}.gl.lb th.on{color:#ffa24a}.gl.lb tr[data-id]:hover td.s2{background:#1a1f3a}';
+  window.DTFLog = { render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, teamOf: teamOf, fitNames: fitNames, lbTable: lbTable, seasonList: seasonList, css: CSS };
 })();
