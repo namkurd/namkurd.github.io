@@ -112,6 +112,22 @@
   .pcard .acts a, .pcard .acts button { font: inherit; font-size: .8rem; font-weight: 700; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--dtf-border); background: none; color: var(--dtf-text) !important; text-decoration: none; cursor: pointer; }
   .pcard .acts a.yt { border-color: #ff8a3d; color: #ff8a3d !important; }
   @media (max-width: 560px) { .pl { padding: 8px 0; } .pl .ctx { font-size: .68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+
+  /* grades */
+  .vt { display: flex; gap: 6px; margin: 0 0 12px; } .vt a { padding: 5px 12px; border: 1px solid var(--dtf-border); border-radius: 10px; font-size: .8rem; font-weight: 700; text-decoration: none; color: var(--dtf-dim); }
+  .vt a.on { background: var(--dtf-accent); color: #0f1115; border-color: var(--dtf-accent); }
+  .gctl { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .gctl button, .gctl select { font: inherit; font-size: .78rem; font-weight: 600; color: var(--dtf-dim); background: none; border: 1px solid var(--dtf-border); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .gctl button[aria-pressed=true] { color: var(--dtf-text); border-color: var(--c, var(--dtf-accent)); background: color-mix(in srgb, var(--c, var(--dtf-accent)) 20%, transparent); } .gctl .dotc { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 5px; }
+  .gctl select { color: var(--dtf-text); background: var(--dtf-panel); border-radius: 10px; }
+  .gw { color: var(--dtf-dim); font-size: .74rem; margin: 4px 0 10px; }
+  .gt { width: 100%; border-collapse: collapse; font-size: .84rem; } .gt th { text-align: center; font-size: .66rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dtf-dim); padding: 6px 4px; cursor: pointer; white-space: nowrap; position: sticky; top: 0; background: var(--dtf-bg); }
+  .gt th.l, .gt td.l { text-align: left; } .gt th.on { color: var(--dtf-text); } .gt td { padding: 5px 4px; border-top: 1px solid var(--dtf-border); text-align: center; white-space: nowrap; } .gt tr.cl { cursor: pointer; } .gt tr.cl:hover td { background: color-mix(in srgb, var(--dtf-accent) 8%, transparent); }
+  .gt td.l { font-weight: 700; } .gt td.l i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .gw2 { overflow-x: auto; border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); padding: 0 6px 6px; }
+  .gl { display: inline-block; min-width: 30px; padding: 2px 5px; border-radius: 7px; font-weight: 800; font-size: .8rem; background: hsl(var(--h) 55% 26%); color: hsl(var(--h) 85% 80%); } .gl.pv { outline: 1px dashed currentColor; outline-offset: 1px; } .gl.no { background: none; color: var(--dtf-dim); font-weight: 400; }
+  .gl.lk { font-size: .7rem; min-width: 52px; }
+  .gd { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); font-size: .84rem; } .gd h4 { margin: 0 0 6px; font-size: .95rem; } .gd p { margin: 4px 0; } .gd b { font-weight: 700; }
+  .yy td, .yy th { padding: 5px 3px; } .gnote { color: var(--dtf-dim); font-size: .74rem; margin: 10px 0; }
 </style></head>
 <body class="dtf-page">
 <div class="dtf-wrap" id="app"><div class="sk-box"><div class="sk-row"><span class="sk c" style="width:56px;height:56px;flex:none"></span><div style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="sk h w60"></span><span class="sk t w40"></span></div></div></div><div class="sk-box"><span class="sk t w40"></span><span class="sk t w100"></span><span class="sk t w80"></span></div><div class="sk-box"><span class="sk t w40"></span><span class="sk t w100"></span><span class="sk t w60"></span></div></div>
@@ -150,7 +166,7 @@
   /* ---------- index ---------- */
   function index(ix) {
     var ms = ix.managers.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
-    app.innerHTML = '<h1>Managers</h1><div class="mlist">' + ms.map(function (m) {
+    app.innerHTML = '<div class="vt"><a class="on" href="./">Managers</a><a href="?view=grades">Grades</a></div><h1>Managers</h1><div class="mlist">' + ms.map(function (m) {
       return '<a class="mr" href="?m=' + m.id + '"><b>' + esc(m.name) + (m.active ? '' : '<i>former</i>') + '</b><span class="t">' + (m.titles ? m.titles + ' \uD83C\uDFC6' : '') + '</span><span class="w">' + m.w + '-' + m.l + '</span><span class="y">' + String(m.years[0]).slice(2) + '\u2013' + (m.active ? 'now' : String(m.years[1]).slice(2)) + '</span></a>';
     }).join('') + '</div><p class="note">Players, rivalries and game stats cover 2021 on; the auction goes back to 2012 and season totals to 2013.</p>';
     document.title = 'Managers';
@@ -392,9 +408,102 @@
     });
   }
 
+
+  /* ---------- management grades ---------- */
+  var GRD = null, GS = { sel: null, y: null, sort: 'o', dir: -1, metric: 'o', open: null, former: false };
+  var COMPS = [['draft', 'Draft'], ['sitstart', 'Sit/Start'], ['trades', 'Trades'], ['waivers', 'Waivers'], ['fa', 'Free agents']];
+  var LETTERS = [[93, 'A+'], [85, 'A'], [78, 'A-'], [71, 'B+'], [63, 'B'], [56, 'B-'], [49, 'C+'], [41, 'C'], [34, 'C-'], [27, 'D+'], [18, 'D'], [10, 'D-'], [0, 'F']];
+  function ltr(sc) { if (sc == null) return null; for (var i = 0; i < LETTERS.length; i++) if (sc >= LETTERS[i][0] - 1e-9) return LETTERS[i][1]; return 'F'; }
+  function mcolor(n) { var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % 360; return 'hsl(' + h + ' 62% 58%)'; }
+  function gl(sc, label, prov, title) { if (sc == null) return '<span class="gl no">–</span>'; return '<span class="gl' + (prov ? ' pv' : '') + '" style="--h:' + Math.round(sc * 1.2) + '" title="' + esc(title || '') + '">' + esc(label) + '</span>'; }
+  function lk(sc, label, v, unit, prov) { if (sc == null) return '<span class="gl no">–</span>'; return '<span class="gl lk' + (prov ? ' pv' : '') + '" style="--h:' + Math.round(sc * 1.2) + '" title="' + esc(label + ' (' + sc + '/100)') + '">' + esc(label) + ' ' + (v > 0 ? '+' : '') + (unit === 'w' ? v.toFixed(1) : Math.round(v)) + '</span>'; }
+  // one manager's number for a season or the whole career: {s: 0-100, g: letter, v, prov, n}
+  function gval(m, y, k) {
+    function one(yr) {
+      var r = (GRD.seasons[yr] || { m: {} }).m[m]; if (!r) return null;
+      var x = k === 'o' ? r.o : (r.c[k] || r.l[k]); if (!x) return null;
+      return { s: x.s, g: x.g, v: x.v, prov: GRD.seasons[yr].provisional, d: x.d, y: yr };
+    }
+    if (y !== 'career') return one(y);
+    var xs = Object.keys(GRD.seasons).map(one).filter(Boolean); if (!xs.length) return null;
+    var s = xs.reduce(function (a, b) { return a + b.s; }, 0) / xs.length, v = xs.reduce(function (a, b) { return a + (b.v || 0); }, 0);
+    var isLuck = k === 'matchup' || k === 'injury';
+    return { s: Math.round(s * 10) / 10, g: isLuck ? (s >= 67 ? 'Lucky' : s <= 33 ? 'Unlucky' : 'Neutral') : ltr(s), v: v, prov: false, n: xs.length };
+  }
+  function cellHtml(x, k) {
+    if (!x) return '<span class="gl no">–</span>';
+    if (k === 'matchup' || k === 'injury') return lk(x.s, x.g, x.v, k === 'matchup' ? 'w' : 'p', x.prov);
+    return gl(x.s, x.g, x.prov, (x.n ? x.n + ' seasons avg · ' : '') + Math.round(x.s) + '/100' + (x.prov ? ' · provisional' : ''));
+  }
+  function grades(ix) {
+    var names = GRD.managers, idOf = {}; ix.managers.forEach(function (m) { idOf[m.name] = m.id; });
+    var actv = {}; GRD.active.forEach(function (n) { actv[n] = 1; });
+    var years = Object.keys(GRD.seasons).sort(), fullYears = years.filter(function (y) { return Object.keys(GRD.seasons[y].m).some(function (m) { return GRD.seasons[y].m[m].o; }); });
+    if (GS.sel == null) { var qs = new URLSearchParams(location.search), s0 = qs.get('sel'); GS.sel = {}; (s0 ? s0.split(',') : GRD.active).forEach(function (n) { GS.sel[n] = 1; }); GS.y = qs.get('y') || String(GRD.current); }
+    function sync() { try { var q = new URLSearchParams(); q.set('view', 'grades'); q.set('y', GS.y); q.set('sel', Object.keys(GS.sel).join(',')); history.replaceState(null, '', '?' + q.toString()); } catch (e) {} }
+    function chips() {
+      var list = names.filter(function (n) { return actv[n] || GS.former || GS.sel[n]; });
+      var all = names.filter(function (n) { return GS.sel[n]; }).length === names.length;
+      return '<button data-a="all" aria-pressed="' + all + '">All</button><button data-a="act" aria-pressed="false">Active</button><button data-a="none" aria-pressed="false">Clear</button>' +
+        list.map(function (n) { return '<button data-m="' + esc(n) + '" style="--c:' + mcolor(n) + '" aria-pressed="' + !!GS.sel[n] + '"><span class="dotc"></span>' + esc(n) + '</button>'; }).join('') +
+        '<button data-a="former" aria-pressed="' + GS.former + '">' + (GS.former ? 'Hide' : 'Show') + ' former</button>';
+    }
+    function paint() {
+      var ysel = '<select id="gy" aria-label="Season"><option value="career"' + (GS.y === 'career' ? ' selected' : '') + '>Career average</option>' + years.slice().reverse().map(function (y) { return '<option value="' + y + '"' + (GS.y === y ? ' selected' : '') + '>' + y + (GRD.seasons[y].provisional ? ' (provisional)' : '') + '</option>'; }).join('') + '</select>';
+      var sel = names.filter(function (n) { return GS.sel[n]; });
+      var cols = [['o', 'Overall']].concat(COMPS).concat([['matchup', 'Matchup luck'], ['injury', 'Injury luck']]);
+      var rows = sel.map(function (m) { var r = { m: m }; cols.forEach(function (c) { r[c[0]] = gval(m, GS.y, c[0]); }); return r; });
+      rows.sort(function (a, b) { var x = GS.sort === 'm' ? a.m : (a[GS.sort] ? a[GS.sort].s : -1), y2 = GS.sort === 'm' ? b.m : (b[GS.sort] ? b[GS.sort].s : -1); return (x < y2 ? -1 : x > y2 ? 1 : 0) * GS.dir || (a.m < b.m ? -1 : 1); });
+      var th = function (k, l, left) { return '<th class="' + (left ? 'l ' : '') + (GS.sort === k ? 'on' : '') + '" data-s="' + k + '">' + l + (GS.sort === k ? (GS.dir > 0 ? ' ▴' : ' ▾') : '') + '</th>'; };
+      var tb = rows.map(function (r) { return '<tr class="cl" data-m="' + esc(r.m) + '"><td class="l"><i style="background:' + mcolor(r.m) + '"></i>' + esc(r.m) + '</td>' + cols.map(function (c) { return '<td>' + cellHtml(r[c[0]], c[0]) + '</td>'; }).join('') + '</tr>'; }).join('');
+      var yy = GS.metric === 'draft' ? years.filter(function (y) { return Object.keys(GRD.seasons[y].m).some(function (m) { return GRD.seasons[y].m[m].c.draft; }); }) : fullYears;
+      var mopts = [['o', 'Overall']].concat(COMPS).concat([['matchup', 'Matchup luck'], ['injury', 'Injury luck']]).map(function (c) { return '<option value="' + c[0] + '"' + (GS.metric === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('');
+      var grid = '<table class="gt yy"><thead><tr><th class="l">Manager</th>' + yy.map(function (y) { return '<th style="cursor:default">' + String(y).slice(2).replace(/^/, '’') + '</th>'; }).join('') + '<th style="cursor:default">Avg</th></tr></thead><tbody>' +
+        sel.map(function (m) { return '<tr><td class="l"><i style="background:' + mcolor(m) + '"></i>' + esc(m) + '</td>' + yy.map(function (y) { return '<td>' + cellHtml(gval(m, y, GS.metric), GS.metric) + '</td>'; }).join('') + '<td>' + cellHtml(gval(m, 'career', GS.metric), GS.metric) + '</td></tr>'; }).join('') + '</tbody></table>';
+      var detail = '';
+      if (GS.open && GS.sel[GS.open]) detail = why(GS.open);
+      app.innerHTML = '<div class="vt"><a href="./">Managers</a><a class="on" href="?view=grades">Grades</a></div><h1>Management grades</h1>' +
+        '<p class="sub">Each part is measured the same way for every manager that season, then ranked against the other managers (best = A+). Overall = ' + COMPS.map(function (c) { return c[1] + ' ' + GRD.weights[c[0]] + '%'; }).join(' · ') + '. Luck is shown, never graded.</p>' +
+        '<div class="gctl" id="gm">' + chips() + '</div><div class="gctl">' + ysel + '</div>' +
+        (sel.length ? '<div class="gw2"><table class="gt"><thead><tr>' + th('m', 'Manager', 1) + cols.map(function (c) { return th(c[0], c[1]); }).join('') + '</tr></thead><tbody>' + tb + '</tbody></table></div>' : '<p class="note">Pick one or more managers above.</p>') +
+        '<p class="gnote">Dashed = provisional (season in progress). Tap a manager for the decisions behind the grades.' + (GS.y === 'career' ? ' Career = average of each season’s standing (' + fullYears[0] + ' on; draft from 2012).' : '') + '</p>' + detail +
+        (sel.length ? '<h3>Year by year</h3><div class="gctl"><select id="gmet" aria-label="Metric">' + mopts + '</select></div><div class="gw2">' + grid + '</div>' : '') +
+        '<p class="note">Drafting covers 2012 on; sit/start, trades, waivers and free agents 2021 on. A season with fewer than four graded parts has no overall. No trades that year = trades not graded.</p>';
+      document.title = 'Management grades'; sync();
+    }
+    function why(m) {
+      var y = GS.y === 'career' ? String(GRD.current) : GS.y, r = (GRD.seasons[y] || { m: {} }).m[m]; if (!r) return '';
+      var c = r.c, h = '<div class="gd"><h4>' + esc(m) + ' · ' + y + (GRD.seasons[y].provisional ? ' (provisional)' : '') + (r.o ? ' · ' + r.o.g + ' overall' : '') + '</h4>';
+      if (c.draft) { var d = c.draft.d; h += '<p><b>Draft ' + c.draft.g + '</b> — ' + d.picks + ' picks, $' + d.spent + '. Best value: ' + esc(d.best.n) + ' (' + d.best.pos + ', $' + d.best.price + ', ' + f0(d.best.pts) + ' pts, ' + (d.best.sur > 0 ? '+' : '') + f0(d.best.sur) + ' vs. the price). Worst: ' + esc(d.worst.n) + ' ($' + d.worst.price + ', ' + f0(d.worst.pts) + ' pts, ' + f0(d.worst.sur) + ').</p>'; }
+      if (c.sitstart) { var s = c.sitstart.d; h += '<p><b>Sit/start ' + c.sitstart.g + '</b> — ' + s.mistakes + ' lineup mistakes cost ' + f0(s.lost) + ' points (' + f1(s.lostWk) + ' a week)' + (s.winsLost ? ', ' + s.winsLost + ' win' + (s.winsLost > 1 ? 's' : '') : '') + '.</p>'; }
+      if (c.trades) { var t = c.trades.d; h += '<p><b>Trades ' + c.trades.g + '</b> — ' + t.n + ' trade' + (t.n > 1 ? 's' : '') + ', ' + (c.trades.v > 0 ? '+' : '') + f0(c.trades.v) + ' points above replacement' + (t.best ? '; best: wk ' + t.best.w + ' with ' + esc(t.best.with) + ' (' + (t.best.par > 0 ? '+' : '') + f0(t.best.par) + ')' : '') + '.</p>'; }
+      ['waivers', 'fa'].forEach(function (k) { if (c[k]) { var w = c[k].d; h += '<p><b>' + (k === 'fa' ? 'Free agents ' : 'Waivers ') + c[k].g + '</b> — ' + w.adds + ' adds, ' + f0(w.par) + ' points above replacement' + (w.regret > 0 ? ', minus ' + f0(w.regret) + ' from players dropped' : '') + (w.best && w.best.n ? '; best: ' + esc(w.best.n) + ' (wk ' + w.best.w + ', +' + f0(w.best.par) + ')' : '') + '.</p>'; } });
+      if (r.l.matchup) { var l = r.l.matchup.d; h += '<p><b>Matchup luck: ' + r.l.matchup.g + '</b> — ' + l.w + ' wins vs. ' + f1(l.exp) + ' expected from the scores.</p>'; }
+      if (r.l.injury) { var j = r.l.injury; h += '<p><b>Injury luck: ' + j.g + '</b> — about ' + f0(-j.v) + ' points lost to ' + j.d.weeks + ' Out week' + (j.d.weeks === 1 ? '' : 's') + ' of regular starters' + (j.d.worst && j.d.worst.length ? ' (' + j.d.worst.map(function (x) { return esc(x[0]) + ' wk ' + x[1]; }).join(', ') + ')' : '') + '.</p>'; }
+      return h + '</div>';
+    }
+    app.addEventListener('click', function (e) {
+      var b = e.target.closest('#gm button'), th = e.target.closest('.gt th[data-s]'), tr = e.target.closest('tr.cl');
+      if (b) {
+        var a = b.getAttribute('data-a'), n = b.getAttribute('data-m');
+        if (a === 'all') { var every = names.every(function (x) { return GS.sel[x]; }); GS.sel = {}; if (!every) names.forEach(function (x) { GS.sel[x] = 1; }); }
+        else if (a === 'act') { GS.sel = {}; GRD.active.forEach(function (x) { GS.sel[x] = 1; }); }
+        else if (a === 'none') GS.sel = {};
+        else if (a === 'former') GS.former = !GS.former;
+        else if (n) { if (GS.sel[n]) delete GS.sel[n]; else GS.sel[n] = 1; }
+        paint();
+      } else if (th) { var k = th.getAttribute('data-s'); GS.dir = GS.sort === k ? -GS.dir : (k === 'm' ? 1 : -1); GS.sort = k; paint(); }
+      else if (tr) { var m = tr.getAttribute('data-m'); GS.open = GS.open === m ? null : m; paint(); }
+    });
+    app.addEventListener('change', function (e) { if (e.target.id === 'gy') { GS.y = e.target.value; paint(); } else if (e.target.id === 'gmet') { GS.metric = e.target.value; paint(); } });
+    paint();
+  }
+
   function get(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
   var m = (new URLSearchParams(location.search).get('m') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  var vw = new URLSearchParams(location.search).get('view');
   get('/data/managers/index.json').then(function (ix) {
+    if (vw === 'grades') return get('/data/grades.json').then(function (g) { GRD = g; grades(ix); });
     if (!m) return index(ix);
     return get('/data/managers/' + m + '.json').then(function (d) { view(d, ix); });
   }).catch(function () { app.innerHTML = '<p>Couldn’t load manager data. Check your connection and refresh.</p><p><a href="./">Back to managers</a></p>'; });
