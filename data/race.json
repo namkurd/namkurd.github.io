@@ -11,8 +11,8 @@
    "rank": 1,
    "R": 174,
    "make": 1,
-   "bye": 0.988,
-   "one": 0.658,
+   "bye": 0.987,
+   "one": 0.657,
    "x": true,
    "z": false,
    "top": false,
@@ -61,8 +61,8 @@
    "rank": 2,
    "R": 169,
    "make": 1,
-   "bye": 0.956,
-   "one": 0.34,
+   "bye": 0.957,
+   "one": 0.339,
    "x": true,
    "z": false,
    "top": false,
@@ -112,7 +112,7 @@
    "R": 158,
    "make": 1,
    "bye": 0.054,
-   "one": 0.002,
+   "one": 0.004,
    "x": true,
    "z": false,
    "top": false,
@@ -142,14 +142,14 @@
     },
     "b": {
      "own": null,
-     "real": 16,
+     "real": 15,
      "long": 13,
      "help": {
       "allow": 0,
       "list": [
        {
         "n": "Steven",
-        "th": 5
+        "th": 4
        }
       ]
      }
@@ -161,7 +161,7 @@
    "rank": 4,
    "R": 149,
    "make": 0.996,
-   "bye": 0.003,
+   "bye": 0.002,
    "one": 0,
    "x": false,
    "z": false,
@@ -192,7 +192,7 @@
    "m": "Stephanie",
    "rank": 5,
    "R": 148,
-   "make": 0.986,
+   "make": 0.985,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -242,7 +242,7 @@
    "m": "Ryan",
    "rank": 6,
    "R": 143,
-   "make": 0.601,
+   "make": 0.596,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -284,7 +284,7 @@
    "m": "Alex",
    "rank": 7,
    "R": 129,
-   "make": 0.416,
+   "make": 0.423,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -448,5 +448,5 @@
    }
   }
  ],
- "generatedAt": "2026-12-12T19:53:02Z"
+ "generatedAt": "2026-12-13T08:44:40Z"
 }

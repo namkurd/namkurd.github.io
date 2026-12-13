@@ -1405,6 +1405,11 @@
      "to": 31,
      "swing": 21,
      "clip": {
+      "id": "-qCXabZyafM",
+      "s": 0,
+      "e": 15
+     },
+     "alt": {
       "id": "f6v8APpK2Nc",
       "s": 198,
       "e": 209.5
@@ -1425,7 +1430,7 @@
       "ms": 159.36,
       "os": 161.74
      },
-     "href": "https://www.youtube.com/watch?v=f6v8APpK2Nc&t=198s",
+     "href": "https://www.youtube.com/watch?v=-qCXabZyafM&t=0s",
      "replay": "/SleeperLiveRumbles/rumbles.html?wp=13.4.7&t=348733",
      "_ck": "13.4.7",
      "star": {
@@ -2032,7 +2037,7 @@
      "R": 174,
      "make": 1,
      "prev": 1,
-     "bye": 0.988,
+     "bye": 0.987,
      "x": true,
      "z": false,
      "top": false,
@@ -2044,7 +2049,7 @@
      "R": 169,
      "make": 1,
      "prev": 1,
-     "bye": 0.956,
+     "bye": 0.957,
      "x": true,
      "z": false,
      "top": false,
@@ -2068,7 +2073,7 @@
      "R": 149,
      "make": 0.996,
      "prev": 0.951,
-     "bye": 0.003,
+     "bye": 0.002,
      "x": false,
      "z": false,
      "top": false,
@@ -2078,7 +2083,7 @@
      "m": "Stephanie",
      "rank": 5,
      "R": 148,
-     "make": 0.986,
+     "make": 0.985,
      "prev": 0.993,
      "bye": 0,
      "x": false,
@@ -2090,7 +2095,7 @@
      "m": "Ryan",
      "rank": 6,
      "R": 143,
-     "make": 0.601,
+     "make": 0.596,
      "prev": 0.727,
      "bye": 0,
      "x": false,
@@ -2102,7 +2107,7 @@
      "m": "Alex",
      "rank": 7,
      "R": 129,
-     "make": 0.416,
+     "make": 0.423,
      "prev": 0.321,
      "bye": 0,
      "x": false,
@@ -2214,7 +2219,7 @@
        "th": 19
       }
      ],
-     "make": 0.986
+     "make": 0.985
     },
     {
      "m": "Ben",
@@ -2232,7 +2237,7 @@
        "th": 16
       }
      ],
-     "make": 0.988
+     "make": 0.987
     },
     {
      "m": "Alex",
@@ -2241,7 +2246,7 @@
      "need": 14,
      "must": 1,
      "help": [],
-     "make": 0.416
+     "make": 0.423
     }
    ],
    "noElim": false,
@@ -2822,27 +2827,6 @@
      "oldest": 8
     },
     {
-     "m": "Ben",
-     "n": 2,
-     "shots": [
-      {
-       "m": "Ben",
-       "player": "Chase McLaughlin",
-       "short": "C. McLaughlin",
-       "pos": "K",
-       "wk": 12
-      },
-      {
-       "m": "Ben",
-       "player": "Gunnar Helm",
-       "short": "G. Helm",
-       "pos": "TE",
-       "wk": 13
-      }
-     ],
-     "oldest": 12
-    },
-    {
      "m": "Stephanie",
      "n": 1,
      "shots": [
@@ -2957,7 +2941,7 @@
     {
      "label": "Playoffs begin",
      "when": "Thu Dec 17",
-     "days": 5,
+     "days": 4,
      "kind": "playoffs"
     }
    ],
@@ -2965,5 +2949,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=13",
- "generatedAt": "2026-12-12T19:53:15Z"
+ "generatedAt": "2026-12-13T08:44:49Z"
 }
