@@ -107,7 +107,7 @@
     var good = sign > 0 ? v >= hi : v <= lo, bad = sign > 0 ? v <= lo : v >= hi;
     return good ? ' g' : bad ? ' r' : ' y';
   }
-  function table(weeks, byeWk, last, pos, team, sc, season, yr, sch) {
+  function table(weeks, byeWk, last, pos, team, sc, season, yr, sch, posRk) {
     var cols = columns(pos, sc), rows = [];
     var nw = Number(season) < 2021 ? 17 : 18;   // 17-game seasons before 2021
     var wk = []; for (var w = 1; w <= nw; w++) wk.push(w);
@@ -134,7 +134,7 @@
     if (played) {
       var tsum = function (arr) { var t = 0; arr.forEach(function (x) { if (x != null) t += x; }); return t; }, so = 0, st = 0;
       lines.forEach(function (e) { var q = e && e.stats || {}; if (q.off_snp && q.tm_off_snp) { so += q.off_snp; st += q.tm_off_snp; } });
-      h += '<tr class="tot"><td class="s1">TOT</td><td class="s2"></td><td class="n">' + fmt(tsum(fp)) + '</td>' + (showSnp ? '<td class="n">' + (st ? Math.round(100 * so / st) : '-') + '</td>' : '') + cols.map(function (c, j) { return '<td class="n">' + fmt(tsum(cv[j])) + '</td>'; }).join('') + '</tr>';
+      h += '<tr class="tot"><td class="s1">TOT</td><td class="s2" title="Finish among ' + esc(pos) + 's in fantasy points">' + (posRk ? esc(pos) + posRk : '') + '</td><td class="n">' + fmt(tsum(fp)) + '</td>' + (showSnp ? '<td class="n">' + (st ? Math.round(100 * so / st) : '-') + '</td>' : '') + cols.map(function (c, j) { return '<td class="n">' + fmt(tsum(cv[j])) + '</td>'; }).join('') + '</tr>';
     }
     return h + '</tbody></table></div>';
   }
@@ -173,7 +173,7 @@
             var gp = Number(rk.gp) || Object.keys(W.weeks).length;
             chips = '<div class="rk" title="Ranked among all ' + rk.tot + ' players with a stat line this season, scored with this league&rsquo;s settings (' + rk.ptot + ' at ' + esc(pos) + ')"><div class="lk" role="link" tabindex="0" data-lb="' + esc(pos) + '" data-s="' + esc(season) + '" title="Open the ' + esc(pos) + ' leaderboard"><b>#' + rk.pos + '</b>' + esc(pos) + '</div><div class="lk" role="link" tabindex="0" data-lb="" data-s="' + esc(season) + '" title="Open the overall leaderboard"><b>#' + rk.ov + '</b>OVR</div><div><b>' + fmt(rk.pts) + '</b>PTS</div><div><b>' + (gp ? fmt(rk.pts / gp) : '-') + '</b>PPG</div></div>';
           }
-          var log = Object.keys(W.weeks).length || rk ? table(W.weeks, ((a[1] || {})[season] || {})[team], W.last, pos, team, sc, season, true, a[4]) : '<div class="em">No stats for this player this season yet.</div>';
+          var log = Object.keys(W.weeks).length || rk ? table(W.weeks, ((a[1] || {})[season] || {})[team], W.last, pos, team, sc, season, true, a[4], rk ? rk.pos : 0) : '<div class="em">No stats for this player this season yet.</div>';
           return { ranks: chips, log: log, ctx: ctx };
         });
       });
@@ -181,9 +181,10 @@
   }
   // an earlier season's table, scored with the same (current) league settings
   function prior(ctx, season) {
-    return Promise.all([weeksOf(ctx.id, season), byes()]).then(function (a) {
+    return Promise.all([weeksOf(ctx.id, season), byes(), seasonAll(season).catch(function () { return null; })]).then(function (a) {
       if (!a[0].last) return '<div class="em">No games this season.</div>';
-      return table(a[0].weeks, ((a[1] || {})[season] || {})[ctx.team], a[0].last, ctx.pos, ctx.team, ctx.sc, season);
+      var rk = a[2] && ctx.pos ? ranks(a[2], ctx.sc, ctx.id, ctx.pos) : null;
+      return table(a[0].weeks, ((a[1] || {})[season] || {})[ctx.team], a[0].last, ctx.pos, ctx.team, ctx.sc, season, undefined, undefined, rk ? rk.pos : 0);
     });
   }
   function seasons(ctx) { var out = [], y = Number(ctx.season) - 1, lo = Math.max(2009, ctx.first || 2021); for (; y >= lo; y--) out.push(String(y)); return out; }
