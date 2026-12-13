@@ -232,10 +232,10 @@
     return { html: h + '</tbody></table></div>', total: total, shown: rows.length };
   }
   function seasonList(cur) { var out = [], y = Number(cur); for (; y >= 2021; y--) out.push(String(y)); return out; }
-  var CSS = '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 6px 2px 4px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:3px 2px;font-size:.72rem;font-weight:800;font-variant-numeric:tabular-nums;min-width:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}' +
+  var CSS = '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 6px 2px 4px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:1px 1px;font-size:.72rem;font-weight:800;font-variant-numeric:tabular-nums;min-width:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}' +
     '.gl th{font-size:.6rem;font-weight:800;letter-spacing:.06em;color:#8f98bb;text-align:center;padding:2px 2px;white-space:nowrap;background:#11152b;text-transform:uppercase}' +
     '.gl tr.gg th{font-size:.62rem;letter-spacing:.07em;color:#c9cee6;padding:4px 2px 3px;border-bottom:1px solid #2a3050}.gl tr.gg th:empty{border-bottom-color:transparent}' +
-    '.gl td{padding:0 3px;width:33px;min-width:33px;height:20px;line-height:20px;text-align:center;border-radius:6px;background:#262b44;color:#7d86a8;white-space:nowrap}.gl td.n{color:#1b1f33}.gl td.n.f{background:#cdd0d8}' +
+    '.gl td{padding:0 3px;width:33px;min-width:33px;height:22px;line-height:22px;text-align:center;border-radius:2px;background:#262b44;color:#7d86a8;white-space:nowrap}.gl td.n{color:#1b1f33}.gl td.n.f{background:#cdd0d8}' +
     '.gl td.s1,.gl td.s2{background:#11152b;color:#9aa3c6;width:auto;min-width:0;border-radius:0}.gl td.s2{font-weight:800;color:#ffa24a}.gl td.s2.og{color:#6fd07a}.gl td.s2.oy{color:#ffa24a}.gl td.s2.or{color:#ff7d6e}.gl td.s2.bye{color:#c9cee6}' +
     '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;width:20px;min-width:20px;padding:0 2px}.gl th.s2,.gl td.s2{position:sticky;left:23px;z-index:2;width:36px;min-width:36px;padding:0 2px}' +
     '.gl td.g{background:#c6e4b0}.gl td.y{background:#f6e29a}.gl td.r{background:#ecaaa8}.gl td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#cdd0d8}.gl td.n.d{background:#262b44;color:#7d86a8}.gl td.n[colspan]{background:#262b44}' +
