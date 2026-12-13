@@ -55,7 +55,7 @@
     m = m || {}; var t = String((m.stadium_details && m.stadium_details.type) || '').toLowerCase(), dome = t !== '' && t !== 'outdoor', d = String(m.forecast_description || '').toLowerCase(), mph = Number(m.forecast_wind_speed);
     return { dome: dome, wind: !dome && mph >= 15, rain: !dome && (/thunderstorm/.test(d) || (/rain/.test(d) && !/light/.test(d))), snow: !dome && /snow/.test(d) && !/light/.test(d) };
   }
-  function wxIcons(w, done) { if (!w) return ''; if (w.dome) return '\uD83C\uDFDF\uFE0F'; if (done) return ''; return (w.wind ? '\uD83D\uDCA8' : '') + (w.rain ? '\uD83C\uDF27\uFE0F' : '') + (w.snow ? '\u2744\uFE0F' : ''); }
+  function wxIcons(w, done) { if (!w) return ''; if (w.dome) return '<svg viewBox="0 0 20 13" width="16" height="11" aria-label="Domed stadium" role="img" style="vertical-align:-1px"><path d="M2 10.2a8 8 0 0 1 16 0z" fill="#c9d1ea"/><path d="M10 2.4v7.8M6.2 3.9v6.3M13.8 3.9v6.3" stroke="#12162b" stroke-width=".9"/><rect x="0.8" y="10.2" width="18.4" height="2.5" rx=".7" fill="#c9d1ea"/></svg>'; if (done) return ''; return (w.wind ? '\uD83D\uDCA8' : '') + (w.rain ? '\uD83C\uDF27\uFE0F' : '') + (w.snow ? '\u2744\uFE0F' : ''); }
   function buildSched(games) {
     var map = {};
     games.forEach(function (g) {
