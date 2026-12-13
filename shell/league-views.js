@@ -46,6 +46,11 @@
   }
   // player names, positions and teams, kept on the phone: pid -> [name, pos, team]
   function loadDB() { return once('db', function () { return fetch(API + '/players/nfl').then(function (r) { return r.json(); }); }); }
+  // slim copy (built hourly, ~120KB) answers name lookups; the full 2.5MB list is fetched only if it lacks one of the ids or fails to load
+  function loadDBFor(ids) {
+    return once('dbslim', function () { return fetch('/data/players_slim.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }); })
+      .then(function (s) { return ids.every(function (id) { return s[id]; }) ? s : loadDB(); }, function () { return loadDB(); });
+  }
   function csvRow(line) { var o = [], cur = '', q = false; for (var i = 0; i < line.length; i++) { var c = line[i]; if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; } else if (c === '"') q = true; else if (c === ',') { o.push(cur); cur = ''; } else cur += c; } o.push(cur); return o; }
   function retired(ids) {   // {sleeperId: [name, pos, team]} for the ids the public table knows
     return once('retired', function () { return fetch('https://raw.githubusercontent.com/dynastyprocess/data/master/files/db_playerids.csv').then(function (r) { if (!r.ok) throw 0; return r.text(); }); }).then(function (txt) {
@@ -67,7 +72,7 @@
     Object.keys(PN).forEach(function (k) { if (PN[k] && (PN[k][0] === k || /^Player /.test(String(PN[k][0])) || / D\/ST$/.test(String(PN[k][0])))) delete PN[k]; });
     var miss = pids.filter(function (id) { return !PN[id]; });
     if (!miss.length) return Promise.resolve(PN);
-    return loadDB().then(function (all) {
+    return loadDBFor(miss).then(function (all) {
       var keep = {}; Object.keys(PN).forEach(function (k) { keep[k] = PN[k]; });
       var gone = [];
       miss.forEach(function (id) { var p = all[id]; if (p) { PN[id] = keep[id] = (p.position === 'DEF' ? [((p.first_name || '') + ' ' + (p.last_name || '')).trim() || (id + ' D/ST'), 'DEF', id] : [((p.first_name || '').charAt(0) + '. ' + (p.last_name || '')).trim() || id, p.position || '', p.team || '']); } else gone.push(id); });
