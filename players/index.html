@@ -148,12 +148,12 @@
     maxBid: { h: 'Top $', tip: 'Highest auction price', d: -1 },
     first: { h: 'First', tip: 'First season he was drafted or on a roster', d: 1 },
     last: { h: 'Last', tip: 'Latest season he was drafted or on a roster', d: -1 },
-    injOut: { h: 'Out wks', tip: 'Weeks he was ruled Out by his team while on a roster (nflverse injury reports, 2021 on)', d: -1 },
+    injOut: { h: 'Out', tip: 'Weeks he was ruled Out by his team while on a roster (nflverse injury reports, 2021 on)', d: -1 },
     startedOut: { h: 'Started out', tip: 'Weeks a manager started him while he was ruled Out', d: -1 },
     shotguns: { h: 'Shotguns', tip: 'Shotguns he delivered: started and scored nothing after being ruled out', d: -1 },
     best: { h: 'Best', tip: 'His best single game as a starter', d: -1, f: f1 }
   };
-  var GROUPS = { overview: ['pts', 'wins', 'losses', 'titles', 'sackos', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'startedOut', 'shotguns', 'titles', 'wkStart', 'best', 'pts'] };
+  var GROUPS = { overview: ['pts', 'wins', 'losses', 'titles', 'sackos', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'shotguns', 'titles', 'wkStart', 'best', 'pts'] };
   var DEFSORT = { overview: 'pts', moves: 'trades', auction: 'spent', health: 'injOut' };
   var MGI = { wkRost: 1, wkStart: 2, pts: 3, adds: 4, drops: 5, trades: 6, fab: 7, drafts: 8, spent: 9, titles: 10, plays: 11, shotguns: 12, wins: 13, losses: 14 };
   function val(r, k) {
