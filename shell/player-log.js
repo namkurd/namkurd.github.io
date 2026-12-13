@@ -42,7 +42,7 @@
     ['CAR', 'Carries', ['rush_att'], ['rush_att'], SK.concat('QB')], ['RYD', 'Rushing yards', ['rush_yd'], ['rush_yd'], SK.concat('QB')], ['RTD', 'Rushing TDs', ['rush_td'], ['rush_td', 'rush_td_40p'], SK.concat('QB')],
     ['TAR', 'Targets', ['rec_tgt'], ['*'], SK], ['REC', 'Receptions', ['rec'], ['rec', 'rec_0_4', 'rec_5_9', 'rec_10_19', 'rec_20_29', 'rec_30_39', 'rec_40p'], SK],
     ['YD', 'Receiving yards', ['rec_yd'], ['rec_yd'], SK], ['TD', 'Receiving TDs', ['rec_td'], ['rec_td', 'rec_td_40p', 'rec_td_50p'], SK],
-    ['1st D', 'First downs (passing + rushing + receiving)', ['pass_fd', 'rush_fd', 'rec_fd'], ['*'], SK.concat('QB')],
+    ['1st D', 'First downs (passing + rushing + receiving)', ['pass_fd', 'rush_fd', 'rec_fd'], ['pass_fd', 'rush_fd', 'rec_fd', 'bonus_fd_qb', 'bonus_fd_rb', 'bonus_fd_wr', 'bonus_fd_te'], SK.concat('QB')],
     ['KR', 'Kick return yards', ['kr_yd'], ['kr_yd', 'kr_td'], SK], ['PR', 'Punt return yards', ['pr_yd'], ['pr_yd', 'pr_td'], SK], ['STTD', 'Special teams TDs', ['st_td', 'kr_td', 'pr_td'], ['st_td', 'kr_td', 'pr_td'], SK],
     ['2PT', 'Two-point conversions', ['pass_2pt', 'rush_2pt', 'rec_2pt'], ['pass_2pt', 'rush_2pt', 'rec_2pt'], SK.concat('QB')],
     ['FUM', 'Fumbles', ['fum'], ['fum'], SK.concat('QB')], ['FL', 'Fumbles lost', ['fum_lost'], ['fum_lost'], SK.concat('QB')], ['FR', 'Fumble recoveries', ['fum_rec'], ['fum_rec', 'fum_rec_td'], SK],
@@ -227,10 +227,11 @@
   var ALLSET = ['PYD', 'PTD', 'RYD', 'RTD', 'REC', 'YD', 'TD', '1st D'];
   // ALL view: just the headline passing / rushing / receiving numbers. A position view: every stat that position has, scored or not, plus per-play rates
   function lbColumns(pos, sc) {
-    if (!pos) return COLS.filter(function (c) { return ALLSET.indexOf(c[0]) >= 0 && c[4].indexOf('DEF') < 0 && c[4].indexOf('K') < 0; });
+    var fdOk = function (c) { return c[0] !== '1st D' || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); };
+    if (!pos) return COLS.filter(function (c) { return ALLSET.indexOf(c[0]) >= 0 && c[4].indexOf('DEF') < 0 && c[4].indexOf('K') < 0 && fdOk(c); });
     var P = pos === 'FB' ? 'RB' : pos, ORD = { QB: ['', 'PASSING', 'RUSHING'], RB: ['', 'RUSHING', 'RECEIVING'], WR: ['', 'RECEIVING', 'RUSHING'], TE: ['', 'RECEIVING', 'RUSHING'] }[P] || [], rest = ['RETURNS', 'MISC'];
     function rank(c) { var g = groupOf(c, P), i = ORD.indexOf(g); return i >= 0 ? i : ORD.length + Math.max(0, rest.indexOf(g)); }
-    return COLS.concat(EXTRA).map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { return x.c[4].indexOf(P) >= 0; }).sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
+    return COLS.concat(EXTRA).map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { return x.c[4].indexOf(P) >= 0 && fdOk(x.c); }).sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
   }
   // the table: rank, name (+ manager), games, FPTS, PPG, (snap share), then the stat columns. pos '' = all positions.
   // sort = { k: 'pts' | 'ppg' | 'gp' | 'snp' | 'name' | a column label, d: 1 | -1 }
