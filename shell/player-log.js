@@ -74,7 +74,11 @@
   function cell(c, s) { if (typeof c[2] === 'function') return c[2](s); var t = 0; c[2].forEach(function (k) { t += typeof s[k] === 'number' ? s[k] : 0; }); return t; }
   function columns(pos, sc) {
     var P = pos === 'FB' ? 'RB' : pos;
-    return COLS.filter(function (c) { return c[4].indexOf(P) >= 0 && c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); });
+    // groups run in the order that matters for the position: receivers read receiving then rushing, backs rushing then receiving, QBs passing then rushing
+    var ORD = { QB: ['PASSING', 'RUSHING'], RB: ['RUSHING', 'RECEIVING'], WR: ['RECEIVING', 'RUSHING'], TE: ['RECEIVING', 'RUSHING'] }[P] || [], rest = ['FIRST DOWNS', 'RETURNS', 'OTHER'];
+    function rank(c) { var g = groupOf(c, P), i = ORD.indexOf(g); return i >= 0 ? i : ORD.length + Math.max(0, rest.indexOf(g)); }
+    return COLS.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { var c = x.c; return c[4].indexOf(P) >= 0 && c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); })
+      .sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
   }
   function colSign(c, sc) { var t = 0; c[3].forEach(function (k) { if (typeof sc[k] === 'number') t += sc[k]; }); return t < 0 ? -1 : 1; }
   function fmt(v) { if (v == null) return '-'; var r = Math.round(v * 100) / 100; return String(r % 1 ? r.toFixed(Math.abs(r * 10 - Math.round(r * 10)) < 1e-9 ? 1 : 2) : r); }

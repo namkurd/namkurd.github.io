@@ -55,7 +55,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=4'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   function open(p) {
     if (!p || !p.id) return; close();
