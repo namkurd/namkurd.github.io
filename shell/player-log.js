@@ -42,7 +42,7 @@
     ['CAR', 'Carries', ['rush_att'], ['rush_att'], SK.concat('QB')], ['RYD', 'Rushing yards', ['rush_yd'], ['rush_yd'], SK.concat('QB')], ['RTD', 'Rushing TDs', ['rush_td'], ['rush_td', 'rush_td_40p'], SK.concat('QB')],
     ['TAR', 'Targets', ['rec_tgt'], ['rec_tgt'], SK], ['REC', 'Receptions', ['rec'], ['rec', 'rec_0_4', 'rec_5_9', 'rec_10_19', 'rec_20_29', 'rec_30_39', 'rec_40p'], SK],
     ['YD', 'Receiving yards', ['rec_yd'], ['rec_yd'], SK], ['TD', 'Receiving TDs', ['rec_td'], ['rec_td', 'rec_td_40p', 'rec_td_50p'], SK],
-    ['FD', 'First downs (rushing + receiving)', ['rush_fd', 'rec_fd'], ['rush_fd', 'rec_fd', 'bonus_fd_rb', 'bonus_fd_wr', 'bonus_fd_te'], SK],
+    ['1st D', 'First downs (rushing + receiving)', ['rush_fd', 'rec_fd'], ['rush_fd', 'rec_fd', 'bonus_fd_rb', 'bonus_fd_wr', 'bonus_fd_te'], SK],
     ['KR', 'Kick return yards', ['kr_yd'], ['kr_yd', 'kr_td'], SK], ['PR', 'Punt return yards', ['pr_yd'], ['pr_yd', 'pr_td'], SK], ['STTD', 'Special teams TDs', ['st_td', 'kr_td', 'pr_td'], ['st_td', 'kr_td', 'pr_td'], SK],
     ['2PT', 'Two-point conversions', ['rush_2pt', 'rec_2pt'], ['rush_2pt', 'rec_2pt'], SK.concat('QB')],
     ['FUM', 'Fumbles', ['fum'], ['fum'], SK.concat('QB')], ['FL', 'Fumbles lost', ['fum_lost'], ['fum_lost'], SK.concat('QB')], ['FR', 'Fumble recoveries', ['fum_rec'], ['fum_rec', 'fum_rec_td'], SK],
@@ -67,7 +67,7 @@
     if (['ATT', 'CMP', 'INC', 'PYD', 'PTD', 'INT', 'SCK', 'PFD', 'P2'].indexOf(l) >= 0) return 'PASSING';
     if (['CAR', 'RYD', 'RTD'].indexOf(l) >= 0) return 'RUSHING';
     if (['TAR', 'REC', 'YD', 'TD'].indexOf(l) >= 0) return 'RECEIVING';
-    if (l === 'FD') return 'FIRST DOWNS';
+    if (l === '1st D') return 'FIRST DOWNS';
     if (['KR', 'PR', 'STTD'].indexOf(l) >= 0) return 'RETURNS';
     return 'OTHER';
   }
@@ -129,6 +129,13 @@
       cols.forEach(function (c, j) { h += '<td class="n' + (e ? shade(cv[j], i, colSign(c, sc)) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
       h += '</tr>';
     });
+    // season subtotal under the last week
+    var played = lines.filter(Boolean).length;
+    if (played) {
+      var tsum = function (arr) { var t = 0; arr.forEach(function (x) { if (x != null) t += x; }); return t; }, so = 0, st = 0;
+      lines.forEach(function (e) { var q = e && e.stats || {}; if (q.off_snp && q.tm_off_snp) { so += q.off_snp; st += q.tm_off_snp; } });
+      h += '<tr class="tot"><td class="s1">TOT</td><td class="s2"></td><td class="n">' + fmt(tsum(fp)) + '</td>' + (showSnp ? '<td class="n">' + (st ? Math.round(100 * so / st) : '-') + '</td>' : '') + cols.map(function (c, j) { return '<td class="n">' + fmt(tsum(cv[j])) + '</td>'; }).join('') + '</tr>';
+    }
     return h + '</tbody></table></div>';
   }
 
@@ -179,7 +186,7 @@
     '.gl td.s1,.gl td.s2{background:#11152b;color:#e8eaf6;min-width:0}.gl td.s2{font-weight:800;color:#ffa24a}.gl td.s2.og{color:#8be08e}.gl td.s2.oy{color:#ffa24a}.gl td.s2.or{color:#ff8a6b}.gl td.s2.bye{color:#e8eaf6}' +
     '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;min-width:22px}.gl th.s2,.gl td.s2{position:sticky;left:26px;z-index:2;min-width:38px}' +
     '.gl td.g{background:#c9e5b5}.gl td.y{background:#f6e29b}.gl td.r{background:#eba9a9}.gl tr td.n[colspan]{background:#2b3046}.gl td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#cfd2da}.gl td.n.d{background:#2b3046;color:#9aa1bd}' +
-    '.gh{margin:8px 0 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em}' +
+    '.gl tr.tot td.n,.gl tr.tot td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#e8eaf6;color:#11152b;font-weight:800}.gl tr.tot td.s1{font-size:.58rem;font-weight:800;color:#9aa1bd}.gh{margin:8px 0 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em}' +
     '.rk{display:flex;gap:6px;margin:6px 0 0}.rk div{flex:1;border:1px solid #2b3046;border-radius:8px;padding:3px 4px;text-align:center;background:#171c36;font-size:.56rem;font-weight:800;letter-spacing:.05em;color:#9aa1bd;white-space:nowrap}.rk b{display:block;font-size:.85rem;color:#fff;letter-spacing:0;line-height:1.15}' +
     '.pv{margin-top:8px}.pv details{border-top:1px solid #262b46}.pv summary{cursor:pointer;list-style:none;padding:8px 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em;display:flex;justify-content:space-between}.pv summary::-webkit-details-marker{display:none}.pv summary:after{content:"VIEW";font-size:.62rem;color:#5f9bff}.pv details[open] summary:after{content:"HIDE"}';
   window.DTFLog = { render: render, prior: prior, seasons: seasons, info: info, css: CSS };
