@@ -163,3 +163,4 @@ details.rec > summary::-webkit-details-marker { display: none; }
 .rec .rb { padding: 0 8px 10px; overflow-x: auto; } .rec .tb td:first-child, .rec .tb th:first-child { text-align: left; } .rec .tb td, .rec .tb th { text-align: left; padding: 7px 10px; } .rec .tb tr.me td { background: var(--surface-2); }
 
 .mu-pn[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 3px; }
+.mu-inj { font-style: normal; font-weight: 800; font-size: 0.85em; padding: 0 3px; border-radius: 3px; margin-left: 2px; } .mu-inj.q { color: #f4c542; background: rgba(244,197,66,.15); } .mu-inj.d { color: #ff9a3c; background: rgba(255,154,60,.15); } .mu-inj.o { color: var(--bad); background: rgba(255,90,90,.15); }

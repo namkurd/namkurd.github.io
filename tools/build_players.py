@@ -353,6 +353,18 @@ def main():
                 pl['inj'][st + ('S' if c == 's' else '')] += 1; pl['injtypes'][ty] += 1
                 if st == 'O':
                     pl.setdefault('outwk', collections.defaultdict(set))[y].add(w)   # weeks he was ruled Out while on a roster (the skull in the week-by-week chart)
+    # weeks on a team's injured reserve count as ruled out too (recorded hourly by build_ir_weeks.py; Sleeper keeps no history)
+    irw = jload(os.path.join(HUB, 'data', 'ir_weeks.json'), {}) or {}
+    for ys, wd in irw.items():
+        y = int(ys)
+        for ws, ids in wd.items():
+            w = int(ws)
+            for pid in ids:
+                pl = P.get(pid)
+                if not pl:
+                    continue
+                if any(yy == y and len(arr) >= w and arr[w - 1] != '-' for (m, yy), arr in pl['own'].items()):
+                    pl.setdefault('outwk', collections.defaultdict(set))[y].add(w)
     # started points when listed Questionable/Doubtful vs. when not listed
     for pid, pl in P.items():
         g = gid(pid)
