@@ -57,7 +57,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=21'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=22'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   function lifetime(id) {
@@ -123,6 +123,12 @@
       return window.DTFLog.render(p).then(function (r) {
         if (el !== mine) return;
         q('dtfn-rk').innerHTML = r.ranks; q('dtfn-log').innerHTML = r.log;
+        var rkEl = q('dtfn-rk'), goLb = function (e) {
+          var t = e.target.closest && e.target.closest('.lk'); if (!t || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault();
+          var pos = t.getAttribute('data-lb') || '', s = t.getAttribute('data-s') || '';
+          if (window.DTFPlayersGo) { close(); window.DTFPlayersGo(pos, s); } else location.href = '/players/?lb=' + encodeURIComponent(pos || 'ALL') + (s ? '&s=' + encodeURIComponent(s) : '');
+        };
+        rkEl.addEventListener('click', goLb); rkEl.addEventListener('keydown', goLb);
         q('dtfn-pv').innerHTML = window.DTFLog.seasons(r.ctx).map(function (y) { return '<details data-y="' + y + '"><summary>' + y + '</summary><div class="pb"></div></details>'; }).join('');
         [].forEach.call(q('dtfn-pv').querySelectorAll('details'), function (d) {
           d.addEventListener('toggle', function () {
