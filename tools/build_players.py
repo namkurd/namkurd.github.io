@@ -195,6 +195,8 @@ def main():
                         pl['games'].append([sp[pid] or 0, y, w, m, om, win])
                     else:
                         a[3] += pts
+                        pl.setdefault('bp', []).append((m, y, w, pts))
+                    pl.setdefault('wp', {}).setdefault(y, {})[w] = sp[pid] or 0 if started else pts
     # ------------------------------------------------------------------ transactions
     for y in seasons:
         for t in TX.get(y, []):
@@ -416,6 +418,28 @@ def main():
             bw = bye_of(pid, y)
             if bw and arr[bw - 1] == 'b':
                 pl['mgr'][m][0] -= 1
+    INJF = {}
+    # points on the bench while healthy: weeks he sat on a roster, was not ruled out / on IR and his team was not on a bye
+    for pid, pl in P.items():
+        bm = {}
+        for m, y, w, pts in pl.get('bp', []):
+            if w in ((pl.get('outwk') or {}).get(y) or ()) or bye_of(pid, y) == w:
+                continue
+            e = bm.setdefault(m, [0.0, 0]); e[0] += pts; e[1] += 1
+        pl['bh'] = bm
+        # what he was out with, for the week-by-week tooltip: the injury named on the report / roster status feed
+        ob = {}
+        for y, ws in (pl.get('outwk') or {}).items():
+            ent = (INJF.setdefault(y, (jload(os.path.join(HUB, 'data', 'inj', '%d.json' % y), {}) or {}).get('p', {}))).get(pid)
+            if not ent:
+                continue
+            bs = re.sub(r'(\d+)(\D)', lambda mm: mm.group(2) * int(mm.group(1)), ent[2] or '')
+            for w in ws:
+                c = bs[w - 1] if 0 < w <= len(bs) else '.'
+                b = ent[1][ord(c) - 97] if c != '.' and ord(c) - 97 < len(ent[1]) else ''
+                if b and not b.startswith('~'):
+                    ob.setdefault(str(y), {})[str(w)] = b
+        pl['ob'] = ob
     # ------------------------------------------------------------------ write
     def latest_team(pid):
         v = db.get(pid) or {}
@@ -469,10 +493,10 @@ def main():
                      round(100 * wkS / wkR) if wkR else None, r1(pts), r1(pts / wkS) if wkS else None, pl['adds'], pl['drops'], pl['trades'], pl['fab'], len(pl['dr']), r1(sum(d[2] for d in pl['dr']), 0),
                      r1(max((d[2] for d in pl['dr']), default=0), 0) or None, len(pl['ch']), len(pl['fn']), len(pl['tp']), len(pl['sg']), inj['O'] + inj['OS'], inj['OS'], ys[0] if ys else None, ys[-1] if ys else None, r1(best), sum(a[4] for a in pl['mgr'].values()), sum(a[5] for a in pl['mgr'].values()), len(pl['sk']), per_mgr(pl)])
         own = sorted([[m, y, ''.join(arr).rstrip('-')] for (m, y), arr in pl['own'].items()], key=lambda x: (x[1], x[0]))
-        mgr = sorted([[m, a[0], a[1], r1(a[2]), r1(a[3]), a[4], a[5]] for m, a in pl['mgr'].items()], key=lambda x: (-x[2], -x[1], x[0]))
+        mgr = sorted([[m, a[0], a[1], r1(a[2]), r1(a[3]), a[4], a[5], r1((pl['bh'].get(m) or [0, 0])[0]), (pl['bh'].get(m) or [0, 0])[1]] for m, a in pl['mgr'].items()], key=lambda x: (-x[2], -x[1], x[0]))
         games = sorted(pl['games'], key=lambda g: -g[0])[:5]
         tp = sorted(pl['tp'], key=lambda p: -(p['swing'] or 0))[:8]
-        det = {'bye': {str(y): bye_of(pid, y) for y in sorted({o[1] for o in own}) if bye_of(pid, y)}, 'own': own, 'mgr': mgr, 'tx': sorted(pl['tx'], key=lambda t: (t[0], t[1])), 'dr': sorted(pl['dr']), 'ch': sorted(pl['ch']), 'sk': sorted(pl['sk']), 'fn': sorted(pl['fn']), 'tp': tp, 'sg': sorted(pl['sg']), 'out': {str(y): sorted(ws) for y, ws in (pl.get('outwk') or {}).items()},
+        det = {'bye': {str(y): bye_of(pid, y) for y in sorted({o[1] for o in own}) if bye_of(pid, y)}, 'own': own, 'mgr': mgr, 'tx': sorted(pl['tx'], key=lambda t: (t[0], t[1])), 'dr': sorted(pl['dr']), 'ch': sorted(pl['ch']), 'sk': sorted(pl['sk']), 'fn': sorted(pl['fn']), 'tp': tp, 'sg': sorted(pl['sg']), 'out': {str(y): sorted(ws) for y, ws in (pl.get('outwk') or {}).items()}, 'ob': pl.get('ob') or {}, 'wp': {str(y): [r1(v.get(w)) if w in v else None for w in range(1, max(v) + 1)] for y, v in (pl.get('wp') or {}).items()},
                'best': [[r1(g[0]), g[1], g[2], g[3], g[4], g[5]] for g in games], 'tpn': len(pl['tp']),
                'inj': {'O': inj['O'], 'OS': inj['OS'], 'D': inj['D'], 'DS': inj['DS'], 'Q': inj['Q'], 'QS': inj['QS'], 'types': pl['injtypes'].most_common(4),
                        'ppgQ': r1(sum(pl['sp_q']) / len(pl['sp_q'])) if pl['sp_q'] else None, 'nQ': len(pl['sp_q']), 'ppgOk': r1(sum(pl['sp_ok']) / len(pl['sp_ok'])) if pl['sp_ok'] else None}}
