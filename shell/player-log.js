@@ -389,7 +389,8 @@
       var out = x.wk.split('').filter(function (c, k) { return 'RPSOI'.indexOf(c) >= 0 && !x.bx[k + 1]; }).length;
       var strip = ''; for (var w = 1; w <= x.wk.length; w++) { var c = x.wk[w - 1], bi = x.bs[w - 1], bd = bi && bi !== '.' ? x.bodies[bi.charCodeAt(0) - 97] : '';
         var isBye = x.bye === w && (c === '.' || x.bx[w]);
-        strip += '<i' + (isBye ? ' class="bye' + (x.bx[w] ? ' r' : '') + '"' : c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' title="' + esc(x.season + ' wk ' + w + (x.bye === w ? ' \u00B7 bye week' : '') + (c !== '.' ? ' · ' + INJL[c][0] : '') + (bd ? ' · ' + bd : '')) + '">' + ((c === 'R' || c === 'O' || c === 'I') && !isBye ? injEmoji(bd) : '') + '</i>'; }
+        strip += '<i' + (isBye ? ' class="bye' + (x.bx[w] ? ' r' : '') + '"' : c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' data-iv="' + esc(x.season + ' \u00B7 Week ' + w + ' \u2014 ' + (isBye ? 'Bye week' + (x.bx[w] ? ' (injury continues)' : '') : c === '.' ? 'Healthy' : INJL[c][0] + (bd ? ' \u00B7 ' + bd : ' \u00B7 no injury listed'))) + '"'
+        + '">' + ((c === 'R' || c === 'O' || c === 'I') && !isBye ? injEmoji(bd) : '') + '</i>'; }
       for (var pw = x.wk.length; pw < 17; pw++) strip += '<i class="e"></i>';
       return '<div class="ivr"><b>' + esc(x.season) + '</b><div class="ivst">' + strip + '</div><span' + (out ? '' : ' class="z"') + '>' + (out ? out + ' wk' + (out === 1 ? '' : 's') : '\u2013') + '</span></div>';
     }).join('') + '<div class="gnote">NFL injury reports and weekly roster status (nflverse). The NFL&rsquo;s final week is left out. Injury names come from the team report, so older weeks can be unspecified.</div>';
@@ -404,6 +405,12 @@
       '.ivr{display:grid;grid-template-columns:38px minmax(0,1fr) 44px;gap:8px;align-items:center;padding:4px 0}.ivr>b{font-size:.8rem;color:#e8eaf6}.ivr>span{font-size:.68rem;font-weight:700;color:#ff9a3c;text-align:right;white-space:nowrap}.ivr>span.z{color:#6f79a0}.ivst{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:2px}.ivst i{height:17px;line-height:17px;font-size:.62rem;text-align:center;border-radius:3px;background:#1d2240;font-style:normal;overflow:hidden}.ivst i.bye{background:repeating-linear-gradient(135deg,rgba(143,152,187,.55) 0 2px,transparent 2px 4px)}.ivst i.bye.r{background:repeating-linear-gradient(135deg,rgba(255,107,107,.85) 0 2px,transparent 2px 4px)}.ivst i.e{background:none;box-shadow:inset 0 0 0 1px #1d2240}.ivhd{padding-bottom:0}.ivw i{height:auto;line-height:1;background:none;font-size:.55rem;color:#8f98bb}' +
       '.ive{display:flex;gap:10px;font-size:.76rem;padding:3px 0;color:#c9cee6}.ive b{flex:none;width:52px;color:#8f98bb}.ive.q{opacity:.62}.ive em{font-style:normal;font-weight:700}.ive u{text-decoration:none;color:#e8eaf6}.ive small{color:#8f98bb}.ive .ivg2{color:#ff9a3c}.ive .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.ivr~.gnote{margin:8px 0 0;font-size:.62rem;line-height:1.35;color:#8f98bb}';
     document.head.appendChild(st);
+    // hover (or tap) a week for the reason
+    var tip = document.createElement('div'); tip.id = 'dtf-ivtip'; tip.style.cssText = 'position:fixed;z-index:2147483600;pointer-events:none;background:#0b0e1f;color:#e8eaf6;border:1px solid #3a4160;border-radius:8px;padding:5px 9px;font:600 12px/1.3 system-ui,-apple-system,sans-serif;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.5);display:none'; document.body.appendChild(tip);
+    var tt = 0, show = function (el) { tip.textContent = el.getAttribute('data-iv'); tip.style.display = 'block'; var r = el.getBoundingClientRect(), w = tip.offsetWidth; tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = Math.max(6, r.top - tip.offsetHeight - 8) + 'px'; };
+    document.addEventListener('pointerover', function (e) { var el = e.target.closest && e.target.closest('[data-iv]'); if (el) show(el); });
+    document.addEventListener('pointerout', function (e) { if (e.target.closest && e.target.closest('[data-iv]')) tip.style.display = 'none'; });
+    document.addEventListener('pointerdown', function (e) { var el = e.target.closest && e.target.closest('[data-iv]'); if (el && e.pointerType === 'touch') { show(el); clearTimeout(tt); tt = setTimeout(function () { tip.style.display = 'none'; }, 2200); } });
   }
   function leagueInjuries(lid, pid, M, col) {
     pid = String(pid); injCss();
