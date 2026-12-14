@@ -78,4 +78,4 @@ Then run the workflow once by hand to test. A zip over 20 MB is not attached; th
 
 ## Credits
 
-The Rulebook logo is the "whistle" icon from [Material Design Icons](https://pictogrammers.com/library/mdi/) (Pictogrammers, Apache License 2.0), recoloured.
+The Rulebook logo is the "whistle" icon from [Material Design Icons](https://pictogrammers.com/library/mdi/) (Pictogrammers, Apache License 2.0), recolored.

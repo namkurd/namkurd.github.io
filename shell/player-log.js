@@ -100,7 +100,7 @@
   }
 
 
-  // ---- colour scale: red / yellow / green by what the number means for that position, grey where it is rare or not impactful.
+  // ---- color scale: red / yellow / green by what the number means for that position, grey where it is rare or not impactful.
   // [a, b]: below a red, a..b yellow, b+ green. ['rev', a, b]: lower is better (<= a green, >= b red). ['G', y, g]: grey below y, yellow y+, green g+ (never red).
   // ['N', y, r]: grey normally, yellow at y, red at r (a cost stat: turnovers, misses). Missing = always grey. Weekly bars for a starter, not season totals.
   var ONE = ['G', 1, 1], COST = ['N', 1, 1];
@@ -303,7 +303,7 @@
         return '<div class="lhs"><div class="lhy">' + esc(r.season) + (r.owner ? '<span>' + esc(r.owner) + '</span>' : '') + '</div>' +
           r.ev.map(function (e) { return '<div class="lhe"><b>' + (e.w ? 'W' + e.w : 'Draft') + '</b><span>' + esc(e.t) + '</span></div>'; }).join('') + '</div>';
       }).join('') + '</div><div class="gnote">From this league&rsquo;s Sleeper draft, waiver and trade records. The team shown beside each year is who rostered him when it ended.</div>';
-      // ownership: a week-by-week strip per season (colour = manager, solid = started) and a manager table
+      // ownership: a week-by-week strip per season (color = manager, solid = started) and a manager table
       var hd = '<div class="tlh"><span></span>' + Array.apply(null, Array(17)).map(function (_, i) { return '<span>' + ((i + 1) % 2 ? i + 1 : '') + '</span>'; }).join('') + '</div>', agg = {};
       var strips = rows.filter(function (r) { return Object.keys(r.wk).length; }).sort(function (a, b) { return a.season < b.season ? -1 : 1; }).map(function (r) {
         var cells = ''; for (var w = 1; w <= 17; w++) { var c = r.wk[w];
@@ -314,7 +314,7 @@
       }).join('');
       var tb = Object.keys(agg).sort(function (a, b) { return agg[b].S - agg[a].S || agg[b].R - agg[a].R; }).map(function (m) { var g = agg[m];
         return '<tr><td class="l"><i class="dot" style="background:' + col(m) + '"></i>' + esc(m) + '</td><td>' + g.R + '</td><td>' + g.S + '</td><td>' + (g.R - g.S) + '</td><td>' + g.W + '</td><td>' + g.L + '</td><td>' + fmt(g.P) + '</td><td>' + (g.S ? fmt(g.P / g.S) : '-') + '</td></tr>'; }).join('');
-      var own = Object.keys(agg).length ? '<h3 class="lh3">Week by week <span>colour = manager</span></h3>' + hd + strips + '<div class="key"><span><i class="s"></i>Started</span><span><i class="b"></i>Rostered, not started</span></div><h3 class="lh3">Manager comparison</h3><div class="lhw"><table class="lht"><thead><tr><th class="l">Manager</th><th>Rost</th><th>Start</th><th>Bench</th><th>W</th><th>L</th><th>Pts</th><th>PPG</th></tr></thead><tbody>' + tb + '</tbody></table></div>' : '<div class="em">No roster weeks recorded for this player in this league.</div>';
+      var own = Object.keys(agg).length ? '<h3 class="lh3">Week by week <span>color = manager</span></h3>' + hd + strips + '<div class="key"><span><i class="s"></i>Started</span><span><i class="b"></i>Rostered, not started</span></div><h3 class="lh3">Manager comparison</h3><div class="lhw"><table class="lht"><thead><tr><th class="l">Manager</th><th>Rost</th><th>Start</th><th>Bench</th><th>W</th><th>L</th><th>Pts</th><th>PPG</th></tr></thead><tbody>' + tb + '</tbody></table></div>' : '<div class="em">No roster weeks recorded for this player in this league.</div>';
       return { mov: mov, own: own, M: M, col: col };
     });
   }
@@ -335,7 +335,7 @@
   }
   function injSide(b) { var m = /\b(left|right)\b/i.exec(b || ''); return m ? m[1][0].toUpperCase() : ''; }
   function injBase(b) { var t = String(b || '').replace(/\b(left|right)\b/ig, '').replace(/\s+/g, ' ').trim(); return t ? t[0].toUpperCase() + t.slice(1) : 'No injury listed'; }
-  // opts: { seasons: [{ season, e: [weeks, bodies, bodyIdx], hold: function (w) -> { m, s } | null }], col: function (manager) -> colour, cur: slim player entry }
+  // opts: { seasons: [{ season, e: [weeks, bodies, bodyIdx], hold: function (w) -> { m, s } | null }], col: function (manager) -> color, cur: slim player entry }
   function bs1(b, i) { return typeof b === 'string' ? b.charAt(i) : b[i]; }
   var INJT = { R: 'IR', P: 'PUP', S: 'Susp', O: 'Out', I: 'Inactive', D: 'Doubtful', Q: 'Questionable' };
   function injView(opts) {

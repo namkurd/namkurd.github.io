@@ -143,7 +143,7 @@
     moves: 'M7 7h11l-3-3 1.4-1.4L22 8l-5.6 5.4L15 12l3-3H7zm10 10H6l3 3-1.4 1.4L2 16l5.6-5.4L9 12l-3 3h11z',
     league: 'M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm3 0v15a1 1 0 0 0 1 1h8V6a1 1 0 0 0-1-1z'
   };
-  // flat two-tone glyphs: grey like the other tab icons until the tab is active, then coloured
+  // flat two-tone glyphs: grey like the other tab icons until the tab is active, then colored
   var FLAT = {
     live: '<path class="f1" d="M13 2.500c4 0 7 2.500 7 6.500v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-4.500C5 6 8.500 2.500 13 2.500z"/><ellipse class="f1" cx="4.800" cy="11.500" rx="2.600" ry="3.300"/><path class="f2" d="M10 7.500h7M10 11h7" stroke="var(--bg2)" stroke-width="1.600" stroke-linecap="round" fill="none"/><rect class="f3" x="7" y="19" width="10" height="3" rx="1"/>',
     history: '<path class="f3" d="M5 2h14v2H5zM5 20h14v2H5z"/><path class="f1" d="M6 4h12c0 3-3 5-4.5 8 1.5 3 4.5 5 4.5 8H6c0-3 3-5 4.5-8C9 9 6 7 6 4z"/><path class="f2" d="M8.5 18.5c0-1.5 3.5-3 3.5-3s3.500 1.500 3.500 3z"/>',

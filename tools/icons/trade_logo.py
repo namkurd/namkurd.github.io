@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the Trade Network tile logo from the tool's own data: one node per manager (same colours as the tool),
+"""Draws the Trade Network tile logo from the tool's own data: one node per manager (same colors as the tool),
 one link per pair that has traded (thicker = more trades), laid out by a small force simulation like the tool's graph.
 
     python3 tools/icons/trade_logo.py /path/to/SleeperTradeNodes/data.json shell/icons/tools/trades.svg
