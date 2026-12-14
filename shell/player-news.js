@@ -94,7 +94,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=31'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=32'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   function lifetime(id) {
@@ -125,7 +125,8 @@
       var b = e.target.closest('button'); if (!b) return; var t = b.getAttribute('data-t'); var hh = mine.querySelector('.sh').offsetHeight; if (hh > (mine._h || 0)) { mine._h = hh; mine.querySelector('.sh').style.minHeight = hh + 'px'; }
       [].forEach.call(tbs.children, function (x) { x.setAttribute('aria-selected', x === b); });
       ss.hidden = t !== 's'; hs.hidden = t !== 'h'; tm.hidden = t !== 't'; mine.querySelector('.bd').scrollTop = 0;
-      if (t === 'h' && !hs.firstChild) { hs.innerHTML = '<div class="hsk"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div><iframe title="History" src="/players/?embed=1&p=' + encodeURIComponent(p.id) + '" loading="eager"></iframe>'; var fr = hs.querySelector('iframe'); fr.onload = function () { var k = hs.querySelector('.hsk'); if (k) k.remove(); }; }
+      if (t === 'h' && !hs.firstChild) { hs.innerHTML = '<div class="hsk"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div>'; loadLog().then(function () { return window.DTFLog.isDtf(p.lid); }).then(function (dtf) { if (el !== mine) return; if (dtf) { histFrame(); } else { window.DTFLog.leagueHistory(p.lid, p.id).then(function (h) { if (el === mine) hs.innerHTML = h; }, function () { if (el === mine) hs.innerHTML = '<div class="em">Couldn\u2019t load this league\u2019s history.</div>'; }); } }); }
+      function histFrame() { hs.innerHTML = '<div class="hsk"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div><iframe title="History" src="/players/?embed=1&p=' + encodeURIComponent(p.id) + '" loading="eager"></iframe>'; var fr = hs.querySelector('iframe'); fr.onload = function () { var k = hs.querySelector('.hsk'); if (k) k.remove(); }; }
       if (t === 't' && !tm.firstChild) teamTab(p, tm, mine);
     });
     el.addEventListener('click', function (e) { if (e.target === mine) close(); }); el.querySelector('.x').addEventListener('click', close);
@@ -148,9 +149,13 @@
     function tidy() { var d = mine.querySelector('.lt'), x = mine.querySelector('.x'); if (!d || !x) return; d.style.right = '8px'; var a = d.getBoundingClientRect(), b = x.getBoundingClientRect(); if (a.right > b.left - 6 && a.top < b.bottom) d.style.right = (8 + a.right - (b.left - 6)) + 'px'; }
     lifetime(p.id).then(function (v) {
       if (v && v.c) { COL = v.c; var ab = mine.querySelector('#dtfn-ab'); if (ab && ab.getAttribute('data-c') !== '1' && ab.getAttribute('data-f') === '1') { ab.setAttribute('data-c', '1'); (ab.querySelector('.l1') || ab).insertAdjacentHTML('beforeend', ' \u00B7 ' + esc(v.c)); } }
-      if (el !== mine || !v || !(v.w + v.l + v.t + v.s)) return; var bn = mine.querySelector('.bn'), d = document.createElement('div'); d.className = 'lt';
-      d.setAttribute('title', 'Lifetime in this league: record of his managers\u2019 teams in weeks he started, championship rosters, sacko rosters');
-      d.innerHTML = 'W-L <b>' + v.w + '-' + v.l + '</b> &nbsp;\uD83C\uDFC6 <b>' + v.t + '</b> &nbsp;\uD83D\uDCA9 <b>' + v.s + '</b>'; bn.appendChild(d);
+      if (el !== mine || !v || !(v.w + v.l + v.t + v.s)) return;
+      // lifetime record is DTF Club history only: skip it when the card was opened from another league
+      loadLog().then(function () { return window.DTFLog.isDtf(p.lid); }).then(function (dtf) {
+        if (!dtf || el !== mine) return; var bn = mine.querySelector('.bn'), d = document.createElement('div'); d.className = 'lt';
+        d.setAttribute('title', 'Lifetime in this league: record of his managers\u2019 teams in weeks he started, championship rosters, sacko rosters');
+        d.innerHTML = 'W-L <b>' + v.w + '-' + v.l + '</b> &nbsp;\uD83C\uDFC6 <b>' + v.t + '</b> &nbsp;\uD83D\uDCA9 <b>' + v.s + '</b>'; bn.appendChild(d);
+      });
     });
     // news
     var nst = { i: 0, list: [] }, nc = q('dtfn-nc');
