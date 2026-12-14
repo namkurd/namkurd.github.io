@@ -6,7 +6,7 @@ Sleeper keeps no history of past injury designations or IR slots, so this pulls 
   * injuries        - the Wed/Fri injury report: Out / Doubtful / Questionable, with the body part
 and merges them per player per week. Output {"p": {sleeper_id: ["<run-length encoded week chars>", ["Body part", ...], "<run-length encoded body index per week: a, b, ... or .>"]}}; "2.3R" = ..RRR.
 Week chars: R injured reserve  P PUP/NFI  S suspended  O ruled Out  I inactive on game day  D Doubtful  Q Questionable  . active, no flag
-(priority R > P > S > O > I > D > Q). Regular season only. Usage: build_injury_history.py [first_season [last_season]]
+(priority R > P > S > O > I > D > Q). Unnamed out/IR stretches borrow the nearest report within two weeks; data/inj_overrides.json holds hand-checked body parts for the rest. Regular season only. Usage: build_injury_history.py [first_season [last_season]]
        build_injury_history.py --refresh [hours]   # the hourly feed job: rebuild only the current season, and only when its file is older than that (default 20 h)"""
 import csv, io, json, os, sys, time, urllib.request, collections
 
@@ -29,6 +29,10 @@ def sleeper_gsis():
             return {p['gsis_id']: pid for pid, p in json.load(r).items() if p.get('gsis_id')}
     except Exception as e:
         print('sleeper players list skipped:', e, file=sys.stderr); return {}
+
+OVR = {}   # hand-checked body parts for stretches nflverse leaves unnamed: {sleeper_id: {season: [[from_week, to_week, 'Foot'], ...]}}
+try: OVR = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'inj_overrides.json')))
+except Exception: pass
 
 def rle(s):   # '..RRRR.' -> '2.4R1.' : a count before each run of 2+ (single chars stay bare)
     out, i = '', 0
@@ -69,8 +73,23 @@ def build(season, g2s):
         sid = ids.get(g) or g2s.get(g, '')
         if not sid: continue
         bl, bs, prev = [], '', ''
+        fill = {}   # an out / IR stretch with no injury named anywhere borrows the nearest report within two weeks either side
+        w = 1
+        while w <= nw:
+            if s[w - 1] in 'RPSO':
+                e = w
+                while e < nw and s[e] in 'RPSO': e += 1      # weeks w..e flagged
+                if not any(wbody.get((g, k)) for k in range(w, e + 1)):
+                    near = [wbody.get((g, k)) for k in (w - 1, w - 2, e + 1, e + 2) if wbody.get((g, k))]
+                    if near:
+                        for k in range(w, e + 1): fill[k] = near[0]
+                w = e + 1
+            else: w += 1
+        ov = OVR.get(sid, {}).get(str(season), [])
         for w in range(1, nw + 1):
-            b = wbody.get((g, w), '')
+            b = wbody.get((g, w), '') or fill.get(w, '')
+            for a, z, name in ov:
+                if a <= w <= z and s[w - 1] in 'RPSOI': b = name
             if not b and s[w - 1] in 'RPSOI' and prev: b = prev   # an IR / out stretch keeps the injury named in the week before
             if b and s[w - 1] != '.':
                 if b not in bl: bl.append(b)
