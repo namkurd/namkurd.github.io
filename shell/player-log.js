@@ -368,7 +368,7 @@
       }
       missedAll += miss; if (miss) { seasonsOut++; if (!firstYr || x.season < firstYr) firstYr = x.season; }
     });
-    eps.forEach(function (ep) { if ((!ep.body || ep.body.charAt(0) === '~') && !ep.miss) return; var k = injBase(ep.body), g = agg[k] = agg[k] || { k: k, n: 0, miss: 0, sides: {}, last: ep, ids: [] }; g.n++; g.miss += ep.miss; var sd = injSide(ep.body); if (sd) g.sides[sd] = 1; if (ep.season >= g.last.season) g.last = ep; });
+    eps.forEach(function (ep) { if (!ep.miss) return; var k = injBase(ep.body), g = agg[k] = agg[k] || { k: k, n: 0, miss: 0, sides: {}, last: ep, ids: [] }; g.n++; g.miss += ep.miss; var sd = injSide(ep.body); if (sd) g.sides[sd] = 1; if (ep.season >= g.last.season) g.last = ep; });
     var list = Object.keys(agg).map(function (k) { return agg[k]; }).sort(function (a, b) { return b.miss - a.miss || b.n - a.n; });
     var yr = function (y) { return '’' + String(y).slice(2); };
     var rangeOf = function (e) { return yr(e.season) + ' W' + (e.from === e.to ? e.from : e.from + '–' + e.to); };
