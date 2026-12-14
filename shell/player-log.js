@@ -318,13 +318,14 @@
     });
   }
   // injuries tab: week-by-week designations and IR from data/inj/<season>.json (nflverse roster status + injury reports, built by tools/build_injury_history.py)
+  function unrle(z) { return String(z).replace(/(\d+)(\D)/g, function (m, n, c) { return new Array(Number(n) + 1).join(c); }); }
   var INJL = { R: ['Injured reserve', '#ff6b6b'], P: ['PUP / NFI', '#ff9a3c'], S: ['Suspended', '#b9a3ff'], O: ['Ruled out', '#ff6b6b'], I: ['Inactive on game day', '#8f98bb'], D: ['Doubtful', '#ff9a3c'], Q: ['Questionable', '#ffc94d'] };
   function leagueInjuries(lid, pid, M, col) {
     pid = String(pid);
     return Promise.all([byes(), once('slimP', function () { return get('/data/players_slim.json').catch(function () { return {}; }); }, 3600 * 1000)].concat(M.map(function (r) { return once('inj' + r.season, function () { return get('/data/inj/' + r.season + '.json').catch(function () { return {}; }); }, 3600 * 1000); }))).then(function (a) {
       var sl = (a[1] || {})[pid] || {}, h = '';
       if (sl.injury_status) h += '<div class="lhi">Right now: <b>' + esc(sl.injury_status) + '</b>' + (sl.injury_body_part ? ' · ' + esc(sl.injury_body_part) : '') + '</div>';
-      var seasons = M.map(function (r, i) { var e = (((a[2 + i] || {}).p) || {})[pid]; return e ? { r: r, wk: e[0], body: e[1] } : null; }).filter(Boolean).filter(function (x) { return /[RPSOIDQ]/.test(x.wk); });
+      var seasons = M.map(function (r, i) { var e = (((a[2 + i] || {}).p) || {})[pid]; return e ? { r: r, wk: unrle(e[0]), body: e[1] } : null; }).filter(Boolean).filter(function (x) { return /[RPSOIDQ]/.test(x.wk); });
       if (!seasons.length) return h + '<div class="em">No injury reports, IR or inactive weeks found for him in this league&rsquo;s seasons.</div>';
       var hold = function (x, w) { var c = x.r.wk[w]; return c ? '<i class="dot" style="background:' + col(c.m) + '"></i>' + esc(c.m) + (c.s ? ' <em class="lhx">started him</em>' : ' <span class="lhb2">bench</span>') : ''; };
       return h + '<div class="key lhk">' + 'RPSOIDQ'.split('').map(function (c) { return '<span><i style="background:' + INJL[c][1] + '"></i>' + INJL[c][0] + '</span>'; }).join('') + '</div><div class="lh">' + seasons.map(function (x) {

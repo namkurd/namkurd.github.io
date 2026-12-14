@@ -369,6 +369,7 @@ def main():
     for y in seasons:
         ij = (jload(os.path.join(HUB, 'data', 'inj', '%d.json' % y), {}) or {}).get('p', {})
         for pid, (wk, _b) in ij.items():
+            wk = re.sub(r'(\d+)(\D)', lambda m: m.group(2) * int(m.group(1)), wk)
             pl = P.get(pid)
             if not pl:
                 continue

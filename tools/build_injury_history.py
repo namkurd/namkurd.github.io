@@ -4,7 +4,7 @@
 Sleeper keeps no history of past injury designations or IR slots, so this pulls two nflverse feeds:
   * weekly_rosters  - each player's roster status every week: RES = injured reserve / PUP / NFI, INA = inactive on game day, SUS = suspended
   * injuries        - the Wed/Fri injury report: Out / Doubtful / Questionable, with the body part
-and merges them per player per week. Output {"p": {sleeper_id: ["<one char per week>", "Body part"]}}.
+and merges them per player per week. Output {"p": {sleeper_id: ["<run-length encoded week chars>", "Body part"]}}; "2.3R" = ..RRR.
 Week chars: R injured reserve  P PUP/NFI  S suspended  O ruled Out  I inactive on game day  D Doubtful  Q Questionable  . active, no flag
 (priority R > P > S > O > I > D > Q). Regular season only. Usage: build_injury_history.py [first_season [last_season]]"""
 import csv, io, json, os, sys, urllib.request, collections
@@ -28,6 +28,14 @@ def sleeper_gsis():
             return {p['gsis_id']: pid for pid, p in json.load(r).items() if p.get('gsis_id')}
     except Exception as e:
         print('sleeper players list skipped:', e, file=sys.stderr); return {}
+
+def rle(s):   # '..RRRR.' -> '2.4R1.' : a count before each run of 2+ (single chars stay bare)
+    out, i = '', 0
+    while i < len(s):
+        j = i
+        while j < len(s) and s[j] == s[i]: j += 1
+        out += s[i] if j - i == 1 else '%d%s' % (j - i, s[i]); i = j
+    return out
 
 def build(season, g2s):
     nw = 17 if season < 2021 else 18
@@ -56,10 +64,10 @@ def build(season, g2s):
     out = {}
     for g in {g for g, _ in code}:
         s = ''.join(code.get((g, w), '.') for w in range(1, nw + 1))
-        if s.strip('.') == '': continue
+        if not any(c in s for c in 'RPSOID'): continue   # Questionable-only players are left out to keep the files small
         sid = ids.get(g) or g2s.get(g, '')
         if not sid: continue
-        out[sid] = [s, body[g].most_common(1)[0][0] if body[g] else '']
+        out[sid] = [rle(s), body[g].most_common(1)[0][0] if body[g] else '']
     return out
 
 def main():
