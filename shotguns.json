@@ -2,7 +2,7 @@
  "schema": 1,
  "season": 2026,
  "throughWeek": 13,
- "total": 18,
+ "total": 19,
  "managers": [
   {
    "id": "aidan",
@@ -214,6 +214,22 @@
    ]
   },
   {
+   "id": "kaitlyn",
+   "name": "Kaitlyn",
+   "count": 1,
+   "shots": [
+    {
+     "week": 13,
+     "player": "B. Strange",
+     "full": "Brenton Strange",
+     "pos": "TE",
+     "pts": 0.0,
+     "key": "2026-13-9480-11",
+     "done": false
+    }
+   ]
+  },
+  {
    "id": "stephanie",
    "name": "Stephanie",
    "count": 1,
@@ -236,17 +252,11 @@
    "shots": []
   },
   {
-   "id": "kaitlyn",
-   "name": "Kaitlyn",
-   "count": 0,
-   "shots": []
-  },
-  {
    "id": "steven",
    "name": "Steven",
    "count": 0,
    "shots": []
   }
  ],
- "generatedAt": "2026-12-14T05:07:15Z"
+ "generatedAt": "2026-12-14T15:51:03Z"
 }

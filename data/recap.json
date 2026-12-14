@@ -2,7 +2,7 @@
  "schema": 1,
  "season": 2026,
  "week": 13,
- "seconds": 151,
+ "seconds": 152,
  "segments": [
   {
    "type": "intro",
@@ -21,7 +21,7 @@
     },
     {
      "k": "Shotgun",
-     "t": "Ben"
+     "t": "Ben, Kaitlyn"
     }
    ],
    "id": 0
@@ -1401,11 +1401,6 @@
      "to": 31,
      "swing": 21,
      "clip": {
-      "id": "-qCXabZyafM",
-      "s": 0,
-      "e": 15
-     },
-     "alt": {
       "id": "f6v8APpK2Nc",
       "s": 198,
       "e": 209.5
@@ -1426,7 +1421,7 @@
       "ms": 159.36,
       "os": 161.74
      },
-     "href": "https://www.youtube.com/watch?v=-qCXabZyafM&t=0s",
+     "href": "https://www.youtube.com/watch?v=f6v8APpK2Nc&t=198s",
      "replay": "/SleeperLiveRumbles/rumbles.html?wp=13.4.7&t=348733",
      "_ck": "13.4.7",
      "star": {
@@ -2091,7 +2086,7 @@
      "m": "Ryan",
      "rank": 6,
      "R": 143,
-     "make": 0.977,
+     "make": 0.954,
      "prev": 0.727,
      "bye": 0,
      "x": false,
@@ -2103,7 +2098,7 @@
      "m": "Alex",
      "rank": 7,
      "R": 129,
-     "make": 0.023,
+     "make": 0.046,
      "prev": 0.321,
      "bye": 0,
      "x": false,
@@ -2203,16 +2198,16 @@
      "m": "Stephanie",
      "kind": "clinch",
      "own": 2,
-     "need": 3,
-     "allow": 2,
+     "need": 1,
+     "allow": 1,
      "help": [
       {
-       "n": "Haan",
-       "th": 2
+       "n": "Ryan",
+       "th": 6
       },
       {
-       "n": "Ryan",
-       "th": 8
+       "n": "Alex",
+       "th": 20
       }
      ],
      "make": 1
@@ -2247,7 +2242,7 @@
        "th": 3
       }
      ],
-     "make": 0.023
+     "make": 0.046
     }
    ],
    "noElim": false,
@@ -2699,6 +2694,13 @@
    "comment": null,
    "items": [
     {
+     "t": "Lamp has a loaded team, and this league has an unhealthy…",
+     "ch": "gameday",
+     "n": 39,
+     "p": 9,
+     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797184929915129"
+    },
+    {
      "t": "Admittedly have not listened to it all but surprised no…",
      "ch": "podcast",
      "n": 33,
@@ -2711,26 +2713,26 @@
      "n": 25,
      "p": 6,
      "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796644125887099"
-    },
-    {
-     "t": "*BREAKING: CBC FED ANNOUNCEMENT* The Content Boys Federal…",
-     "ch": "general",
-     "n": 22,
-     "p": 5,
-     "href": "https://dtf-club.slack.com/archives/CCFN6K3EX/p1796913679879469"
     }
    ],
    "id": 7
   },
   {
    "type": "shotguns",
-   "dur": 7,
+   "dur": 8,
    "title": "Shotgun watch",
    "new": [
     {
      "m": "Ben",
      "player": "Gunnar Helm",
      "short": "G. Helm",
+     "pos": "TE",
+     "wk": 13
+    },
+    {
+     "m": "Kaitlyn",
+     "player": "Brenton Strange",
+     "short": "B. Strange",
      "pos": "TE",
      "wk": 13
     }
@@ -2842,20 +2844,6 @@
      "oldest": 8
     },
     {
-     "m": "Aidan",
-     "n": 1,
-     "shots": [
-      {
-       "m": "Aidan",
-       "player": "Ladd McConkey",
-       "short": "L. McConkey",
-       "pos": "WR",
-       "wk": 9
-      }
-     ],
-     "oldest": 9
-    },
-    {
      "m": "Joe",
      "n": 1,
      "shots": [
@@ -2868,6 +2856,20 @@
       }
      ],
      "oldest": 11
+    },
+    {
+     "m": "Kaitlyn",
+     "n": 1,
+     "shots": [
+      {
+       "m": "Kaitlyn",
+       "player": "Brenton Strange",
+       "short": "B. Strange",
+       "pos": "TE",
+       "wk": 13
+      }
+     ],
+     "oldest": 13
     }
    ],
    "week": 13,
@@ -2950,5 +2952,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=13",
- "generatedAt": "2026-12-14T01:07:52Z"
+ "generatedAt": "2026-12-14T15:51:11Z"
 }

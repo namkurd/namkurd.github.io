@@ -12,7 +12,7 @@
    "R": 174,
    "make": 1,
    "bye": 1,
-   "one": 0.454,
+   "one": 0.273,
    "x": true,
    "z": false,
    "top": false,
@@ -62,7 +62,7 @@
    "R": 169,
    "make": 1,
    "bye": 1,
-   "one": 0.546,
+   "one": 0.727,
    "x": true,
    "z": false,
    "top": false,
@@ -70,17 +70,17 @@
    "scen": {
     "p": {
      "own": 0,
-     "real": 0,
+     "real": 9,
      "long": 0,
      "help": {
-      "allow": 4,
+      "allow": 5,
       "list": [
        {
-        "n": "Jake",
-        "th": 11
+        "n": "Ben",
+        "th": 4
        },
        {
-        "n": "Haan",
+        "n": "Jake",
         "th": 20
        }
       ]
@@ -88,17 +88,17 @@
     },
     "b": {
      "own": 10,
-     "real": 0,
+     "real": 9,
      "long": 0,
      "help": {
-      "allow": 0,
+      "allow": 1,
       "list": [
        {
-        "n": "Jake",
-        "th": 11
+        "n": "Ben",
+        "th": 4
        },
        {
-        "n": "Haan",
+        "n": "Jake",
         "th": 20
        }
       ]
@@ -188,18 +188,18 @@
    "scen": {
     "p": {
      "own": 2,
-     "real": 3,
+     "real": 1,
      "long": 0,
      "help": {
-      "allow": 2,
+      "allow": 1,
       "list": [
        {
-        "n": "Haan",
-        "th": 2
+        "n": "Ryan",
+        "th": 6
        },
        {
-        "n": "Ryan",
-        "th": 8
+        "n": "Alex",
+        "th": 20
        }
       ]
      }
@@ -210,7 +210,7 @@
    "m": "Ryan",
    "rank": 6,
    "R": 143,
-   "make": 0.977,
+   "make": 0.954,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -252,7 +252,7 @@
    "m": "Alex",
    "rank": 7,
    "R": 129,
-   "make": 0.023,
+   "make": 0.046,
    "bye": 0,
    "one": 0,
    "x": false,
@@ -262,14 +262,14 @@
    "scen": {
     "p": {
      "own": null,
-     "real": 17,
+     "real": 18,
      "long": 16,
      "help": {
       "allow": 0,
       "list": [
        {
         "n": "Ryan",
-        "th": 3
+        "th": 4
        }
       ]
      }
@@ -311,7 +311,7 @@
       "list": [
        {
         "n": "Alex",
-        "th": 9
+        "th": 10
        }
       ]
      }
@@ -339,7 +339,7 @@
       "list": [
        {
         "n": "Joe",
-        "th": 19
+        "th": 20
        }
       ]
      }
@@ -367,7 +367,7 @@
       "list": [
        {
         "n": "Christian",
-        "th": 13
+        "th": 19
        }
       ]
      }
@@ -421,5 +421,5 @@
    }
   }
  ],
- "generatedAt": "2026-12-14T01:07:42Z"
+ "generatedAt": "2026-12-14T15:50:56Z"
 }
