@@ -328,7 +328,7 @@
     b = String(b || '').toLowerCase(); if (!b) return '';
     if (/concussion|\bhead\b/.test(b)) return '🧠';
     var p = b.split(/[,\/&]|\band\b/).map(function (x) { return x.trim(); }).filter(Boolean)[0] || b;
-    return /lung|pneumo|embol/.test(p) ? '🫁' : /fractur|broken|fibula|tibia|collarbone|clavicle|pelvis|skull|scapula|sternum/.test(p) ? '🦴' : /\bhips?\b/.test(p) ? '🩼' :
+    return /thumb/.test(p) ? '👍' : /lung|pneumo|embol/.test(p) ? '🫁' : /fractur|broken|fibula|tibia|collarbone|clavicle|pelvis|skull|scapula|sternum/.test(p) ? '🦴' : /\bhips?\b/.test(p) ? '🩼' :
       /back|neck|spine|spinal|lumbar|stinger|spasm|rib|chest|thorac/.test(p) ? '🩻' : /ankle|foot|toe|heel|achilles|arch/.test(p) ? '🦶' : /knee|hamstring|quad|calf|thigh|groin|leg|shin|glute/.test(p) ? '🦵' :
       /shoulder|arm|bicep|tricep|elbow|pectoral|\bpec\b/.test(p) ? '💪' : /hand|wrist|finger|thumb/.test(p) ? '✋' : /abdom|oblique|core|stomach|side|appendic/.test(p) ? '🩹' : /\beye\b/.test(p) ? '👁' :
       /ill|covid|flu|virus|personal|non-football/.test(p) ? '🤒' : '🤕';
