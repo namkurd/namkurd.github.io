@@ -340,9 +340,11 @@
   var INJT = { R: 'IR', P: 'PUP', S: 'Susp', O: 'Out', I: 'Inactive', D: 'Doubtful', Q: 'Questionable' };
   function injView(opts) {
     var last = function (y) { return Number(y) >= 2021 ? 18 : 17; };
-    var S = (opts.seasons || []).filter(function (x) { return x.e; }).map(function (x) {
-      var n = last(x.season) - 1, wk = unrle(x.e[0]).slice(0, n), bs = unrle(x.e[2]); return { season: x.season, wk: wk, bodies: x.e[1] || [], bs: bs, hold: x.hold, bye: x.bye };
-    }).filter(function (x) { return /[RPSOID]/.test(x.wk); });
+    // every season he has a record or was on one of these rosters, healthy ones included
+    var held = function (x) { for (var w = 1; w < 19; w++) if (x.hold && x.hold(w)) return true; return false; };
+    var S = (opts.seasons || []).filter(function (x) { return x.e || held(x); }).map(function (x) {
+      var e = x.e || ['', [], ''], n = last(x.season) - 1, wk = unrle(e[0]).slice(0, n), bs = unrle(e[2]); while (wk.length < n) wk += '.'; return { season: x.season, wk: wk, bodies: e[1] || [], bs: bs, hold: x.hold, bye: x.bye };
+    });
     // Inactive with an injury named reads as ruled out; a bye week sitting inside one injury stretch extends it (shown red, not counted as a missed game)
     S.forEach(function (x) {
       var a = x.wk.split(''); x.bx = {};
