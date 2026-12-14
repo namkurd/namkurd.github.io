@@ -88,6 +88,9 @@ jobs:
       - name: "IR weeks (Sleeper keeps no history, so each hour's IR slots are recorded)"
         continue-on-error: true
         run: python3 tools/build_ir_weeks.py
+      - name: "Injury history (nflverse roster status + injury reports; current season, at most once a day)"
+        continue-on-error: true
+        run: python3 tools/build_injury_history.py --refresh 20
       - name: "Players page data"
         continue-on-error: true
         run: python3 tools/build_players.py --rb recordbook

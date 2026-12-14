@@ -6,8 +6,9 @@ Sleeper keeps no history of past injury designations or IR slots, so this pulls 
   * injuries        - the Wed/Fri injury report: Out / Doubtful / Questionable, with the body part
 and merges them per player per week. Output {"p": {sleeper_id: ["<run-length encoded week chars>", "Body part"]}}; "2.3R" = ..RRR.
 Week chars: R injured reserve  P PUP/NFI  S suspended  O ruled Out  I inactive on game day  D Doubtful  Q Questionable  . active, no flag
-(priority R > P > S > O > I > D > Q). Regular season only. Usage: build_injury_history.py [first_season [last_season]]"""
-import csv, io, json, os, sys, urllib.request, collections
+(priority R > P > S > O > I > D > Q). Regular season only. Usage: build_injury_history.py [first_season [last_season]]
+       build_injury_history.py --refresh [hours]   # the hourly feed job: rebuild only the current season, and only when its file is older than that (default 20 h)"""
+import csv, io, json, os, sys, time, urllib.request, collections
 
 HUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(HUB, 'data', 'inj')
@@ -70,11 +71,29 @@ def build(season, g2s):
         out[sid] = [rle(s), body[g].most_common(1)[0][0] if body[g] else '']
     return out
 
+def current_season():
+    import datetime; d = datetime.date.today(); return d.year if d.month >= 9 else d.year - 1
+
+def refresh(hours):
+    y = current_season(); path = os.path.join(OUT, '%d.json' % y)
+    try:
+        if time.time() - json.load(open(path)).get('t', 0) < hours * 3600:
+            return print('injury history %d is fresh' % y)
+    except Exception:
+        pass
+    g2s = sleeper_gsis(); o = build(y, g2s)
+    os.makedirs(OUT, exist_ok=True)
+    with open(path, 'w') as f:
+        json.dump({'t': int(time.time()), 'p': o}, f, separators=(',', ':'), sort_keys=True)
+    print(y, len(o), 'players (refreshed)')
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == '--refresh':
+        return refresh(float(sys.argv[2]) if len(sys.argv) > 2 else 20)
     a = [int(x) for x in sys.argv[1:3]]
     first = a[0] if a else 2016; last = a[1] if len(a) > 1 else None
     if last is None:
-        import datetime; d = datetime.date.today(); last = d.year if d.month >= 9 else d.year - 1
+        last = current_season()
     g2s = sleeper_gsis()
     os.makedirs(OUT, exist_ok=True)
     for y in range(first, last + 1):
