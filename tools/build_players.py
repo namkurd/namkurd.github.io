@@ -458,8 +458,8 @@ def main():
             for w in ws:
                 c = bs[w - 1] if 0 < w <= len(bs) else '.'
                 b = ent[1][ord(c) - 97] if c != '.' and ord(c) - 97 < len(ent[1]) else ''
-                if b and not b.startswith('~'):
-                    ob.setdefault(str(y), {})[str(w)] = b
+                if b:   # a non-injury reason (suspension, personal) is named without the marker
+                    ob.setdefault(str(y), {})[str(w)] = b.lstrip('~')
         pl['ob'] = ob
     # ------------------------------------------------------------------ write
     def latest_team(pid):
