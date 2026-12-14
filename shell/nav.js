@@ -157,7 +157,7 @@
   var CSS = ':host{all:initial}*{box-sizing:border-box}button{font:inherit;color:inherit}a{color:inherit}' +
     ':focus-visible{outline:2px solid var(--ac);outline-offset:-2px;border-radius:8px}' +
     '.bar,.ctx{background:var(--bg);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}' +
-    '.bar{position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;border-top:1px solid var(--bd);padding-bottom:calc(env(safe-area-inset-bottom) * .4);font:600 11px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+    '.bar{transform:translateZ(0);position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;border-top:1px solid var(--bd);padding-bottom:calc(env(safe-area-inset-bottom) * .4);font:600 11px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
     '.bar>a,.bar>button{flex:1;min-width:0;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--dim);background:none;border:0;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
     '.bar .ic{display:flex;align-items:center;justify-content:center;width:56px;height:28px;border-radius:14px;transition:background .15s}' +
     '.bar .fl .f1,.bar .fl .f3{fill:currentColor}.bar .fl .f2{fill:var(--bg2);opacity:.9}.bar .on .live .f1{fill:#e5484d}.bar .on .live .f2{fill:#f4a4a6}.bar .on .live .f3{fill:#f5c542}.bar .on .history .f1{fill:#9bd3f0}.bar .on .history .f2{fill:#f5b942}.bar .on .history .f3{fill:#b0763c}.bar .on .league .f1{fill:#4f8ff0}.bar .on .league .f2{fill:#fff}.bar .on .league .f3{fill:#f5b942}' +
@@ -364,6 +364,21 @@
     var bg = ''; [D.body, D.documentElement].some(function (n) { var c = W.getComputedStyle(n).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) { bg = c; return true; } });
     cover.style.cssText = 'position:fixed;z-index:1000;top:0;left:0;right:0;height:var(--dtf-top-h);pointer-events:none;background:' + (bg || '#0f1115');
   }
+  // iOS can leave the layout viewport shorter than the screen after the page height changes a lot (a card expanding, a sheet closing): fixed UI
+  // (this bar, the player card) then sits part-way up the screen. A 1px scroll nudge makes WebKit recompute it.
+  function keepViewport() {
+    var vv = W.visualViewport, t = 0;
+    function heal() {
+      var lh = D.documentElement.clientHeight, vh = vv ? vv.height : W.innerHeight;
+      if (!vv || vv.scale > 1.01 || lh >= vh - 30) return;
+      var y = W.scrollY; W.scrollTo(0, y + 1); W.scrollTo(0, y);
+    }
+    function soon() { clearTimeout(t); t = setTimeout(heal, 180); }
+    if (vv) { vv.addEventListener('resize', soon); vv.addEventListener('scroll', soon); }
+    W.addEventListener('scroll', soon, { passive: true }); W.addEventListener('pageshow', soon); W.addEventListener('orientationchange', soon);
+    if (W.ResizeObserver) { try { new ResizeObserver(soon).observe(D.body); } catch (e) {} }
+    DTF.heal = heal;
+  }
   var holdUntil = 0;   // a view switch changes the page height, and the resulting scroll must not hide the bar under the finger
   function holdBar() { holdUntil = Date.now() + 900; }
   function away(on) { if (on === AWAY || !UI.ctx) return; AWAY = on; UI.ctx.classList.toggle('away', on); setTop(); }
@@ -533,7 +548,7 @@
   function start() {
     try { injectHead(); sw(); initTips(); } catch (e) {}
     if (embedded) { DTF.ready = Promise.resolve(DTF.registry); return; }
-    try { initViews(); layout(); autoHide(); } catch (e) {}
+    try { initViews(); layout(); autoHide(); keepViewport(); } catch (e) {}
     DTF.ready = loadRegistry().catch(function () { return FALLBACK; }).then(function (reg) {
       if (DTF.league()) [].concat(reg.tools || [], reg.pages || []).forEach(function (x) { if (x.lv) x.path = '/league/?v=' + x.lv; });   // another league: the simplified Sleeper-built versions of the history tools
       DTF.registry = reg; DTF.tools = reg.tools || FALLBACK.tools;

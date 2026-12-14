@@ -127,6 +127,7 @@
       '<div class="nm"><i>' + esc(first) + '</i><b><span id="dtfn-ln">' + esc(last) + '</span></b><div class="ab" id="dtfn-ab"></div></div><button class="x" type="button" aria-label="Close">&#10005;</button></div>' +
       '<div class="bd"><div class="rkr"><div id="dtfn-rk" class="rkw"></div></div><div class="tbs" role="tablist"><button type="button" role="tab" data-t="s" aria-selected="true">Season</button><button type="button" role="tab" data-t="h" aria-selected="false">History</button><button type="button" role="tab" data-t="t" aria-selected="false">Team</button></div><div id="dtfn-tm" hidden></div><div id="dtfn-ss"><div class="nc" id="dtfn-nc"><div class="nb"><div class="nh"><div class="t"><span class="sk t w80" style="margin-bottom:7px"></span><span class="sk t w60"></span></div></div></div></div><div id="dtfn-log"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div><div class="pv" id="dtfn-pv"></div></div><div id="dtfn-hs" hidden></div></div></div>';
     document.body.appendChild(el);
+    if (window.DTF && window.DTF.heal) { window.DTF.heal(); setTimeout(window.DTF.heal, 300); }
     showInjury(p);
     var mine = el, q = function (id) { return mine.querySelector('#' + id); };
     // Season | History: History shows the Players page's history card (ownership, moves, auction, plays, injuries) under the same header
