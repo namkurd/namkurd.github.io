@@ -2,11 +2,11 @@
  "schema": 1,
  "season": 2026,
  "week": 13,
- "seconds": 152,
+ "seconds": 151,
  "segments": [
   {
    "type": "intro",
-   "dur": 8,
+   "dur": 7,
    "week": 13,
    "season": 2026,
    "title": "Week 13 recap",
@@ -22,10 +22,6 @@
     {
      "k": "Shotgun",
      "t": "Ben"
-    },
-    {
-     "k": "Race",
-     "t": "On the bubble: Ryan 60%, Alex 42%"
     }
    ],
    "id": 0
@@ -2026,7 +2022,7 @@
    "dur": 7,
    "title": "Playoff hunt",
    "head": "",
-   "bubble": "On the bubble: Ryan 60%, Alex 42%",
+   "bubble": "",
    "spots": 6,
    "byes": 2,
    "weeksLeft": 1,
@@ -2037,7 +2033,7 @@
      "R": 174,
      "make": 1,
      "prev": 1,
-     "bye": 0.987,
+     "bye": 1,
      "x": true,
      "z": false,
      "top": false,
@@ -2049,7 +2045,7 @@
      "R": 169,
      "make": 1,
      "prev": 1,
-     "bye": 0.957,
+     "bye": 1,
      "x": true,
      "z": false,
      "top": false,
@@ -2061,7 +2057,7 @@
      "R": 158,
      "make": 1,
      "prev": 1.0,
-     "bye": 0.054,
+     "bye": 0,
      "x": true,
      "z": false,
      "top": false,
@@ -2071,9 +2067,9 @@
      "m": "Haan",
      "rank": 4,
      "R": 149,
-     "make": 0.996,
+     "make": 1,
      "prev": 0.951,
-     "bye": 0.002,
+     "bye": 0,
      "x": false,
      "z": false,
      "top": false,
@@ -2083,7 +2079,7 @@
      "m": "Stephanie",
      "rank": 5,
      "R": 148,
-     "make": 0.985,
+     "make": 1,
      "prev": 0.993,
      "bye": 0,
      "x": false,
@@ -2095,7 +2091,7 @@
      "m": "Ryan",
      "rank": 6,
      "R": 143,
-     "make": 0.596,
+     "make": 0.977,
      "prev": 0.727,
      "bye": 0,
      "x": false,
@@ -2107,7 +2103,7 @@
      "m": "Alex",
      "rank": 7,
      "R": 129,
-     "make": 0.423,
+     "make": 0.023,
      "prev": 0.321,
      "bye": 0,
      "x": false,
@@ -2189,37 +2185,37 @@
      "m": "Haan",
      "kind": "clinch",
      "own": 1,
-     "need": 0,
-     "allow": 1,
+     "need": 2,
+     "allow": 2,
      "help": [
       {
-       "n": "Ryan",
-       "th": 6
+       "n": "Stephanie",
+       "th": 3
       },
       {
-       "n": "Alex",
-       "th": 20
+       "n": "Ryan",
+       "th": 8
       }
      ],
-     "make": 0.996
+     "make": 1
     },
     {
      "m": "Stephanie",
      "kind": "clinch",
      "own": 2,
-     "need": 0,
-     "allow": 1,
+     "need": 3,
+     "allow": 2,
      "help": [
       {
-       "n": "Ryan",
-       "th": 5
+       "n": "Haan",
+       "th": 2
       },
       {
-       "n": "Alex",
-       "th": 19
+       "n": "Ryan",
+       "th": 8
       }
      ],
-     "make": 0.985
+     "make": 1
     },
     {
      "m": "Ben",
@@ -2237,16 +2233,21 @@
        "th": 16
       }
      ],
-     "make": 0.987
+     "make": 1
     },
     {
      "m": "Alex",
      "kind": "elim",
      "own": null,
-     "need": 14,
+     "need": 16,
      "must": 1,
-     "help": [],
-     "make": 0.423
+     "help": [
+      {
+       "n": "Ryan",
+       "th": 3
+      }
+     ],
+     "make": 0.023
     }
    ],
    "noElim": false,
@@ -2941,7 +2942,7 @@
     {
      "label": "Playoffs begin",
      "when": "Thu Dec 17",
-     "days": 4,
+     "days": 3,
      "kind": "playoffs"
     }
    ],
@@ -2949,5 +2950,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=13",
- "generatedAt": "2026-12-13T08:44:49Z"
+ "generatedAt": "2026-12-14T01:07:52Z"
 }
