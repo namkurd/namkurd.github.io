@@ -79,6 +79,10 @@
   .pl .l3 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .72rem; margin-top: 1px; } .pl .l3 b { font-weight: 800; } .pl .l3.win b { color: #4ade80; } .pl .l3.loss b { color: #f87171; } .pl .l3 .rc { color: var(--dtf-dim); }
   .gm { display: grid; grid-template-columns: 44px 72px minmax(0, 1fr) auto; gap: 8px; padding: 5px 0; border-top: 1px solid var(--dtf-border); font-size: .8rem; white-space: nowrap; align-items: center; } .gm:first-of-type { border-top: 0; } .gm b { color: #4ade80; } .gm .w { overflow: hidden; text-overflow: ellipsis; } .gm .d { color: var(--dtf-dim); }
   .win { color: #34d399; font-weight: 700; } .loss { color: #f87171; font-weight: 700; }
+  .iwk { flex-wrap: nowrap; gap: 0 7px; font-size: .58rem; white-space: nowrap; overflow-x: auto; } .iwk i { width: 8px; height: 8px; margin-right: 3px; border-radius: 2px; }
+  .iws { border-top: 1px solid var(--dtf-border); padding: 7px 0; } .iwy { display: flex; justify-content: space-between; align-items: baseline; font-size: .86rem; margin-bottom: 4px; } .iwy span { font-size: .68rem; font-weight: 700; color: #ff9a3c; }
+  .iwst { display: flex; gap: 2px; margin: 2px 0 6px; } .iwst i { flex: 1; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--dtf-dim) 18%, transparent); }
+  .iwe { display: flex; gap: 10px; font-size: .78rem; padding: 3px 0; } .iwe b { flex: none; width: 52px; color: var(--dtf-dim); } .iwe.q { opacity: .65; } .iwe em { font-style: normal; font-weight: 700; } .iwe small { color: var(--dtf-dim); } .iwe u { text-decoration: none; color: #ff9a3c; font-weight: 700; } .iwe .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
   .bd2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 5px; margin-bottom: 6px; } .bd2 div { background: color-mix(in srgb, var(--dtf-bg) 55%, var(--dtf-panel)); border: 1px solid var(--dtf-border); border-radius: 9px; padding: 5px 8px; } .bd2 b { display: block; font-size: 1.05rem; } .bd2 span { font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dtf-dim); }
   .db p { font-size: .82rem; margin: 4px 0; }
   .note { color: var(--dtf-dim); font-size: .72rem; margin: 8px 0 0; }
@@ -385,7 +389,32 @@
     var cmp = i.nQ ? '<h3>Playing through it</h3><p>When started listed Questionable or Doubtful: <b>' + f1(i.ppgQ) + '</b> ppg over ' + i.nQ + ' starts, against <b>' + f1(i.ppgOk) + '</b> ppg when not listed.</p>' : '';
     var ty = i.types && i.types.length ? '<h3>Reported injuries</h3><p>' + i.types.map(function (t) { return esc(t[0] || 'Unspecified') + ' ×' + t[1]; }).join(' · ') + '</p>' : '';
     var sg = d.sg.length ? '<h3>Shotguns delivered (' + d.sg.length + ')</h3>' + d.sg.map(function (s) { return '<div class="ev" style="grid-template-columns:50px minmax(0,1fr) auto"><span class="d">' + yy(s[0]) + ' wk ' + s[1] + '</span><span class="w"><b>' + esc(s[2] || '?') + '</b> started him and got nothing</span><span class="a">' + (s[3] ? 'served' : 'owed') + '</span></div>'; }).join('') : '<h3>Shotguns delivered</h3><p class="none">None. He has never cost a manager a Shotgun.</p>';
-    return bd + cmp + ty + sg + '<p class="note">Injury weeks come from NFL team reports (2021 on) and only count weeks a manager had him rostered. A Shotgun is a started player who was ruled out and scored nothing.</p>';
+    setTimeout(function () { injWeeks(d); }, 0);
+    return bd + '<div id="injwk"></div>' + cmp + ty + sg + '<p class="note">Injury counts above come from NFL team reports (2021 on) and only count weeks a manager had him rostered. The week-by-week view also shows IR, PUP, game-day inactives and weeks nobody had him; the NFL\u2019s final week is left out. A Shotgun is a started player who was ruled out and scored nothing.</p>';
+  }
+  // week-by-week injury history per season (data/inj/<season>.json: nflverse roster status + injury reports, one run-length-encoded char per week)
+  var INJL = { R: ['Injured reserve', '#ff6b6b'], P: ['PUP / NFI', '#ff9a3c'], S: ['Suspended', '#b9a3ff'], O: ['Ruled out', '#ff6b6b'], I: ['Inactive on game day', '#8a93b8'], D: ['Doubtful', '#ff9a3c'], Q: ['Questionable', '#ffc94d'] }, INJF = {};
+  function unrle(z) { return String(z).replace(/(\d+)(\D)/g, function (m, n, c) { return new Array(Number(n) + 1).join(c); }); }
+  function injWeeks(d) {
+    var box = $('injwk'), id = ST.sel; if (!box || !id) return;
+    var ys = []; d.own.forEach(function (o) { if (ys.indexOf(o[1]) < 0) ys.push(o[1]); }); ys.sort().reverse();
+    Promise.all(ys.map(function (y) { return INJF[y] ? INJF[y] : (INJF[y] = fetch('/data/inj/' + y + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })); })).then(function (fs) {
+      if (!$('injwk') || ST.sel !== id) return;
+      var rows = ys.map(function (y, k) {
+        var e = ((fs[k] || {}).p || {})[id]; if (!e) return ''; var last = Number(y) >= 2021 ? 18 : 17, wk = unrle(e[0]).slice(0, last - 1); if (!/[RPSOID]/.test(wk)) return '';
+        var holder = {}; d.own.forEach(function (o) { if (o[1] !== y) return; for (var w = 0; w < o[2].length; w++) if (o[2][w] !== '-') holder[w + 1] = [o[0], o[2][w] === 's']; });
+        var strip = '', rng = [], cur = null;
+        for (var w = 1; w <= wk.length; w++) { var ch = wk[w - 1], h = holder[w], key = ch + '|' + (h ? h[0] + (h[1] ? 's' : 'b') : '');
+          strip += '<i' + (ch !== '.' ? ' style="background:' + INJL[ch][1] + '"' : '') + ' data-tip="' + y + ' wk ' + w + (ch !== '.' ? ' \u00B7 ' + INJL[ch][0] : '') + '"></i>';
+          if (ch === '.') { cur = null; continue; }
+          if (cur && cur.key === key && cur.to === w - 1) cur.to = w; else { cur = { key: key, ch: ch, from: w, to: w, h: h }; rng.push(cur); } }
+        var out = wk.split('').filter(function (c) { return 'RPSOI'.indexOf(c) >= 0; }).length;
+        return '<div class="iws"><div class="iwy"><b>' + y + '</b><span>' + (e[1] ? esc(e[1]) + ' \u00B7 ' : '') + out + ' wk' + (out === 1 ? '' : 's') + ' out</span></div><div class="iwst">' + strip + '</div>' +
+          rng.map(function (g) { return '<div class="iwe' + (g.ch === 'Q' ? ' q' : '') + '"><b>' + (g.from === g.to ? 'W' + g.from : 'W' + g.from + '\u2013' + g.to) + '</b><span><em style="color:' + INJL[g.ch][1] + '">' + INJL[g.ch][0] + '</em>' + (g.h ? ' \u00B7 <i class="dot" style="background:' + mcol(IX.managers.indexOf(g.h[0])) + '"></i>' + esc(g.h[0]) + (g.h[1] ? ' <u>started him</u>' : ' <small>bench</small>') : ' <small>not rostered</small>') + '</span></div>'; }).join('') + '</div>';
+      }).join('');
+      if (!rows) return;
+      box.innerHTML = '<h3>Week by week</h3><div class="key iwk">' + 'RPSOIDQ'.split('').map(function (c) { return '<span><i style="background:' + INJL[c][1] + '"></i>' + ({ R: 'IR', P: 'PUP', S: 'Susp', O: 'Out', I: 'Inactive', D: 'Doubt', Q: 'Quest' })[c] + '</span>'; }).join('') + '</div>' + rows;
+    });
   }
 
   // the rank tiles in the player sheet open the matching leaderboard (pos '' = overall)
