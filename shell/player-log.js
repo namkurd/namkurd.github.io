@@ -123,10 +123,10 @@
   function fptsBars(lg, all, sc) {
     if (!all || !all.length) return null;
     var teams = Number(lg.total_rosters) || 12, rp = lg.roster_positions || [], n = function (x) { return rp.filter(function (p) { return p === x; }).length; };
-    // green: top-half of the position's own starter slots; yellow: anyone who would start, flex spots included (FLEX counts for RB/WR/TE, SUPER_FLEX for QB too), which widens the usable range
+    // green: top-half of the position's own starter slots; yellow: a partial count of flex spots on top (most of a FLEX for RB/WR, less for TE; SUPER_FLEX mostly for QB), which widens the usable range without letting everyone in
     var flex = n('FLEX') + n('REC_FLEX'), sflex = n('SUPER_FLEX');
     var base = { QB: Math.max(1, n('QB')), RB: Math.max(1, n('RB')), WR: Math.max(1, n('WR')), TE: Math.max(1, n('TE')), K: 1, DEF: 1 };
-    var slots = { QB: base.QB + sflex, RB: base.RB + flex + sflex * 0.5, WR: base.WR + flex + sflex * 0.5, TE: base.TE + flex * 0.5 + sflex * 0.25, K: 1, DEF: 1 };
+    var slots = { QB: base.QB + sflex * 0.85, RB: base.RB + flex * 0.7 + sflex * 0.25, WR: base.WR + flex * 0.7 + sflex * 0.25, TE: base.TE + flex * 0.3 + sflex * 0.12, K: 1, DEF: 1 };
     var maxgp = 0; all.forEach(function (x) { maxgp = Math.max(maxgp, Number(x.s.gp) || 0); });
     var out = {};
     Object.keys(slots).forEach(function (p) {
