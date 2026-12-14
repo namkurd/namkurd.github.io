@@ -337,6 +337,7 @@
   function injBase(b) { var t = String(b || '').replace(/\b(left|right)\b/ig, '').replace(/\s+/g, ' ').trim(); return t ? t[0].toUpperCase() + t.slice(1) : 'No injury listed'; }
   // opts: { seasons: [{ season, e: [weeks, bodies, bodyIdx], hold: function (w) -> { m, s } | null }], col: function (manager) -> colour, cur: slim player entry }
   function bs1(b, i) { return typeof b === 'string' ? b.charAt(i) : b[i]; }
+  var INJT = { R: 'IR', P: 'PUP', S: 'Susp', O: 'Out', I: 'Inactive', D: 'Doubtful', Q: 'Questionable' };
   function injView(opts) {
     var last = function (y) { return Number(y) >= 2021 ? 18 : 17; };
     var S = (opts.seasons || []).filter(function (x) { return x.e; }).map(function (x) {
@@ -389,7 +390,7 @@
       var out = x.wk.split('').filter(function (c, k) { return 'RPSOI'.indexOf(c) >= 0 && !x.bx[k + 1]; }).length;
       var strip = ''; for (var w = 1; w <= x.wk.length; w++) { var c = x.wk[w - 1], bi = x.bs[w - 1], bd = bi && bi !== '.' ? x.bodies[bi.charCodeAt(0) - 97] : '';
         var isBye = x.bye === w && (c === '.' || x.bx[w]);
-        strip += '<i' + (isBye ? ' class="bye' + (x.bx[w] ? ' r' : '') + '"' : c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' data-iv="' + esc(x.season + ' \u00B7 Week ' + w + ' \u2014 ' + (isBye ? 'Bye week' + (x.bx[w] ? ' (injury continues)' : '') : c === '.' ? 'Healthy' : INJL[c][0] + (bd ? ' \u00B7 ' + bd : ' \u00B7 no injury listed'))) + '"'
+        strip += '<i' + (isBye ? ' class="bye' + (x.bx[w] ? ' r' : '') + '"' : c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' data-iv="' + esc(isBye ? 'Bye' + (x.bx[w] ? ' \u00B7 injury continues' : '') : c === '.' ? 'Healthy' : INJT[c] + (bd ? ' - ' + bd : ''))+ '"'
         + '">' + ((c === 'R' || c === 'O' || c === 'I') && !isBye ? injEmoji(bd) : '') + '</i>'; }
       for (var pw = x.wk.length; pw < 17; pw++) strip += '<i class="e"></i>';
       return '<div class="ivr"><b>' + esc(x.season) + '</b><div class="ivst">' + strip + '</div><span' + (out ? '' : ' class="z"') + '>' + (out ? out + ' wk' + (out === 1 ? '' : 's') : '\u2013') + '</span></div>';
