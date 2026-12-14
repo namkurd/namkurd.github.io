@@ -336,11 +336,20 @@
   function injSide(b) { var m = /\b(left|right)\b/i.exec(b || ''); return m ? m[1][0].toUpperCase() : ''; }
   function injBase(b) { var t = String(b || '').replace(/\b(left|right)\b/ig, '').replace(/\s+/g, ' ').trim(); return t ? t[0].toUpperCase() + t.slice(1) : 'No injury listed'; }
   // opts: { seasons: [{ season, e: [weeks, bodies, bodyIdx], hold: function (w) -> { m, s } | null }], col: function (manager) -> colour, cur: slim player entry }
+  function bs1(b, i) { return typeof b === 'string' ? b.charAt(i) : b[i]; }
   function injView(opts) {
     var last = function (y) { return Number(y) >= 2021 ? 18 : 17; };
     var S = (opts.seasons || []).filter(function (x) { return x.e; }).map(function (x) {
       var n = last(x.season) - 1, wk = unrle(x.e[0]).slice(0, n), bs = unrle(x.e[2]); return { season: x.season, wk: wk, bodies: x.e[1] || [], bs: bs, hold: x.hold, bye: x.bye };
     }).filter(function (x) { return /[RPSOID]/.test(x.wk); });
+    // Inactive with an injury named reads as ruled out; a bye week sitting inside one injury stretch extends it (shown red, not counted as a missed game)
+    S.forEach(function (x) {
+      var a = x.wk.split(''); x.bx = {};
+      var bd = function (i) { var b = x.bs[i]; return b && b !== '.' ? b : ''; };
+      for (var i = 0; i < a.length; i++) if (a[i] === 'I' && bd(i)) a[i] = 'O';
+      if (x.bye) { var j = x.bye - 1; if (j > 0 && j < a.length - 1 && a[j] === '.' && 'RPSO'.indexOf(a[j - 1]) >= 0 && 'RPSOI'.indexOf(a[j + 1]) >= 0 && bd(j - 1) === bd(j + 1)) { a[j] = a[j - 1]; x.bs = x.bs.slice(0, j) + bs1(x.bs, j - 1) + x.bs.slice(j + 1); x.bx[x.bye] = 1; } }
+      x.wk = a.join('');
+    });
     var h = '', cur = opts.cur || {};
     if (!S.length && !cur.injury_status) return '<div class="em">No injuries, IR stints or inactive weeks on record for him.</div>';
     // episodes: consecutive flagged weeks that name the same injury (or none)
@@ -350,9 +359,9 @@
       for (var w = 1; w <= x.wk.length; w++) {
         var ch = x.wk[w - 1], bi = x.bs[w - 1], body = bi && bi !== '.' ? x.bodies[bi.charCodeAt(0) - 97] : '';
         if (ch === '.') { ep = null; continue; }
-        if ('RPSOI'.indexOf(ch) >= 0) miss++;
+        if ('RPSOI'.indexOf(ch) >= 0 && !x.bx[w]) miss++;
         if (!ep || ep.body !== body) { ep = { season: x.season, body: body, from: w, to: w, miss: 0, worst: ch }; eps.push(ep); }
-        ep.to = w; if ('RPSOI'.indexOf(ch) >= 0) ep.miss++; if ('RPSOIDQ'.indexOf(ch) < 'RPSOIDQ'.indexOf(ep.worst)) ep.worst = ch;
+        ep.to = w; if ('RPSOI'.indexOf(ch) >= 0 && !x.bx[w]) ep.miss++; if ('RPSOIDQ'.indexOf(ch) < 'RPSOIDQ'.indexOf(ep.worst)) ep.worst = ch;
       }
       missedAll += miss; if (miss) { seasonsOut++; if (!firstYr || x.season < firstYr) firstYr = x.season; }
     });
@@ -375,10 +384,10 @@
     h += '</div>';
     // stacked seasons, newest first
     h += S.map(function (x) {
-      var rows = eps.filter(function (e) { return e.season === x.season; }), out = x.wk.split('').filter(function (c) { return 'RPSOI'.indexOf(c) >= 0; }).length;
+      var rows = eps.filter(function (e) { return e.season === x.season; }), out = x.wk.split('').filter(function (c, k) { return 'RPSOI'.indexOf(c) >= 0 && !x.bx[k + 1]; }).length;
       var strip = ''; for (var w = 1; w <= x.wk.length; w++) { var c = x.wk[w - 1], bi = x.bs[w - 1], bd = bi && bi !== '.' ? x.bodies[bi.charCodeAt(0) - 97] : '';
-        var isBye = x.bye === w && c === '.';
-        strip += '<i' + (isBye ? ' class="bye"' : c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' title="' + esc(x.season + ' wk ' + w + (x.bye === w ? ' \u00B7 bye week' : '') + (c !== '.' ? ' · ' + INJL[c][0] : '') + (bd ? ' · ' + bd : '')) + '">' + ((c === 'R' || c === 'O') ? injEmoji(bd) : '') + '</i>'; }
+        var isBye = x.bye === w && (c === '.' || x.bx[w]);
+        strip += '<i' + (isBye ? ' class="bye' + (x.bx[w] ? ' r' : '') + '"' : c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' title="' + esc(x.season + ' wk ' + w + (x.bye === w ? ' \u00B7 bye week' : '') + (c !== '.' ? ' · ' + INJL[c][0] : '') + (bd ? ' · ' + bd : '')) + '">' + ((c === 'R' || c === 'O' || c === 'I') && !isBye ? injEmoji(bd) : '') + '</i>'; }
       // within an episode, split where the status group or who held him changes; Ruled out and Inactive for one injury read as one stretch
       var lines = []; rows.forEach(function (e) { var cur2 = null; for (var w = e.from; w <= e.to; w++) { var ch = x.wk[w - 1], grp = ch === 'O' || ch === 'I' ? 'x' : ch, hd = x.hold ? x.hold(w) : null, key = grp + '|' + (hd ? hd.m + (hd.s ? 's' : 'b') : '');
         if (cur2 && cur2.key === key && cur2.to === w - 1) { cur2.to = w; if (ch === 'O') cur2.ch = 'O'; } else { cur2 = { key: key, ch: ch, from: w, to: w, hd: hd, body: e.body }; lines.push(cur2); } } });
@@ -394,7 +403,7 @@
     st.textContent = '.ivs{padding:6px 0 8px}.ivn{font-size:.8rem;color:#ff9a3c;margin-bottom:4px}.ivt{font-size:.95rem;color:#e8eaf6}.ivt b{font-size:1.15rem}.ivl{font-size:.74rem;color:#8f98bb;margin:2px 0 8px}.ivl b{color:#c9cee6}' +
       '.ivg{width:100%;border-collapse:separate;border-spacing:0;font-size:.74rem;background:#171c38;border:1px solid #262b44;border-radius:10px;overflow:hidden}.ivg th{font-size:.58rem;text-transform:uppercase;letter-spacing:.06em;color:#8f98bb;padding:6px 8px;text-align:right;background:#141935;font-weight:700}.ivg td{padding:6px 8px;border-top:1px solid #1d2240;text-align:right;color:#c9cee6;white-space:nowrap;font-variant-numeric:tabular-nums}.ivg .l{text-align:left;color:#fff;font-weight:700}.ivg .l i{font-style:normal;color:#8f98bb;font-weight:700;margin-left:2px}.ivg tr.c td{background:rgba(255,107,107,.12)}.ive2{display:inline-block;width:20px}' +
       '.ivp{margin:8px 0 0;font-size:.78rem;color:#c9cee6;line-height:1.4}.ivp b{color:#fff}' +
-      '.ivy{border-top:1px solid #262b44;padding:8px 0}.ivh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.ivh b{font-size:.95rem;color:#e8eaf6}.ivh span{font-size:.68rem;font-weight:700;color:#ff9a3c}.ivst{display:flex;gap:2px;margin-bottom:6px}.ivst i.bye{background:repeating-linear-gradient(135deg,rgba(143,152,187,.55) 0 2px,transparent 2px 4px)}.ivst i{flex:1;height:17px;line-height:17px;font-size:.62rem;text-align:center;border-radius:3px;background:#1d2240;font-style:normal;overflow:hidden}' +
+      '.ivy{border-top:1px solid #262b44;padding:8px 0}.ivh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.ivh b{font-size:.95rem;color:#e8eaf6}.ivh span{font-size:.68rem;font-weight:700;color:#ff9a3c}.ivst{display:flex;gap:2px;margin-bottom:6px}.ivst i.bye.r{background:repeating-linear-gradient(135deg,rgba(255,107,107,.85) 0 2px,transparent 2px 4px)}.ivst i.bye{background:repeating-linear-gradient(135deg,rgba(143,152,187,.55) 0 2px,transparent 2px 4px)}.ivst i{flex:1;height:17px;line-height:17px;font-size:.62rem;text-align:center;border-radius:3px;background:#1d2240;font-style:normal;overflow:hidden}' +
       '.ive{display:flex;gap:10px;font-size:.76rem;padding:3px 0;color:#c9cee6}.ive b{flex:none;width:52px;color:#8f98bb}.ive.q{opacity:.62}.ive em{font-style:normal;font-weight:700}.ive u{text-decoration:none;color:#e8eaf6}.ive small{color:#8f98bb}.ive .ivg2{color:#ff9a3c}.ive .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.ivy~.gnote{margin:8px 0 0;font-size:.62rem;line-height:1.35;color:#8f98bb}';
     document.head.appendChild(st);
   }
