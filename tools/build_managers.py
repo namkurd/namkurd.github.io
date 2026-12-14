@@ -175,6 +175,20 @@ def main():
     except Exception as e:
         print('nfl results: %s' % e, file=sys.stderr)
 
+    # 2010-2012 are playoff-only seasons in Lifetime (no regular season, so no season rows); their finals still count toward titles and runner-up finishes
+    early = {}
+    try:
+        eg = json.loads(http('https://raw.githubusercontent.com/namkurd/sleepersheet/main/data/playoffs_early.json').decode('utf-8')).get('games', [])
+        json.dump(eg, open(os.path.join(CACHE, 'playoffs_early.json'), 'w'), separators=(',', ':'))
+    except Exception as e:
+        print('playoffs_early: %s' % e, file=sys.stderr); eg = jload(os.path.join(CACHE, 'playoffs_early.json'), []) or []
+    for y in sorted({g['season'] for g in eg}):
+        last = max(g['week'] for g in eg if g['season'] == y)
+        for g in eg:
+            if g['season'] == y and g['week'] == last:
+                early.setdefault(g['winner'], {'titles': [], 'runnerUps': []})['titles'].append(y)
+                early.setdefault(g['loser'], {'titles': [], 'runnerUps': []})['runnerUps'].append(y)
+
     gsis, college, pteams, pdb = ({}, {}, {}, {}) if args.no_players else player_facts(sorted(raw['epa'].keys()), cur)
     byname_college = collections.defaultdict(str)
     for r in raw.get('picks') or []:
@@ -342,7 +356,7 @@ def main():
         at = alltime.get(m) or {}
         tw = sum(s['w'] for s in seas); tl = sum(s['l'] for s in seas)
         res['career'] = {'w': tw, 'l': tl, 'pf': r1(sum(s['pf'] for s in seas), 1), 'pa': r1(sum(s['pa'] for s in seas), 1), 'seasons': len(seas),
-                         'titles': [s['s'] for s in seas if s['result'] == 'Champion'], 'runnerUps': [s['s'] for s in seas if s['result'] == 'Runner-up'],
+                         'titles': sorted([s['s'] for s in seas if s['result'] == 'Champion'] + (early.get(m) or {}).get('titles', []), reverse=True), 'runnerUps': sorted([s['s'] for s in seas if s['result'] == 'Runner-up'] + (early.get(m) or {}).get('runnerUps', []), reverse=True),
                          'thirds': [s['s'] for s in seas if s['result'] == 'Third place'], 'playoffs': sum(1 for s in done if s['result'] in ('Champion', 'Runner-up', 'Third place', 'Made playoffs', 'Sacko') and s['result'] != 'Sacko'),
                          'sackos': [s['s'] for s in seas if s['sacko']], 'seed1': [s['s'] for s in seas if s['seed1']], 'topPf': [s['s'] for s in seas if s['topPf']],
                          'ranks': {k: at.get(k) for k in ('rumble_rank', 'pf_rank', 'pa_rank', 'h2h_w_rank', 'field_pct_rank')}, 'rumbles': at.get('rumbles'), 'rumblePct': r1((at.get('rumble_pct') or 0) * 100, 1) if at.get('rumble_pct') is not None else None,

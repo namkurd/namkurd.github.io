@@ -249,13 +249,13 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=58'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=59'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
       if (LB.busy) return; LB.busy = true;
       host.innerHTML = '<div class="sk-tbl"><span class="sk-lbl">Loading the leaderboard</span>' + new Array(12).join('<div class="sk-row"><span class="sk t" style="flex:1.6"></span><span class="sk n"></span><span class="sk n"></span><span class="sk n"></span><span class="sk n"></span></div>') + '</div>';
-      loadLogLib().then(function () { return Promise.all([window.DTFLog.leaderboard(null, ST.lbs || null), window.DTFLog.owners(null).catch(function () { return {}; })]); }).then(function (a) {
+      loadLogLib().then(function () { return Promise.all([window.DTFLog.leaderboard(null, ST.lbs || null), window.DTFLog.ownerInfo(null).catch(function () { return {}; })]); }).then(function (a) {
         LB.data = a[0]; LB.own = a[1]; LB.key = ST.lbs; LB.busy = false;
         if (!ST.lbs) ST.lbs = LB.key = a[0].season;
         var sel = $('lbs'); sel.innerHTML = window.DTFLog.seasonList(a[0].current).map(function (y) { return '<option value="' + y + '"' + (y === a[0].season ? ' selected' : '') + '>' + y + '</option>'; }).join(''); sel.value = a[0].season;
