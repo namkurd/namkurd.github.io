@@ -1,27 +1,27 @@
 {
- "sig": "YbkRrv3n1QQ:701",
+ "sig": "5d4kSYOTNIM:773",
  "notes": {
   "coin": {
-   "winner": "Aidan",
-   "reason": "his answer to the listener question: \"does anyone believe that Rohan's win was honest? How could TNF polls be so wrong?\"",
-   "quote": "Yes, you're right. Give them to Aiden.",
-   "at": 4139
+   "winner": "Joe",
+   "reason": "his petition pushing back on the Fed's coin decision",
+   "quote": "All right. Well, Joe, congrats on your CBC.",
+   "at": 4912
   },
   "takes": [
    {
-    "topic": "Stephanie's reverse jinx on Joe",
-    "quote": "this was a real veteran move by a rookie league member, and I think we have to tip our hats to Stephanie",
-    "at": 4168
+    "topic": "Joe's case against Haan",
+    "quote": "You don't deserve to win fantasy football and I hate watching watching you win championships.",
+    "at": 4976
    },
    {
-    "topic": "Cut a bench spot",
-    "quote": "I would be in favor of cutting a bench spot if you think that the waiver wire is too barren.",
-    "at": 1881
+    "topic": "Kaitlyn's bragging after a loss",
+    "quote": "She then went into the thread and bragged about winning despite the fact that she lost",
+    "at": 5086
    },
    {
-    "topic": "Rohan's win and the \"collusion\"",
-    "quote": "A 90 yard touchdown from a dead man. Debo Samuel, a dead man catching touchdowns.",
-    "at": 1986
+    "topic": "Was Kaitlyn qualified to join?",
+    "quote": "people are starting to ask questions of if she was really qualified to be admitted given some of these hiccups.",
+    "at": 5118
    }
   ]
  }
