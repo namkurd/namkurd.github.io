@@ -29,6 +29,7 @@
   table.lt td.l { text-align: left; } table.lt tr { cursor: pointer; } table.lt tbody tr:hover td { background: color-mix(in srgb, var(--dtf-accent) 9%, transparent); }
   table.lt tr.sel td { background: color-mix(in srgb, var(--dtf-accent) 18%, transparent); }
   td.nm { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } td.nm .lg { height: 1.35em; width: 1.35em; object-fit: contain; vertical-align: -.3em; margin-right: 6px; } td.nm small { color: var(--dtf-dim); font-weight: 400; margin-left: 6px; font-size: .72rem; }
+  table.lt.hl td, table.lt.hl th { padding-left: 4px; padding-right: 4px; } table.lt.hl td.nm { max-width: 132px; } table.lt.hl th { font-size: .95rem; }
   .abv { display: none; } @media (max-width: 899px) { td.nm.long .full { display: none; } td.nm.long .abv { display: inline; } .pos { border: 0; padding: 0; } table.lt td, table.lt th { padding-left: 5px; padding-right: 5px; } } @media (max-width: 1250px) { td.nm small { display: none; } }
   .z { color: var(--dtf-dim); opacity: .55; }
   .pos { font-size: .68rem; font-weight: 800; letter-spacing: .03em; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--dtf-border); }
@@ -150,10 +151,15 @@
     last: { h: 'Last', tip: 'Latest season he was drafted or on a roster', d: -1 },
     injOut: { h: 'Out', tip: 'Weeks he was ruled Out by his team while on a roster (nflverse injury reports, 2021 on)', d: -1 },
     startedOut: { h: 'Started out', tip: 'Weeks a manager started him while he was ruled Out', d: -1 },
-    shotguns: { h: 'Shotguns', tip: 'Shotguns he delivered: started and scored nothing after being ruled out', d: -1 },
+    shotguns: { h: '\uD83E\uDD6B', tip: 'Shotguns he delivered: started and scored nothing after being ruled out', d: -1 },
+    ic0: { h: '\uD83E\uDDE0', tip: 'Games missed with a concussion (IR, out or inactive, 2021 on, any team)', d: -1 },
+    ic1: { h: '\uD83E\uDDB5', tip: 'Games missed with a knee, hamstring, quad, calf, groin or other leg injury (2021 on)', d: -1 },
+    ic2: { h: '\uD83E\uDDB6', tip: 'Games missed with an ankle, foot, toe or Achilles injury (2021 on)', d: -1 },
+    ic3: { h: '\uD83D\uDCAA', tip: 'Games missed with a shoulder, arm, elbow or pectoral injury (2021 on)', d: -1 },
+    ic4: { h: '\uD83E\uDE7B', tip: 'Games missed with a back, neck, rib or chest injury (2021 on)', d: -1 },
     best: { h: 'Best', tip: 'His best single game as a starter', d: -1, f: f1 }
   };
-  var GROUPS = { overview: ['pts', 'wins', 'losses', 'titles', 'sackos', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'shotguns', 'titles', 'wkStart', 'best', 'pts'] };
+  var GROUPS = { overview: ['pts', 'wins', 'losses', 'titles', 'sackos', 'shotguns', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'ic0', 'ic1', 'ic2', 'ic3', 'ic4'] };
   var DEFSORT = { overview: 'pts', moves: 'trades', auction: 'spent', health: 'injOut' };
   var MGI = { wkRost: 1, wkStart: 2, pts: 3, adds: 4, drops: 5, trades: 6, fab: 7, drafts: 8, spent: 9, titles: 10, plays: 11, shotguns: 12, wins: 13, losses: 14 };
   function val(r, k) {
@@ -166,6 +172,7 @@
       if (k === 'owners') return null;
     }
     if (k === 'avg') return r.drafts ? r.spent / r.drafts : null;
+    if (/^ic\d$/.test(k)) return r.ic ? r.ic[+k[2]] : null;
     return r[k];
   }
   function view() {
@@ -186,13 +193,27 @@
     });
     return out;
   }
+  // games missed by injury type, from data/inj (nflverse): every IR / out / inactive week with that body part, league seasons only
+  var IC = { state: 0 }, ICE = ['\uD83E\uDDE0', '\uD83E\uDDB5', '\uD83E\uDDB6', '\uD83D\uDCAA', '\uD83E\uDE7B'];
+  function loadIc() {
+    IC.state = 1; var ys = Object.keys(IX.through || {}); if (!ys.length) ys = ['2021', '2022', '2023', '2024', '2025', '2026'];
+    ys = ys.filter(function (y) { return Number(y) >= 2021; });
+    Promise.all([loadLogLib()].concat(ys.map(function (y) { return INJF[y] || (INJF[y] = fetch('/data/inj/' + y + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })); }))).then(function (a) {
+      var tot = {}, un = function (z) { return String(z || '').replace(/(\d+)(\D)/g, function (m, n, c) { return new Array(+n + 1).join(c); }); };
+      ys.forEach(function (y, k) { var p = (a[1 + k] || {}).p || {}, fin = Number(y) >= 2021 ? 17 : 16;
+        Object.keys(p).forEach(function (id) { var wk = un(p[id][0]).slice(0, fin), bs = un(p[id][2]), bl = p[id][1] || [], t = tot[id] = tot[id] || [0, 0, 0, 0, 0];
+          for (var w = 0; w < wk.length; w++) { if ('RPSOI'.indexOf(wk[w]) < 0 || !bs[w] || bs[w] === '.') continue; var ix = ICE.indexOf(window.DTFLog.injEmoji(bl[bs[w].charCodeAt(0) - 97])); if (ix >= 0) t[ix]++; } }); });
+      R.forEach(function (r) { r.ic = tot[r.id] || [0, 0, 0, 0, 0]; }); IC.state = 2; if (ST.g === 'health') paint();
+    }).catch(function () { IC.state = 2; });
+  }
   function paint() {
     document.body.classList.toggle('lb', ST.g === 'lb'); $('lbs').hidden = ST.g !== 'lb'; $('lt').hidden = ST.g === 'lb'; $('lbh').hidden = ST.g !== 'lb';
     if (ST.g === 'lb') return paintLb();
+    $('lt').classList.toggle('hl', ST.g === 'health'); if (ST.g === 'health' && !IC.state) loadIc();
     var rows = view(), cols = GROUPS[ST.g], s = ST.sort || { k: DEFSORT[ST.g], d: -1 };
     $('cnt').textContent = rows.length.toLocaleString() + ' players';
     var th = '<th class="l' + (s.k === 'name' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="name" data-tip="Every player who has started a game (2021 on) or been drafted (2012 on)">Player</th><th class="l' + (s.k === 'pos' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="pos">Pos</th>';
-    cols.forEach(function (k, i) { var c = COLS[k]; th += '<th class="' + (i > 3 ? 'x ' : '') + (s.k === k ? 'on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="' + k + '" data-tip="' + esc(c.tip) + '">' + c.h + '</th>'; });
+    cols.forEach(function (k, i) { var c = COLS[k]; th += '<th class="' + (i > 3 && ST.g !== 'health' ? 'x ' : '') + (s.k === k ? 'on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="' + k + '" data-tip="' + esc(c.tip) + '">' + c.h + '</th>'; });
     var n = Math.min(ST.shown, rows.length), body = '';
     for (var i = 0; i < n; i++) {
       var r = rows[i];
@@ -202,7 +223,7 @@
         if (v == null) t = '<span class="z">–</span>';
         else if (k === 'first' || k === 'last') t = v;
         else { t = c.f ? c.f(v) : Math.round(v).toLocaleString(); if (v === 0 && !c.f) t = '<span class="z">0</span>'; }
-        body += '<td class="' + (j > 3 ? 'x' : '') + '">' + t + '</td>';
+        body += '<td class="' + (j > 3 && ST.g !== 'health' ? 'x' : '') + '">' + t + '</td>';
       });
       body += '</tr>';
     }
@@ -223,7 +244,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=43'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=45'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
@@ -395,7 +416,7 @@
       window.DTFLog.injCss();
       $('injwk').innerHTML = window.DTFLog.injView({ col: function (m) { return mcol(IX.managers.indexOf(m)); }, cur: (a[1] || {})[id], ppg: d.inj && d.inj.nQ ? { nQ: d.inj.nQ, ppgQ: d.inj.ppgQ, ppgOk: d.inj.ppgOk } : null, seasons: ys.map(function (y, k) {
         var hold = {}; d.own.forEach(function (o) { if (String(o[1]) !== String(y)) return; for (var w = 0; w < o[2].length; w++) if (o[2][w] !== '-') hold[w + 1] = { m: o[0], s: o[2][w] === 's' }; });
-        return { season: y, e: (((a[2 + k] || {}).p) || {})[id], hold: function (w) { return hold[w] || null; } }; }) });
+        return { season: y, bye: (d.bye || {})[y], e: (((a[2 + k] || {}).p) || {})[id], hold: function (w) { return hold[w] || null; } }; }) });
     });
   }
 
