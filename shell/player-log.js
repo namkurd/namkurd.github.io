@@ -282,7 +282,8 @@
       ev.sort(function (x, y) { return x.w - y.w; });
       var lastWk = 0;
       S.mus.forEach(function (m, i) {
-        var w = i + 1, any = (m || []).some(function (x) { return x.points > 0; }); if (any) lastWk = w;
+        var w = i + 1, fin = Number(S.season) >= 2021 ? 18 : 17; if (w >= fin) return;   // the NFL's final week is not a live week in most leagues
+        var any = (m || []).some(function (x) { return x.points > 0; }); if (any) lastWk = w;
         var me = (m || []).filter(function (x) { return (x.players || []).indexOf(pid) >= 0; })[0]; if (!me) return;
         var opp = (m || []).filter(function (x) { return x.matchup_id != null && x.matchup_id === me.matchup_id && x.roster_id !== me.roster_id; })[0];
         wkr[w] = { m: S.nm[me.roster_id] || ('Team ' + me.roster_id), s: (me.starters || []).indexOf(pid) >= 0, pts: me.players_points ? me.players_points[pid] : null, res: opp ? (me.points > opp.points ? 'W' : me.points < opp.points ? 'L' : 'T') : '' };
@@ -303,9 +304,9 @@
           r.ev.map(function (e) { return '<div class="lhe"><b>' + (e.w ? 'W' + e.w : 'Draft') + '</b><span>' + esc(e.t) + '</span></div>'; }).join('') + '</div>';
       }).join('') + '</div><div class="gnote">From this league&rsquo;s Sleeper draft, waiver and trade records. The team shown beside each year is who rostered him when it ended.</div>';
       // ownership: a week-by-week strip per season (colour = manager, solid = started) and a manager table
-      var hd = '<div class="tlh"><span></span>' + Array.apply(null, Array(18)).map(function (_, i) { return '<span>' + ((i + 1) % 2 ? i + 1 : '') + '</span>'; }).join('') + '</div>', agg = {};
+      var hd = '<div class="tlh"><span></span>' + Array.apply(null, Array(17)).map(function (_, i) { return '<span>' + ((i + 1) % 2 ? i + 1 : '') + '</span>'; }).join('') + '</div>', agg = {};
       var strips = rows.filter(function (r) { return Object.keys(r.wk).length; }).sort(function (a, b) { return a.season < b.season ? -1 : 1; }).map(function (r) {
-        var cells = ''; for (var w = 1; w <= 18; w++) { var c = r.wk[w];
+        var cells = ''; for (var w = 1; w <= 17; w++) { var c = r.wk[w];
           if (c) { var g = agg[c.m] = agg[c.m] || { R: 0, S: 0, W: 0, L: 0, P: 0 }; g.R++; if (c.s) { g.S++; g.P += Number(c.pts) || 0; if (c.res === 'W') g.W++; else if (c.res === 'L') g.L++; }
             cells += '<i class="' + (c.s ? 's' : 'b') + '" style="--c:' + col(c.m) + '" title="' + esc(r.season + ' wk ' + w + ' · ' + c.m + ' · ' + (c.s ? 'started' : 'bench') + (c.pts != null ? ' · ' + c.pts + ' pts' : '')) + '"></i>'; }
           else cells += '<i class="o' + (w > r.lastWk ? ' off' : '') + '"></i>'; }
@@ -325,7 +326,7 @@
     return Promise.all([byes(), once('slimP', function () { return get('/data/players_slim.json').catch(function () { return {}; }); }, 3600 * 1000)].concat(M.map(function (r) { return once('inj' + r.season, function () { return get('/data/inj/' + r.season + '.json').catch(function () { return {}; }); }, 3600 * 1000); }))).then(function (a) {
       var sl = (a[1] || {})[pid] || {}, h = '';
       if (sl.injury_status) h += '<div class="lhi">Right now: <b>' + esc(sl.injury_status) + '</b>' + (sl.injury_body_part ? ' · ' + esc(sl.injury_body_part) : '') + '</div>';
-      var seasons = M.map(function (r, i) { var e = (((a[2 + i] || {}).p) || {})[pid]; return e ? { r: r, wk: unrle(e[0]), body: e[1] } : null; }).filter(Boolean).filter(function (x) { return /[RPSOIDQ]/.test(x.wk); });
+      var seasons = M.map(function (r, i) { var e = (((a[2 + i] || {}).p) || {})[pid]; return e ? { r: r, wk: unrle(e[0]).slice(0, (Number(r.season) >= 2021 ? 18 : 17) - 1), body: e[1] } : null; }).filter(Boolean).filter(function (x) { return /[RPSOIDQ]/.test(x.wk); });
       if (!seasons.length) return h + '<div class="em">No injury reports, IR or inactive weeks found for him in this league&rsquo;s seasons.</div>';
       var hold = function (x, w) { var c = x.r.wk[w]; return c ? '<i class="dot" style="background:' + col(c.m) + '"></i>' + esc(c.m) + (c.s ? ' <em class="lhx">started him</em>' : ' <span class="lhb2">bench</span>') : ''; };
       return h + '<div class="key lhk">' + 'RPSOIDQ'.split('').map(function (c) { return '<span><i style="background:' + INJL[c][1] + '"></i>' + INJL[c][0] + '</span>'; }).join('') + '</div><div class="lh">' + seasons.map(function (x) {
