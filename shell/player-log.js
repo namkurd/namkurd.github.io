@@ -339,7 +339,7 @@
   function injView(opts) {
     var last = function (y) { return Number(y) >= 2021 ? 18 : 17; };
     var S = (opts.seasons || []).filter(function (x) { return x.e; }).map(function (x) {
-      var n = last(x.season) - 1, wk = unrle(x.e[0]).slice(0, n), bs = unrle(x.e[2]); return { season: x.season, wk: wk, bodies: x.e[1] || [], bs: bs, hold: x.hold };
+      var n = last(x.season) - 1, wk = unrle(x.e[0]).slice(0, n), bs = unrle(x.e[2]); return { season: x.season, wk: wk, bodies: x.e[1] || [], bs: bs, hold: x.hold, bye: x.bye };
     }).filter(function (x) { return /[RPSOID]/.test(x.wk); });
     var h = '', cur = opts.cur || {};
     if (!S.length && !cur.injury_status) return '<div class="em">No injuries, IR stints or inactive weeks on record for him.</div>';
@@ -377,7 +377,7 @@
     h += S.map(function (x) {
       var rows = eps.filter(function (e) { return e.season === x.season; }), out = x.wk.split('').filter(function (c) { return 'RPSOI'.indexOf(c) >= 0; }).length;
       var strip = ''; for (var w = 1; w <= x.wk.length; w++) { var c = x.wk[w - 1], bi = x.bs[w - 1], bd = bi && bi !== '.' ? x.bodies[bi.charCodeAt(0) - 97] : '';
-        strip += '<i' + (c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' title="' + esc(x.season + ' wk ' + w + (c !== '.' ? ' · ' + INJL[c][0] : '') + (bd ? ' · ' + bd : '')) + '">' + ((c === 'R' || c === 'O') ? injEmoji(bd) : '') + '</i>'; }
+        strip += '<i' + (c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' title="' + esc(x.season + ' wk ' + w + (x.bye === w ? ' \u00B7 bye week' : '') + (c !== '.' ? ' · ' + INJL[c][0] : '') + (bd ? ' · ' + bd : '')) + '">' + ((c === 'R' || c === 'O') ? injEmoji(bd) : (x.bye === w && c === '.' ? '<s>#</s>' : '')) + '</i>'; }
       // within an episode, split where the status group or who held him changes; Ruled out and Inactive for one injury read as one stretch
       var lines = []; rows.forEach(function (e) { var cur2 = null; for (var w = e.from; w <= e.to; w++) { var ch = x.wk[w - 1], grp = ch === 'O' || ch === 'I' ? 'x' : ch, hd = x.hold ? x.hold(w) : null, key = grp + '|' + (hd ? hd.m + (hd.s ? 's' : 'b') : '');
         if (cur2 && cur2.key === key && cur2.to === w - 1) { cur2.to = w; if (ch === 'O') cur2.ch = 'O'; } else { cur2 = { key: key, ch: ch, from: w, to: w, hd: hd, body: e.body }; lines.push(cur2); } } });
@@ -393,17 +393,17 @@
     st.textContent = '.ivs{padding:6px 0 8px}.ivn{font-size:.8rem;color:#ff9a3c;margin-bottom:4px}.ivt{font-size:.95rem;color:#e8eaf6}.ivt b{font-size:1.15rem}.ivl{font-size:.74rem;color:#8f98bb;margin:2px 0 8px}.ivl b{color:#c9cee6}' +
       '.ivg{width:100%;border-collapse:separate;border-spacing:0;font-size:.74rem;background:#171c38;border:1px solid #262b44;border-radius:10px;overflow:hidden}.ivg th{font-size:.58rem;text-transform:uppercase;letter-spacing:.06em;color:#8f98bb;padding:6px 8px;text-align:right;background:#141935;font-weight:700}.ivg td{padding:6px 8px;border-top:1px solid #1d2240;text-align:right;color:#c9cee6;white-space:nowrap;font-variant-numeric:tabular-nums}.ivg .l{text-align:left;color:#fff;font-weight:700}.ivg .l i{font-style:normal;color:#8f98bb;font-weight:700;margin-left:2px}.ivg tr.c td{background:rgba(255,107,107,.12)}.ive2{display:inline-block;width:20px}' +
       '.ivp{margin:8px 0 0;font-size:.78rem;color:#c9cee6;line-height:1.4}.ivp b{color:#fff}' +
-      '.ivy{border-top:1px solid #262b44;padding:8px 0}.ivh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.ivh b{font-size:.95rem;color:#e8eaf6}.ivh span{font-size:.68rem;font-weight:700;color:#ff9a3c}.ivst{display:flex;gap:2px;margin-bottom:6px}.ivst i{flex:1;height:17px;line-height:17px;font-size:.62rem;text-align:center;border-radius:3px;background:#1d2240;font-style:normal;overflow:hidden}' +
+      '.ivy{border-top:1px solid #262b44;padding:8px 0}.ivh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.ivh b{font-size:.95rem;color:#e8eaf6}.ivh span{font-size:.68rem;font-weight:700;color:#ff9a3c}.ivst{display:flex;gap:2px;margin-bottom:6px}.ivst i s{text-decoration:none;color:#6f79a0;font-weight:700}.ivst i{flex:1;height:17px;line-height:17px;font-size:.62rem;text-align:center;border-radius:3px;background:#1d2240;font-style:normal;overflow:hidden}' +
       '.ive{display:flex;gap:10px;font-size:.76rem;padding:3px 0;color:#c9cee6}.ive b{flex:none;width:52px;color:#8f98bb}.ive.q{opacity:.62}.ive em{font-style:normal;font-weight:700}.ive u{text-decoration:none;color:#e8eaf6}.ive small{color:#8f98bb}.ive .ivg2{color:#ff9a3c}.ive .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.ivy~.gnote{margin:8px 0 0;font-size:.62rem;line-height:1.35;color:#8f98bb}';
     document.head.appendChild(st);
   }
   function leagueInjuries(lid, pid, M, col) {
     pid = String(pid); injCss();
-    return Promise.all([once('slimP', function () { return get('/data/players_slim.json').catch(function () { return {}; }); }, 3600 * 1000)].concat(M.map(function (r) { return once('inj' + r.season, function () { return get('/data/inj/' + r.season + '.json').catch(function () { return {}; }); }, 3600 * 1000); }))).then(function (a) {
+    return Promise.all([byes(), once('slimP', function () { return get('/data/players_slim.json').catch(function () { return {}; }); }, 3600 * 1000)].concat(M.map(function (r) { return once('inj' + r.season, function () { return get('/data/inj/' + r.season + '.json').catch(function () { return {}; }); }, 3600 * 1000); }))).then(function (a) {
       var q = [], ok = [];
-      M.forEach(function (r, i) { var e = (((a[1 + i] || {}).p) || {})[pid]; if (!e) return; var wk = unrle(e[0]); Object.keys(r.wk).forEach(function (w) { var c = r.wk[w]; if (!c.s || c.pts == null || Number(w) >= (Number(r.season) >= 2021 ? 18 : 17)) return; var ch = wk[w - 1] || '.'; if (ch === 'D' || ch === 'Q') q.push(Number(c.pts)); else if (ch === '.') ok.push(Number(c.pts)); }); });
+      M.forEach(function (r, i) { var e = (((a[2 + i] || {}).p) || {})[pid]; if (!e) return; var wk = unrle(e[0]); Object.keys(r.wk).forEach(function (w) { var c = r.wk[w]; if (!c.s || c.pts == null || Number(w) >= (Number(r.season) >= 2021 ? 18 : 17)) return; var ch = wk[w - 1] || '.'; if (ch === 'D' || ch === 'Q') q.push(Number(c.pts)); else if (ch === '.') ok.push(Number(c.pts)); }); });
       var avg = function (x) { return x.reduce(function (t, v) { return t + v; }, 0) / (x.length || 1); };
-      return injView({ col: col, cur: (a[0] || {})[pid], ppg: q.length ? { nQ: q.length, ppgQ: avg(q), ppgOk: avg(ok) } : null, seasons: M.map(function (r, i) { return { season: r.season, e: (((a[1 + i] || {}).p) || {})[pid], hold: function (w) { var c = r.wk[w]; return c ? { m: c.m, s: c.s } : null; } }; }) });
+      return injView({ col: col, cur: (a[1] || {})[pid], ppg: q.length ? { nQ: q.length, ppgQ: avg(q), ppgOk: avg(ok) } : null, seasons: M.map(function (r, i) { return { season: r.season, bye: ((a[0] || {})[r.season] || {})[((a[1] || {})[pid] || {}).team],  e: (((a[2 + i] || {}).p) || {})[pid], hold: function (w) { var c = r.wk[w]; return c ? { m: c.m, s: c.s } : null; } }; }) });
     });
   }
   function seasons(ctx) { var out = [], y = Number(ctx.season) - 1, lo = Math.max(2009, ctx.first || 2021); for (; y >= lo; y--) out.push(String(y)); return out; }
