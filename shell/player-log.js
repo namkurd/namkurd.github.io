@@ -240,48 +240,101 @@
       return once('dtfid', function () { return get('/SleeperLiveRumbles/rumbles_history.json').then(function (h) { return String(h.league_id); }); }, 24 * 3600 * 1000).then(function (d) { return String(d) === String(id); }, function () { return false; });
     });
   }
-  function leagueHistory(lid, pid) {
-    pid = String(pid);
+  // everything one league's history views need, per season (this league and its previous_league_id chain): rosters, users, drafts, transactions, matchups
+  function leagueData(lid) {
     return leagueId(lid).then(function (id) {
-      var chain = [];
-      function walk(i, n) { if (!i || n > 8) return Promise.resolve(); return league(i).then(function (lg) { chain.push(lg); var prev = lg.previous_league_id; return prev && prev !== '0' ? walk(String(prev), n + 1) : null; }, function () {}); }
-      return walk(id, 0).then(function () {
-        return Promise.all(chain.map(function (lg) {
-          var wk = []; for (var w = 1; w <= 18; w++) wk.push(w);
-          return Promise.all([
-            get(G + '/league/' + lg.league_id + '/rosters').catch(function () { return []; }),
-            get(G + '/league/' + lg.league_id + '/users').catch(function () { return []; }),
-            get(G + '/league/' + lg.league_id + '/drafts').catch(function () { return []; }).then(function (ds) { return Promise.all((ds || []).map(function (d) { return get(G + '/draft/' + d.draft_id + '/picks').catch(function () { return []; }); })); }),
-            Promise.all(wk.map(function (w) { return get(G + '/league/' + lg.league_id + '/transactions/' + w).catch(function () { return []; }); }))
-          ]).then(function (a) {
-            var nm = {}, un = {}; (a[1] || []).forEach(function (u) { un[u.user_id] = u; });
-            (a[0] || []).forEach(function (r) { var u = un[r.owner_id] || {}, md = u.metadata || {}; nm[r.roster_id] = md.team_name || u.display_name || ('Team ' + r.roster_id); });
-            var ev = [], owner = null;
-            (a[0] || []).forEach(function (r) { if ((r.players || []).concat(r.reserve || [], r.taxi || []).indexOf(pid) >= 0) owner = nm[r.roster_id]; });
-            (a[2] || []).forEach(function (picks) { (picks || []).forEach(function (p) { if (String(p.player_id) === pid) ev.push({ w: 0, t: 'Drafted ' + (p.metadata && p.metadata.amount ? 'for $' + p.metadata.amount : 'round ' + p.round + ', pick ' + p.pick_no) + ' by ' + (nm[p.roster_id] || 'a team') }); }); });
-            (a[3] || []).forEach(function (txs, i) {
-              (txs || []).forEach(function (t) {
-                if (t.status !== 'complete') return; var ad = t.adds && t.adds[pid], dr = t.drops && t.drops[pid], w = i + 1;
-                if (ad != null && dr != null) ev.push({ w: w, t: 'Traded ' + (nm[dr] || 'a team') + ' → ' + (nm[ad] || 'a team') });
-                else if (ad != null) ev.push({ w: w, t: (t.type === 'trade' ? 'Acquired by ' : 'Added by ') + (nm[ad] || 'a team') + (t.type === 'waiver' && t.settings && t.settings.waiver_bid ? ' (FAAB $' + t.settings.waiver_bid + ')' : t.type === 'waiver' ? ' (waivers)' : '') });
-                else if (dr != null) ev.push({ w: w, t: (t.type === 'trade' ? 'Traded away by ' : 'Dropped by ') + (nm[dr] || 'a team') });
-              });
+      return once('lhd' + id, function () {
+        var chain = [];
+        function walk(i, n) { if (!i || n > 6) return Promise.resolve(); return league(i).then(function (lg) { chain.push(lg); var prev = lg.previous_league_id; return prev && prev !== '0' ? walk(String(prev), n + 1) : null; }, function () {}); }
+        return walk(id, 0).then(function () {
+          return Promise.all(chain.map(function (lg) {
+            var wk = []; for (var w = 1; w <= 18; w++) wk.push(w);
+            return Promise.all([
+              get(G + '/league/' + lg.league_id + '/rosters').catch(function () { return []; }),
+              get(G + '/league/' + lg.league_id + '/users').catch(function () { return []; }),
+              get(G + '/league/' + lg.league_id + '/drafts').catch(function () { return []; }).then(function (ds) { return Promise.all((ds || []).map(function (d) { return get(G + '/draft/' + d.draft_id + '/picks').catch(function () { return []; }); })); }),
+              Promise.all(wk.map(function (w) { return get(G + '/league/' + lg.league_id + '/transactions/' + w).catch(function () { return []; }); })),
+              Promise.all(wk.map(function (w) { return get(G + '/league/' + lg.league_id + '/matchups/' + w).catch(function () { return []; }); }))
+            ]).then(function (a) {
+              var un = {}, nm = {}; (a[1] || []).forEach(function (u) { un[u.user_id] = u; });
+              (a[0] || []).forEach(function (r) { var u = un[r.owner_id] || {}; nm[r.roster_id] = u.display_name || (u.metadata && u.metadata.team_name) || ('Team ' + r.roster_id); });
+              return { lg: lg, season: String(lg.season), rosters: a[0] || [], nm: nm, picks: a[2] || [], txs: a[3], mus: a[4] };
             });
-            ev.sort(function (x, y) { return x.w - y.w; });
-            return { season: lg.season, ev: ev, owner: owner };
-          });
-        }));
-      }).then(function (rows) {
-        rows = rows.filter(function (r) { return r.ev.length || r.owner; });
-        if (!rows.length) return '<div class="em">No moves for this player in this league&rsquo;s Sleeper history.</div>';
-        return '<div class="lh">' + rows.map(function (r) {
-          return '<div class="lhs"><div class="lhy">' + esc(r.season) + (r.owner ? '<span>' + esc(r.owner) + '</span>' : '') + '</div>' +
-            r.ev.map(function (e) { return '<div class="lhe"><b>' + (e.w ? 'W' + e.w : 'Draft') + '</b><span>' + esc(e.t) + '</span></div>'; }).join('') + '</div>';
-        }).join('') + '</div><div class="gnote">From this league&rsquo;s Sleeper draft, waiver and trade records. The last team shown is who rostered him at the end of that season.</div>';
-      });
+          }));
+        });
+      }, 10 * 60 * 1000);
     });
   }
-
+  function lhModel(data, pid, weeksBySeason) {
+    pid = String(pid);
+    return data.map(function (S) {
+      var ev = [], owner = null, wkr = {};
+      S.rosters.forEach(function (r) { if ((r.players || []).concat(r.reserve || [], r.taxi || []).indexOf(pid) >= 0) owner = S.nm[r.roster_id]; });
+      S.picks.forEach(function (picks) { (picks || []).forEach(function (p) { if (String(p.player_id) === pid) ev.push({ w: 0, t: 'Drafted ' + (p.metadata && p.metadata.amount ? 'for $' + p.metadata.amount : 'round ' + p.round + ', pick ' + p.pick_no) + ' by ' + (S.nm[p.roster_id] || 'a team') }); }); });
+      S.txs.forEach(function (txs, i) {
+        (txs || []).forEach(function (t) {
+          if (t.status !== 'complete') return; var ad = t.adds && t.adds[pid], dr = t.drops && t.drops[pid], w = i + 1;
+          if (ad != null && dr != null) ev.push({ w: w, t: 'Traded ' + (S.nm[dr] || 'a team') + ' → ' + (S.nm[ad] || 'a team') });
+          else if (ad != null) ev.push({ w: w, t: (t.type === 'trade' ? 'Acquired by ' : 'Added by ') + (S.nm[ad] || 'a team') + (t.type === 'waiver' && t.settings && t.settings.waiver_bid ? ' (FAAB $' + t.settings.waiver_bid + ')' : t.type === 'waiver' ? ' (waivers)' : '') });
+          else if (dr != null) ev.push({ w: w, t: (t.type === 'trade' ? 'Traded away by ' : 'Dropped by ') + (S.nm[dr] || 'a team') });
+        });
+      });
+      ev.sort(function (x, y) { return x.w - y.w; });
+      var lastWk = 0;
+      S.mus.forEach(function (m, i) {
+        var w = i + 1, any = (m || []).some(function (x) { return x.points > 0; }); if (any) lastWk = w;
+        var me = (m || []).filter(function (x) { return (x.players || []).indexOf(pid) >= 0; })[0]; if (!me) return;
+        var opp = (m || []).filter(function (x) { return x.matchup_id != null && x.matchup_id === me.matchup_id && x.roster_id !== me.roster_id; })[0];
+        wkr[w] = { m: S.nm[me.roster_id] || ('Team ' + me.roster_id), s: (me.starters || []).indexOf(pid) >= 0, pts: me.players_points ? me.players_points[pid] : null, res: opp ? (me.points > opp.points ? 'W' : me.points < opp.points ? 'L' : 'T') : '' };
+      });
+      return { season: S.season, ev: ev, owner: owner, wk: wkr, lastWk: lastWk, nm: S.nm };
+    });
+  }
+  function leagueHistory(lid, pid) {
+    return leagueData(lid).then(function (data) {
+      var M = lhModel(data, pid), cols = ['#5eb8ff', '#4ade80', '#ffc94d', '#ff6b6b', '#b9a3ff', '#ff9a3c', '#2dd4bf', '#f472b6', '#a3e635', '#94a3b8', '#fb7185', '#38bdf8', '#c084fc', '#facc15'], cmap = {};
+      var col = function (m) { if (!(m in cmap)) cmap[m] = cols[Object.keys(cmap).length % cols.length]; return cmap[m]; };
+      var rows = M.filter(function (r) { return r.ev.length || r.owner || Object.keys(r.wk).length; });
+      var none = '<div class="em">No history for this player in this league.</div>';
+      if (!rows.length) return { mov: none, own: none, inj: none, M: M };
+      // moves
+      var mov = '<div class="lh">' + rows.filter(function (r) { return r.ev.length || r.owner; }).map(function (r) {
+        return '<div class="lhs"><div class="lhy">' + esc(r.season) + (r.owner ? '<span>' + esc(r.owner) + '</span>' : '') + '</div>' +
+          r.ev.map(function (e) { return '<div class="lhe"><b>' + (e.w ? 'W' + e.w : 'Draft') + '</b><span>' + esc(e.t) + '</span></div>'; }).join('') + '</div>';
+      }).join('') + '</div><div class="gnote">From this league&rsquo;s Sleeper draft, waiver and trade records. The team shown beside each year is who rostered him when it ended.</div>';
+      // ownership: a week-by-week strip per season (colour = manager, solid = started) and a manager table
+      var hd = '<div class="tlh"><span></span>' + Array.apply(null, Array(18)).map(function (_, i) { return '<span>' + ((i + 1) % 2 ? i + 1 : '') + '</span>'; }).join('') + '</div>', agg = {};
+      var strips = rows.filter(function (r) { return Object.keys(r.wk).length; }).sort(function (a, b) { return a.season < b.season ? -1 : 1; }).map(function (r) {
+        var cells = ''; for (var w = 1; w <= 18; w++) { var c = r.wk[w];
+          if (c) { var g = agg[c.m] = agg[c.m] || { R: 0, S: 0, W: 0, L: 0, P: 0 }; g.R++; if (c.s) { g.S++; g.P += Number(c.pts) || 0; if (c.res === 'W') g.W++; else if (c.res === 'L') g.L++; }
+            cells += '<i class="' + (c.s ? 's' : 'b') + '" style="--c:' + col(c.m) + '" title="' + esc(r.season + ' wk ' + w + ' · ' + c.m + ' · ' + (c.s ? 'started' : 'bench') + (c.pts != null ? ' · ' + c.pts + ' pts' : '')) + '"></i>'; }
+          else cells += '<i class="o' + (w > r.lastWk ? ' off' : '') + '"></i>'; }
+        return '<div class="tlr"><b>' + esc(String(r.season).slice(2)) + '</b>' + cells + '</div>';
+      }).join('');
+      var tb = Object.keys(agg).sort(function (a, b) { return agg[b].S - agg[a].S || agg[b].R - agg[a].R; }).map(function (m) { var g = agg[m];
+        return '<tr><td class="l"><i class="dot" style="background:' + col(m) + '"></i>' + esc(m) + '</td><td>' + g.R + '</td><td>' + g.S + '</td><td>' + (g.R - g.S) + '</td><td>' + g.W + '</td><td>' + g.L + '</td><td>' + fmt(g.P) + '</td><td>' + (g.S ? fmt(g.P / g.S) : '-') + '</td></tr>'; }).join('');
+      var own = Object.keys(agg).length ? '<h3 class="lh3">Week by week <span>colour = manager</span></h3>' + hd + strips + '<div class="key"><span><i class="s"></i>Started</span><span><i class="b"></i>Rostered, not started</span></div><h3 class="lh3">Manager comparison</h3><div class="lhw"><table class="lht"><thead><tr><th class="l">Manager</th><th>Rost</th><th>Start</th><th>Bench</th><th>W</th><th>L</th><th>Pts</th><th>PPG</th></tr></thead><tbody>' + tb + '</tbody></table></div>' : '<div class="em">No roster weeks recorded for this player in this league.</div>';
+      return { mov: mov, own: own, M: M, col: col };
+    });
+  }
+  // injuries tab: weeks he did not play (no game stats, not a bye) with who held him, using the NFL stat feed
+  function leagueInjuries(lid, pid, M, col) {
+    return Promise.all([byes(), once('slimP', function () { return get('/data/players_slim.json').catch(function () { return {}; }); }, 3600 * 1000)].concat(M.map(function (r) { return weeksOf(String(pid), r.season).catch(function () { return { weeks: {} }; }); }))).then(function (a) {
+      var by = a[0] || {}, sl = (a[1] || {})[String(pid)] || {}, h = '';
+      if (sl.injury_status) h += '<div class="lhi">Right now: <b>' + esc(sl.injury_status) + '</b>' + (sl.injury_body_part ? ' · ' + esc(sl.injury_body_part) : '') + '</div>';
+      var out = M.map(function (r, i) {
+        var W = (a[2 + i] || {}).weeks || {}, ws = Object.keys(W).map(Number), first = ws.length ? Math.min.apply(null, ws) : 0, team = ''; if (ws.length) team = (W[ws[ws.length - 1]] || {}).team || '';
+        var bye = ((by[r.season] || {})[team]), top = Math.min(18, r.lastWk || 18), miss = [];
+        if (first) for (var w = 1; w <= top; w++) { var e = W[w], played = e && e.stats && Number(e.stats.gp) > 0; if (played || w === bye || (!e && w < first)) continue; miss.push(w); }
+        return { season: r.season, miss: miss, wk: r.wk };
+      }).filter(function (x) { return x.miss.length; });
+      if (!out.length) return h + '<div class="em">No missed games found in the NFL stat feed for the seasons this league has existed.</div>';
+      return h + '<div class="lh">' + out.map(function (x) {
+        return '<div class="lhs"><div class="lhy">' + esc(x.season) + '<span>' + x.miss.length + ' missed</span></div>' + x.miss.map(function (w) { var c = x.wk[w];
+          return '<div class="lhe"><b>W' + w + '</b><span>Did not play' + (c ? ' · <i class="dot" style="background:' + col(c.m) + '"></i>' + esc(c.m) + (c.s ? ' <em class="lhx">started him</em>' : ' had him on the bench') : '') + '</span></div>'; }).join('') + '</div>';
+      }).join('') + '</div><div class="gnote">Weeks with no game stats and not a bye, from the NFL stat feed; Sleeper keeps no week-by-week injury designations for past seasons, so this shows games missed rather than the injury tag.</div>';
+    });
+  }
   function seasons(ctx) { var out = [], y = Number(ctx.season) - 1, lo = Math.max(2009, ctx.first || 2021); for (; y >= lo; y--) out.push(String(y)); return out; }
 
   // ---- league-wide leaderboard (the Players tool): everyone's season totals under this league's scoring
@@ -385,12 +438,12 @@
     '.gl td.s1,.gl td.s2{background:#11152b;color:#95a2c6;width:auto;min-width:0;border-radius:0;font-weight:600}.gl td.s2{font-weight:800;color:#ffa24a}.gl td.s2.og{color:#6fd07a}.gl td.s2.oy{color:#ffa24a}.gl td.s2.or{color:#ff7d6e}.gl td.s2.bye{color:#c9cee6}.gl td.s2.up{color:#8f98bb}' +
     '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;width:20px;min-width:20px;padding:0 2px;box-shadow:-4px 0 0 #11152b,3px 0 0 #11152b}.gl th.s2,.gl td.s2{position:sticky;left:23px;z-index:2;width:36px;min-width:36px;padding:0 2px}' +
     '.gl td.g{background:#c6e4b0}.gl td.y{background:#f6e29a}.gl td.r{background:#ecaaa8}.gl td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#cdd0d8}.gl td.n.d{background:#262b44;color:#7d86a8}.gl td.n[colspan]{background:#262b44}' +
-    '.gl td.n.f,.gl td.n.fp{width:42px;min-width:42px}.gl td.gb,.gl th.gb{border-left:6px solid #11152b;background-clip:padding-box}.gl th.gb{border-left-color:#11152b}.lh{margin-top:6px}.lhs{border-top:1px solid #262b44;padding:8px 2px}.lhy{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:.9rem;color:#e8eaf6;margin-bottom:4px}.lhy span{font-size:.7rem;font-weight:700;color:#ffa24a}.lhe{display:flex;gap:10px;font-size:.78rem;padding:3px 0;color:#c9cee6}.lhe b{flex:none;width:38px;color:#8f98bb;font-weight:700}.gnote{margin:6px 2px 0;font-size:.62rem;line-height:1.35;color:#8f98bb}.gnote .gg2{color:#9fd88a}.gnote .yy2{color:#f0d27a}.gnote .rr2{color:#f09a98}' +
+    '.gl td.n.f,.gl td.n.fp{width:42px;min-width:42px}.gl td.gb,.gl th.gb{border-left:6px solid #11152b;background-clip:padding-box}.gl th.gb{border-left-color:#11152b}.lh{margin-top:6px}.lhs{border-top:1px solid #262b44;padding:8px 2px}.lhy{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:.9rem;color:#e8eaf6;margin-bottom:4px}.lhy span{font-size:.7rem;font-weight:700;color:#ffa24a}.lhe{display:flex;gap:10px;font-size:.78rem;padding:3px 0;color:#c9cee6}.lhe b{flex:none;width:38px;color:#8f98bb;font-weight:700}.lhe .dot,.lht .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.lhx{font-style:normal;color:#ff9a3c;font-weight:700}.lhi{padding:8px 2px;font-size:.8rem;color:#c9cee6}.lhi b{color:#ff9a3c}.lh3{margin:12px 0 6px;font-size:.66rem;letter-spacing:.07em;text-transform:uppercase;color:#8f98bb}.lh3 span{text-transform:none;letter-spacing:0}.tlh,.tlr{display:flex;gap:2px;align-items:center}.tlh span{flex:1;font-size:.55rem;text-align:center;color:#8f98bb}.tlh span:first-child,.tlr b{flex:none;width:22px;font-size:.62rem;color:#8f98bb;text-align:left}.tlr{margin-top:3px}.tlr i{flex:1;height:16px;border-radius:3px;background:#1d2240}.tlr i.s{background:var(--c)}.tlr i.b{background:color-mix(in srgb,var(--c) 30%,transparent)}.tlr i.off{opacity:.3}.key{display:flex;gap:12px;margin:8px 0;font-size:.62rem;color:#8f98bb}.key i{display:inline-block;width:10px;height:10px;border-radius:2px;background:#8f98bb;margin-right:4px}.key i.b{background:#3a4160}.lhw{overflow-x:auto}.lht{width:100%;border-collapse:collapse;font-size:.72rem}.lht th{font-size:.58rem;text-transform:uppercase;letter-spacing:.05em;color:#8f98bb;padding:4px 5px;text-align:right}.lht td{padding:5px;border-top:1px solid #1d2240;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.lht .l{text-align:left}.gnote{margin:6px 2px 0;font-size:.62rem;line-height:1.35;color:#8f98bb}.gnote .gg2{color:#9fd88a}.gnote .yy2{color:#f0d27a}.gnote .rr2{color:#f09a98}' +
     '.gl tr.tot td.n,.gl tr.tot td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#e6e8f4;color:#11152b;font-weight:800}.gl tr.tot td.s1{font-size:.58rem;font-weight:800;color:#8f98bb}' +
     '.gl th.yr{width:auto;min-width:59px;text-align:left;padding:4px 2px 3px 4px;font-size:.82rem;letter-spacing:.04em;color:#e8eaf6;border-bottom:0}.gh{margin:8px 0 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em}' +
     '.rk .lk{cursor:pointer;-webkit-tap-highlight-color:transparent}.rk .lk:active{background:#232a4d}.rk .lk:focus-visible{outline:2px solid #f0914a}.rk{display:flex;gap:6px;margin:6px 0 0}.rk div{flex:1;border:1px solid #262b44;border-radius:8px;padding:3px 4px;text-align:center;background:#171c36;font-size:.56rem;font-weight:800;letter-spacing:.05em;color:#8f98bb;white-space:nowrap}.rk b{display:block;font-size:.85rem;color:#fff;letter-spacing:0;line-height:1.15}' +
     '.pv{margin-top:8px}.pv details{border-top:1px solid #262b46}.pv summary{cursor:pointer;list-style:none;padding:8px 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em;display:flex;justify-content:space-between}.pv summary::-webkit-details-marker{display:none}.pv summary:after{content:"VIEW";font-size:.62rem;color:#5f9bff}.pv details[open] summary:after{content:"HIDE"}' +
     '.gl.lb{margin:0;padding:0 4px 8px}.gl.lb td.s2.pl{display:table-cell;text-align:left;width:auto;min-width:92px;max-width:104px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8eaf6;padding:0 6px 0 2px;cursor:pointer}.gl.lb td.pl i{display:inline-block;font-style:normal;min-width:26px;margin-right:5px;padding:0 3px;border-radius:4px;text-align:center;font-size:.56rem;line-height:15px;color:#fff;vertical-align:1px}' +
     '.gl.lb td.pl .pn{display:block;overflow:hidden;white-space:nowrap;font-weight:800}.gl.lb td.pl small{display:block;margin:-2px 0 0 1px;line-height:1;font-size:.58rem;font-weight:700;color:#8f98bb}.gl.lb th.s2{text-align:left;padding-left:4px;min-width:92px}.gl.lb td{width:30px;min-width:30px;padding:0 2px}.gl.lb td.n.f{width:44px;min-width:44px}.gl.lb td.n.f.gp,.gl.lb th.gp{width:20px;min-width:20px;max-width:20px;padding:0 1px;font-size:.66rem}.gl.lb th{padding:2px 1px}.gl.lb th[data-k]{cursor:pointer;user-select:none}.gl.lb th.on{color:#ffa24a}.gl.lb tr[data-id]:hover td.s2{background:#1a1f3a}';
-  window.DTFLog = { isDtf: isDtf, leagueHistory: leagueHistory, render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, teamOf: teamOf, fitNames: fitNames, lbTable: lbTable, seasonList: seasonList, css: CSS };
+  window.DTFLog = { isDtf: isDtf, leagueHistory: leagueHistory, leagueInjuries: leagueInjuries, render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, teamOf: teamOf, fitNames: fitNames, lbTable: lbTable, seasonList: seasonList, css: CSS };
 })();
