@@ -116,7 +116,7 @@
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   var ESPN = { LAR: 'lar', WAS: 'wsh', JAC: 'jax' };
   function logo(t) { return t ? '<img class="lg" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://a.espncdn.com/i/teamlogos/nfl/500/' + esc((ESPN[t] || t).toLowerCase()) + '.png" onerror="this.style.display=\'none\'">' : ''; }
-  var IX = null, R = [], MG = [], MC = [], CI = {}, DET = {}, ST = { g: ls('dtf.pl.g2') || 'lb', lbs: '', lbShown: 60, lbSort: null, pos: '', q: '', mgr: '', sort: null, shown: 80, sel: null, tab: ls('dtf.pl.tab') || 'own' };
+  var IX = null, R = [], MG = [], MC = [], CI = {}, DET = {}, ST = { g: ls('dtf.pl.g2') || 'lb', lbs: '', lbShown: 60, lbSort: null, pos: '', q: '', mgr: '', sort: null, shown: 80, sel: null, tab: /[?&]embed=1/.test(location.search) ? 'own' : (ls('dtf.pl.tab') || 'own') };   // the card's History tab always opens on Management
 
   /* ---------- tooltips (header cells, chips, timeline cells) ---------- */
   var tip = $('tip'), tipT = null;
@@ -287,11 +287,11 @@
     var kp = [['Mgrs', me || !nm ? r.owners : nm, 'Managers who have owned him'], ['Rost', r.wkRost, 'Weeks on a roster (bye weeks not counted)'], ['Start', r.wkStart, 'Weeks started'], ['W-L', r.wins + '-' + r.losses, 'Record of his managers\u2019 teams in weeks he started'],
       ['Pts', f0(r.pts), 'Points as a starter'], ['Titles', (d.ch || []).length, 'Championship rosters'], ['Trades', r.trades, 'Times traded'], ['Drops', r.drops, 'Times dropped']];
     var h = '<div class="dh"><button class="x1" aria-label="Close" id="dx">×</button><h2>' + logo(r.team) + esc(r.name) + '</h2><div class="sub">' + esc(sub) + (me ? ' \u00B7 <b>' + esc(MG[mi]) + '\u2019s numbers</b>' : '') + '</div><div class="kp">' + kp.map(function (k) { return '<div data-tip="' + esc(k[2]) + '"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>'; }).join('') + '</div>' + (honors ? '<div class="hon">' + honors + '</div>' : '') + '</div>';
-    var tabs = [['own', 'Ownership'], ['mov', 'Moves'], ['auc', 'Auction'], ['hi', 'Highlights'], ['inj', 'Injuries']];
+    var tabs = [['own', 'Management'], ['mov', 'Moves'], ['auc', 'Auction'], ['hi', 'Highlights'], ['inj', 'Injuries']];
     h += '<div class="dtabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (t[0] === ST.tab) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="db" id="db"></div>';
     $('det').className = 'det'; $('det').innerHTML = h;
     $('dx').onclick = closeDet;
-    $('det').querySelector('.dtabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.tab = b.dataset.t; ls('dtf.pl.tab', ST.tab); [].forEach.call(b.parentNode.children, function (x) { x.setAttribute('aria-selected', x === b); }); tab(); });
+    $('det').querySelector('.dtabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.tab = b.dataset.t; if (!EMBED) ls('dtf.pl.tab', ST.tab); [].forEach.call(b.parentNode.children, function (x) { x.setAttribute('aria-selected', x === b); }); tab(); });
     tab();
   }
   function tab() { var t = ST.tab, f = { own: tOwn, mov: tMov, auc: tAuc, hi: tHi, inj: tInj }[t] || tOwn; $('db').innerHTML = f(CUR.r, CUR.d); $('db').scrollTop = 0; if (t === 'own') bindOwn(); if (t === 'hi') bindHi(); }
