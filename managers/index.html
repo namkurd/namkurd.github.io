@@ -336,8 +336,9 @@
     if (P.topPoints && P.topPoints.length) {
       var pos = ['QB', 'RB', 'WR', 'TE', 'DEF', 'K'], cur = 'QB';
       var ms = P.mostStarted || {};
-      var tbl = function (arr) { return '<table><thead><tr><th>Player</th><th class="n">Starts</th><th class="n">Pts</th><th class="n hl">Yrs</th></tr></thead><tbody>' + arr.map(function (p) { return '<tr><td class="nm">' + (p.team ? logo(p.team) : '') + esc(p.name) + '</td><td class="n">' + p.n + '</td><td class="n">' + f1(p.pts) + '</td><td class="n hl">' + (p.from === p.to ? p.from : p.from + '\u2013' + String(p.to).slice(2)) + '</td></tr>'; }).join('') + '</tbody></table>'; };
-      var gtbl = function (arr) { return arr.length ? '<table><thead><tr><th>Player</th><th class="n">Pts</th><th class="n">Game</th></tr></thead><tbody>' + arr.map(function (g) { return '<tr><td class="nm">' + (g.team ? logo(g.team) : '') + esc(g.name) + '</td><td class="n">' + f1(g.pts) + '</td><td class="n">' + (g.replay ? '<a href="' + esc(g.replay) + '">' : '') + String(g.s).slice(2) + ' wk' + g.w + (g.opp ? ' <span class="' + (g.win ? 'win' : 'loss') + '">' + (g.win ? 'W' : 'L') + '</span> ' + esc(g.opp) : '') + (g.replay ? '</a>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : empty('None.'); };
+      var pn = function (p) { return p.id ? '<a href="#" class="pl-open" data-id="' + esc(p.id) + '" data-n="' + esc(p.name) + '" data-pos="' + esc(p.pos || '') + '" data-tm="' + esc(p.team || '') + '" style="color:inherit;text-decoration:none">' + esc(p.name) + '</a>' : esc(p.name); };
+      var tbl = function (arr) { return '<table><thead><tr><th>Player</th><th class="n">Starts</th><th class="n">Pts</th><th class="n hl">Yrs</th></tr></thead><tbody>' + arr.map(function (p) { return '<tr><td class="nm">' + (p.team ? logo(p.team) : '') + pn(p) + '</td><td class="n">' + p.n + '</td><td class="n">' + f1(p.pts) + '</td><td class="n hl">' + (p.from === p.to ? p.from : p.from + '\u2013' + String(p.to).slice(2)) + '</td></tr>'; }).join('') + '</tbody></table>'; };
+      var gtbl = function (arr) { return arr.length ? '<table><thead><tr><th>Player</th><th class="n">Pts</th><th class="n">Game</th></tr></thead><tbody>' + arr.map(function (g) { return '<tr><td class="nm">' + (g.team ? logo(g.team) : '') + pn(g) + '</td><td class="n">' + f1(g.pts) + '</td><td class="n">' + (g.replay ? '<a href="' + esc(g.replay) + '">' : '') + String(g.s).slice(2) + ' wk' + g.w + (g.opp ? ' <span class="' + (g.win ? 'win' : 'loss') + '">' + (g.win ? 'W' : 'L') + '</span> ' + esc(g.opp) : '') + (g.replay ? '</a>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : empty('None.'); };
       var posView = function (k) { return '<div class="cols"><div><h3>Most started</h3>' + tbl(ms[k] || []) + '</div><div><h3>Biggest scoring games</h3>' + gtbl((P.topGames || {})[k] || []) + '</div></div>'; };
       PV = posView;
       var body = '<h3>Most impactful <span class="dim">(points as a starter)</span></h3>' + tbl(P.topPoints) + '<h3>By position</h3><div class="chips" id="poschips">' + pos.map(function (k) { return '<button class="chip" data-p="' + k + '" aria-pressed="' + (k === cur) + '">' + k + '</button>'; }).join('') + '</div><div id="posbody">' + posView(cur) + '</div>';
@@ -353,10 +354,11 @@
     /* NFL & college */
     var N = d.nfl || {}, C = d.college || {};
     if ((N.teams && N.teams.length) || (C.schools && C.schools.length)) {
+      var recS = function (w, l, t) { return w + '-' + l + (t ? '-' + t : ''); }, pctS = function (r) { var g = r[0] + r[1] + r[2]; return g ? Math.round(1000 * (r[0] + r[2] / 2) / g) / 10 + '%' : '–'; };
       var maxn = N.teams && N.teams[0] ? N.teams[0].n : 1, maxc = C.schools && C.schools[0] ? C.schools[0].n : 1;
-      H.push(sec('nflcol', 'NFL &amp; college', '<div class="cols"><div><h3>NFL teams you start most</h3>' + (N.teams || []).map(function (t) { return '<div class="psh" style="grid-template-columns:90px 1fr 70px"><span>' + logo(t.team) + esc(t.team) + '</span><div class="track"><i style="width:' + Math.round(t.n / maxn * 100) + '%"></i></div><span class="dim">' + t.n + ' starts</span></div>'; }).join('') +
+      H.push(sec('nflcol', 'NFL &amp; college', '<div class="cols"><div><h3>NFL teams you start most</h3>' + (N.teams || []).map(function (t) { return '<div class="psh" style="grid-template-columns:90px 1fr 70px 78px"><span>' + logo(t.team) + esc(t.team) + '</span><div class="track"><i style="width:' + Math.round(t.n / maxn * 100) + '%"></i></div><span class="dim">' + t.n + ' starts</span><span class="dim" title="' + esc(t.team) + ' record in the weeks you started his players">' + (t.w != null ? recS(t.w, t.l, t.t) : '') + '</span></div>'; }).join('') + (N.rec ? '<div class="psh" style="grid-template-columns:90px 1fr 70px 78px;margin-top:6px"><b>All teams</b><span class="dim">' + pctS(N.rec) + ' of starts were on a team that won</span><span></span><b>' + recS(N.rec[0], N.rec[1], N.rec[2]) + '</b></div>' : '') +
         '</div><div><h3>Colleges you start most</h3>' + (C.schools || []).map(function (t) { return '<div class="psh" style="grid-template-columns:110px 1fr 70px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(t.school) + '</span><div class="track"><i style="width:' + Math.round(t.n / maxc * 100) + '%"></i></div><span class="dim">' + t.n + '</span></div>'; }).join('') + '</div></div>',
-        'NFL team = the team a player spent most of that season with. Coverage ' + Math.round((N.coverage || 0) * 100) + '% of starts.'));
+        'NFL team = the team a player spent most of that season with. The record is that team\u2019s result in each week you started one of its players (a start on a bye week has no result), so starting two players on a 10-7 team counts as 20-14. Coverage ' + Math.round((N.coverage || 0) * 100) + '% of starts.'));
     }
 
     /* draft */
@@ -387,6 +389,9 @@
     if (location.hash) { var hs = document.querySelector(location.hash.replace(/[^#\w-]/g, '')); if (hs && hs.tagName === 'DETAILS') { hs.open = true; hs.scrollIntoView(); } }
 
     var pls = document.getElementById('plist');
+    document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a.pl-open'); if (!a) return; e.preventDefault();
+      var o = { id: a.dataset.id, name: a.dataset.n, pos: a.dataset.pos, team: a.dataset.tm }, go = function () { window.DTFNews.open(o); };
+      if (window.DTFNews) go(); else { var sc = document.createElement('script'); sc.src = '/shell/player-news.js'; sc.onload = go; document.head.appendChild(sc); } });
     if (pls) { pls.addEventListener('click', function (e) { var r = e.target.closest('button.pl'); if (r) openPlay(+r.dataset.i); }); checkPlays(); }
     var ht = document.getElementById('htabs');
     if (ht) ht.addEventListener('click', function (e) {

@@ -159,6 +159,22 @@ def main():
                     t = starts[m][(pos, key)]
                     t['n'] += 1; t['pts'] += pts; t['by'][int(y)] += 1; t['byp'][int(y)] += pts; t['g'].append((pts, int(y), int(wk))); t['name'] = pname; t['pos'] = pos; t['pid'] = key
 
+    # NFL team results by season/week (nflverse games.csv), kept in the cache so a finished season is not fetched again
+    nres = jload(os.path.join(CACHE, 'nfl_results.json'), {}) or {}
+    try:
+        need = {str(y) for y in raw['epa'].keys()}
+        if not need <= set(nres) or str(cur) in need:
+            fresh = {}
+            for r in csv.DictReader(io.StringIO(http('https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv').decode('utf-8'))):
+                if r['game_type'] != 'REG' or not r['home_score'] or not r['away_score'] or r['season'] not in need:
+                    continue
+                hs, as_ = float(r['home_score']), float(r['away_score'])
+                for tm, a, b in ((r['home_team'], hs, as_), (r['away_team'], as_, hs)):
+                    fresh.setdefault(r['season'], {}).setdefault(CODE.get(tm, tm), {})[r['week']] = 'W' if a > b else 'L' if a < b else 'T'
+            nres.update(fresh); json.dump(nres, open(os.path.join(CACHE, 'nfl_results.json'), 'w'), separators=(',', ':'))
+    except Exception as e:
+        print('nfl results: %s' % e, file=sys.stderr)
+
     gsis, college, pteams, pdb = ({}, {}, {}, {}) if args.no_players else player_facts(sorted(raw['epa'].keys()), cur)
     byname_college = collections.defaultdict(str)
     for r in raw.get('picks') or []:
@@ -428,14 +444,14 @@ def main():
                           'team': team_of(pos, key, ys[-1], v['name']), 'college': college_of(pos, key, v['name'])})
         if plist:
             def pl_view(p):
-                return {k: p[k] for k in ('name', 'pos', 'n', 'pts', 'seasons', 'from', 'to', 'ppg', 'team', 'college')}
+                return {k: p[k] for k in ('id', 'name', 'pos', 'n', 'pts', 'seasons', 'from', 'to', 'ppg', 'team', 'college')}
             per_pos = {pos: [pl_view(p) for p in sorted([x for x in plist if x['pos'] == pos], key=lambda x: (-x['n'], -x['pts']))[:5]] for pos in POS}
             gm_by = {(g['season'], g['week']): g for g in games_by.get(m, [])}
             top_games = {}
             for pos in POS:
                 allg = [(pt, y, wk, v['name'], key) for (ps, key), v in sm.items() if ps == pos for (pt, y, wk) in v['g']]
                 allg.sort(key=lambda x: -x[0])
-                top_games[pos] = [{'name': nme, 'pts': r1(pt, 1), 's': y, 'w': wk, 'opp': (gm_by.get((y, wk)) or {}).get('opp'), 'win': (gm_by.get((y, wk)) or {}).get('win'), 'team': team_of(pos, key, y, nme), 'replay': replay(gm_by[(y, wk)]) if (y, wk) in gm_by else None} for pt, y, wk, nme, key in allg[:5]]
+                top_games[pos] = [{'id': key, 'name': nme, 'pts': r1(pt, 1), 's': y, 'w': wk, 'opp': (gm_by.get((y, wk)) or {}).get('opp'), 'win': (gm_by.get((y, wk)) or {}).get('win'), 'team': team_of(pos, key, y, nme), 'replay': replay(gm_by[(y, wk)]) if (y, wk) in gm_by else None} for pt, y, wk, nme, key in allg[:5]]
             bests = []
             for (pos, key), v in sm.items():
                 for y, pts in v['byp'].items():
@@ -457,17 +473,22 @@ def main():
             res['players'] = {'topPoints': [pl_view(p) for p in sorted(plist, key=lambda x: (-x['pts']))[:10]], 'mostStarted': per_pos, 'topGames': top_games, 'bestSeasons': bests[:6], 'bestRoster': roster[:14], 'allTime': lineup,
                               'distinct': len(plist), 'starts': sum(p['n'] for p in plist)}
             # NFL teams and colleges
-            nfl = collections.defaultdict(lambda: {'n': 0, 'pts': 0.0}); col = collections.defaultdict(lambda: {'n': 0, 'pts': 0.0, 'players': collections.Counter()})
+            nfl = collections.defaultdict(lambda: {'n': 0, 'pts': 0.0, 'W': 0, 'L': 0, 'T': 0}); allrec = {'W': 0, 'L': 0, 'T': 0}; col = collections.defaultdict(lambda: {'n': 0, 'pts': 0.0, 'players': collections.Counter()})
             for (pos, key), v in sm.items():
                 for y in v['by']:
                     t = team_of(pos, key, y, v['name'])
                     if t:
                         nfl[t]['n'] += v['by'][y]; nfl[t]['pts'] += v['byp'][y]
+                        for (_pt, gy, gw) in v['g']:   # his NFL team's result in each week he started the player (none on a bye)
+                            if gy == y:
+                                rs = ((nres.get(str(y)) or {}).get(CODE.get(t, t)) or {}).get(str(gw))
+                                if rs:
+                                    nfl[t][rs] += 1; allrec[rs] += 1
                 c = college_of(pos, key, v['name'])
                 if c:
                     col[c]['n'] += v['n']; col[c]['pts'] += v['pts']; col[c]['players'][v['name']] += v['n']
             covered = sum(x['n'] for x in nfl.values()); tot = sum(v['n'] for v in sm.values())
-            res['nfl'] = {'teams': [{'team': t, 'n': x['n'], 'pts': r1(x['pts'], 1)} for t, x in sorted(nfl.items(), key=lambda kv: -kv[1]['n'])[:10]], 'coverage': round(covered / tot, 2) if tot else 0}
+            res['nfl'] = {'teams': [{'team': t, 'n': x['n'], 'pts': r1(x['pts'], 1), 'w': x['W'], 'l': x['L'], 't': x['T']} for t, x in sorted(nfl.items(), key=lambda kv: -kv[1]['n'])[:10]], 'rec': [allrec['W'], allrec['L'], allrec['T']], 'coverage': round(covered / tot, 2) if tot else 0}
             ctot = sum(x['n'] for x in col.values())
             res['college'] = {'schools': [{'school': c, 'n': x['n'], 'pts': r1(x['pts'], 1), 'players': [p for p, _ in x['players'].most_common(3)]} for c, x in sorted(col.items(), key=lambda kv: -kv[1]['n'])[:10]],
                               'coverage': round(ctot / sum(v['n'] for (pos, key), v in sm.items() if pos != 'DEF'), 2) if any(pos != 'DEF' for (pos, key) in sm) else 0}
