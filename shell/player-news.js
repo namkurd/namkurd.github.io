@@ -34,7 +34,7 @@
     '#dtfn .nb{flex:1;min-width:0;padding:2px 4px}#dtfn .nh{display:flex;gap:8px;align-items:flex-start}#dtfn .nh .t{flex:1;min-width:0;font-weight:700;font-size:.78rem;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#dtfn .rt{flex:none;display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}#dtfn .rt b{font-size:.66rem;color:#ffa24a}#dtfn .rt i{font-style:normal;font-size:.56rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#9aa1bd}' +
     '#dtfn .tx{margin-top:3px;font-size:.74rem;line-height:1.35;min-height:7.1em;max-height:7.1em;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}#dtfn .nf{display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:.6rem;font-weight:700;color:#9aa1bd}#dtfn .nf a{color:#5f9bff;text-decoration:none}' +
     '#dtfn .nm .ij{display:inline-block;margin-left:6px;padding:1px 5px;border-radius:4px;font-size:.58rem;font-weight:800;letter-spacing:.04em;vertical-align:1px}#dtfn .ij.q{color:#f4c542;background:rgba(244,197,66,.16)}#dtfn .ij.d{color:#ff9a3c;background:rgba(255,154,60,.16)}#dtfn .ij.o{color:#ff6b6b;background:rgba(255,90,90,.16)}'+
-    '@media(prefers-reduced-motion:reduce){#dtfn,#dtfn .sh{transition:none}}';
+    '@media(min-width:900px){#dtfn .sh{width:min(900px,92vw);max-height:92vh;border-radius:16px;margin-bottom:4vh}#dtfn #dtfn-hs iframe{height:calc(92vh - 150px)}}@media(min-width:1500px){#dtfn .sh{width:min(1080px,80vw)}}@media(prefers-reduced-motion:reduce){#dtfn,#dtfn .sh{transition:none}}';
   var TC = { ARI: '#97233F', ATL: '#A71930', BAL: '#4b2fa8', BUF: '#00338D', CAR: '#0085CA', CHI: '#1c3d73', CIN: '#FB4F14', CLE: '#d9531e', DAL: '#1f4fb4', DEN: '#FB4F14', DET: '#0076B6', GB: '#2e5a4b', HOU: '#1b4a66', IND: '#1a4f9c', JAX: '#006778', KC: '#E31837', LV: '#4a4f57', LAC: '#0080C6', LA: '#1f4fb4', MIA: '#008E97', MIN: '#4F2683', NE: '#1b3d73', NO: '#9a8452', NYG: '#2447b5', NYJ: '#125740', PHI: '#004C54', PIT: '#b8860b', SF: '#AA0000', SEA: '#1e5aa8', TB: '#D50A0A', TEN: '#4B92DB', WAS: '#7a1f1f' };
   // current injury designation from the hourly slim player file (kept per page load)
   var INJ_TAG = { questionable: ['Q', 'q', 'Questionable'], doubtful: ['D', 'd', 'Doubtful'], out: ['OUT', 'o', 'Out'], ir: ['IR', 'o', 'Injured reserve'], pup: ['PUP', 'o', 'Physically unable to perform'], sus: ['SUS', 'o', 'Suspended'] }, slimP = null;
@@ -94,7 +94,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=52'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=53'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   var SHARDS = 0, CRCT = null;
