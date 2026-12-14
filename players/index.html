@@ -150,7 +150,7 @@
     maxBid: { h: 'Top $', tip: 'Highest auction price', d: -1 },
     first: { h: 'First', tip: 'First season he was drafted or on a roster', d: 1 },
     last: { h: 'Last', tip: 'Latest season he was drafted or on a roster', d: -1 },
-    injOut: { h: 'Out', tip: 'Weeks he was ruled Out by his team while on a roster (nflverse injury reports, 2021 on)', d: -1 },
+    injOut: { h: 'Out', tip: 'Games missed: weeks Out, on IR/PUP, suspended or Inactive, on any team (nflverse, 2021 on). Matches the card', d: -1 },
     startedOut: { h: 'Started out', tip: 'Weeks a manager started him while he was ruled Out', d: -1 },
     shotguns: { h: '\uD83E\uDD6B', tip: 'Shotguns he delivered: started and scored nothing after being ruled out', d: -1 },
     ic0: { h: '\uD83E\uDDE0', tip: 'Games missed with a concussion (IR, out or inactive, 2021 on, any team)', d: -1 },
@@ -173,6 +173,7 @@
       if (k === 'owners') return null;
     }
     if (k === 'avg') return r.drafts ? r.spent / r.drafts : null;
+    if (k === 'injOut' && r.io != null) return r.io;
     if (/^ic\d$/.test(k)) return r.ic ? r.ic[+k[2]] : null;
     return r[k];
   }
@@ -200,11 +201,12 @@
     IC.state = 1; var ys = Object.keys(IX.through || {}); if (!ys.length) ys = ['2021', '2022', '2023', '2024', '2025', '2026'];
     ys = ys.filter(function (y) { return Number(y) >= 2021; });
     Promise.all([loadLogLib()].concat(ys.map(function (y) { return INJF[y] || (INJF[y] = fetch('/data/inj/' + y + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })); }))).then(function (a) {
-      var tot = {}, un = function (z) { return String(z || '').replace(/(\d+)(\D)/g, function (m, n, c) { return new Array(+n + 1).join(c); }); };
+      var tot = {}, all = {}, un = function (z) { return String(z || '').replace(/(\d+)(\D)/g, function (m, n, c) { return new Array(+n + 1).join(c); }); };
       ys.forEach(function (y, k) { var p = (a[1 + k] || {}).p || {}, fin = Number(y) >= 2021 ? 17 : 16;
         Object.keys(p).forEach(function (id) { var wk = un(p[id][0]).slice(0, fin), bs = un(p[id][2]), bl = p[id][1] || [], t = tot[id] = tot[id] || [0, 0, 0, 0, 0];
+          for (var q = 0; q < wk.length; q++) if ('RPSOI'.indexOf(wk[q]) >= 0) all[id] = (all[id] || 0) + 1;
           for (var w = 0; w < wk.length; w++) { if ('RPSOI'.indexOf(wk[w]) < 0 || !bs[w] || bs[w] === '.') continue; var ix = ICE.indexOf(window.DTFLog.injEmoji(bl[bs[w].charCodeAt(0) - 97])); if (ix >= 0) t[ix]++; } }); });
-      R.forEach(function (r) { r.ic = tot[r.id] || [0, 0, 0, 0, 0]; }); IC.state = 2; if (ST.g === 'health') paint();
+      R.forEach(function (r) { r.io = all[r.id] || 0; r.ic = tot[r.id] || [0, 0, 0, 0, 0]; }); IC.state = 2; if (ST.g === 'health') paint();
     }).catch(function () { IC.state = 2; });
   }
   function paint() {
