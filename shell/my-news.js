@@ -57,7 +57,7 @@
     '#mynews .hd{flex:none;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--dtf-border,#262b36)}#mynews .hd b{flex:1;font-size:1.15rem;font-weight:800}#mynews .hd small{display:block;font-size:.72rem;font-weight:600;color:var(--dtf-dim,#9aa1b0)}' +
     '#mynews .x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--dtf-panel,#171a21);color:inherit;font-size:1.1rem;cursor:pointer}' +
     '#mynews .ls{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}' +
-    '#mynews .em{padding:40px 10px;text-align:center;color:var(--dtf-dim,#9aa1b0)}' +
+    '#mynews .hr{cursor:pointer}#mynews .em{padding:40px 10px;text-align:center;color:var(--dtf-dim,#9aa1b0)}' +
     '#mynews .cd{border:1px solid var(--dtf-border,#262b36);border-radius:14px;background:var(--dtf-panel,#171a21);padding:8px 6px 8px 10px}' +
     '#mynews .ph{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}#mynews .pp{flex:none;min-width:30px;padding:2px 0;border-radius:5px;text-align:center;font-size:.62rem;font-weight:800;color:#fff}#mynews .pn{font-weight:800;font-size:.98rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mynews .pt{font-size:.72rem;color:var(--dtf-dim,#9aa1b0);white-space:nowrap}#mynews .mt .ag{font-style:normal;font-size:.62rem;font-weight:800;color:var(--dtf-accent,#ff8a3d)}#mynews .tg{flex:none;font-size:.6rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--dtf-dim,#9aa1b0)}#mynews .tg.i{color:#e5484d}' +
     '#mynews .bd{display:flex;align-items:stretch;gap:4px}#mynews .ax{flex:none;display:flex;flex-direction:column;justify-content:center;gap:2px}#mynews .hr{display:flex;align-items:stretch;gap:8px;margin-bottom:4px}#mynews .hr .pp{display:flex;align-items:center;justify-content:center;padding:0}#mynews .hr .ti{flex:1;min-width:0;margin:0}#mynews .hl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#mynews .rt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;white-space:nowrap}#mynews .rt i{font-style:normal;font-size:.56rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--dtf-dim,#9aa1b0)}#mynews .rt .ag{font-size:.66rem;font-weight:800;color:var(--dtf-accent,#ff8a3d)}#mynews .ft{display:flex;align-items:center;justify-content:space-between;margin-top:4px}#mynews .ft .ct{margin:0}#mynews .bl{flex:1;min-width:0;padding:2px 4px}' +
@@ -78,7 +78,7 @@
   }
   function paintCard(el, p, k) { el.innerHTML = cardHtml(p, k); }
   function close() { if (!ov) return; var e = ov; ov = null; e.classList.remove('on'); document.documentElement.style.overflow = ''; setTimeout(function () { e.remove(); }, 200); document.removeEventListener('keydown', key, true); }
-  function key(e) { if (e.key === 'Escape') close(); }
+  function key(e) { if (e.key === 'Escape' && !document.getElementById('dtfn')) close(); }
   function open() {
     if (ov) return;
     if (!document.getElementById('mynews-css')) { var s = document.createElement('style'); s.id = 'mynews-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -93,6 +93,15 @@
       ls.innerHTML = list.map(function (p, k) { return '<div class="cd" data-k="' + k + '">' + cardHtml(p, k) + '</div>'; }).join('');
     }, function () { if (ov === mine) ls.innerHTML = '<div class="em">Couldn’t load news right now. Try again in a moment.</div>'; });
     ls.addEventListener('click', function (e) {
+      var h = e.target.closest && e.target.closest('.hr');   // the headline row (position tag + title) opens that player's card
+      if (h && data) {
+        var c0 = h.closest('.cd'), q = c0 && data[+c0.getAttribute('data-k')];
+        if (q && q.id) {
+          var lg = league(), go = function () { window.DTFNews.open({ id: q.id, name: q.name, pos: q.pos, team: q.team, lid: W ? W.lid : (lg ? lg.id : null) }); };
+          if (window.DTFNews) go(); else { var sc = document.createElement('script'); sc.src = '/shell/player-news.js'; sc.onload = go; document.head.appendChild(sc); }
+        }
+        return;
+      }
       var b = e.target.closest && e.target.closest('button'); if (!b || !data) return; var k = +b.getAttribute('data-k'), p = data[k], card = b.closest('.cd'); if (!p || !card) return;
       var d = +b.getAttribute('data-d'); if (!d) return; p.i = Math.max(0, Math.min(p.news.length - 1, p.i + d)); paintCard(card, p, k);
     });
