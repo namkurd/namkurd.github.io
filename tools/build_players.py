@@ -365,6 +365,16 @@ def main():
                     continue
                 if any(yy == y and len(arr) >= w and arr[w - 1] != '-' for (m, yy), arr in pl['own'].items()):
                     pl.setdefault('outwk', collections.defaultdict(set))[y].add(w)
+    # past seasons' IR / PUP / suspension weeks from the nflverse roster feed (tools/build_injury_history.py -> data/inj/<season>.json)
+    for y in seasons:
+        ij = (jload(os.path.join(HUB, 'data', 'inj', '%d.json' % y), {}) or {}).get('p', {})
+        for pid, (wk, _b) in ij.items():
+            pl = P.get(pid)
+            if not pl:
+                continue
+            for i, ch in enumerate(wk):
+                if ch in 'RPS' and any(yy == y and len(arr) > i and arr[i] != '-' for (m, yy), arr in pl['own'].items()):
+                    pl.setdefault('outwk', collections.defaultdict(set))[y].add(i + 1)
     # started points when listed Questionable/Doubtful vs. when not listed
     for pid, pl in P.items():
         g = gid(pid)

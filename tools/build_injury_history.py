@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""One-time (re-runnable) backfill of week-by-week injury history: data/inj/<season>.json.
+
+Sleeper keeps no history of past injury designations or IR slots, so this pulls two nflverse feeds:
+  * weekly_rosters  - each player's roster status every week: RES = injured reserve / PUP / NFI, INA = inactive on game day, SUS = suspended
+  * injuries        - the Wed/Fri injury report: Out / Doubtful / Questionable, with the body part
+and merges them per player per week. Output {"p": {sleeper_id: ["<one char per week>", "Body part"]}}.
+Week chars: R injured reserve  P PUP/NFI  S suspended  O ruled Out  I inactive on game day  D Doubtful  Q Questionable  . active, no flag
+(priority R > P > S > O > I > D > Q). Regular season only. Usage: build_injury_history.py [first_season [last_season]]"""
+import csv, io, json, os, sys, urllib.request, collections
+
+HUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+OUT = os.path.join(HUB, 'data', 'inj')
+RW = 'https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_%d.csv'
+IJ = 'https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_%d.csv'
+FP = {'QB', 'RB', 'WR', 'TE', 'K', 'FB'}
+IR_CODES = {'R01', 'R48', '', 'R27', 'R40', 'R06', 'R05_'}   # injured reserve (incl. designated to return)
+PUP_CODES = {'R04', 'R05'}                                  # physically unable to perform / non-football injury
+PRI = 'RPSOIDQ'
+
+def fetch(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'rumble-hub'}), timeout=180) as r:
+        return list(csv.DictReader(io.TextIOWrapper(io.BytesIO(r.read()), encoding='utf-8')))
+
+def sleeper_gsis():
+    try:
+        with urllib.request.urlopen(urllib.request.Request('https://api.sleeper.app/v1/players/nfl', headers={'User-Agent': 'rumble-hub'}), timeout=120) as r:
+            return {p['gsis_id']: pid for pid, p in json.load(r).items() if p.get('gsis_id')}
+    except Exception as e:
+        print('sleeper players list skipped:', e, file=sys.stderr); return {}
+
+def build(season, g2s):
+    nw = 17 if season < 2021 else 18
+    code = {}      # (gsis, week) -> char
+    body = collections.defaultdict(collections.Counter)
+    ids = {}
+    for r in fetch(RW % season):
+        if r['game_type'] != 'REG' or r['position'] not in FP: continue
+        w = int(r['week'] or 0)
+        if not 1 <= w <= nw: continue
+        g = r['gsis_id']; ids[g] = r['sleeper_id'] or ids.get(g, '')
+        st, ab = r['status'], r['status_description_abbr']
+        c = 'R' if st == 'RES' and ab in IR_CODES else 'P' if (st == 'RES' and ab in PUP_CODES) or st == 'PUP' else 'S' if st == 'SUS' else 'I' if st == 'INA' else ''
+        if c: code[(g, w)] = c
+        else: code.setdefault((g, w), '.')
+    for r in fetch(IJ % season):
+        if r['game_type'] != 'REG' or r['position'] not in FP: continue
+        w = int(r['week'] or 0); g = r['gsis_id']
+        if not 1 <= w <= nw: continue
+        c = {'Out': 'O', 'Doubtful': 'D', 'Questionable': 'Q'}.get(r['report_status'], '')
+        if c:
+            cur = code.get((g, w), '.')
+            if cur == '.' or PRI.index(c) < PRI.index(cur): code[(g, w)] = c
+        b = (r['report_primary_injury'] or r['practice_primary_injury'] or '').strip()
+        if b and not b.lower().startswith('not injury'): body[g][b] += 1
+    out = {}
+    for g in {g for g, _ in code}:
+        s = ''.join(code.get((g, w), '.') for w in range(1, nw + 1))
+        if s.strip('.') == '': continue
+        sid = ids.get(g) or g2s.get(g, '')
+        if not sid: continue
+        out[sid] = [s, body[g].most_common(1)[0][0] if body[g] else '']
+    return out
+
+def main():
+    a = [int(x) for x in sys.argv[1:3]]
+    first = a[0] if a else 2016; last = a[1] if len(a) > 1 else None
+    if last is None:
+        import datetime; d = datetime.date.today(); last = d.year if d.month >= 9 else d.year - 1
+    g2s = sleeper_gsis()
+    os.makedirs(OUT, exist_ok=True)
+    for y in range(first, last + 1):
+        try: o = build(y, g2s)
+        except Exception as e: print(y, 'skipped:', e, file=sys.stderr); continue
+        with open(os.path.join(OUT, '%d.json' % y), 'w') as f:
+            json.dump({'p': o}, f, separators=(',', ':'), sort_keys=True)
+        print(y, len(o), 'players')
+
+main()
