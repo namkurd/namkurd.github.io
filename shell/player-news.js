@@ -192,8 +192,8 @@
           });
         }
         function fit(cells) {   // a season without the snap-share column lines up with one that has it
-          while (cells.length < ncol) { var d = document.createElement('td'); d.className = 'n d'; d.textContent = '-'; cells.splice(2, 0, d); }
-          while (cells.length > ncol) cells.splice(2, 1);
+          while (cells.length < ncol) { var d = document.createElement('td'); d.className = 'n d'; d.textContent = '-'; cells.splice(3, 0, d); }
+          while (cells.length > ncol) cells.splice(3, 1);
           return cells;
         }
         function fill(y, html) {
