@@ -347,8 +347,10 @@
     S.forEach(function (x) {
       var a = x.wk.split(''); x.bx = {};
       var bd = function (i) { var b = x.bs[i]; return b && b !== '.' ? b : ''; };
-      for (var i = 0; i < a.length; i++) if (a[i] === 'I' && bd(i)) a[i] = 'O';
-      if (x.bye) { var j = x.bye - 1; if (j > 0 && j < a.length - 1 && a[j] === '.' && 'RPSO'.indexOf(a[j - 1]) >= 0 && 'RPSOI'.indexOf(a[j + 1]) >= 0 && bd(j - 1) === bd(j + 1)) { a[j] = a[j - 1]; x.bs = x.bs.slice(0, j) + bs1(x.bs, j - 1) + x.bs.slice(j + 1); x.bx[x.bye] = 1; } }
+      var nmAt = function (i) { var b = bd(i); return b ? x.bodies[b.charCodeAt(0) - 97] || '' : ''; };
+      for (var i = 0; i < a.length; i++) { var nm = nmAt(i);   // Inactive for an injury is a missed game; a healthy scratch or non-injury reason (~Rest, ~Personal, ...) is not
+        if (a[i] === 'I' && nm && nm.charAt(0) !== '~') a[i] = 'O'; else if (a[i] === 'O' && nm.charAt(0) === '~') a[i] = 'I'; }
+      if (x.bye) { var j = x.bye - 1; if (j > 0 && j < a.length - 1 && a[j] === '.' && 'RPSO'.indexOf(a[j - 1]) >= 0 && 'RPSO'.indexOf(a[j + 1]) >= 0 && bd(j - 1) === bd(j + 1)) { a[j] = a[j - 1]; x.bs = x.bs.slice(0, j) + bs1(x.bs, j - 1) + x.bs.slice(j + 1); x.bx[x.bye] = 1; } }
       x.wk = a.join('');
     });
     var h = '', cur = opts.cur || {};
@@ -360,13 +362,13 @@
       for (var w = 1; w <= x.wk.length; w++) {
         var ch = x.wk[w - 1], bi = x.bs[w - 1], body = bi && bi !== '.' ? x.bodies[bi.charCodeAt(0) - 97] : '';
         if (ch === '.') { ep = null; continue; }
-        if ('RPSOI'.indexOf(ch) >= 0 && !x.bx[w]) miss++;
+        if ('RPSO'.indexOf(ch) >= 0 && !x.bx[w]) miss++;
         if (!ep || ep.body !== body) { ep = { season: x.season, body: body, from: w, to: w, miss: 0, worst: ch }; eps.push(ep); }
-        ep.to = w; if ('RPSOI'.indexOf(ch) >= 0 && !x.bx[w]) ep.miss++; if ('RPSOIDQ'.indexOf(ch) < 'RPSOIDQ'.indexOf(ep.worst)) ep.worst = ch;
+        ep.to = w; if ('RPSO'.indexOf(ch) >= 0 && !x.bx[w]) ep.miss++; if ('RPSOIDQ'.indexOf(ch) < 'RPSOIDQ'.indexOf(ep.worst)) ep.worst = ch;
       }
       missedAll += miss; if (miss) { seasonsOut++; if (!firstYr || x.season < firstYr) firstYr = x.season; }
     });
-    eps.forEach(function (ep) { if (!ep.body && !ep.miss) return; var k = injBase(ep.body), g = agg[k] = agg[k] || { k: k, n: 0, miss: 0, sides: {}, last: ep, ids: [] }; g.n++; g.miss += ep.miss; var sd = injSide(ep.body); if (sd) g.sides[sd] = 1; if (ep.season >= g.last.season) g.last = ep; });
+    eps.forEach(function (ep) { if ((!ep.body || ep.body.charAt(0) === '~') && !ep.miss) return; var k = injBase(ep.body), g = agg[k] = agg[k] || { k: k, n: 0, miss: 0, sides: {}, last: ep, ids: [] }; g.n++; g.miss += ep.miss; var sd = injSide(ep.body); if (sd) g.sides[sd] = 1; if (ep.season >= g.last.season) g.last = ep; });
     var list = Object.keys(agg).map(function (k) { return agg[k]; }).sort(function (a, b) { return b.miss - a.miss || b.n - a.n; });
     var yr = function (y) { return '’' + String(y).slice(2); };
     var rangeOf = function (e) { return yr(e.season) + ' W' + (e.from === e.to ? e.from : e.from + '–' + e.to); };
@@ -387,11 +389,11 @@
     var hdr = ''; for (var hw = 1; hw <= 17; hw++) hdr += '<i>' + (hw % 2 ? hw : '') + '</i>';
     h += '<div class="ivr ivhd"><b></b><div class="ivst ivw">' + hdr + '</div><span></span></div>';
     h += S.map(function (x) {
-      var out = x.wk.split('').filter(function (c, k) { return 'RPSOI'.indexOf(c) >= 0 && !x.bx[k + 1]; }).length;
+      var out = x.wk.split('').filter(function (c, k) { return 'RPSO'.indexOf(c) >= 0 && !x.bx[k + 1]; }).length;
       var strip = ''; for (var w = 1; w <= x.wk.length; w++) { var c = x.wk[w - 1], bi = x.bs[w - 1], bd = bi && bi !== '.' ? x.bodies[bi.charCodeAt(0) - 97] : '';
         var isBye = x.bye === w && (c === '.' || x.bx[w]);
-        strip += '<i' + (isBye ? ' class="bye' + (x.bx[w] ? ' r' : '') + '"' : c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' data-iv="' + esc(isBye ? 'Bye' + (x.bx[w] ? ' \u00B7 injury continues' : '') : c === '.' ? 'Healthy' : INJT[c] + (bd ? ' - ' + bd : ''))+ '"'
-        + '">' + ((c === 'R' || c === 'O' || c === 'I') && !isBye ? injEmoji(bd) : '') + '</i>'; }
+        strip += '<i' + (isBye ? ' class="bye' + (x.bx[w] ? ' r' : '') + '"' : c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' data-iv="' + esc(isBye ? 'Bye' + (x.bx[w] ? ' \u00B7 injury continues' : '') : c === '.' ? 'Healthy' : c === 'I' ? 'Inactive' + (bd ? ' - ' + (bd.charAt(0) === '~' ? bd.slice(1) : bd) : ' - healthy scratch') : INJT[c] + (bd ? ' - ' + bd : ''))+ '"'
+        + '">' + ((c === 'R' || c === 'O') && !isBye ? injEmoji(bd) : '') + '</i>'; }
       for (var pw = x.wk.length; pw < 17; pw++) strip += '<i class="e"></i>';
       return '<div class="ivr"><b>' + esc(x.season) + '</b><div class="ivst">' + strip + '</div><span' + (out ? '' : ' class="z"') + '>' + (out ? out + ' wk' + (out === 1 ? '' : 's') : '\u2013') + '</span></div>';
     }).join('') + '<div class="gnote">NFL injury reports and weekly roster status (nflverse). The NFL&rsquo;s final week is left out. Injury names come from the team report, so older weeks can be unspecified.</div>';

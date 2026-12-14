@@ -42,6 +42,12 @@ def rle(s):   # '..RRRR.' -> '2.4R1.' : a count before each run of 2+ (single ch
         out += s[i] if j - i == 1 else '%d%s' % (j - i, s[i]); i = j
     return out
 
+def noninj(b):
+    # a report reason that is not an injury ('Not injury related - resting player', coach's decision, ...) -> '~Label'; the views treat it as a healthy scratch
+    l = b.lower()
+    if not (l.startswith(('not injury', 'non-injury', 'not-injury')) or 'coach' in l or 'suspension' in l or 'travel' in l or l in ('personal matter', 'personal', 'rest', 'resting player')): return ''
+    return '~' + ('Rest' if 'rest' in l else 'Personal' if 'personal' in l else "Coach's decision" if 'coach' in l or 'team decision' in l else 'Suspension' if 'suspension' in l else 'Travel' if 'travel' in l else 'Discipline' if 'disciplin' in l else 'Other')
+
 def build(season, g2s):
     nw = 17 if season < 2021 else 18
     code = {}      # (gsis, week) -> char
@@ -65,7 +71,9 @@ def build(season, g2s):
             cur = code.get((g, w), '.')
             if cur == '.' or PRI.index(c) < PRI.index(cur): code[(g, w)] = c
         b = (r['report_primary_injury'] or r['practice_primary_injury'] or '').strip()
-        if b and not b.lower().startswith('not injury'): wbody[(g, w)] = b
+        if b and len(b) < 60:
+            b = noninj(b) or b
+            if (g, w) not in wbody or wbody[(g, w)].startswith('~'): wbody[(g, w)] = b
     out = {}
     for g in {g for g, _ in code}:
         s = ''.join(code.get((g, w), '.') for w in range(1, nw + 1))
@@ -79,8 +87,8 @@ def build(season, g2s):
             if s[w - 1] in 'RPSO':
                 e = w
                 while e < nw and s[e] in 'RPSO': e += 1      # weeks w..e flagged
-                if not any(wbody.get((g, k)) for k in range(w, e + 1)):
-                    near = [wbody.get((g, k)) for k in (w - 1, w - 2, e + 1, e + 2) if wbody.get((g, k))]
+                if not any(wbody.get((g, k)) and not wbody[(g, k)].startswith('~') for k in range(w, e + 1)):
+                    near = [wbody.get((g, k)) for k in (w - 1, w - 2, e + 1, e + 2) if wbody.get((g, k)) and not wbody[(g, k)].startswith('~')]
                     if near:
                         for k in range(w, e + 1): fill[k] = near[0]
                 w = e + 1
@@ -89,13 +97,13 @@ def build(season, g2s):
         for w in range(1, nw + 1):
             b = wbody.get((g, w), '') or fill.get(w, '')
             for a, z, name in ov:
-                if a <= w <= z and s[w - 1] in 'RPSOI': b = name
+                if a <= w <= z and s[w - 1] in 'RPSO' and not b.startswith('~'): b = name
             if not b and s[w - 1] in 'RPSOI' and prev: b = prev   # an IR / out stretch keeps the injury named in the week before
             if b and s[w - 1] != '.':
                 if b not in bl: bl.append(b)
                 bs += chr(97 + bl.index(b))
             else: bs += '.'
-            prev = b if s[w - 1] != '.' else ''
+            prev = b if s[w - 1] != '.' and not b.startswith('~') else ''
         out[sid] = [rle(s), bl, rle(bs)]
     return out
 

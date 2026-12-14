@@ -150,7 +150,7 @@
     maxBid: { h: 'Top $', tip: 'Highest auction price', d: -1 },
     first: { h: 'First', tip: 'First season he was drafted or on a roster', d: 1 },
     last: { h: 'Last', tip: 'Latest season he was drafted or on a roster', d: -1 },
-    injOut: { h: 'Out', tip: 'Games missed: weeks Out, on IR/PUP, suspended or Inactive, on any team (nflverse, 2021 on). Matches the card', d: -1 },
+    injOut: { h: 'Out', tip: 'Games missed: weeks Out, on IR/PUP, suspended, or Inactive with an injury or illness, on any team (nflverse, 2021 on). Healthy scratches do not count. Matches the card', d: -1 },
     startedOut: { h: 'Started out', tip: 'Weeks a manager started him while he was ruled Out', d: -1 },
     shotguns: { h: '\uD83E\uDD6B', tip: 'Shotguns he delivered: started and scored nothing after being ruled out', d: -1 },
     ic0: { h: '\uD83E\uDDE0', tip: 'Games missed with a concussion (IR, out or inactive, 2021 on, any team)', d: -1 },
@@ -204,8 +204,10 @@
       var tot = {}, all = {}, un = function (z) { return String(z || '').replace(/(\d+)(\D)/g, function (m, n, c) { return new Array(+n + 1).join(c); }); };
       ys.forEach(function (y, k) { var p = (a[1 + k] || {}).p || {}, fin = Number(y) >= 2021 ? 17 : 16;
         Object.keys(p).forEach(function (id) { var wk = un(p[id][0]).slice(0, fin), bs = un(p[id][2]), bl = p[id][1] || [], t = tot[id] = tot[id] || [0, 0, 0, 0, 0];
-          for (var q = 0; q < wk.length; q++) if ('RPSOI'.indexOf(wk[q]) >= 0) all[id] = (all[id] || 0) + 1;
-          for (var w = 0; w < wk.length; w++) { if ('RPSOI'.indexOf(wk[w]) < 0 || !bs[w] || bs[w] === '.') continue; var ix = ICE.indexOf(window.DTFLog.injEmoji(bl[bs[w].charCodeAt(0) - 97])); if (ix >= 0) t[ix]++; } }); });
+          var nmW = function (i) { var c = bs[i]; return c && c !== '.' ? bl[c.charCodeAt(0) - 97] || '' : ''; },
+            cnt = function (i) { var ch = wk[i], n = nmW(i); return ch === 'R' || ch === 'P' || ch === 'S' || (ch === 'O' && n.charAt(0) !== '~') || (ch === 'I' && n && n.charAt(0) !== '~'); };   // Inactive with no injury (a healthy scratch) is not a missed game
+          for (var q = 0; q < wk.length; q++) if (cnt(q)) all[id] = (all[id] || 0) + 1;
+          for (var w = 0; w < wk.length; w++) { if (!cnt(w) || !bs[w] || bs[w] === '.') continue; var ix = ICE.indexOf(window.DTFLog.injEmoji(bl[bs[w].charCodeAt(0) - 97])); if (ix >= 0) t[ix]++; } }); });
       R.forEach(function (r) { r.io = all[r.id] || 0; r.ic = tot[r.id] || [0, 0, 0, 0, 0]; }); IC.state = 2; if (ST.g === 'health') paint();
     }).catch(function () { IC.state = 2; });
   }
@@ -247,7 +249,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=54'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=55'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
