@@ -383,17 +383,15 @@
     if (pp && pp.nQ) h += '<p class="ivp">Started Questionable/Doubtful: <b>' + Number(pp.ppgQ).toFixed(1) + '</b> ppg (' + pp.nQ + ') vs <b>' + Number(pp.ppgOk).toFixed(1) + '</b> otherwise</p>';
     h += '</div>';
     // stacked seasons, newest first
+    var hdr = ''; for (var hw = 1; hw <= 17; hw++) hdr += '<i>' + (hw % 2 ? hw : '') + '</i>';
+    h += '<div class="ivr ivhd"><b></b><div class="ivst ivw">' + hdr + '</div><span></span></div>';
     h += S.map(function (x) {
-      var rows = eps.filter(function (e) { return e.season === x.season; }), out = x.wk.split('').filter(function (c, k) { return 'RPSOI'.indexOf(c) >= 0 && !x.bx[k + 1]; }).length;
+      var out = x.wk.split('').filter(function (c, k) { return 'RPSOI'.indexOf(c) >= 0 && !x.bx[k + 1]; }).length;
       var strip = ''; for (var w = 1; w <= x.wk.length; w++) { var c = x.wk[w - 1], bi = x.bs[w - 1], bd = bi && bi !== '.' ? x.bodies[bi.charCodeAt(0) - 97] : '';
         var isBye = x.bye === w && (c === '.' || x.bx[w]);
         strip += '<i' + (isBye ? ' class="bye' + (x.bx[w] ? ' r' : '') + '"' : c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' title="' + esc(x.season + ' wk ' + w + (x.bye === w ? ' \u00B7 bye week' : '') + (c !== '.' ? ' · ' + INJL[c][0] : '') + (bd ? ' · ' + bd : '')) + '">' + ((c === 'R' || c === 'O' || c === 'I') && !isBye ? injEmoji(bd) : '') + '</i>'; }
-      // within an episode, split where the status group or who held him changes; Ruled out and Inactive for one injury read as one stretch
-      var lines = []; rows.forEach(function (e) { var cur2 = null; for (var w = e.from; w <= e.to; w++) { var ch = x.wk[w - 1], grp = ch === 'O' || ch === 'I' ? 'x' : ch, hd = x.hold ? x.hold(w) : null, key = grp + '|' + (hd ? hd.m + (hd.s ? 's' : 'b') : '');
-        if (cur2 && cur2.key === key && cur2.to === w - 1) { cur2.to = w; if (ch === 'O') cur2.ch = 'O'; } else { cur2 = { key: key, ch: ch, from: w, to: w, hd: hd, body: e.body }; lines.push(cur2); } } });
-      return '<div class="ivy"><div class="ivh"><b>' + esc(x.season) + '</b><span>' + (out ? out + ' wk' + (out === 1 ? '' : 's') + ' out' : 'no games missed') + '</span></div><div class="ivst">' + strip + '</div>' +
-        lines.map(function (g) { return '<div class="ive' + (g.ch === 'Q' ? ' q' : '') + '"><b>' + (g.from === g.to ? 'W' + g.from : 'W' + g.from + '–' + g.to) + '</b><span><em style="color:' + INJL[g.ch][1] + '">' + INJL[g.ch][0] + '</em>' + (g.body ? ' · <u>' + esc(g.body) + '</u>' : '') +
-          (g.hd ? ' · <i class="dot" style="background:' + opts.col(g.hd.m) + '"></i>' + esc(g.hd.m) + (g.hd.s ? ' <em class="ivg2">started</em>' : ' <small>bench</small>') : ' <small>unrostered</small>') + '</span></div>'; }).join('') + '</div>';
+      for (var pw = x.wk.length; pw < 17; pw++) strip += '<i class="e"></i>';
+      return '<div class="ivr"><b>' + esc(x.season) + '</b><div class="ivst">' + strip + '</div><span' + (out ? '' : ' class="z"') + '>' + (out ? out + ' wk' + (out === 1 ? '' : 's') : '\u2013') + '</span></div>';
     }).join('') + '<div class="gnote">NFL injury reports and weekly roster status (nflverse). The NFL&rsquo;s final week is left out. Injury names come from the team report, so older weeks can be unspecified.</div>';
     return h;
   }
@@ -403,8 +401,8 @@
     st.textContent = '.ivs{padding:6px 0 8px}.ivn{font-size:.8rem;color:#ff9a3c;margin-bottom:4px}.ivt{font-size:.95rem;color:#e8eaf6}.ivt b{font-size:1.15rem}.ivl{font-size:.74rem;color:#8f98bb;margin:2px 0 8px}.ivl b{color:#c9cee6}' +
       '.ivg{width:100%;border-collapse:separate;border-spacing:0;font-size:.74rem;background:#171c38;border:1px solid #262b44;border-radius:10px;overflow:hidden}.ivg th{font-size:.58rem;text-transform:uppercase;letter-spacing:.06em;color:#8f98bb;padding:6px 8px;text-align:right;background:#141935;font-weight:700}.ivg td{padding:6px 8px;border-top:1px solid #1d2240;text-align:right;color:#c9cee6;white-space:nowrap;font-variant-numeric:tabular-nums}.ivg .l{text-align:left;color:#fff;font-weight:700}.ivg .l i{font-style:normal;color:#8f98bb;font-weight:700;margin-left:2px}.ivg tr.c td{background:rgba(255,107,107,.12)}.ive2{display:inline-block;width:20px}' +
       '.ivp{margin:8px 0 0;font-size:.78rem;color:#c9cee6;line-height:1.4}.ivp b{color:#fff}' +
-      '.ivy{border-top:1px solid #262b44;padding:8px 0}.ivh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.ivh b{font-size:.95rem;color:#e8eaf6}.ivh span{font-size:.68rem;font-weight:700;color:#ff9a3c}.ivst{display:flex;gap:2px;margin-bottom:6px}.ivst i.bye.r{background:repeating-linear-gradient(135deg,rgba(255,107,107,.85) 0 2px,transparent 2px 4px)}.ivst i.bye{background:repeating-linear-gradient(135deg,rgba(143,152,187,.55) 0 2px,transparent 2px 4px)}.ivst i{flex:1;height:17px;line-height:17px;font-size:.62rem;text-align:center;border-radius:3px;background:#1d2240;font-style:normal;overflow:hidden}' +
-      '.ive{display:flex;gap:10px;font-size:.76rem;padding:3px 0;color:#c9cee6}.ive b{flex:none;width:52px;color:#8f98bb}.ive.q{opacity:.62}.ive em{font-style:normal;font-weight:700}.ive u{text-decoration:none;color:#e8eaf6}.ive small{color:#8f98bb}.ive .ivg2{color:#ff9a3c}.ive .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.ivy~.gnote{margin:8px 0 0;font-size:.62rem;line-height:1.35;color:#8f98bb}';
+      '.ivr{display:grid;grid-template-columns:38px minmax(0,1fr) 44px;gap:8px;align-items:center;padding:4px 0}.ivr>b{font-size:.8rem;color:#e8eaf6}.ivr>span{font-size:.68rem;font-weight:700;color:#ff9a3c;text-align:right;white-space:nowrap}.ivr>span.z{color:#6f79a0}.ivst{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:2px}.ivst i{height:17px;line-height:17px;font-size:.62rem;text-align:center;border-radius:3px;background:#1d2240;font-style:normal;overflow:hidden}.ivst i.e{background:none;box-shadow:inset 0 0 0 1px #1d2240}.ivhd{padding-bottom:0}.ivw i{height:auto;line-height:1;background:none;font-size:.55rem;color:#8f98bb}' +
+      '.ive{display:flex;gap:10px;font-size:.76rem;padding:3px 0;color:#c9cee6}.ive b{flex:none;width:52px;color:#8f98bb}.ive.q{opacity:.62}.ive em{font-style:normal;font-weight:700}.ive u{text-decoration:none;color:#e8eaf6}.ive small{color:#8f98bb}.ive .ivg2{color:#ff9a3c}.ive .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.ivr~.gnote{margin:8px 0 0;font-size:.62rem;line-height:1.35;color:#8f98bb}';
     document.head.appendChild(st);
   }
   function leagueInjuries(lid, pid, M, col) {
