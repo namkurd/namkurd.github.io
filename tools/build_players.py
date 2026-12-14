@@ -368,7 +368,8 @@ def main():
     # past seasons' IR / PUP / suspension weeks from the nflverse roster feed (tools/build_injury_history.py -> data/inj/<season>.json)
     for y in seasons:
         ij = (jload(os.path.join(HUB, 'data', 'inj', '%d.json' % y), {}) or {}).get('p', {})
-        for pid, (wk, _b) in ij.items():
+        for pid, ent in ij.items():
+            wk = ent[0]
             wk = re.sub(r'(\d+)(\D)', lambda m: m.group(2) * int(m.group(1)), wk)
             pl = P.get(pid)
             if not pl:
