@@ -3,6 +3,14 @@
  "windowDays": 7,
  "topics": [
   {
+   "title": "Lamp has a loaded team, and this league has an unhealthy…",
+   "needs_summary": true,
+   "channel": "gameday",
+   "messages": 39,
+   "people": 9,
+   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797184929915129"
+  },
+  {
    "title": "Admittedly have not listened to it all but surprised no…",
    "needs_summary": true,
    "channel": "podcast",
@@ -27,14 +35,6 @@
    "href": "https://dtf-club.slack.com/archives/CCFN6K3EX/p1796913679879469"
   },
   {
-   "title": "Washington hopefully gives up and puts B team in soon w…",
-   "needs_summary": true,
-   "channel": "gameday",
-   "messages": 17,
-   "people": 6,
-   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796582994780989"
-  },
-  {
    "title": "Week 13 Standings *Sent using* Claude",
    "needs_summary": true,
    "channel": "standings",
@@ -51,5 +51,5 @@
    "href": "https://dtf-club.slack.com/archives/C06ARECPAN4/p1796829855621179"
   }
  ],
- "generatedAt": "2026-12-12T04:28:26Z"
+ "generatedAt": "2026-12-14T08:43:48Z"
 }
