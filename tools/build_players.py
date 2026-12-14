@@ -419,6 +419,27 @@ def main():
             if bw and arr[bw - 1] == 'b':
                 pl['mgr'][m][0] -= 1
     INJF = {}
+    # same rules as the injury tab: inactive for an injury or illness is ruled out, and a bye week inside one injury stretch extends it
+    for pid, pl in P.items():
+        for y in seasons:
+            ent = (INJF.setdefault(y, (jload(os.path.join(HUB, 'data', 'inj', '%d.json' % y), {}) or {}).get('p', {}))).get(pid)
+            if not ent:
+                continue
+            ex = lambda z: re.sub(r'(\d+)(\D)', lambda mm: mm.group(2) * int(mm.group(1)), z or '')
+            wk, bs = list(ex(ent[0])), ex(ent[2])
+            bd = lambda i: (ent[1][ord(bs[i]) - 97] if i < len(bs) and bs[i] != '.' and ord(bs[i]) - 97 < len(ent[1]) else '')
+            for i, ch in enumerate(wk):
+                if ch == 'I' and bd(i) and not bd(i).startswith('~'):
+                    wk[i] = 'O'
+            bw = bye_of(pid, y)
+            if bw and 0 < bw - 1 < len(wk) - 1:
+                j = bw - 1
+                if wk[j] == '.' and wk[j - 1] in 'RPSO' and wk[j + 1] in 'RPSO' and bd(j - 1) == bd(j + 1):
+                    wk[j] = wk[j - 1]
+                    bs = bs[:j] + bs[j - 1] + bs[j + 1:]
+            for i, ch in enumerate(wk):
+                if ch in 'RPSO' and not bd(i).startswith('~') and i + 1 != bw and any(yy == y and len(arr) > i and arr[i] != '-' for (m, yy), arr in pl['own'].items()):
+                    pl.setdefault('outwk', collections.defaultdict(set))[y].add(i + 1)
     # points on the bench while healthy: weeks he sat on a roster, was not ruled out / on IR and his team was not on a bye
     for pid, pl in P.items():
         bm = {}
