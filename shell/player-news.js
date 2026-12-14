@@ -94,7 +94,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=29'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=30'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   function lifetime(id) {
@@ -179,6 +179,7 @@
         rkEl.addEventListener('click', goLb); rkEl.addEventListener('keydown', goLb);
         // earlier seasons: one stacked table. Each year is a row (year, position finish, season totals) under one shared set of column labels; tap the year to open its weeks
         var pv = q('dtfn-pv'), yrs = window.DTFLog.seasons(r.ctx), shared = null, ncol = 0;
+        var gn = q('dtfn-log').querySelector('.gnote'); if (gn && pv.parentNode) pv.parentNode.insertBefore(gn, pv.nextSibling);
         pv.innerHTML = '<div class="pvs">' + yrs.map(function (y) { return '<div class="pvr" data-y="' + y + '"><b>' + y + '</b><span class="sk t w60"></span></div>'; }).join('') + '</div>';
         function cellsOf(tr) { return [].slice.call(tr.children); }
         function build(first) {   // the shared header (from the first season to load) and an empty row per year

@@ -123,21 +123,23 @@
   function fptsBars(lg, all, sc) {
     if (!all || !all.length) return null;
     var teams = Number(lg.total_rosters) || 12, rp = lg.roster_positions || [], n = function (x) { return rp.filter(function (p) { return p === x; }).length; };
-    var flex = n('FLEX') + n('REC_FLEX') * 0.5, sflex = n('SUPER_FLEX');
-    var slots = { QB: Math.max(1, n('QB')) + sflex * 0.7, RB: Math.max(1, n('RB')) + flex * 0.45, WR: Math.max(1, n('WR')) + flex * 0.45, TE: Math.max(1, n('TE')) + flex * 0.1, K: 1, DEF: 1 };
+    // green: top-half of the position's own starter slots; yellow: anyone who would start, flex spots included (FLEX counts for RB/WR/TE, SUPER_FLEX for QB too), which widens the usable range
+    var flex = n('FLEX') + n('REC_FLEX'), sflex = n('SUPER_FLEX');
+    var base = { QB: Math.max(1, n('QB')), RB: Math.max(1, n('RB')), WR: Math.max(1, n('WR')), TE: Math.max(1, n('TE')), K: 1, DEF: 1 };
+    var slots = { QB: base.QB + sflex, RB: base.RB + flex + sflex * 0.5, WR: base.WR + flex + sflex * 0.5, TE: base.TE + flex * 0.5 + sflex * 0.25, K: 1, DEF: 1 };
     var maxgp = 0; all.forEach(function (x) { maxgp = Math.max(maxgp, Number(x.s.gp) || 0); });
     var out = {};
     Object.keys(slots).forEach(function (p) {
       var ppg = all.filter(function (x) { return x.pos === p && (Number(x.s.gp) || 0) >= Math.max(1, maxgp * 0.5); }).map(function (x) { return score(x.s, sc) / (Number(x.s.gp) || 1); }).sort(function (a, b) { return b - a; });
-      var S = Math.max(1, Math.round(teams * slots[p])); if (ppg.length < 4) return;
-      out[p] = { g: ppg[Math.min(ppg.length - 1, Math.ceil(S / 2) - 1)], y: ppg[Math.min(ppg.length - 1, S - 1)], S: S, teams: teams };
+      var S = Math.max(1, Math.round(teams * slots[p])), B = Math.max(1, Math.round(teams * base[p])); if (ppg.length < 4) return;
+      out[p] = { g: ppg[Math.min(ppg.length - 1, Math.ceil(B / 2) - 1)], y: ppg[Math.min(ppg.length - 1, S - 1)], S: S, B: B, teams: teams };
     });
     return out;
   }
   function fnote(pos, th) {
     var b = th && th[pos === 'FB' ? 'RB' : pos], P = pos === 'FB' ? 'RB' : pos;
     return '<div class="gnote">Colors are weekly bars for a ' + esc(P) + ' starter: <span class="gg2">green</span> strong, <span class="yy2">yellow</span> usable, <span class="rr2">red</span> weak, grey rare or low-impact. ' +
-      (b ? 'FPTS: green &ge; ' + fmt(b.g) + ' (top-' + Math.ceil(b.S / 2) + ' ' + esc(P) + ' pace), yellow &ge; ' + fmt(b.y) + ' (' + esc(P) + b.S + ' starter pace in this ' + b.teams + '-team league&rsquo;s scoring).' : '') + '</div>';
+      (b ? 'FPTS: green &ge; ' + fmt(b.g) + ' (' + esc(P) + Math.ceil(b.B / 2) + ' pace, a top-half starter), yellow &ge; ' + fmt(b.y) + ' (' + esc(P) + b.S + ' pace, the last ' + esc(P) + ' who starts counting flex spots) in this ' + b.teams + '-team league&rsquo;s scoring.' : '') + '</div>';
   }
 
   // ---- table
