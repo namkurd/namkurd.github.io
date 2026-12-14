@@ -318,27 +318,72 @@
       return { mov: mov, own: own, M: M, col: col };
     });
   }
-  // injuries tab: week-by-week designations and IR from data/inj/<season>.json (nflverse roster status + injury reports, built by tools/build_injury_history.py)
-  function unrle(z) { return String(z).replace(/(\d+)(\D)/g, function (m, n, c) { return new Array(Number(n) + 1).join(c); }); }
-  var INJL = { R: ['Injured reserve', '#ff6b6b'], P: ['PUP / NFI', '#ff9a3c'], S: ['Suspended', '#b9a3ff'], O: ['Ruled out', '#ff6b6b'], I: ['Inactive on game day', '#8f98bb'], D: ['Doubtful', '#ff9a3c'], Q: ['Questionable', '#ffc94d'] };
+  // injuries view (shared by the DTF history card and other-league cards): a top-line summary, then one stacked block per season.
+  // data/inj/<season>.json: nflverse roster status + injury reports, per player [run-length week chars, [body parts], run-length body index per week]
+  var INJL = { R: ['Injured reserve', '#ff6b6b'], P: ['PUP / NFI', '#ff9a3c'], S: ['Suspended', '#b9a3ff'], O: ['Ruled out', '#ff6b6b'], I: ['Inactive', '#8f98bb'], D: ['Doubtful', '#ff9a3c'], Q: ['Questionable', '#ffc94d'] };
+  function unrle(z) { return String(z || '').replace(/(\d+)(\D)/g, function (m, n, c) { return new Array(Number(n) + 1).join(c); }); }
+  function injSide(b) { var m = /\b(left|right)\b/i.exec(b || ''); return m ? m[1][0].toUpperCase() : ''; }
+  function injBase(b) { var t = String(b || '').replace(/\b(left|right)\b/ig, '').replace(/\s+/g, ' ').trim(); return t ? t[0].toUpperCase() + t.slice(1) : 'No injury listed'; }
+  // opts: { seasons: [{ season, e: [weeks, bodies, bodyIdx], hold: function (w) -> { m, s } | null }], col: function (manager) -> colour, cur: slim player entry }
+  function injView(opts) {
+    var last = function (y) { return Number(y) >= 2021 ? 18 : 17; };
+    var S = (opts.seasons || []).filter(function (x) { return x.e; }).map(function (x) {
+      var n = last(x.season) - 1, wk = unrle(x.e[0]).slice(0, n), bs = unrle(x.e[2]); return { season: x.season, wk: wk, bodies: x.e[1] || [], bs: bs, hold: x.hold };
+    }).filter(function (x) { return /[RPSOID]/.test(x.wk); });
+    var h = '', cur = opts.cur || {};
+    if (!S.length && !cur.injury_status) return '<div class="em">No injuries, IR stints or inactive weeks on record for him.</div>';
+    // episodes: consecutive flagged weeks that name the same injury (or none)
+    var eps = [], agg = {}, missedAll = 0, seasonsOut = 0, firstYr = null;
+    S.forEach(function (x) {
+      var ep = null, miss = 0;
+      for (var w = 1; w <= x.wk.length; w++) {
+        var ch = x.wk[w - 1], bi = x.bs[w - 1], body = bi && bi !== '.' ? x.bodies[bi.charCodeAt(0) - 97] : '';
+        if (ch === '.') { ep = null; continue; }
+        if ('RPSOI'.indexOf(ch) >= 0) miss++;
+        if (!ep || ep.body !== body) { ep = { season: x.season, body: body, from: w, to: w, miss: 0, worst: ch }; eps.push(ep); }
+        ep.to = w; if ('RPSOI'.indexOf(ch) >= 0) ep.miss++; if ('RPSOIDQ'.indexOf(ch) < 'RPSOIDQ'.indexOf(ep.worst)) ep.worst = ch;
+      }
+      missedAll += miss; if (miss) { seasonsOut++; if (!firstYr || x.season < firstYr) firstYr = x.season; }
+    });
+    eps.forEach(function (ep) { if (!ep.body && !ep.miss) return; var k = injBase(ep.body), g = agg[k] = agg[k] || { k: k, n: 0, miss: 0, sides: {}, last: ep, ids: [] }; g.n++; g.miss += ep.miss; var sd = injSide(ep.body); if (sd) g.sides[sd] = 1; if (ep.season >= g.last.season) g.last = ep; });
+    var list = Object.keys(agg).map(function (k) { return agg[k]; }).sort(function (a, b) { return b.miss - a.miss || b.n - a.n; });
+    var yr = function (y) { return '’' + String(y).slice(2); };
+    var rangeOf = function (e) { return yr(e.season) + ' W' + (e.from === e.to ? e.from : e.from + '–' + e.to); };
+    var conc = list.filter(function (g) { return /concussion|head/i.test(g.k); })[0];
+    h += '<div class="ivs">';
+    if (cur.injury_status) h += '<div class="ivn"><b>Right now: ' + esc(cur.injury_status) + '</b>' + (cur.injury_body_part ? ' · ' + esc(cur.injury_body_part) : '') + '</div>';
+    h += '<div class="ivt"><b>' + missedAll + '</b> game' + (missedAll === 1 ? '' : 's') + ' missed' + (seasonsOut ? ' over <b>' + seasonsOut + '</b> season' + (seasonsOut === 1 ? '' : 's') : '') + (firstYr ? ' since ' + firstYr : '') + '</div>';
+    var lastOut = eps.filter(function (e) { return e.miss; }).sort(function (a, b) { return a.season === b.season ? b.from - a.from : (a.season < b.season ? 1 : -1); })[0];
+    if (lastOut) h += '<div class="ivl">Last: <b>' + esc(lastOut.body || 'unspecified') + '</b> · ' + rangeOf(lastOut) + ' · ' + lastOut.miss + ' wk' + (lastOut.miss === 1 ? '' : 's') + ' out</div>';
+    h += '<div class="ivc">' + list.map(function (g) {
+      var sides = Object.keys(g.sides).sort().join('/'), isC = /concussion|head/i.test(g.k);
+      return '<span class="ivx' + (isC ? ' c' : '') + '"><b>' + (isC ? '🧠 ' : '') + esc(g.k) + (sides ? ' <i>' + sides + '</i>' : '') + '</b> ' + (g.n > 1 ? '×' + g.n + ' ' : '') + (g.miss ? g.miss + ' wk' : 'played through') + ' <small>' + rangeOf(g.last) + '</small></span>';
+    }).join('') + (conc ? '' : '<span class="ivx ok">🧠 No concussions on record</span>') + '</div></div>';
+    // stacked seasons, newest first
+    h += S.map(function (x) {
+      var rows = eps.filter(function (e) { return e.season === x.season; }), out = x.wk.split('').filter(function (c) { return 'RPSOI'.indexOf(c) >= 0; }).length;
+      var strip = ''; for (var w = 1; w <= x.wk.length; w++) { var c = x.wk[w - 1]; strip += '<i' + (c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' title="' + esc(x.season + ' wk ' + w + (c !== '.' ? ' · ' + INJL[c][0] : '')) + '"></i>'; }
+      // within an episode, split again where the status or who held him changes
+      var lines = []; rows.forEach(function (e) { var cur2 = null; for (var w = e.from; w <= e.to; w++) { var ch = x.wk[w - 1], hd = x.hold ? x.hold(w) : null, key = ch + '|' + (hd ? hd.m + (hd.s ? 's' : 'b') : '');
+        if (cur2 && cur2.key === key && cur2.to === w - 1) cur2.to = w; else { cur2 = { key: key, ch: ch, from: w, to: w, hd: hd, body: e.body }; lines.push(cur2); } } });
+      return '<div class="ivy"><div class="ivh"><b>' + esc(x.season) + '</b><span>' + (out ? out + ' wk' + (out === 1 ? '' : 's') + ' out' : 'no games missed') + '</span></div><div class="ivst">' + strip + '</div>' +
+        lines.map(function (g) { return '<div class="ive' + (g.ch === 'Q' ? ' q' : '') + '"><b>' + (g.from === g.to ? 'W' + g.from : 'W' + g.from + '–' + g.to) + '</b><span><em style="color:' + INJL[g.ch][1] + '">' + INJL[g.ch][0] + '</em>' + (g.body ? ' · <u>' + esc(g.body) + '</u>' : '') +
+          (g.hd ? ' · <i class="dot" style="background:' + opts.col(g.hd.m) + '"></i>' + esc(g.hd.m) + (g.hd.s ? ' <em class="ivg">started</em>' : ' <small>bench</small>') : ' <small>unrostered</small>') + '</span></div>'; }).join('') + '</div>';
+    }).join('') + '<div class="gnote">NFL injury reports and weekly roster status (nflverse). The NFL&rsquo;s final week is left out. Injury names come from the team report, so older weeks can be unspecified.</div>';
+    return h;
+  }
+  function injCss() {
+    if (document.getElementById('dtf-ivcss')) return;
+    var st = document.createElement('style'); st.id = 'dtf-ivcss';
+    st.textContent = '.ivs{padding:6px 0 8px}.ivn{font-size:.8rem;color:#ff9a3c;margin-bottom:4px}.ivt{font-size:.95rem;color:#e8eaf6}.ivt b{font-size:1.15rem}.ivl{font-size:.74rem;color:#8f98bb;margin:2px 0 8px}.ivl b{color:#c9cee6}.ivc{display:flex;flex-wrap:wrap;gap:5px}.ivx{font-size:.7rem;color:#c9cee6;background:#171c38;border:1px solid #262b44;border-radius:8px;padding:4px 7px;line-height:1.25}.ivx b{color:#fff}.ivx i{font-style:normal;color:#8f98bb;font-weight:700}.ivx small{color:#8f98bb}.ivx.c{border-color:#ff6b6b}.ivx.ok{color:#8f98bb}' +
+      '.ivs~.gnote,.ivy~.gnote{margin:8px 0 0;font-size:.62rem;line-height:1.35;color:#8f98bb}.ivy{border-top:1px solid #262b44;padding:8px 0}.ivh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.ivh b{font-size:.95rem;color:#e8eaf6}.ivh span{font-size:.68rem;font-weight:700;color:#ff9a3c}.ivst{display:flex;gap:2px;margin-bottom:5px}.ivst i{flex:1;height:8px;border-radius:2px;background:#1d2240}' +
+      '.ive{display:flex;gap:10px;font-size:.76rem;padding:3px 0;color:#c9cee6}.ive b{flex:none;width:52px;color:#8f98bb}.ive.q{opacity:.62}.ive em{font-style:normal;font-weight:700}.ive u{text-decoration:none;color:#e8eaf6}.ive small{color:#8f98bb}.ive .ivg{color:#ff9a3c}.ive .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}';
+    document.head.appendChild(st);
+  }
   function leagueInjuries(lid, pid, M, col) {
-    pid = String(pid);
-    return Promise.all([byes(), once('slimP', function () { return get('/data/players_slim.json').catch(function () { return {}; }); }, 3600 * 1000)].concat(M.map(function (r) { return once('inj' + r.season, function () { return get('/data/inj/' + r.season + '.json').catch(function () { return {}; }); }, 3600 * 1000); }))).then(function (a) {
-      var sl = (a[1] || {})[pid] || {}, h = '';
-      if (sl.injury_status) h += '<div class="lhi">Right now: <b>' + esc(sl.injury_status) + '</b>' + (sl.injury_body_part ? ' · ' + esc(sl.injury_body_part) : '') + '</div>';
-      var seasons = M.map(function (r, i) { var e = (((a[2 + i] || {}).p) || {})[pid]; return e ? { r: r, wk: unrle(e[0]).slice(0, (Number(r.season) >= 2021 ? 18 : 17) - 1), body: e[1] } : null; }).filter(Boolean).filter(function (x) { return /[RPSOIDQ]/.test(x.wk); });
-      if (!seasons.length) return h + '<div class="em">No injury reports, IR or inactive weeks found for him in this league&rsquo;s seasons.</div>';
-      var hold = function (x, w) { var c = x.r.wk[w]; return c ? '<i class="dot" style="background:' + col(c.m) + '"></i>' + esc(c.m) + (c.s ? ' <em class="lhx">started him</em>' : ' <span class="lhb2">bench</span>') : ''; };
-      return h + '<div class="key lhk">' + 'RPSOIDQ'.split('').map(function (c) { return '<span><i style="background:' + INJL[c][1] + '"></i>' + ({ R: 'IR', P: 'PUP', S: 'Susp', O: 'Out', I: 'Inactive', D: 'Doubt', Q: 'Quest' })[c] + '</span>'; }).join('') + '</div><div class="lh">' + seasons.map(function (x) {
-        var strip = '', rng = [], cur = null;
-        for (var w = 1; w <= x.wk.length; w++) { var ch = x.wk[w - 1], c = x.r.wk[w], key = ch + '|' + (c ? c.m + (c.s ? 's' : 'b') : '');
-          strip += '<i style="' + (ch !== '.' ? 'background:' + INJL[ch][1] : '') + '" title="' + esc(x.r.season + ' wk ' + w + (ch !== '.' ? ' · ' + INJL[ch][0] : '')) + '"></i>';
-          if (ch === '.' || (ch === 'Q' && false)) { cur = null; continue; }
-          if (cur && cur.key === key && cur.to === w - 1) { cur.to = w; } else { cur = { key: key, ch: ch, from: w, to: w, c: c }; rng.push(cur); } }
-        var miss = x.wk.split('').filter(function (c) { return 'RPSOI'.indexOf(c) >= 0; }).length;
-        return '<div class="lhs"><div class="lhy">' + esc(x.r.season) + '<span>' + (x.body ? esc(x.body) + ' · ' : '') + miss + ' wk' + (miss === 1 ? '' : 's') + ' out</span></div><div class="lhstrip">' + strip + '</div>' +
-          rng.map(function (g) { return '<div class="lhe' + (g.ch === 'Q' ? ' q' : '') + '"><b>' + (g.from === g.to ? 'W' + g.from : 'W' + g.from + '–' + g.to) + '</b><span><em class="lhc" style="color:' + INJL[g.ch][1] + '">' + INJL[g.ch][0] + '</em>' + (g.c ? ' · ' + hold({ r: x.r }, g.from) : '') + '</span></div>'; }).join('') + '</div>';
-      }).join('') + '</div><div class="gnote">From NFL injury reports and weekly roster status (nflverse): IR, PUP/NFI and suspensions, game-day inactives, and Out / Doubtful / Questionable listings. The colored team is who rostered him that week in this league.</div>';
+    pid = String(pid); injCss();
+    return Promise.all([once('slimP', function () { return get('/data/players_slim.json').catch(function () { return {}; }); }, 3600 * 1000)].concat(M.map(function (r) { return once('inj' + r.season, function () { return get('/data/inj/' + r.season + '.json').catch(function () { return {}; }); }, 3600 * 1000); }))).then(function (a) {
+      return injView({ col: col, cur: (a[0] || {})[pid], seasons: M.map(function (r, i) { return { season: r.season, e: (((a[1 + i] || {}).p) || {})[pid], hold: function (w) { var c = r.wk[w]; return c ? { m: c.m, s: c.s } : null; } }; }) });
     });
   }
   function seasons(ctx) { var out = [], y = Number(ctx.season) - 1, lo = Math.max(2009, ctx.first || 2021); for (; y >= lo; y--) out.push(String(y)); return out; }
@@ -451,5 +496,5 @@
     '.pv{margin-top:8px}.pv details{border-top:1px solid #262b46}.pv summary{cursor:pointer;list-style:none;padding:8px 2px;font-size:.8rem;font-weight:800;color:#e8eaf6;letter-spacing:.04em;display:flex;justify-content:space-between}.pv summary::-webkit-details-marker{display:none}.pv summary:after{content:"VIEW";font-size:.62rem;color:#5f9bff}.pv details[open] summary:after{content:"HIDE"}' +
     '.gl.lb{margin:0;padding:0 4px 8px}.gl.lb td.s2.pl{display:table-cell;text-align:left;width:auto;min-width:92px;max-width:104px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8eaf6;padding:0 6px 0 2px;cursor:pointer}.gl.lb td.pl i{display:inline-block;font-style:normal;min-width:26px;margin-right:5px;padding:0 3px;border-radius:4px;text-align:center;font-size:.56rem;line-height:15px;color:#fff;vertical-align:1px}' +
     '.gl.lb td.pl .pn{display:block;overflow:hidden;white-space:nowrap;font-weight:800}.gl.lb td.pl small{display:block;margin:-2px 0 0 1px;line-height:1;font-size:.58rem;font-weight:700;color:#8f98bb}.gl.lb th.s2{text-align:left;padding-left:4px;min-width:92px}.gl.lb td{width:30px;min-width:30px;padding:0 2px}.gl.lb td.n.f{width:44px;min-width:44px}.gl.lb td.n.f.gp,.gl.lb th.gp{width:20px;min-width:20px;max-width:20px;padding:0 1px;font-size:.66rem}.gl.lb th{padding:2px 1px}.gl.lb th[data-k]{cursor:pointer;user-select:none}.gl.lb th.on{color:#ffa24a}.gl.lb tr[data-id]:hover td.s2{background:#1a1f3a}';
-  window.DTFLog = { isDtf: isDtf, leagueHistory: leagueHistory, leagueInjuries: leagueInjuries, render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, teamOf: teamOf, fitNames: fitNames, lbTable: lbTable, seasonList: seasonList, css: CSS };
+  window.DTFLog = { injView: injView, injCss: injCss, isDtf: isDtf, leagueHistory: leagueHistory, leagueInjuries: leagueInjuries, render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, teamOf: teamOf, fitNames: fitNames, lbTable: lbTable, seasonList: seasonList, css: CSS };
 })();

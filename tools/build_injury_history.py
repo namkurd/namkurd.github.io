@@ -4,7 +4,7 @@
 Sleeper keeps no history of past injury designations or IR slots, so this pulls two nflverse feeds:
   * weekly_rosters  - each player's roster status every week: RES = injured reserve / PUP / NFI, INA = inactive on game day, SUS = suspended
   * injuries        - the Wed/Fri injury report: Out / Doubtful / Questionable, with the body part
-and merges them per player per week. Output {"p": {sleeper_id: ["<run-length encoded week chars>", "Body part"]}}; "2.3R" = ..RRR.
+and merges them per player per week. Output {"p": {sleeper_id: ["<run-length encoded week chars>", ["Body part", ...], "<run-length encoded body index per week: a, b, ... or .>"]}}; "2.3R" = ..RRR.
 Week chars: R injured reserve  P PUP/NFI  S suspended  O ruled Out  I inactive on game day  D Doubtful  Q Questionable  . active, no flag
 (priority R > P > S > O > I > D > Q). Regular season only. Usage: build_injury_history.py [first_season [last_season]]
        build_injury_history.py --refresh [hours]   # the hourly feed job: rebuild only the current season, and only when its file is older than that (default 20 h)"""
@@ -41,7 +41,7 @@ def rle(s):   # '..RRRR.' -> '2.4R1.' : a count before each run of 2+ (single ch
 def build(season, g2s):
     nw = 17 if season < 2021 else 18
     code = {}      # (gsis, week) -> char
-    body = collections.defaultdict(collections.Counter)
+    wbody = {}     # (gsis, week) -> body part from that week's report
     ids = {}
     for r in fetch(RW % season):
         if r['game_type'] != 'REG' or r['position'] not in FP: continue
@@ -61,14 +61,23 @@ def build(season, g2s):
             cur = code.get((g, w), '.')
             if cur == '.' or PRI.index(c) < PRI.index(cur): code[(g, w)] = c
         b = (r['report_primary_injury'] or r['practice_primary_injury'] or '').strip()
-        if b and not b.lower().startswith('not injury'): body[g][b] += 1
+        if b and not b.lower().startswith('not injury'): wbody[(g, w)] = b
     out = {}
     for g in {g for g, _ in code}:
         s = ''.join(code.get((g, w), '.') for w in range(1, nw + 1))
         if not any(c in s for c in 'RPSOID'): continue   # Questionable-only players are left out to keep the files small
         sid = ids.get(g) or g2s.get(g, '')
         if not sid: continue
-        out[sid] = [rle(s), body[g].most_common(1)[0][0] if body[g] else '']
+        bl, bs, prev = [], '', ''
+        for w in range(1, nw + 1):
+            b = wbody.get((g, w), '')
+            if not b and s[w - 1] in 'RPSOI' and prev: b = prev   # an IR / out stretch keeps the injury named in the week before
+            if b and s[w - 1] != '.':
+                if b not in bl: bl.append(b)
+                bs += chr(97 + bl.index(b))
+            else: bs += '.'
+            prev = b if s[w - 1] != '.' else ''
+        out[sid] = [rle(s), bl, rle(bs)]
     return out
 
 def current_season():

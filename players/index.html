@@ -223,7 +223,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=38'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=40'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
@@ -381,11 +381,22 @@
   }
   function onKey(e) { if (e.key === 'Escape') closePlay(); } function closePlay() { var b = $('pbox'); if (b) b.remove(); document.removeEventListener('keydown', onKey); }
   function tInj(r, d) {
-    var i = d.inj, out = i.O + i.OS, bd = '<div class="bd2"><div data-tip="Weeks he was ruled Out by his team while on a roster"><b>' + out + '</b><span>Weeks out</span></div><div data-tip="Weeks listed Doubtful or Questionable while on a roster"><b>' + (i.D + i.DS + i.Q + i.QS) + '</b><span>Weeks Q / D</span></div><div data-tip="Weeks a manager started him while he was ruled Out"><b>' + i.OS + '</b><span>Started while out</span></div></div>';
-    var cmp = i.nQ ? '<h3>Playing through it</h3><p>When started listed Questionable or Doubtful: <b>' + f1(i.ppgQ) + '</b> ppg over ' + i.nQ + ' starts, against <b>' + f1(i.ppgOk) + '</b> ppg when not listed.</p>' : '';
-    var ty = i.types && i.types.length ? '<h3>Reported injuries</h3><p>' + i.types.map(function (t) { return esc(t[0] || 'Unspecified') + ' ×' + t[1]; }).join(' · ') + '</p>' : '';
-    var sg = d.sg.length ? '<h3>Shotguns delivered (' + d.sg.length + ')</h3>' + d.sg.map(function (s) { return '<div class="ev" style="grid-template-columns:50px minmax(0,1fr) auto"><span class="d">' + yy(s[0]) + ' wk ' + s[1] + '</span><span class="w"><b>' + esc(s[2] || '?') + '</b> started him and got nothing</span><span class="a">' + (s[3] ? 'served' : 'owed') + '</span></div>'; }).join('') : '<h3>Shotguns delivered</h3><p class="none">None. He has never cost a manager a Shotgun.</p>';
-    return bd + cmp + ty + sg + '<p class="note">Injury weeks come from NFL team reports (2021 on) and only count weeks a manager had him rostered. A Shotgun is a started player who was ruled out and scored nothing.</p>';
+    var sg = d.sg.length ? '<h3>Shotguns delivered (' + d.sg.length + ')</h3>' + d.sg.map(function (s) { return '<div class="ev" style="grid-template-columns:50px minmax(0,1fr) auto"><span class="d">' + yy(s[0]) + ' wk ' + s[1] + '</span><span class="w"><b>' + esc(s[2] || '?') + '</b> started him and got nothing</span><span class="p">' + (s[3] ? 'served' : 'owed') + '</span></div>'; }).join('') + '<p class="note">A Shotgun is a started player who was ruled out and scored nothing.</p>' : '';
+    setTimeout(function () { injPaint(d); }, 0);
+    return '<div id="injwk"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div>' + sg;
+  }
+  var INJF = {};
+  // injuries: summary + stacked seasons from data/inj (built by tools/build_injury_history.py); rendered by DTFLog.injView
+  function injPaint(d) {
+    var id = ST.sel; if (!$('injwk') || !id) return;
+    var ys = Object.keys(IX.through || {}).sort().reverse(); if (!ys.length) ys = ['2026', '2025', '2024', '2023', '2022', '2021'];
+    Promise.all([loadLogLib(), fetch('/data/players_slim.json').then(function (r) { return r.json(); }).catch(function () { return {}; })].concat(ys.map(function (y) { return INJF[y] || (INJF[y] = fetch('/data/inj/' + y + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })); }))).then(function (a) {
+      if (!$('injwk') || ST.sel !== id) return;
+      window.DTFLog.injCss();
+      $('injwk').innerHTML = window.DTFLog.injView({ col: function (m) { return mcol(IX.managers.indexOf(m)); }, cur: (a[1] || {})[id], seasons: ys.map(function (y, k) {
+        var hold = {}; d.own.forEach(function (o) { if (String(o[1]) !== String(y)) return; for (var w = 0; w < o[2].length; w++) if (o[2][w] !== '-') hold[w + 1] = { m: o[0], s: o[2][w] === 's' }; });
+        return { season: y, e: (((a[2 + k] || {}).p) || {})[id], hold: function (w) { return hold[w] || null; } }; }) });
+    });
   }
 
   // the rank tiles in the player sheet open the matching leaderboard (pos '' = overall)
