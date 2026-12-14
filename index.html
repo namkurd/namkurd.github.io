@@ -39,7 +39,7 @@
 
   /* four equal tiles per row, two rows; Champions & Sackos spans the full width */
   .grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: clamp(4px, calc(var(--avail) * .007), 10px); --plate: clamp(26px, calc(var(--avail) * .046), 62px); }
-  /* each tool has its own colour (--c, optional --c2) from tools.json: tinted glow, gradient edge, dark logo plate */
+  /* each tool has its own color (--c, optional --c2) from tools.json: tinted glow, gradient edge, dark logo plate */
   .dtf-wrap a.tile { color: var(--dtf-text); }
   .tile { --c2: var(--c); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: clamp(4px, calc(var(--avail) * .0065), 12px) 3px clamp(3px, calc(var(--avail) * .005), 10px); border-radius: 16px; text-decoration: none;
     border: 1.5px solid transparent; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, box-shadow .2s ease;
