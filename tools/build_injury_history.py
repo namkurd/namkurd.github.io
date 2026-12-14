@@ -80,17 +80,20 @@ def build(season, g2s):
         if not any(c in s for c in 'RPSOID'): continue   # Questionable-only players are left out to keep the files small
         sid = ids.get(g) or g2s.get(g, '')
         if not sid: continue
-        bl, bs, prev = [], '', ''
+        bl, bs, prev, hold = [], '', '', ''   # hold: the injury named before a single active week (a bye) inside one stretch
         fill = {}   # an out / IR stretch with no injury named anywhere borrows the nearest report within two weeks either side
         w = 1
         while w <= nw:
             if s[w - 1] in 'RPSO':
                 e = w
-                while e < nw and s[e] in 'RPSO': e += 1      # weeks w..e flagged
-                if not any(wbody.get((g, k)) and not wbody[(g, k)].startswith('~') for k in range(w, e + 1)):
+                while e < nw and (s[e] in 'RPSO' or (s[e] == '.' and e + 1 < nw and s[e + 1] in 'RPSO')): e += 1      # weeks w..e flagged (one active / bye week inside a stretch bridges it)
+                nm = [k for k in range(w, e + 1) if wbody.get((g, k)) and not wbody[(g, k)].startswith('~')]
+                if not nm:
                     near = [wbody.get((g, k)) for k in (w - 1, w - 2, e + 1, e + 2) if wbody.get((g, k)) and not wbody[(g, k)].startswith('~')]
                     if near:
                         for k in range(w, e + 1): fill[k] = near[0]
+                else:   # weeks at the front of the stretch, before the first report that names it, take that name
+                    for k in range(w, nm[0]): fill[k] = wbody[(g, nm[0])]
                 w = e + 1
             else: w += 1
         ov = OVR.get(sid, {}).get(str(season), [])
@@ -99,10 +102,12 @@ def build(season, g2s):
             for a, z, name in ov:
                 if a <= w <= z and s[w - 1] in 'RPSO' and not b.startswith('~'): b = name
             if not b and s[w - 1] in 'RPSOI' and prev: b = prev   # an IR / out stretch keeps the injury named in the week before
+            if not b and s[w - 1] in 'RPSO' and not prev and hold: b = hold   # ...and across one bye / active week in between
             if b and s[w - 1] != '.':
                 if b not in bl: bl.append(b)
                 bs += chr(97 + bl.index(b))
             else: bs += '.'
+            hold = prev if s[w - 1] == '.' else ''   # an active week keeps the injury for the next week only
             prev = b if s[w - 1] != '.' and not b.startswith('~') else ''
         out[sid] = [rle(s), bl, rle(bs)]
     return out
