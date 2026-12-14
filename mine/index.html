@@ -63,8 +63,9 @@
       if (!g) return; var m = g.metadata || {}, st = gStatus(g), start = typeof g.start_time === 'number' ? g.start_time : (m.date_time || g.date_time ? new Date(m.date_time || g.date_time).getTime() : null);
       var live = st === 'in_progress', hs = parseInt(m.home_score, 10), as = parseInt(m.away_score, 10), away = m.away_team || g.away_team, home = m.home_team || g.home_team;
       var base = { status: st, start: isNaN(start) ? null : start, rem: st === 'complete' ? 0 : live ? remFrac(m) : 1, left: live ? minsLeft(m) : null, wx: gameWx(m) };
-      if (away) map[away] = Object.assign({}, base, { score: live && !isNaN(as) && !isNaN(hs) ? as + '-' + hs : null, opp: home || null, home: false });
-      if (home) map[home] = Object.assign({}, base, { score: live && !isNaN(as) && !isNaN(hs) ? hs + '-' + as : null, opp: away || null, home: true });
+      var fin = function (m1, t1) { return st === 'complete' && !isNaN(m1) && !isNaN(t1) ? (m1 > t1 ? 'W' : m1 < t1 ? 'L' : 'T') + ' ' + m1 + '-' + t1 : null; };   // a finished game from that team's side
+      if (away) map[away] = Object.assign({}, base, { score: live && !isNaN(as) && !isNaN(hs) ? as + '-' + hs : null, fin: fin(as, hs), opp: home || null, home: false });
+      if (home) map[home] = Object.assign({}, base, { score: live && !isNaN(as) && !isNaN(hs) ? hs + '-' + as : null, fin: fin(hs, as), opp: away || null, home: true });
     });
     return map;
   }
@@ -184,6 +185,12 @@
     tk.sort(function (a, b) { return (b.p || 0) - (a.p || 0) || a.i - b.i; });
     return '<div class="mu-st">' + tk.map(function (x) { return '<span class="mu-sg" data-p="' + Math.abs(x.p) + '"><span class="mu-sgt">' + esc(x.t) + '</span><span class="mu-sgp ' + (x.p > 0.004 ? 'pos' : x.p < -0.004 ? 'neg' : 'zero') + '">' + ptsText(x.p) + '</span></span>'; }).join('') + '</div>';
   }
+  function fitNames(root) {   // names on a finished-game line shrink to fit instead of clipping
+    [].forEach.call(root.querySelectorAll('.mu-p.fin .mu-pn'), function (n) {
+      n.style.fontSize = ''; var fs = parseFloat(getComputedStyle(n).fontSize), rg = document.createRange(), over = function () { rg.selectNodeContents(n); return rg.getBoundingClientRect().width > n.getBoundingClientRect().width + 0.05; };
+      while (over() && fs > 8) { fs -= 0.5; n.style.fontSize = fs + 'px'; }
+    });
+  }
   function fitStats(root) {   // a stat line never wraps: it shrinks a little, then drops the stats worth the fewest points
     [].forEach.call(root.querySelectorAll('.mu-st'), function (el) {
       var fs = 0.66; el.style.fontSize = fs + 'rem';
@@ -199,9 +206,10 @@
     var when = '';
     if (!p.empty) { if (p.gs === 'in_progress') when = p.left != null ? p.left + 'm left' : 'live'; else if (p.gs === 'pre_game') when = startLabel(p.start); else if (p.gs !== 'complete' && kind !== 'past' && p.gs !== 'unknown') when = 'Bye'; else if (p.gs === 'unknown' && kind === 'fut') when = ''; }
     var lbl = p.opp ? (p.home ? 'vs ' : '@') + p.opp : (p.team || ''), wxs = wxIcons(p.wx, p.gs === 'complete');
-    var cls = (p.gs === 'in_progress' ? ' live' : '') + (p.gs === 'pre_game' && kind === 'live' ? ' pre' : '');
-    return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + esc(p.pos || '') + '</i>' : '') + '<span class="mu-pn" title="' + esc(p.name) + '"' + (p.pid && p.pid !== '0' && !p.empty ? ' data-news="' + esc(p.pid) + '" data-n="' + esc(p.name) + '" data-pos="' + esc(p.pos || '') + '" data-team="' + esc(p.team || '') + '"' : '') + '>' + esc(shortName(p)) + '</span></span><span class="mu-ps">' + p.pts.toFixed(2) + '</span></div>' +
-      (p.gs === 'complete' && !(p.wx && p.wx.dome && !p.empty) ? '' : '<div class="mu-pb"><span class="mu-pm">' + esc(lbl) + (when ? (lbl ? ' · ' : '') + esc(when) : '') + (wxs && !p.empty ? ' ' + wxs : '') + injHtml(p, kind) + '</span>' + (kind === 'live' && !p.empty && p.gs !== 'complete' ? '<span class="mu-pj">' + p.proj.toFixed(2) + '</span>' : '') + '</div>') + (p.empty ? '' : statHtml(p.pos, stats && stats[p.pid], sc)) + '</div>';
+    var fin = !p.empty && p.gs === 'complete' && p.gfin ? p.gfin : '';
+    var cls = (fin ? ' fin' : '') + (p.gs === 'in_progress' ? ' live' : '') + (p.gs === 'pre_game' && kind === 'live' ? ' pre' : '');
+    return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + esc(p.pos || '') + '</i>' : '') + '<span class="mu-pn" title="' + esc(p.name) + '"' + (p.pid && p.pid !== '0' && !p.empty ? ' data-news="' + esc(p.pid) + '" data-n="' + esc(p.name) + '" data-pos="' + esc(p.pos || '') + '" data-team="' + esc(p.team || '') + '"' : '') + '>' + esc(fin ? shortName(p).replace(/^\S\.\s+/, '') : shortName(p)) + '</span></span>' + (fin ? '<span class="mu-fin"><b class="' + fin.charAt(0).toLowerCase() + '">' + fin.charAt(0) + '</b>' + esc(fin.slice(2)) + (p.opp && !p.home ? ' ' + esc('@' + p.opp) : p.opp ? ' ' + esc(p.opp) : '') + '</span>' : '') + '<span class="mu-ps">' + p.pts.toFixed(2) + '</span></div>' +
+      (p.gs === 'complete' && (fin || !(p.wx && p.wx.dome && !p.empty)) ? '' : '<div class="mu-pb"><span class="mu-pm">' + esc(lbl) + (when ? (lbl ? ' · ' : '') + esc(when) : '') + (wxs && !p.empty ? ' ' + wxs : '') + injHtml(p, kind) + '</span>' + (kind === 'live' && !p.empty && p.gs !== 'complete' ? '<span class="mu-pj">' + p.proj.toFixed(2) + '</span>' : '') + '</div>') + (p.empty ? '' : statHtml(p.pos, stats && stats[p.pid], sc)) + '</div>';
   }
   function slotBadge(slot, pa, pb) {
     var raw = (pa && pa.pos) || (pb && pb.pos) || slot || '', lab = MU_SLOT[raw] || raw, known = { QB: 1, RB: 1, WR: 1, TE: 1, K: 1, DEF: 1 };
@@ -225,7 +233,7 @@
       var x = PN[pid] || [pid, '', ''], p = { pid: pid, name: x[0], pos: x[1], team: x[2], pts: num(pp[pid]), act: num(pp[pid]) }, g = sched[x[2]], pre = dot(projs[pid], sc);
       var rem = g ? (x[1] === 'DEF' && g.rem < 1 ? 0 : g.rem) : null;
       p.inj = INJ[pid] || null;
-      p.gs = g ? g.status : 'unknown'; p.left = g ? g.left : null; p.start = g ? g.start : null; p.gscore = g ? g.score : null; p.opp = g ? g.opp : null; p.home = g ? g.home : null; p.wx = g ? g.wx : null; p.pre = pre;
+      p.gs = g ? g.status : 'unknown'; p.left = g ? g.left : null; p.start = g ? g.start : null; p.gscore = g ? g.score : null; p.gfin = g && g.status === 'complete' ? g.fin : null; p.opp = g ? g.opp : null; p.home = g ? g.home : null; p.wx = g ? g.wx : null; p.pre = pre;
       p.proj = g ? blend(p.pts, pre, rem) : (p.pts > 0 ? p.pts : pre);
       if (kind === 'fut') p.pts = p.proj;
       return p;
@@ -291,7 +299,7 @@
         var stats = {}; rs.forEach(function (r) { if (r.D) stats[r.D.L.id] = r.st; });
         var el = $('cards'); el.className = 'mu-list' + (rs.length > 1 ? ' multi' : '');
         el.innerHTML = rs.map(function (r, i) { return r.err ? '<section class="mu-lg"><div class="mu-lgh"><b>' + esc(r.err.name) + '</b></div><div class="mu-card"><div class="mu-ask dim">Couldn’t load this league from Sleeper.</div></div></section>' : cardHtml(r.D, r.ms, PN, stats, r.lv, askFor[r.D.L.id], i); }).join('');
-        requestAnimationFrame(function () { fitStats(el); });
+        requestAnimationFrame(function () { fitStats(el); fitNames(el); setTimeout(function () { fitNames(el); }, 400); });
       });
     });
   }
