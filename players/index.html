@@ -223,7 +223,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=40'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=42'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
@@ -393,7 +393,7 @@
     Promise.all([loadLogLib(), fetch('/data/players_slim.json').then(function (r) { return r.json(); }).catch(function () { return {}; })].concat(ys.map(function (y) { return INJF[y] || (INJF[y] = fetch('/data/inj/' + y + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })); }))).then(function (a) {
       if (!$('injwk') || ST.sel !== id) return;
       window.DTFLog.injCss();
-      $('injwk').innerHTML = window.DTFLog.injView({ col: function (m) { return mcol(IX.managers.indexOf(m)); }, cur: (a[1] || {})[id], seasons: ys.map(function (y, k) {
+      $('injwk').innerHTML = window.DTFLog.injView({ col: function (m) { return mcol(IX.managers.indexOf(m)); }, cur: (a[1] || {})[id], ppg: d.inj && d.inj.nQ ? { nQ: d.inj.nQ, ppgQ: d.inj.ppgQ, ppgOk: d.inj.ppgOk } : null, seasons: ys.map(function (y, k) {
         var hold = {}; d.own.forEach(function (o) { if (String(o[1]) !== String(y)) return; for (var w = 0; w < o[2].length; w++) if (o[2][w] !== '-') hold[w + 1] = { m: o[0], s: o[2][w] === 's' }; });
         return { season: y, e: (((a[2 + k] || {}).p) || {})[id], hold: function (w) { return hold[w] || null; } }; }) });
     });

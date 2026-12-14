@@ -322,6 +322,10 @@
   // data/inj/<season>.json: nflverse roster status + injury reports, per player [run-length week chars, [body parts], run-length body index per week]
   var INJL = { R: ['Injured reserve', '#ff6b6b'], P: ['PUP / NFI', '#ff9a3c'], S: ['Suspended', '#b9a3ff'], O: ['Ruled out', '#ff6b6b'], I: ['Inactive', '#8f98bb'], D: ['Doubtful', '#ff9a3c'], Q: ['Questionable', '#ffc94d'] };
   function unrle(z) { return String(z || '').replace(/(\d+)(\D)/g, function (m, n, c) { return new Array(Number(n) + 1).join(c); }); }
+  function injEmoji(b) {
+    b = String(b || '').toLowerCase();
+    return /concussion|head/.test(b) ? '\uD83E\uDDE0' : /ankle|foot|toe|heel|achilles|arch/.test(b) ? '\uD83E\uDDB6' : /knee|hamstring|quad|calf|thigh|groin|leg|shin|fibula|tibia/.test(b) ? '\uD83E\uDDB5' : /shoulder|arm|bicep|tricep|elbow|pectoral|pec/.test(b) ? '\uD83D\uDCAA' : /hand|wrist|finger|thumb/.test(b) ? '\u270B' : /rib|chest|lung/.test(b) ? '\uD83E\uDEC1' : /abdom|oblique|core|stomach|side/.test(b) ? '\uD83E\uDE79' : /eye/.test(b) ? '\uD83D\uDC41' : /back|neck|spine|hip|pelvi|glute|collarbone|clavicle/.test(b) ? '\uD83E\uDDB4' : /illness|ill|flu|covid|personal|non-football/.test(b) ? '\uD83E\uDD12' : b ? '\uD83E\uDD15' : '';
+  }
   function injSide(b) { var m = /\b(left|right)\b/i.exec(b || ''); return m ? m[1][0].toUpperCase() : ''; }
   function injBase(b) { var t = String(b || '').replace(/\b(left|right)\b/ig, '').replace(/\s+/g, ' ').trim(); return t ? t[0].toUpperCase() + t.slice(1) : 'No injury listed'; }
   // opts: { seasons: [{ season, e: [weeks, bodies, bodyIdx], hold: function (w) -> { m, s } | null }], col: function (manager) -> colour, cur: slim player entry }
@@ -354,36 +358,45 @@
     if (cur.injury_status) h += '<div class="ivn"><b>Right now: ' + esc(cur.injury_status) + '</b>' + (cur.injury_body_part ? ' · ' + esc(cur.injury_body_part) : '') + '</div>';
     h += '<div class="ivt"><b>' + missedAll + '</b> game' + (missedAll === 1 ? '' : 's') + ' missed' + (seasonsOut ? ' over <b>' + seasonsOut + '</b> season' + (seasonsOut === 1 ? '' : 's') : '') + (firstYr ? ' since ' + firstYr : '') + '</div>';
     var lastOut = eps.filter(function (e) { return e.miss; }).sort(function (a, b) { return a.season === b.season ? b.from - a.from : (a.season < b.season ? 1 : -1); })[0];
-    if (lastOut) h += '<div class="ivl">Last: <b>' + esc(lastOut.body || 'unspecified') + '</b> · ' + rangeOf(lastOut) + ' · ' + lastOut.miss + ' wk' + (lastOut.miss === 1 ? '' : 's') + ' out</div>';
-    h += '<div class="ivc">' + list.map(function (g) {
+    if (lastOut) h += '<div class="ivl">Last: <b>' + (lastOut.body && injEmoji(lastOut.body) ? injEmoji(lastOut.body) + ' ' : '') + esc(lastOut.body || 'no injury listed') + '</b> · ' + rangeOf(lastOut) + ' · ' + lastOut.miss + ' wk' + (lastOut.miss === 1 ? '' : 's') + ' out</div>';
+    if (list.length) h += '<table class="ivg"><thead><tr><th class="l">Injury</th><th>Times</th><th>Wks out</th><th>Last</th></tr></thead><tbody>' + list.map(function (g) {
       var sides = Object.keys(g.sides).sort().join('/'), isC = /concussion|head/i.test(g.k);
-      return '<span class="ivx' + (isC ? ' c' : '') + '"><b>' + (isC ? '🧠 ' : '') + esc(g.k) + (sides ? ' <i>' + sides + '</i>' : '') + '</b> ' + (g.n > 1 ? '×' + g.n + ' ' : '') + (g.miss ? g.miss + ' wk' : 'played through') + ' <small>' + rangeOf(g.last) + '</small></span>';
-    }).join('') + (conc ? '' : '<span class="ivx ok">🧠 No concussions on record</span>') + '</div></div>';
+      return '<tr' + (isC ? ' class="c"' : '') + '><td class="l">' + (g.k !== 'No injury listed' && injEmoji(g.k) ? '<span class="ive2">' + injEmoji(g.k) + '</span>' : '') + esc(g.k) + (sides ? ' <i>' + sides + '</i>' : '') + '</td><td>' + g.n + '</td><td>' + (g.miss || '–') + '</td><td>' + rangeOf(g.last) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+    var pp = opts.ppg;
+    if (pp && pp.nQ) h += '<p class="ivp">When started listed Questionable or Doubtful: <b>' + Number(pp.ppgQ).toFixed(1) + '</b> ppg over ' + pp.nQ + ' start' + (pp.nQ === 1 ? '' : 's') + ', against <b>' + Number(pp.ppgOk).toFixed(1) + '</b> ppg when not listed.</p>';
+    h += '</div>';
     // stacked seasons, newest first
     h += S.map(function (x) {
       var rows = eps.filter(function (e) { return e.season === x.season; }), out = x.wk.split('').filter(function (c) { return 'RPSOI'.indexOf(c) >= 0; }).length;
-      var strip = ''; for (var w = 1; w <= x.wk.length; w++) { var c = x.wk[w - 1]; strip += '<i' + (c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' title="' + esc(x.season + ' wk ' + w + (c !== '.' ? ' · ' + INJL[c][0] : '')) + '"></i>'; }
-      // within an episode, split again where the status or who held him changes
-      var lines = []; rows.forEach(function (e) { var cur2 = null; for (var w = e.from; w <= e.to; w++) { var ch = x.wk[w - 1], hd = x.hold ? x.hold(w) : null, key = ch + '|' + (hd ? hd.m + (hd.s ? 's' : 'b') : '');
-        if (cur2 && cur2.key === key && cur2.to === w - 1) cur2.to = w; else { cur2 = { key: key, ch: ch, from: w, to: w, hd: hd, body: e.body }; lines.push(cur2); } } });
+      var strip = ''; for (var w = 1; w <= x.wk.length; w++) { var c = x.wk[w - 1], bi = x.bs[w - 1], bd = bi && bi !== '.' ? x.bodies[bi.charCodeAt(0) - 97] : '';
+        strip += '<i' + (c !== '.' ? ' style="background:' + INJL[c][1] + '"' : '') + ' title="' + esc(x.season + ' wk ' + w + (c !== '.' ? ' · ' + INJL[c][0] : '') + (bd ? ' · ' + bd : '')) + '">' + ((c === 'R' || c === 'O') ? injEmoji(bd) : '') + '</i>'; }
+      // within an episode, split where the status group or who held him changes; Ruled out and Inactive for one injury read as one stretch
+      var lines = []; rows.forEach(function (e) { var cur2 = null; for (var w = e.from; w <= e.to; w++) { var ch = x.wk[w - 1], grp = ch === 'O' || ch === 'I' ? 'x' : ch, hd = x.hold ? x.hold(w) : null, key = grp + '|' + (hd ? hd.m + (hd.s ? 's' : 'b') : '');
+        if (cur2 && cur2.key === key && cur2.to === w - 1) { cur2.to = w; if (ch === 'O') cur2.ch = 'O'; } else { cur2 = { key: key, ch: ch, from: w, to: w, hd: hd, body: e.body }; lines.push(cur2); } } });
       return '<div class="ivy"><div class="ivh"><b>' + esc(x.season) + '</b><span>' + (out ? out + ' wk' + (out === 1 ? '' : 's') + ' out' : 'no games missed') + '</span></div><div class="ivst">' + strip + '</div>' +
         lines.map(function (g) { return '<div class="ive' + (g.ch === 'Q' ? ' q' : '') + '"><b>' + (g.from === g.to ? 'W' + g.from : 'W' + g.from + '–' + g.to) + '</b><span><em style="color:' + INJL[g.ch][1] + '">' + INJL[g.ch][0] + '</em>' + (g.body ? ' · <u>' + esc(g.body) + '</u>' : '') +
-          (g.hd ? ' · <i class="dot" style="background:' + opts.col(g.hd.m) + '"></i>' + esc(g.hd.m) + (g.hd.s ? ' <em class="ivg">started</em>' : ' <small>bench</small>') : ' <small>unrostered</small>') + '</span></div>'; }).join('') + '</div>';
+          (g.hd ? ' · <i class="dot" style="background:' + opts.col(g.hd.m) + '"></i>' + esc(g.hd.m) + (g.hd.s ? ' <em class="ivg2">started</em>' : ' <small>bench</small>') : ' <small>unrostered</small>') + '</span></div>'; }).join('') + '</div>';
     }).join('') + '<div class="gnote">NFL injury reports and weekly roster status (nflverse). The NFL&rsquo;s final week is left out. Injury names come from the team report, so older weeks can be unspecified.</div>';
     return h;
   }
   function injCss() {
     if (document.getElementById('dtf-ivcss')) return;
     var st = document.createElement('style'); st.id = 'dtf-ivcss';
-    st.textContent = '.ivs{padding:6px 0 8px}.ivn{font-size:.8rem;color:#ff9a3c;margin-bottom:4px}.ivt{font-size:.95rem;color:#e8eaf6}.ivt b{font-size:1.15rem}.ivl{font-size:.74rem;color:#8f98bb;margin:2px 0 8px}.ivl b{color:#c9cee6}.ivc{display:flex;flex-wrap:wrap;gap:5px}.ivx{font-size:.7rem;color:#c9cee6;background:#171c38;border:1px solid #262b44;border-radius:8px;padding:4px 7px;line-height:1.25}.ivx b{color:#fff}.ivx i{font-style:normal;color:#8f98bb;font-weight:700}.ivx small{color:#8f98bb}.ivx.c{border-color:#ff6b6b}.ivx.ok{color:#8f98bb}' +
-      '.ivs~.gnote,.ivy~.gnote{margin:8px 0 0;font-size:.62rem;line-height:1.35;color:#8f98bb}.ivy{border-top:1px solid #262b44;padding:8px 0}.ivh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.ivh b{font-size:.95rem;color:#e8eaf6}.ivh span{font-size:.68rem;font-weight:700;color:#ff9a3c}.ivst{display:flex;gap:2px;margin-bottom:5px}.ivst i{flex:1;height:8px;border-radius:2px;background:#1d2240}' +
-      '.ive{display:flex;gap:10px;font-size:.76rem;padding:3px 0;color:#c9cee6}.ive b{flex:none;width:52px;color:#8f98bb}.ive.q{opacity:.62}.ive em{font-style:normal;font-weight:700}.ive u{text-decoration:none;color:#e8eaf6}.ive small{color:#8f98bb}.ive .ivg{color:#ff9a3c}.ive .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}';
+    st.textContent = '.ivs{padding:6px 0 8px}.ivn{font-size:.8rem;color:#ff9a3c;margin-bottom:4px}.ivt{font-size:.95rem;color:#e8eaf6}.ivt b{font-size:1.15rem}.ivl{font-size:.74rem;color:#8f98bb;margin:2px 0 8px}.ivl b{color:#c9cee6}' +
+      '.ivg{width:100%;border-collapse:separate;border-spacing:0;font-size:.74rem;background:#171c38;border:1px solid #262b44;border-radius:10px;overflow:hidden}.ivg th{font-size:.58rem;text-transform:uppercase;letter-spacing:.06em;color:#8f98bb;padding:6px 8px;text-align:right;background:#141935;font-weight:700}.ivg td{padding:6px 8px;border-top:1px solid #1d2240;text-align:right;color:#c9cee6;white-space:nowrap;font-variant-numeric:tabular-nums}.ivg .l{text-align:left;color:#fff;font-weight:700}.ivg .l i{font-style:normal;color:#8f98bb;font-weight:700;margin-left:2px}.ivg tr.c td{background:rgba(255,107,107,.12)}.ive2{display:inline-block;width:20px}' +
+      '.ivp{margin:8px 0 0;font-size:.78rem;color:#c9cee6;line-height:1.4}.ivp b{color:#fff}' +
+      '.ivy{border-top:1px solid #262b44;padding:8px 0}.ivh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.ivh b{font-size:.95rem;color:#e8eaf6}.ivh span{font-size:.68rem;font-weight:700;color:#ff9a3c}.ivst{display:flex;gap:2px;margin-bottom:6px}.ivst i{flex:1;height:17px;line-height:17px;font-size:.62rem;text-align:center;border-radius:3px;background:#1d2240;font-style:normal;overflow:hidden}' +
+      '.ive{display:flex;gap:10px;font-size:.76rem;padding:3px 0;color:#c9cee6}.ive b{flex:none;width:52px;color:#8f98bb}.ive.q{opacity:.62}.ive em{font-style:normal;font-weight:700}.ive u{text-decoration:none;color:#e8eaf6}.ive small{color:#8f98bb}.ive .ivg2{color:#ff9a3c}.ive .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.ivy~.gnote{margin:8px 0 0;font-size:.62rem;line-height:1.35;color:#8f98bb}';
     document.head.appendChild(st);
   }
   function leagueInjuries(lid, pid, M, col) {
     pid = String(pid); injCss();
     return Promise.all([once('slimP', function () { return get('/data/players_slim.json').catch(function () { return {}; }); }, 3600 * 1000)].concat(M.map(function (r) { return once('inj' + r.season, function () { return get('/data/inj/' + r.season + '.json').catch(function () { return {}; }); }, 3600 * 1000); }))).then(function (a) {
-      return injView({ col: col, cur: (a[0] || {})[pid], seasons: M.map(function (r, i) { return { season: r.season, e: (((a[1 + i] || {}).p) || {})[pid], hold: function (w) { var c = r.wk[w]; return c ? { m: c.m, s: c.s } : null; } }; }) });
+      var q = [], ok = [];
+      M.forEach(function (r, i) { var e = (((a[1 + i] || {}).p) || {})[pid]; if (!e) return; var wk = unrle(e[0]); Object.keys(r.wk).forEach(function (w) { var c = r.wk[w]; if (!c.s || c.pts == null || Number(w) >= (Number(r.season) >= 2021 ? 18 : 17)) return; var ch = wk[w - 1] || '.'; if (ch === 'D' || ch === 'Q') q.push(Number(c.pts)); else if (ch === '.') ok.push(Number(c.pts)); }); });
+      var avg = function (x) { return x.reduce(function (t, v) { return t + v; }, 0) / (x.length || 1); };
+      return injView({ col: col, cur: (a[0] || {})[pid], ppg: q.length ? { nQ: q.length, ppgQ: avg(q), ppgOk: avg(ok) } : null, seasons: M.map(function (r, i) { return { season: r.season, e: (((a[1 + i] || {}).p) || {})[pid], hold: function (w) { var c = r.wk[w]; return c ? { m: c.m, s: c.s } : null; } }; }) });
     });
   }
   function seasons(ctx) { var out = [], y = Number(ctx.season) - 1, lo = Math.max(2009, ctx.first || 2021); for (; y >= lo; y--) out.push(String(y)); return out; }
