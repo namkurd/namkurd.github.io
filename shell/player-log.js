@@ -504,17 +504,18 @@
     rows = rows.slice(0, limit || 80);
     var groups = [];
     cols.forEach(function (c) { var g = groupOf(c, P), L = groups[groups.length - 1]; if (L && L.g === g) L.n++; else groups.push({ g: g, n: 1 }); });
+    var gbf = cols.map(function (c, j) { return j === 0 || groupOf(c, P) !== groupOf(cols[j - 1], P); });
     var cv = cols.map(function (c) { return rows.map(function (r) { return applies(c, r.pos) ? cell(c, r.s) : null; }); });
     var ppgv = rows.map(function (r) { return r.ppg; }), ptv = rows.map(function (r) { return r.pts; }), sv = rows.map(function (r) { return r._snp; });
     var th = function (key2, label, tip, cls) { var on = key2 === k; return '<th data-k="' + esc(key2) + '"' + (cls ? ' class="' + cls + (on ? ' on' : '') + '"' : on ? ' class="on"' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + label + (on ? (d > 0 ? ' &#9650;' : ' &#9660;') : '') + '</th>'; };
-    var h = '<div class="gl lb"><table><thead><tr class="gg"><th class="s1"></th><th class="s2"></th><th colspan="' + (snp ? 4 : 3) + '">FANTASY</th>' + groups.map(function (g) { return '<th colspan="' + g.n + '">' + esc(g.g) + '</th>'; }).join('') + '</tr>' +
-      '<tr><th class="s1">#</th>' + th('name', 'PLAYER', '', 's2') + th('gp', 'GP', '', 'gp') + th('pts', 'FPTS') + th('ppg', 'PPG') + (snp ? th('snp', 'SNP%', 'Share of his team&rsquo;s offensive snaps while active') : '') + cols.map(function (c) { return th(c[0], esc(c[0]), c[1]); }).join('') + '</tr></thead><tbody>';
+    var h = '<div class="gl lb"><table><thead><tr class="gg"><th class="s1"></th><th class="s2"></th><th colspan="' + (snp ? 4 : 3) + '">FANTASY</th>' + groups.map(function (g) { return '<th class="gb" colspan="' + g.n + '">' + esc(g.g) + '</th>'; }).join('') + '</tr>' +
+      '<tr><th class="s1">#</th>' + th('name', 'PLAYER', '', 's2') + th('gp', 'GP', '', 'gp') + th('pts', 'FPTS') + th('ppg', 'PPG') + (snp ? th('snp', 'SNP%', 'Share of his team&rsquo;s offensive snaps while active') : '') + cols.map(function (c, j) { return th(c[0], esc(c[0]), c[1], gbf[j] ? 'gb' : ''); }).join('') + '</tr></thead><tbody>';
     var PCOL = { QB: '#ff6b6b', RB: '#4ade80', WR: '#60a5fa', TE: '#facc15', K: '#c084fc', DEF: '#d6a06b' };
     rows.forEach(function (r, i) {
       var mo = own && own[r.id], mg = mo && (mo.m || mo), mav = mo && mo.av;
       h += '<tr data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" data-pos="' + esc(r.pos) + '" data-team="' + esc(r.team) + '"><td class="s1">' + (i + 1) + '</td><td class="s2 pl' + (mav ? ' lg' : '') + '"' + (mav ? ' style="--lg:url(\'' + esc(mav) + '\')" title="' + esc(mg) + '"' : '') + '><span class="pn" data-s="' + esc(shortName(r.name)) + '" style="color:' + (PCOL[r.pos] || '#e8eaf6') + '">' + esc(r.name) + '</span>' + (mg && !mav ? '<small>' + esc(mg) + '</small>' : '') + '</td>' +
         '<td class="n f gp">' + r.gp + '</td><td class="n' + shade(ptv, i, 1) + '">' + fmt(r.pts) + '</td><td class="n' + shade(ppgv, i, 1) + '">' + fmt(r.ppg) + '</td>' + (snp ? (sv[i] == null ? '<td class="n d"></td>' : '<td class="n' + shade(sv, i, 1) + '">' + sv[i] + '</td>') : '');
-      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d"></td>' : '<td class="n' + shade(cv[j], i, colSign(c, lbd.sc)) + '">' + fmt(v) + '</td>'; });
+      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shade(cv[j], i, colSign(c, lbd.sc)) + '">' + fmt(v) + '</td>'; });
       h += '</tr>';
     });
     return { html: h + '</tbody></table></div>', total: total, shown: rows.length, sort: { k: k, d: d } };
