@@ -322,9 +322,16 @@
   // data/inj/<season>.json: nflverse roster status + injury reports, per player [run-length week chars, [body parts], run-length body index per week]
   var INJL = { R: ['Injured reserve', '#ff6b6b'], P: ['PUP / NFI', '#ff9a3c'], S: ['Suspended', '#b9a3ff'], O: ['Ruled out', '#ff6b6b'], I: ['Inactive', '#8f98bb'], D: ['Doubtful', '#ff9a3c'], Q: ['Questionable', '#ffc94d'] };
   function unrle(z) { return String(z || '').replace(/(\d+)(\D)/g, function (m, n, c) { return new Array(Number(n) + 1).join(c); }); }
+  // emoji for the injured body part (the first one listed when a report names several; a concussion anywhere wins).
+  // The reports name a body part, not a diagnosis, so the bone is used for bony parts and for text that says fracture/broken; the lungs only for lung-specific entries.
   function injEmoji(b) {
-    b = String(b || '').toLowerCase();
-    return /concussion|head/.test(b) ? '\uD83E\uDDE0' : /ankle|foot|toe|heel|achilles|arch/.test(b) ? '\uD83E\uDDB6' : /knee|hamstring|quad|calf|thigh|groin|leg|shin|fibula|tibia/.test(b) ? '\uD83E\uDDB5' : /shoulder|arm|bicep|tricep|elbow|pectoral|pec/.test(b) ? '\uD83D\uDCAA' : /hand|wrist|finger|thumb/.test(b) ? '\u270B' : /rib|chest|lung/.test(b) ? '\uD83E\uDEC1' : /abdom|oblique|core|stomach|side/.test(b) ? '\uD83E\uDE79' : /eye/.test(b) ? '\uD83D\uDC41' : /back|neck|spine|hip|pelvi|glute|collarbone|clavicle/.test(b) ? '\uD83E\uDDB4' : /illness|ill|flu|covid|personal|non-football/.test(b) ? '\uD83E\uDD12' : b ? '\uD83E\uDD15' : '';
+    b = String(b || '').toLowerCase(); if (!b) return '';
+    if (/concussion|\bhead\b/.test(b)) return '🧠';
+    var p = b.split(/[,\/&]|\band\b/).map(function (x) { return x.trim(); }).filter(Boolean)[0] || b;
+    return /lung|pneumo|embol/.test(p) ? '🫁' : /fractur|broken|fibula|tibia|collarbone|clavicle|pelvis|skull|scapula|sternum/.test(p) ? '🦴' : /\bhips?\b/.test(p) ? '🩼' :
+      /back|neck|spine|spinal|lumbar|stinger|spasm|rib|chest|thorac/.test(p) ? '🩻' : /ankle|foot|toe|heel|achilles|arch/.test(p) ? '🦶' : /knee|hamstring|quad|calf|thigh|groin|leg|shin|glute/.test(p) ? '🦵' :
+      /shoulder|arm|bicep|tricep|elbow|pectoral|\bpec\b/.test(p) ? '💪' : /hand|wrist|finger|thumb/.test(p) ? '✋' : /abdom|oblique|core|stomach|side|appendic/.test(p) ? '🩹' : /\beye\b/.test(p) ? '👁' :
+      /ill|covid|flu|virus|personal|non-football/.test(p) ? '🤒' : '🤕';
   }
   function injSide(b) { var m = /\b(left|right)\b/i.exec(b || ''); return m ? m[1][0].toUpperCase() : ''; }
   function injBase(b) { var t = String(b || '').replace(/\b(left|right)\b/ig, '').replace(/\s+/g, ' ').trim(); return t ? t[0].toUpperCase() + t.slice(1) : 'No injury listed'; }
