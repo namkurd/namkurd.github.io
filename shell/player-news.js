@@ -94,7 +94,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=48'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=49'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   var SHARDS = 0, CRCT = null;
@@ -144,7 +144,8 @@
             window.DTFLog.leagueInjuries(p.lid, p.id, h.M, h.col).then(function (x) { cache[k] = x; if (el === mine && cur === k) bx.innerHTML = x; }, function () { if (el === mine && cur === k) bx.innerHTML = '<div class="em">Couldn\u2019t load injuries.</div>'; }); }
           bar.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) show(b.getAttribute('data-k')); }); show('own');
         }, function () { if (el === mine) hs.innerHTML = '<div class="em">Couldn\u2019t load this league\u2019s history.</div>'; }); } }); }
-      function histFrame() { hs.innerHTML = '<div class="hsk"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div><iframe title="History" src="/players/?embed=1&p=' + encodeURIComponent(p.id) + '" loading="eager"></iframe>'; var fr = hs.querySelector('iframe'); fr.onload = function () { var k = hs.querySelector('.hsk'); if (k) k.remove(); }; }
+      function histFrame() { hs.innerHTML = '<div class="hsk"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div><iframe title="History" src="/players/?embed=1&p=' + encodeURIComponent(p.id) + '" loading="eager"></iframe>'; var fr = hs.querySelector('iframe'), fin = 0, done = function () { if (fin) return; fin = 1; var k = hs.querySelector('.hsk'); if (k) k.remove(); fr.style.display = 'none'; void fr.offsetHeight; fr.style.display = 'block'; };   // the skeleton stays until the page has drawn; the nudge makes iOS repaint the frame
+        var onMsg = function (e) { if (e.source === fr.contentWindow && e.data && e.data.dtfHist) { window.removeEventListener('message', onMsg); done(); } }; window.addEventListener('message', onMsg); fr.onload = function () { setTimeout(function () { window.removeEventListener('message', onMsg); done(); }, 4000); }; }
       if (t === 't' && !tm.firstChild) teamTab(p, tm, mine);
     });
     el.addEventListener('click', function (e) { if (e.target === mine) close(); }); el.querySelector('.x').addEventListener('click', close);
