@@ -24,7 +24,7 @@
     '#dtfn .sh{width:min(560px,100%);max-height:96vh;display:flex;flex-direction:column;background:#11152b;color:#e8eaf6;border-radius:16px 16px 0 0;transform:translateY(24px);transition:transform .22s;font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}#dtfn.on .sh{transform:none}' +
     '#dtfn .bn{position:relative;flex:none;min-height:78px;padding-top:12px;box-sizing:border-box;display:flex;align-items:flex-end;overflow:hidden;border-radius:16px 16px 0 0;background:linear-gradient(135deg,var(--tc,#3a4160),#11152b 92%)}#dtfn .bn .lgw{margin:0}#dtfn .bn .lg{position:absolute;top:-14px;width:118px;height:118px;object-fit:contain}#dtfn .bn .lg.nf{left:-46px;top:-20px;width:136px;height:136px;opacity:.55}#dtfn .bn .lg.mg{right:42px;top:-6px;width:124px;height:124px;opacity:.5;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 18%,#000 82%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 18%,#000 82%,transparent 100%)}' +
     '#dtfn .bn .ph{position:relative;flex:none;width:auto;height:68px;object-fit:contain;object-position:bottom}#dtfn .bn .ph.df{object-fit:contain;width:56px;height:56px;margin:0 10px 10px 12px;-webkit-mask-image:none;mask-image:none}' +
-    '#dtfn .bn .nm{position:relative;flex:0 1 auto;min-width:0;padding:0 8px 8px 8px}#dtfn .bn .nm i{display:block;font-style:normal;font-weight:800;font-size:.7rem;letter-spacing:.03em;text-transform:uppercase;color:#fff;line-height:1.1}#dtfn .bn .nm b{display:block;font-weight:900;font-size:1.2rem;text-transform:uppercase;color:#fff;line-height:1.05;white-space:normal;overflow:visible}' +
+    '#dtfn .bn .nm{position:relative;z-index:1;flex:0 1 auto;min-width:0;padding:0 8px 8px 8px}#dtfn .bn .nm i{display:block;font-style:normal;font-weight:800;font-size:.7rem;letter-spacing:.03em;text-transform:uppercase;color:#fff;line-height:1.1}#dtfn .bn .nm b{display:block;font-weight:900;font-size:1.2rem;text-transform:uppercase;color:#fff;line-height:1.05;white-space:normal;overflow:visible}' +
     '#dtfn .bn .ab{margin-top:3px;font-size:.62rem;font-weight:800;letter-spacing:.03em;color:rgba(255,255,255,.78);white-space:normal;line-height:1.25}#dtfn .bn .ab em{font-style:normal;color:#9cc2ff}' +
     '#dtfn .bn .lt{position:absolute;right:10px;bottom:8px;z-index:1;text-align:right;text-shadow:0 1px 3px rgba(0,0,0,.6);font-weight:800;font-size:.6rem;line-height:1.25;color:rgba(255,255,255,.85);white-space:nowrap}#dtfn .bn .lt b{display:inline;color:#fff;font-size:.7rem;font-weight:800;text-transform:none;line-height:inherit;overflow:visible}' +
     '#dtfn .x{display:block;position:absolute;right:5px;top:3px;z-index:3;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-size:1.15rem;font-weight:800;line-height:1;cursor:pointer}' +
@@ -192,7 +192,7 @@
           shared = tb;
           tb.addEventListener('click', function (ev) {
             var c = ev.target.closest && ev.target.closest('td.yrb'); if (!c) return; var row = c.parentNode, open = !row.classList.contains('xo'); row.classList.toggle('xo', open);
-            [].forEach.call(tb.querySelectorAll('tr.wk[data-y="' + row.getAttribute('data-y') + '"]'), function (w) { w.hidden = !open; });
+            [].forEach.call(tb.querySelectorAll('tr.dwk[data-y="' + row.getAttribute('data-y') + '"]'), function (w) { w.hidden = !open; });
           });
         }
         function fit(cells) {   // a season without the snap-share column lines up with one that has it
@@ -207,7 +207,7 @@
           var nr = document.createElement('tr'); nr.className = 'tot yrw'; nr.setAttribute('data-y', y); fit(cellsOf(tot)).forEach(function (c) { nr.appendChild(c); });
           nr.firstChild.textContent = y; nr.firstChild.className += ' yrb';
           row.parentNode.replaceChild(nr, row); var after = nr;
-          weeks.forEach(function (w) { var wr = document.createElement('tr'); wr.className = 'wk'; wr.hidden = true; wr.setAttribute('data-y', y); fit(cellsOf(w)).forEach(function (c) { wr.appendChild(c); }); after.parentNode.insertBefore(wr, after.nextSibling); after = wr; });
+          weeks.forEach(function (w) { var wr = document.createElement('tr'); wr.className = 'dwk'; wr.hidden = true; wr.setAttribute('data-y', y); fit(cellsOf(w)).forEach(function (c) { wr.appendChild(c); }); after.parentNode.insertBefore(wr, after.nextSibling); after = wr; });
         }
         var queue = Promise.resolve(), started = false;
         function loadAll() {
