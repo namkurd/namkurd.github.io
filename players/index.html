@@ -91,6 +91,7 @@
   .pcard .acts a, .pcard .acts button { font: inherit; font-size: .8rem; font-weight: 700; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--dtf-border); background: none; color: var(--dtf-text); text-decoration: none; cursor: pointer; } .pcard .acts a.yt { border-color: #ff8a3d; color: #ff8a3d; }
   body.emb { overflow: hidden; background: transparent; } body.emb .shell { height: 100dvh; padding: 0; max-width: none; } body.emb .head, body.emb .bar2, body.emb .tw { display: none; } body.emb .split { display: block; height: 100%; }
   body.emb .det { position: static !important; height: 100%; border: 0; border-radius: 12px; } body.emb .dh .x1, body.emb .dh h2, body.emb .dh .sub, body.emb .dh .hon { display: none; } body.emb .dh { padding-top: 2px; }
+  body:not(.emb) .det { display: none; } body:not(.emb) .split { grid-template-columns: minmax(0, 1fr) !important; }
   body.lb .det { display: none; } body.lb .split { grid-template-columns: minmax(0, 1fr); } body.lb #mgr { display: none; }
   #lbs { font: inherit; font-size: .78rem; font-weight: 700; color: var(--dtf-text); background: none; border: 1px solid var(--dtf-border); border-radius: 10px; padding: 4px 8px; flex: none; } #lbs[hidden] { display: none; }
   #tip { position: fixed; z-index: 2147483000; max-width: 240px; background: #000; color: #fff; border: 1px solid var(--dtf-border); border-radius: 8px; padding: 6px 9px; font-size: .74rem; line-height: 1.3; pointer-events: none; opacity: 0; transition: opacity .1s; }
@@ -233,7 +234,7 @@
   }
   $('lt').addEventListener('click', function (e) {
     var h = e.target.closest('th'); if (h) { var k = h.dataset.k, s = ST.sort || { k: DEFSORT[ST.g], d: -1 }; ST.sort = { k: k, d: s.k === k ? -s.d : (k === 'name' || k === 'pos' || k === 'first' ? 1 : -1) }; ST.shown = 80; $('tw').scrollTop = 0; paint(); return; }
-    var tr = e.target.closest('tr[data-id]'); if (tr) select(tr.dataset.id);
+    var tr = e.target.closest('tr[data-id]'); if (tr) pick(tr.dataset.id);
   });
   $('tw').addEventListener('scroll', function () { var t = $('tw'); if (ST.g === 'lb') { if (LB.data && t.scrollTop + t.clientHeight > t.scrollHeight - 300 && ST.lbShown < LB.data.rows.length) { ST.lbShown += 60; var tp = t.scrollTop; paintLb(); t.scrollTop = tp; } return; } if (t.scrollTop + t.clientHeight > t.scrollHeight - 300 && ST.shown < view().length) { ST.shown += 80; var top = t.scrollTop; paint(); t.scrollTop = top; } });
   $('q').addEventListener('input', function () { ST.q = this.value; ST.shown = 80; ST.lbShown = 60; $('tw').scrollTop = 0; paint(); });
@@ -244,7 +245,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=45'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=47'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
@@ -291,6 +292,13 @@
     var d = $('det'); d.className = 'det'; d.innerHTML = '<div class="sk-tbl"><div class="sk-row"><span class="sk c" style="width:56px;height:56px;flex:none"></span><div style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="sk h w60"></span><span class="sk t w40"></span></div></div><span class="sk t w100"></span><span class="sk t w80"></span><span class="sk t w100"></span><span class="sk t w60"></span></div>';
     shard(id).then(function (det) { CUR = { r: CI[id], d: det }; renderDet(); });
     [].forEach.call(document.querySelectorAll('tr.sel'), function (x) { x.classList.remove('sel'); }); var tr = document.querySelector('tr[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); if (tr) tr.classList.add('sel');
+  }
+  // outside the embed, a player opens the same card used everywhere else
+  function pick(id) {
+    if (EMBED) return select(id);
+    var r = CI[id]; if (!r) return;
+    var o = { id: id, name: r.name, pos: r.pos, team: r.team }, go = function () { window.DTFNews.open(o); };
+    if (window.DTFNews) go(); else { var sc = document.createElement('script'); sc.src = '/shell/player-news.js'; sc.onload = go; document.head.appendChild(sc); }
   }
   function closeDet() { ST.sel = null; CUR = null; $('det').className = 'det empty'; $('det').textContent = 'Pick a player to see his ownership, moves, auction history, plays and injuries.'; try { history.replaceState(null, '', location.pathname); } catch (e) {} paint(); }
   function yy(y) { return '’' + String(y).slice(2); }
@@ -439,7 +447,7 @@
     if (!EMBED) paint();
     var qs = new URLSearchParams(location.search), lbq = qs.get('lb'), p = qs.get('p');
     if (lbq) window.DTFPlayersGo(lbq === 'ALL' ? '' : lbq.toUpperCase(), qs.get('s') || '');
-    if (p && CI[p]) select(p); else if (EMBED) { $('det').className = 'det'; $('det').style.padding = '14px'; $('det').textContent = 'No league history for this player yet.'; }
+    if (p && CI[p]) pick(p); else if (EMBED) { $('det').className = 'det'; $('det').style.padding = '14px'; $('det').textContent = 'No league history for this player yet.'; }
   }
   fetch('/data/players/index.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(boot).catch(function () { $('lt').innerHTML = '<tbody><tr class="more"><td>Couldn’t load player data. Check your connection and refresh.</td></tr></tbody>'; });
 })();
