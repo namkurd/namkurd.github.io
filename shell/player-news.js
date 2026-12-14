@@ -22,13 +22,13 @@
   }
   var CSS = '#dtfn{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);opacity:0;transition:opacity .2s}#dtfn.on{opacity:1}' +
     '#dtfn .sh{width:min(560px,100%);max-height:96vh;display:flex;flex-direction:column;background:#11152b;color:#e8eaf6;border-radius:16px 16px 0 0;transform:translateY(24px);transition:transform .22s;font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}#dtfn.on .sh{transform:none}' +
-    '#dtfn .bn{position:relative;flex:none;min-height:78px;padding-top:12px;box-sizing:border-box;display:flex;align-items:flex-end;overflow:hidden;border-radius:16px 16px 0 0;background:linear-gradient(135deg,var(--tc,#3a4160),#11152b 92%)}#dtfn .bn .lg{position:absolute;top:-14px;width:118px;height:118px;object-fit:contain}#dtfn .bn .lg.nf{left:-46px;top:-20px;width:136px;height:136px;opacity:.55}#dtfn .bn .lg.mg{right:42px;top:-6px;width:124px;height:124px;opacity:.5;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 18%,#000 82%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 18%,#000 82%,transparent 100%)}' +
+    '#dtfn .bn{position:relative;flex:none;min-height:78px;padding-top:12px;box-sizing:border-box;display:flex;align-items:flex-end;overflow:hidden;border-radius:16px 16px 0 0;background:linear-gradient(135deg,var(--tc,#3a4160),#11152b 92%)}#dtfn .bn .lgw{margin:0}#dtfn .bn .lg{position:absolute;top:-14px;width:118px;height:118px;object-fit:contain}#dtfn .bn .lg.nf{left:-46px;top:-20px;width:136px;height:136px;opacity:.55}#dtfn .bn .lg.mg{right:42px;top:-6px;width:124px;height:124px;opacity:.5;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 18%,#000 82%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 18%,#000 82%,transparent 100%)}' +
     '#dtfn .bn .ph{position:relative;flex:none;width:auto;height:68px;object-fit:contain;object-position:bottom}#dtfn .bn .ph.df{object-fit:contain;width:56px;height:56px;margin:0 10px 10px 12px;-webkit-mask-image:none;mask-image:none}' +
     '#dtfn .bn .nm{position:relative;flex:0 1 auto;min-width:0;padding:0 8px 8px 8px}#dtfn .bn .nm i{display:block;font-style:normal;font-weight:800;font-size:.7rem;letter-spacing:.03em;text-transform:uppercase;color:#fff;line-height:1.1}#dtfn .bn .nm b{display:block;font-weight:900;font-size:1.2rem;text-transform:uppercase;color:#fff;line-height:1.05;white-space:normal;overflow:visible}' +
     '#dtfn .bn .ab{margin-top:3px;font-size:.62rem;font-weight:800;letter-spacing:.03em;color:rgba(255,255,255,.78);white-space:normal;line-height:1.25}#dtfn .bn .ab em{font-style:normal;color:#9cc2ff}' +
     '#dtfn .bn .lt{position:absolute;right:10px;bottom:8px;z-index:1;text-align:right;text-shadow:0 1px 3px rgba(0,0,0,.6);font-weight:800;font-size:.6rem;line-height:1.25;color:rgba(255,255,255,.85);white-space:nowrap}#dtfn .bn .lt b{display:inline;color:#fff;font-size:.7rem;font-weight:800;text-transform:none;line-height:inherit;overflow:visible}' +
     '#dtfn .x{display:block;position:absolute;right:5px;top:3px;z-index:3;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-size:1.15rem;font-weight:800;line-height:1;cursor:pointer}' +
-    '#dtfn .rkr{display:flex;gap:6px;align-items:stretch}#dtfn .rkw{flex:1;min-width:0}#dtfn .rkw .rk{margin-top:6px}#dtfn .tbs{flex:none;width:70px;display:flex;flex-direction:column;gap:4px;margin-top:6px}#dtfn .tbs button{flex:1;font:inherit;font-size:.62rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#8f98bb;background:#171c36;border:1px solid #262b44;border-radius:8px;padding:0 4px;cursor:pointer}#dtfn .tbs button[aria-selected=true]{background:#f0914a;border-color:#f0914a;color:#11152b}#dtfn #dtfn-hs{position:relative;margin-top:8px}#dtfn #dtfn-hs iframe{display:block;width:100%;height:calc(96vh - 122px);min-height:340px;border:0;border-radius:12px;background:transparent}#dtfn .hsk{position:absolute;left:0;right:0;top:0}#dtfn .pb{display:block}#dtfn .bn .hd{position:absolute;left:50%;top:5px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgba(255,255,255,.45);z-index:2}#dtfn .bn .nk2{margin-top:2px;max-width:164px;white-space:nowrap;font-size:.74rem;font-weight:700;line-height:1.2;color:rgba(255,255,255,.78);text-shadow:0 1px 3px rgba(0,0,0,.5)}#dtfn .bn .nk{font-size:.74rem;font-weight:700;text-transform:none;letter-spacing:0;color:rgba(255,255,255,.78);margin-left:5px}#dtfn .bn .lg.mg{border-radius:22%}' +
+    '#dtfn .rkr{display:flex;gap:6px;align-items:stretch}#dtfn .rkw{flex:1;min-width:0}#dtfn .rkw .rk{margin-top:6px}#dtfn .tbs{flex:none;width:70px;display:flex;flex-direction:column;gap:4px;margin-top:6px}#dtfn .tbs button{flex:1;font:inherit;font-size:.62rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#8f98bb;background:#171c36;border:1px solid #262b44;border-radius:8px;padding:0 4px;cursor:pointer}#dtfn .tbs button[aria-selected=true]{background:#f0914a;border-color:#f0914a;color:#11152b}#dtfn #dtfn-hs{position:relative;margin-top:8px}#dtfn #dtfn-hs iframe{display:block;width:100%;height:calc(96vh - 122px);min-height:340px;border:0;border-radius:12px;background:transparent}#dtfn .hsk{position:absolute;left:0;right:0;top:0}#dtfn .pvr{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-top:1px solid #262b46;font-size:.8rem;font-weight:800;color:#e8eaf6}#dtfn .pvr .sk{width:40%}#dtfn .pv .gl th.s1,#dtfn .pv .gl td.s1{width:34px;min-width:34px}#dtfn .pv .gl td.s2{left:37px}#dtfn .pv td.yrb{cursor:pointer;color:#5f9bff;font-size:.66rem;text-decoration:underline;text-underline-offset:2px}#dtfn .pv tr.xo td.yrb{color:#fff}#dtfn .pv tr.yrw td{border-top:2px solid #11152b}#dtfn .pb{display:block;flex:none;gap:0;justify-content:normal}#dtfn .pb b{font-size:inherit;line-height:inherit;display:inline;overflow:visible}#dtfn .pb small{color:inherit;font-size:inherit;line-height:inherit;white-space:normal;overflow:visible;text-overflow:clip}#dtfn .pb a{color:inherit;font-size:inherit;white-space:normal}#dtfn .pv{flex:none;max-width:none;position:static;aspect-ratio:auto;border-radius:0;overflow:visible;background:none;align-self:auto}#dtfn .gl{display:block;gap:0}#dtfn .bn .hd{position:absolute;left:50%;top:5px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgba(255,255,255,.45);z-index:2}#dtfn .bn .nk2{margin-top:2px;max-width:164px;white-space:nowrap;font-size:.74rem;font-weight:700;line-height:1.2;color:rgba(255,255,255,.78);text-shadow:0 1px 3px rgba(0,0,0,.5)}#dtfn .bn .nk{font-size:.74rem;font-weight:700;text-transform:none;letter-spacing:0;color:rgba(255,255,255,.78);margin-left:5px}#dtfn .bn .lg.mg{border-radius:22%}' +
     '#dtfn .bd{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 12px calc(14px + env(safe-area-inset-bottom));overscroll-behavior:contain}#dtfn .em{padding:14px 6px;text-align:center;color:#9aa1bd;font-size:.85rem}' +
     '#dtfn .nc{margin-top:8px;border:1px solid #262b46;border-radius:12px;background:#171c36;padding:6px 6px 6px 4px;display:flex;gap:2px}#dtfn .ax{flex:none;display:flex;flex-direction:column;justify-content:center;gap:0}#dtfn .ar{flex:none;width:28px;height:30px;border:0;border-radius:8px;background:transparent;color:#e8eaf6;font-size:1.4rem;cursor:pointer;display:flex;align-items:center;justify-content:center}#dtfn .ar:disabled{opacity:.15;cursor:default}' +
     '#dtfn .nb{flex:1;min-width:0;padding:2px 4px}#dtfn .nh{display:flex;gap:8px;align-items:flex-start}#dtfn .nh .t{flex:1;min-width:0;font-weight:700;font-size:.78rem;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#dtfn .rt{flex:none;display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}#dtfn .rt b{font-size:.66rem;color:#ffa24a}#dtfn .rt i{font-style:normal;font-size:.56rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#9aa1bd}' +
@@ -149,13 +149,53 @@
           if (window.DTFPlayersGo) { close(); window.DTFPlayersGo(pos, s); } else location.href = '/players/?lb=' + encodeURIComponent(pos || 'ALL') + (s ? '&s=' + encodeURIComponent(s) : '');
         };
         rkEl.addEventListener('click', goLb); rkEl.addEventListener('keydown', goLb);
-        q('dtfn-pv').innerHTML = window.DTFLog.seasons(r.ctx).map(function (y) { return '<details data-y="' + y + '"><summary>' + y + '</summary><div class="pb"></div></details>'; }).join('');
-        [].forEach.call(q('dtfn-pv').querySelectorAll('details'), function (d) {
-          d.addEventListener('toggle', function () {
-            if (!d.open || d.getAttribute('data-l')) return; d.setAttribute('data-l', '1'); var pb = d.querySelector('.pb'); pb.innerHTML = '<div class="sk-tbl"><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w80"></span></div>';
-            window.DTFLog.prior(r.ctx, d.getAttribute('data-y')).then(function (h) { pb.innerHTML = h; }, function () { pb.innerHTML = '<div class="em">Couldn’t load this season.</div>'; d.removeAttribute('data-l'); });
+        // earlier seasons: one stacked table. Each year is a row (year, position finish, season totals) under one shared set of column labels; tap the year to open its weeks
+        var pv = q('dtfn-pv'), yrs = window.DTFLog.seasons(r.ctx), shared = null, ncol = 0;
+        pv.innerHTML = '<div class="pvs">' + yrs.map(function (y) { return '<div class="pvr" data-y="' + y + '"><b>' + y + '</b><span class="sk t w60"></span></div>'; }).join('') + '</div>';
+        function cellsOf(tr) { return [].slice.call(tr.children); }
+        function build(first) {   // the shared header (from the first season to load) and an empty row per year
+          var thead = first.querySelector('thead').cloneNode(true), hr = thead.querySelectorAll('tr'), k = hr[hr.length - 1].children.length;
+          ncol = k; [].forEach.call(hr[0].querySelectorAll('th'), function (th, n) { if (n === 0) { th.removeAttribute('colspan'); th.classList.remove('yr'); th.textContent = ''; } });
+          var top = hr[0].children; if (top.length > 1 && top[1].classList.contains('s2')) { /* keep the two blank sticky cells */ } else { hr[0].insertBefore(Object.assign(document.createElement('th'), { className: 's2' }), top[1] || null); }
+          pv.innerHTML = '<div class="gl"><table></table></div>'; var t = pv.querySelector('table'); t.appendChild(thead);
+          var tb = document.createElement('tbody'); t.appendChild(tb);
+          yrs.forEach(function (y) { var tr = document.createElement('tr'); tr.className = 'tot yrw'; tr.setAttribute('data-y', y); tr.innerHTML = '<td class="s1 yrb">' + y + '</td><td class="s2"></td><td class="n d" colspan="' + (ncol - 2) + '"><span class="sk t w60"></span></td>'; tb.appendChild(tr); });
+          shared = tb;
+          tb.addEventListener('click', function (ev) {
+            var c = ev.target.closest && ev.target.closest('td.yrb'); if (!c) return; var row = c.parentNode, open = !row.classList.contains('xo'); row.classList.toggle('xo', open);
+            [].forEach.call(tb.querySelectorAll('tr.wk[data-y="' + row.getAttribute('data-y') + '"]'), function (w) { w.hidden = !open; });
           });
-        });
+        }
+        function fit(cells) {   // a season without the snap-share column lines up with one that has it
+          while (cells.length < ncol) { var d = document.createElement('td'); d.className = 'n d'; d.textContent = '-'; cells.splice(2, 0, d); }
+          while (cells.length > ncol) cells.splice(2, 1);
+          return cells;
+        }
+        function fill(y, html) {
+          var box = document.createElement('div'); box.innerHTML = html; var tb = box.querySelector('tbody'), row = shared.querySelector('tr.yrw[data-y="' + y + '"]');
+          if (!tb || !row) { if (row) row.innerHTML = '<td class="s1 yrb">' + y + '</td><td class="s2"></td><td class="n d" colspan="' + (ncol - 2) + '" style="text-align:left;padding-left:8px">No games this season</td>'; return; }
+          var trs = [].slice.call(tb.children), tot = trs.filter(function (x) { return x.classList.contains('tot'); })[0], weeks = trs.filter(function (x) { return x !== tot; });
+          var nr = document.createElement('tr'); nr.className = 'tot yrw'; nr.setAttribute('data-y', y); fit(cellsOf(tot)).forEach(function (c) { nr.appendChild(c); });
+          nr.firstChild.textContent = y; nr.firstChild.className += ' yrb';
+          row.parentNode.replaceChild(nr, row); var after = nr;
+          weeks.forEach(function (w) { var wr = document.createElement('tr'); wr.className = 'wk'; wr.hidden = true; wr.setAttribute('data-y', y); fit(cellsOf(w)).forEach(function (c) { wr.appendChild(c); }); after.parentNode.insertBefore(wr, after.nextSibling); after = wr; });
+        }
+        var queue = Promise.resolve(), started = false;
+        function loadAll() {
+          if (started) return; started = true;
+          yrs.forEach(function (y) {
+            queue = queue.then(function () {
+              if (el !== mine) return;
+              return window.DTFLog.prior(r.ctx, y).then(function (h) {
+                if (el !== mine) return;
+                if (!shared) { var b = document.createElement('div'); b.innerHTML = h; if (!b.querySelector('thead')) { return; } build(b); }
+                fill(y, h);
+              }, function () {});
+            });
+          });
+          queue = queue.then(function () { if (el === mine && !shared) pv.innerHTML = '<div class="em">No earlier seasons.</div>'; });
+        }
+        if (window.IntersectionObserver) { var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); loadAll(); } }, { rootMargin: '400px 0px' }); io.observe(pv); } else loadAll();
       });
     }).catch(function () { if (el === mine) { var l = q('dtfn-log'); if (l) l.innerHTML = '<div class="em">Couldn’t load the game log right now. Try again in a moment.</div>'; } });
   }
