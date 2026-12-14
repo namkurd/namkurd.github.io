@@ -380,7 +380,7 @@
       return '<tr' + (isC ? ' class="c"' : '') + '><td class="l">' + (g.k !== 'No injury listed' && injEmoji(g.k) ? '<span class="ive2">' + injEmoji(g.k) + '</span>' : '') + esc(g.k) + (sides ? ' <i>' + sides + '</i>' : '') + '</td><td>' + g.n + '</td><td>' + (g.miss || '–') + '</td><td>' + rangeOf(g.last) + '</td></tr>';
     }).join('') + '</tbody></table>';
     var pp = opts.ppg;
-    if (pp && pp.nQ) h += '<p class="ivp">When started listed Questionable or Doubtful: <b>' + Number(pp.ppgQ).toFixed(1) + '</b> ppg over ' + pp.nQ + ' start' + (pp.nQ === 1 ? '' : 's') + ', against <b>' + Number(pp.ppgOk).toFixed(1) + '</b> ppg when not listed.</p>';
+    if (pp && pp.nQ) h += '<p class="ivp">Started Questionable/Doubtful: <b>' + Number(pp.ppgQ).toFixed(1) + '</b> ppg (' + pp.nQ + ') vs <b>' + Number(pp.ppgOk).toFixed(1) + '</b> otherwise</p>';
     h += '</div>';
     // stacked seasons, newest first
     h += S.map(function (x) {
