@@ -77,7 +77,7 @@
   /* header = who and where (title, league, you); the action pills (recap, My News) get their own row so nothing is pushed off a phone screen */
   .top .lgw { margin-left: 0; } .top .me { margin-left: auto; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .actrow { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 5px; } .actrow:not(:has(:not([hidden]))) { display: none; }
-  .actrow .rcp { margin-left: 0; flex: 1 1 auto; justify-content: center; height: 30px; } .actrow .newsb { margin-left: 0; flex: 1 1 auto; justify-content: center; height: 30px; padding: 0 10px; font-size: .76rem; font-weight: 700; }
+  .actrow .mrv { height: 30px; padding: 0 10px; font-size: .76rem; flex: 0 0 auto; } .actrow .rcp { margin-left: 0; flex: 1 1 auto; justify-content: center; height: 30px; } .actrow .newsb { margin-left: 0; flex: 1 1 auto; justify-content: center; height: 30px; padding: 0 10px; font-size: .76rem; font-weight: 700; }
   .top .newsb { margin-left: 0; padding: 0 9px; height: 28px; align-items: center; } @media (max-width: 430px) { .top .newsb { padding: 0 7px; font-size: .66rem; } }
   .irrow .hmt { margin-left: auto; width: auto; flex: none; flex-direction: row; gap: 5px; padding: 2px 9px; border-radius: 10px; } .irrow .hmt img { width: 16px; height: 16px; } .irrow .hmt span { font-size: .72rem; line-height: 1.5; white-space: nowrap; }
   .hmrow:has(.hmt:not([hidden])) .hm-k { display: none; } .hmrow:has(.hmt:not([hidden])) .hm { padding-left: 9px; padding-right: 9px; }
@@ -318,8 +318,8 @@
 <div class="top"><h1 class="home">Rumble Hub</h1><div class="lgw"><button class="lgb" id="lgb" type="button" aria-haspopup="true" aria-expanded="false" aria-label="League"><span id="lgn">DTF Club</span><i aria-hidden="true">&#9662;</i></button><div class="lgd" id="lgd" hidden></div></div><button class="me ask" id="me" type="button" aria-label="Who are you?">Who are you?</button></div>
 <section class="card lgcard" id="lgcard" hidden></section>
 <div class="next" id="next" hidden></div>
-<div class="actrow" id="actrow"><a class="rcp" id="rcp" href="/recap/" hidden></a><button class="newsb" id="newsb" type="button" hidden aria-label="My News: latest news on your roster">📰 My News</button></div>
-<div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button><a class="mrv" id="mrv" href="#" target="_blank" rel="noopener" hidden></a><a class="hmt" id="hmt" href="/mine/" hidden aria-label="My Matchups: this week's matchup in every saved league"><img src="/shell/icons/tools/mine.svg" alt="" width="24" height="24"><span>My matchups</span></a></div>
+<div class="actrow" id="actrow"><a class="rcp" id="rcp" href="/recap/" hidden></a><button class="newsb" id="newsb" type="button" hidden aria-label="My News: latest news on your roster">📰 My News</button><a class="mrv" id="mrv" href="#" target="_blank" rel="noopener" hidden></a></div>
+<div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button><a class="hmt" id="hmt" href="/mine/" hidden aria-label="My Matchups: this week's matchup in every saved league"><img src="/shell/icons/tools/mine.svg" alt="" width="24" height="24"><span>My matchups</span></a></div>
   <button class="ir warn" id="ir2" type="button" hidden></button>
 <div class="hmrow" id="hmrow"><a class="hm" id="hmu" href="/SleeperLiveRumbles/rumbles.html?tab=matchups" hidden></a></div>
 <script src="/shell/home-matchup.js?v=10"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script>
