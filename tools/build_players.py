@@ -447,11 +447,17 @@ def main():
     # points on the bench while healthy: weeks he sat on a roster, was not ruled out / on IR and his team was not on a bye
     for pid, pl in P.items():
         bm = {}
+        bq = [0.0, 0]   # benched while listed Questionable / Doubtful: kept out of the healthy numbers
         for m, y, w, pts in pl.get('bp', []):
             if w in ((pl.get('outwk') or {}).get(y) or ()) or bye_of(pid, y) == w:
                 continue
+            ent = (INJF.setdefault(y, (jload(os.path.join(HUB, 'data', 'inj', '%d.json' % y), {}) or {}).get('p', {}))).get(pid)
+            ws = re.sub(r'(\d+)(\D)', lambda mm: mm.group(2) * int(mm.group(1)), ent[0] or '') if ent else ''
+            if 0 < w <= len(ws) and ws[w - 1] in 'QD':
+                bq[0] += pts; bq[1] += 1
+                continue
             e = bm.setdefault(m, [0.0, 0]); e[0] += pts; e[1] += 1
-        pl['bh'] = bm
+        pl['bh'] = bm; pl['bq'] = bq
         # what he was out with, for the week-by-week tooltip: the injury named on the report / roster status feed
         ob = {}
         for y, ws in (pl.get('outwk') or {}).items():
@@ -530,7 +536,7 @@ def main():
         det = {'bye': {str(y): bye_of(pid, y) for y in sorted({o[1] for o in own}) if bye_of(pid, y)}, 'wt': wt, 'own': own, 'mgr': mgr, 'tx': sorted(pl['tx'], key=lambda t: (t[0], t[1])), 'dr': sorted(pl['dr']), 'ch': sorted(pl['ch']), 'sk': sorted(pl['sk']), 'fn': sorted(pl['fn']), 'tp': tp, 'sg': sorted(pl['sg']), 'out': {str(y): sorted(ws) for y, ws in (pl.get('outwk') or {}).items()}, 'ob': pl.get('ob') or {}, 'wp': {str(y): [r1(v.get(w)) if w in v else None for w in range(1, max(v) + 1)] for y, v in (pl.get('wp') or {}).items()},
                'best': [[r1(g[0]), g[1], g[2], g[3], g[4], g[5]] for g in games], 'tpn': len(pl['tp']),
                'inj': {'O': inj['O'], 'OS': inj['OS'], 'D': inj['D'], 'DS': inj['DS'], 'Q': inj['Q'], 'QS': inj['QS'], 'types': pl['injtypes'].most_common(4),
-                       'ppgQ': r1(sum(pl['sp_q']) / len(pl['sp_q'])) if pl['sp_q'] else None, 'nQ': len(pl['sp_q']), 'ppgOk': r1(sum(pl['sp_ok']) / len(pl['sp_ok'])) if pl['sp_ok'] else None, 'nOk': len(pl['sp_ok'])}}
+                       'ppgBQ': r1(pl['bq'][0] / pl['bq'][1]) if pl['bq'][1] else None, 'nBQ': pl['bq'][1], 'ppgQ': r1(sum(pl['sp_q']) / len(pl['sp_q'])) if pl['sp_q'] else None, 'nQ': len(pl['sp_q']), 'ppgOk': r1(sum(pl['sp_ok']) / len(pl['sp_ok'])) if pl['sp_ok'] else None, 'nOk': len(pl['sp_ok'])}}
         shards[zlib.crc32(pid.encode()) % SHARDS][pid] = det
     rows.sort(key=lambda r: (-(r[10] or 0), r[1]))
     os.makedirs(OUT, exist_ok=True)

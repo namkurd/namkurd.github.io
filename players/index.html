@@ -288,7 +288,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=97'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=98'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbt'); $('cnt').textContent = ''; lbrSync();
     if (!LB.data || LB.key !== ST.lbs) {
@@ -553,8 +553,8 @@
   // points per game by status: started while Questionable/Doubtful, started otherwise, and benched while healthy (all his managers together)
   function benchPpg(d) {
     var i = d.inj || {}, bp = 0, bn = 0; (d.mgr || []).forEach(function (m) { bp += m[7] || 0; bn += m[8] || 0; });
-    if (!i.nQ && !bn) return null;
-    return { nQ: i.nQ || 0, ppgQ: i.ppgQ, nOk: i.nOk || 0, ppgOk: i.ppgOk, nB: bn, ppgB: bn ? bp / bn : null };
+    if (!i.nQ && !i.nBQ && !bn) return null;
+    return { nQ: i.nQ || 0, ppgQ: i.ppgQ, nOk: i.nOk || 0, ppgOk: i.ppgOk, nB: bn, ppgB: bn ? bp / bn : null, nBQ: i.nBQ || 0, ppgBQ: i.ppgBQ };
   }
   // injuries: summary + stacked seasons from data/inj (built by tools/build_injury_history.py); rendered by DTFLog.injView
   function injPaint(d) {
