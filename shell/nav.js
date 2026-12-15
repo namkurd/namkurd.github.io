@@ -157,7 +157,7 @@
   var CSS = ':host{all:initial}*{box-sizing:border-box}button{font:inherit;color:inherit}a{color:inherit}' +
     ':focus-visible{outline:2px solid var(--ac);outline-offset:-2px;border-radius:8px}' +
     '.bar,.ctx{background:var(--bg);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}' +
-    '.bar{transform:translate3d(0,var(--sh,0px),0);position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;border-top:1px solid var(--bd);padding-bottom:calc(env(safe-area-inset-bottom) * .4);font:600 11px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+    '.bar{transform:translateZ(0);position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;border-top:1px solid var(--bd);padding-bottom:calc(env(safe-area-inset-bottom) * .4);font:600 11px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
     '.bar>a,.bar>button{flex:1;min-width:0;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--dim);background:none;border:0;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
     '.bar .ic{display:flex;align-items:center;justify-content:center;width:56px;height:28px;border-radius:14px;transition:background .15s}' +
     '.bar .fl .f1,.bar .fl .f3{fill:currentColor}.bar .fl .f2{fill:var(--bg2);opacity:.9}.bar .on .live .f1{fill:#e5484d}.bar .on .live .f2{fill:#f4a4a6}.bar .on .live .f3{fill:#f5c542}.bar .on .history .f1{fill:#9bd3f0}.bar .on .history .f2{fill:#f5b942}.bar .on .history .f3{fill:#b0763c}.bar .on .league .f1{fill:#4f8ff0}.bar .on .league .f2{fill:#fff}.bar .on .league .f3{fill:#f5b942}' +
@@ -373,20 +373,11 @@
       if (!vv || vv.scale > 1.01 || lh >= vh - 30) return;
       var y = W.scrollY; W.scrollTo(0, y + 1); W.scrollTo(0, y);
     }
-    // While iOS keeps the layout viewport short (mid-scroll, before heal can run) the bar would float part-way up: push it down by the shortfall on every frame instead of waiting for the scroll to stop.
-    var raf = 0;
-    function shift() {
-      raf = 0;
-      var lh = D.documentElement.clientHeight, vh = vv ? vv.height : W.innerHeight, d = 0;
-      if (vv && vv.scale <= 1.01 && lh < vh - 12) d = Math.max(0, Math.round((vv.offsetTop || 0) + vh - lh));
-      var h = D.querySelector('dtf-nav'); if (h) h.style.setProperty('--sh', d + 'px');
-    }
-    function frame() { if (!raf) raf = W.requestAnimationFrame(shift); }
-    function soon() { frame(); clearTimeout(t); t = setTimeout(function () { heal(); frame(); }, 180); }
+    function soon() { clearTimeout(t); t = setTimeout(heal, 180); }
     if (vv) { vv.addEventListener('resize', soon); vv.addEventListener('scroll', soon); }
     W.addEventListener('scroll', soon, { passive: true }); W.addEventListener('pageshow', soon); W.addEventListener('orientationchange', soon);
     if (W.ResizeObserver) { try { new ResizeObserver(soon).observe(D.body); } catch (e) {} }
-    frame(); DTF.heal = function () { heal(); frame(); };
+    DTF.heal = heal;
   }
   var holdUntil = 0;   // a view switch changes the page height, and the resulting scroll must not hide the bar under the finger
   function holdBar() { holdUntil = Date.now() + 900; }
