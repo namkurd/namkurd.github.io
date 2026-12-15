@@ -140,7 +140,7 @@
       if (e.target.id === 'seasonReset') set(0, getLs().length - 1, true);
     });
   }
-  function rangeDefault(ls, st) { var d0 = pickDefault(ls); st.s0 = st.s1 = ls.length - 1 - ls.indexOf(d0); }
+  function rangeDefault(ls, st) { st.s0 = 0; st.s1 = Math.max(0, ls.length - 1); }   // all seasons, as in the DTF Club tools
 
   // ---- Trade Network
   function trades(el, L, sub) {
