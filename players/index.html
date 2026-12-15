@@ -282,7 +282,7 @@
   });
   $('lbs').addEventListener('change', function () { ST.lbs = this.value; LB.keepTop = $('tw').scrollTop; paint(); });   // a new year keeps the position tab, the sort, how far down the list you are and the sideways scroll
   document.addEventListener('click', function (e) {
-    var tr = e.target.closest && e.target.closest('.gl.lb tr[data-id]'); if (!tr) return;
+    var tr = e.target.closest && e.target.closest('.gl.lb tr[data-id]'); if (!tr || !e.target.closest('td.pl')) return;   // only the player's name opens his card, not the stat cells
     var o = { id: tr.dataset.id, name: tr.dataset.n, pos: tr.dataset.pos, team: tr.dataset.team };
     var go = function () { window.DTFNews.open(o); };
     if (window.DTFNews) go(); else { var sc = document.createElement('script'); sc.src = '/shell/player-news.js'; sc.onload = go; document.head.appendChild(sc); }
