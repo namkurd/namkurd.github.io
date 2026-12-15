@@ -66,7 +66,7 @@
   .tlr i { display: block; height: 15px; border-radius: 3px; background: color-mix(in srgb, var(--dtf-text) 7%, transparent); } .tlr i.off { opacity: .25; background: none; }
   .tlr i.bye { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 55%, transparent) 0 2px, transparent 2px 4px); box-shadow: none; border: 0; }
   .tlr i.o { font-style: normal; font-size: .52rem; line-height: 15px; text-align: center; overflow: hidden; }
-  .tlr i .pp { font-style: normal; } .tlr i.s, .tlr i.b { font-style: normal; font-size: .5rem; line-height: 15px; text-align: center; font-weight: 700; color: #fff; text-shadow: 0 0 2px #000; letter-spacing: -.02em; white-space: nowrap; overflow: visible; } .tlr i.b { color: var(--dtf-text); text-shadow: none; } .tlr i sup { display: inline-block; font-size: .4rem; font-weight: 800; vertical-align: top; position: relative; top: -2px; margin: 0 -2px 0 1px; padding: 1px 2px; border-radius: 3px; background: #11152b; color: #ffd24a; text-shadow: none; line-height: 1; box-shadow: 0 0 0 1px rgba(255,255,255,.35); } .tlr i.sq { font-size: .5rem; }
+  .tlr i.up { font-style: normal; font-size: .5rem; line-height: 15px; text-align: center; font-weight: 600; color: var(--dtf-dim); } .tlr i .pp { font-style: normal; } .tlr i.s, .tlr i.b { font-style: normal; font-size: .5rem; line-height: 15px; text-align: center; font-weight: 700; color: #fff; text-shadow: 0 0 2px #000; letter-spacing: -.02em; white-space: nowrap; overflow: visible; } .tlr i.b { color: var(--dtf-text); text-shadow: none; } .tlr i sup { display: inline-block; font-size: .4rem; font-weight: 800; vertical-align: top; position: relative; top: -2px; margin: 0 -2px 0 1px; padding: 1px 2px; border-radius: 3px; background: #11152b; color: #ffd24a; text-shadow: none; line-height: 1; box-shadow: 0 0 0 1px rgba(255,255,255,.35); } .tlr i.sq { font-size: .5rem; }
   .tlr i.b { box-shadow: inset 0 0 0 1.5px var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); } .tlr i.s { background: var(--c); }
   .tlh { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)) 40px; gap: 2px; font-size: .55rem; color: var(--dtf-dim); text-align: center; } .tlh span:first-child { visibility: hidden; }
   .key { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: .68rem; color: var(--dtf-dim); margin: 6px 0 2px; } .key i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -.1em; margin-right: 4px; background: var(--dtf-dim); } .key i.b { background: none; box-shadow: inset 0 0 0 1.5px var(--dtf-dim); }
@@ -264,7 +264,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=94'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=95'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbt'); $('cnt').textContent = ''; lbrSync();
     if (!LB.data || LB.key !== ST.lbs) {
@@ -368,7 +368,7 @@
     tab();
     if (EMBED) { try { parent.postMessage({ dtfHist: 1 }, location.origin); } catch (e) {} }
   }
-  function tab() { var t = ST.tab, f = { own: tOwn, mov: tMov, auc: tAuc, hi: tHi }[t] || tOwn; $('db').innerHTML = f(CUR.r, CUR.d); $('db').scrollTop = 0; if (t === 'own') { bindOwn(); loadLogLib().then(function () { [].forEach.call($('db').querySelectorAll('.tlr i.o[data-b]'), function (i) { i.textContent = bodyEmoji(i.getAttribute('data-b')); }); }); } if (t === 'hi') bindHi(); }
+  function tab() { var t = ST.tab, f = { own: tOwn, mov: tMov, auc: tAuc, hi: tHi }[t] || tOwn; $('db').innerHTML = f(CUR.r, CUR.d); $('db').scrollTop = 0; if (t === 'own') { bindOwn(); loadLogLib().then(function () { fillUnr(CUR); [].forEach.call($('db').querySelectorAll('.tlr i.o[data-b]'), function (i) { i.textContent = bodyEmoji(i.getAttribute('data-b')); }); }); } if (t === 'hi') bindHi(); }
 
   var OWNSORT = { k: 'S', d: -1 };
   // the icon for the body part a week was missed with (suspension and personal reasons have their own)
@@ -401,6 +401,17 @@
       '<h3>Manager comparison</h3><table><thead><tr>' + th('m', 'Manager', 'Manager', 1) + th('R', 'Rost', 'Weeks on his roster, bye weeks not counted') + th('S', 'Start', 'Weeks he started him') + th('B', 'Bench', 'Weeks on the roster but not started') + th('W', 'W', 'Wins as that manager\u2019s starter') + th('L', 'L', 'Losses as that manager\u2019s starter') + th('P', 'Pts', 'Points as his starter') + th('G', 'PPG', 'Points per start') + th('H', 'Bench<br>PPG', 'Points per week on his bench while healthy (not ruled out, not on IR, not a bye week)') + '</tr></thead><tbody>' + tb + '</tbody></table>' + inj.sum;
   }
   function mi() { return ST.mgr === '' ? -1 : +ST.mgr; }
+  // weeks nobody rostered him: show what he scored (dim), from Sleeper's weekly stats under the league's scoring
+  function fillUnr(cur) {
+    var box = $('wkst'); if (!box || !cur || !window.DTFLog || !DTFLog.weekPts) return;
+    [].forEach.call(box.querySelectorAll('.tlr'), function (row) {
+      var y = row.querySelector('.tm').getAttribute('data-y');
+      DTFLog.weekPts(cur.r.id, y).then(function (wp) {
+        if (CUR !== cur) return;
+        for (var w = 1; w <= 17; w++) { var cell = row.children[w], v = wp[w]; if (!cell || v == null || cell.className !== '' || cell.textContent) continue; cell.className = 'up'; cell.innerHTML = '<span class="pp">' + Math.round(v) + '</span>'; cell.setAttribute('data-tip', 'Not rostered \u00B7 ' + f1(v)); }
+      }).catch(function () {});
+    });
+  }
   function bindOwn() { var t = $('db').querySelector('table'); if (t) t.querySelector('thead').addEventListener('click', function (e) { var h = e.target.closest('th[data-o]'); if (!h) return; var k = h.dataset.o; OWNSORT = { k: k, d: OWNSORT.k === k ? -OWNSORT.d : (k === 'm' ? 1 : -1) }; tab(); }); }
   function tMov(r, d) {
     var bd = '<div class="bd2"><div><b>' + r.adds + '</b><span>Added</span></div><div><b>' + r.drops + '</b><span>Dropped</span></div><div><b>' + r.trades + '</b><span>Traded</span></div><div><b>$' + r.fab + '</b><span>FAB bid</span></div></div>';
