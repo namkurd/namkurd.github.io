@@ -286,6 +286,8 @@
   .pb a { color: var(--dtf-accent); font-size: .66rem; text-decoration: none; white-space: nowrap; }
   .sg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 10px; } .sg:has(.mr:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .sgc { min-width: 0; } .sgc.mr { border-left: 1px solid var(--dtf-border); padding-left: 10px; } .sgc.mr[hidden] { display: none; }
+  #sg-l { display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; align-content: start; }   /* the owed list runs down the left column, then the right: larger names and numbers */
+  #sg-l .sgrow { grid-template-columns: 16px minmax(0, 1fr); gap: 5px; padding: 2px 3px; align-items: center; } #sg-l .sgrow .n { font-size: .84rem; } #sg-l .sgrow .who { font-size: .82rem; overflow: hidden; text-overflow: ellipsis; } #sg-l .sgrow .you { display: none; } #sg-l .none { grid-column: 1 / -1; }
   .sg .sgrow { grid-template-columns: 17px minmax(0, 1fr); } .sg .mr .sgrow .n { color: var(--dtf-accent); } .sgrow .ht { margin-left: 5px; font-style: normal; font-weight: 600; font-size: .56rem; color: var(--dtf-dim); text-transform: uppercase; letter-spacing: .04em; }
   .mrsub { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; padding-top: 3px; border-top: 1px solid var(--dtf-border); font-size: .64rem; color: var(--dtf-dim); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; } .mrsub b { color: var(--dtf-text); font-size: .8rem; }
   .sgh { display: flex; align-items: baseline; gap: 7px; margin-bottom: 3px; }
@@ -326,7 +328,7 @@
     .pod { display: grid; grid-template-columns: minmax(0, 172px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 12px; align-items: start; } .pod .pv { grid-column: 1; grid-row: 1 / span 2; max-width: 172px; align-self: center; } .pod .pb { grid-column: 2; grid-row: 1; justify-content: flex-start; } .pod .pname { grid-column: 2; grid-row: 2; white-space: nowrap; font-size: .92rem; }
     .pb b { font-size: 1.05rem; } .pb small { font-size: .74rem; } .sgrow .who, .sgp, .sgrow .n { font-size: .74rem; }
     /* the Shotguns card is as tall as the episode and the song together, its rows spread to fill it */
-    .lower .sg { align-self: stretch; } .sgc { display: flex; flex-direction: column; } #sg-l, #mr-l { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; } #mr-l { justify-content: flex-start; gap: 10px; padding-top: 6px; } .mrsub { margin-top: auto; }
+    .lower .sg { align-self: stretch; } .sgc { display: flex; flex-direction: column; } #mr-l { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; } #sg-l { flex: 1; align-content: start; row-gap: 10px; padding-top: 6px; } #sg-l .sgrow .n { font-size: 1rem; } #sg-l .sgrow .who { font-size: 1rem; } #mr-l { justify-content: flex-start; gap: 10px; padding-top: 6px; } .mrsub { margin-top: auto; }
   }
   .skel { height: 96px; border-radius: 20px; background: var(--dtf-panel); border: 1px solid var(--dtf-border); opacity: .6; }
 </style>
@@ -1060,6 +1062,7 @@
     $('sg-l').innerHTML = owed.length ? owed.map(function (m) {
       return '<div class="sgrow' + (m.name === me ? ' mine' : '') + '"><span class="n">' + m.n + '</span><span class="who">' + esc(m.name) + (m.name === me ? '<span class="you">YOU</span>' : '') + '</span></div>';
     }).join('') : '<p class="none">Nobody owes a shotgun.</p>';
+    $('sg-l').style.gridTemplateRows = owed.length ? 'repeat(' + Math.ceil(owed.length / 2) + ', auto)' : '';
     var href = '/FAB-Management/shotguns.html' + (d.season ? '?season=' + encodeURIComponent(d.season) : ''); $('sg-a').href = href;
     var card = $('sg'); if (!card._go) { card._go = 1; card.style.cursor = 'pointer'; card.addEventListener('click', function (e) { if (!e.target.closest('a, .mr')) location.href = $('sg-a').href; }); }   // the whole card opens the Shotguns tab
     $('sg').hidden = false; fitHome();
