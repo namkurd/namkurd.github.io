@@ -1,0 +1,6 @@
+/* Players who have died: DTFRip.pre(sleeperId) -> "🌹🪦 " to put before their name, '' for everyone else. Add a Sleeper player id and name to the list to mark someone. */
+(function () {
+  if (window.DTFRip) return;
+  var IDS = { '7601': 'Rondale Moore', '128': 'Vincent Jackson' };
+  window.DTFRip = { ids: IDS, has: function (id) { return Object.prototype.hasOwnProperty.call(IDS, String(id)); }, pre: function (id) { return Object.prototype.hasOwnProperty.call(IDS, String(id)) ? '🌹🪦 ' : ''; } };
+})();

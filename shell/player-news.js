@@ -4,6 +4,7 @@
  * (arrows cycle older/newer, like My News) and the Sleeper-style game log (shell/player-log.js, league scoring) with earlier seasons collapsed. Pass lid (league id) so the log is scored with that league. */
 (function () {
   if (window.DTFNews) return;
+  if (!window.DTFRip) { var rs = document.createElement('script'); rs.src = '/shell/rip.js'; document.head.appendChild(rs); }
   var URL_ = 'https://api.sleeper.app/graphql', TTL = 10 * 60 * 1000, cache = {}, SRC = { rotoballer: 'RotoBaller', fantasy_pros: 'FantasyPros', rotoworld: 'Rotoworld', nbc: 'NBC Sports', espn: 'ESPN', yahoo: 'Yahoo Sports', rotowire: 'RotoWire', fantasylabs: 'FantasyLabs', sleeper: 'Sleeper' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function srcName(s) { return SRC[s] || String(s || 'News').replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
@@ -94,7 +95,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=92'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=93'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   var SHARDS = 0, CRCT = null;
@@ -124,7 +125,7 @@
     if (p.pos === 'DEF') { first = ''; last = p.name || 'Defense'; }
     el.innerHTML = '<div class="sh"><div class="bn" style="--tc:' + (TC[p.team] || '#3a4160') + '"><i class="hd"></i>' + (p.team ? '<img class="lg nf" alt="" src="https://sleepercdn.com/images/team_logos/nfl/' + esc(String(p.team).toLowerCase()) + '.png" onerror="this.remove()">' : '') + '<span class="lgw"></span>' +
       (p.pos === 'DEF' ? (p.team ? '<img class="ph df" alt="" src="https://sleepercdn.com/images/team_logos/nfl/' + esc(String(p.team).toLowerCase()) + '.png" onerror="this.remove()">' : '') : '<img class="ph" alt="" src="https://sleepercdn.com/content/nfl/players/thumb/' + esc(p.id) + '.jpg" onerror="this.remove()">') +
-      '<div class="nm"><i>' + esc(first) + '</i><b><span id="dtfn-ln">' + esc(last) + '</span></b><div class="ab" id="dtfn-ab"></div></div><button class="x" type="button" aria-label="Close">&#10005;</button></div>' +
+      '<div class="nm"><i>' + esc((window.DTFRip && p.pos !== 'DEF' ? window.DTFRip.pre(p.id) : '') + first) + '</i><b><span id="dtfn-ln">' + esc(last) + '</span></b><div class="ab" id="dtfn-ab"></div></div><button class="x" type="button" aria-label="Close">&#10005;</button></div>' +
       '<div class="bd"><div class="rkr"><div id="dtfn-rk" class="rkw"></div></div><div class="tbs" role="tablist"><button type="button" role="tab" data-t="s" aria-selected="true">Season</button><button type="button" role="tab" data-t="h" aria-selected="false">History</button><button type="button" role="tab" data-t="t" aria-selected="false">Team</button></div><div id="dtfn-tm" hidden></div><div id="dtfn-ss"><div class="nc" id="dtfn-nc"><div class="nb"><div class="nh"><div class="t"><span class="sk t w80" style="margin-bottom:7px"></span><span class="sk t w60"></span></div></div></div></div><div id="dtfn-log"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div><div class="pv" id="dtfn-pv"></div></div><div id="dtfn-hs" hidden></div></div></div>';
     document.body.appendChild(el);
     if (window.DTF && window.DTF.heal) { window.DTF.heal(); setTimeout(window.DTF.heal, 300); }
