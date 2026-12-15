@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-player extras Sleeper does not have, for the Players leaderboard: data/pstats/<season>.json = { sleeper_id: [EPA, DPI drawn, DPI yards, fumble recoveries] }.
+"""Per-player extras Sleeper does not have, for the Players leaderboard: data/pstats/<season>.json = { sleeper_id: [EPA, DPI drawn, DPI yards] }.
 
 Source is nflverse (github.com/nflverse/nflverse-data):
   EPA        team defenses (keyed by team abbreviation like Sleeper): minus the offense's EPA on the pass and run plays they faced, from the play-by-play
@@ -47,7 +47,7 @@ def build(season):
         if r.get('sleeper_id') and r.get('jersey_number'):
             roster[(FIX.get(r['team'], r['team']), r['jersey_number'])].append((re.sub(r'[^a-z]', '', (r.get('last_name') or '').lower()), r['sleeper_id']))
     out = {}
-    def slot(pid): return out.setdefault(pid, [0.0, 0, 0, 0])
+    def slot(pid): return out.setdefault(pid, [0.0, 0, 0])
     try:
         for r in rows(NV + 'stats_player/stats_player_week_%d.csv' % season):
             if r.get('season_type') not in (None, '', 'REG'): continue
@@ -63,9 +63,6 @@ def build(season):
             if r.get('season_type', 'REG') != 'REG': continue
             if r.get('play_type') in ('pass', 'run') and r.get('defteam') and r.get('epa'):   # a defense's EPA: minus what the offense gained on its pass and run plays
                 dt = FIX.get(r['defteam'], r['defteam']); slot(dt)[0] -= num(r['epa'])
-            for fk in ('fumble_recovery_1_player_id', 'fumble_recovery_2_player_id'):   # Sleeper's stats have no fumble recoveries for offensive players
-                fp = g2s.get(r.get(fk) or '')
-                if fp: slot(fp)[3] += 1
             if r.get('penalty_type') != 'Defensive Pass Interference': continue
             yd = num(r.get('penalty_yards'))
             if yd <= 0: continue   # declined or offset
@@ -79,7 +76,7 @@ def build(season):
     except Exception as ex:
         print('pbp unavailable:', ex, file=sys.stderr)
     print(season, 'players', len(out), 'DPI matched', hit, 'unmatched', miss)
-    return {'season': season, 'p': {k: [round(v[0], 1), v[1], v[2], v[3]] for k, v in out.items() if v[0] or v[1] or v[3]}}
+    return {'season': season, 'p': {k: [round(v[0], 1), v[1], v[2]] for k, v in out.items() if v[0] or v[1]}}
 
 
 def main():

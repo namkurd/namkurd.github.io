@@ -45,7 +45,7 @@
     ['1st D', 'First downs (passing + rushing + receiving)', ['pass_fd', 'rush_fd', 'rec_fd'], ['pass_fd', 'rush_fd', 'rec_fd', 'bonus_fd_qb', 'bonus_fd_rb', 'bonus_fd_wr', 'bonus_fd_te'], SK.concat('QB')],
     ['KR', 'Kick return yards', ['kr_yd'], ['kr_yd', 'kr_td'], SK], ['PR', 'Punt return yards', ['pr_yd'], ['pr_yd', 'pr_td'], SK], ['STTD', 'Special teams TDs', ['st_td', 'kr_td', 'pr_td'], ['st_td', 'kr_td', 'pr_td'], SK],
     ['2PT', 'Two-point conversions', ['pass_2pt', 'rush_2pt', 'rec_2pt'], ['pass_2pt', 'rush_2pt', 'rec_2pt'], SK.concat('QB')],
-    ['FUM', 'Fumbles', ['fum'], ['fum'], SK.concat('QB')], ['FL', 'Fumbles lost', ['fum_lost'], ['fum_lost'], SK.concat('QB')], ['FR', 'Fumble recoveries', ['fum_rec', 'x_fr'], ['fum_rec', 'fum_rec_td'], SK],
+    ['FUM', 'Fumbles', ['fum'], ['fum'], SK.concat('QB')], ['FL', 'Fumbles lost', ['fum_lost'], ['fum_lost'], SK.concat('QB')], ['FR', 'Fumble recoveries', ['fum_rec'], ['fum_rec', 'fum_rec_td'], SK],
     ['BON', 'Yardage / TD bonuses earned', BON, ['bonus_rec_yd_100', 'bonus_rush_yd_100', 'bonus_pass_yd_300', 'bonus_pass_yd_400', 'bonus_rec_yd_200', 'bonus_rush_yd_200', 'bonus_rush_td_qb'], SK.concat('QB')],
     // kickers
     ['FGM', 'Field goals made', ['fgm'], ['fgm', 'fgm_0_19', 'fgm_20_29', 'fgm_30_39', 'fgm_40_49', 'fgm_50p'], ['K']], ['FG>30', 'Made-FG yards beyond 30', ['fgm_yds_over_30'], ['fgm_yds_over_30'], ['K']],
@@ -482,7 +482,7 @@
               var t = byId[x.id]; if (!t) { t = byId[x.id] = { id: x.id, s: {} }; order.push(t); }
               t.pos = x.pos; t.team = x.team || t.team; t.name = x.name || t.name;
               Object.keys(x.s).forEach(function (k) { if (typeof x.s[k] === 'number' && !/^(pos_)?rank|^pos_rank/.test(k)) t.s[k] = (t.s[k] || 0) + x.s[k]; });
-              var q = ps[x.id]; if (q) { t.s.x_epa = (t.s.x_epa || 0) + q[0]; t.s.x_dpi = (t.s.x_dpi || 0) + q[1]; t.s.x_dpiy = (t.s.x_dpiy || 0) + q[2]; t.s.x_fr = (t.s.x_fr || 0) + (q[3] || 0); }
+              var q = ps[x.id]; if (q) { t.s.x_epa = (t.s.x_epa || 0) + q[0]; t.s.x_dpi = (t.s.x_dpi || 0) + q[1]; t.s.x_dpiy = (t.s.x_dpiy || 0) + q[2]; }
             });
           });
           var rows = order.filter(function (x) { return x.pos !== 'FB'; }).map(function (x) { var gp = Number(x.s.gp) || Number(x.s.gms_active) || 0, pts = score(x.s, sc); return { id: x.id, name: x.name || x.id, pos: x.pos, team: x.team, s: x.s, pts: pts, gp: gp, ppg: gp ? pts / gp : 0 }; });
@@ -535,7 +535,7 @@
   var ALLSET = ['PYD', 'PTD', 'RYD', 'RTD', 'REC', 'YD', 'TD', '1st D'];
   // ALL view: just the headline passing / rushing / receiving numbers. A position view: every stat that position has, scored or not, plus per-play rates
   function lbColumns(pos, sc) {
-    var fdOk = function (c) { return (c[0] !== '1st D' && c[0] !== 'BON') || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); };
+    var fdOk = function (c) { if (c[0] === 'FR' && c[4].indexOf('DEF') < 0) return false; return (c[0] !== '1st D' && c[0] !== 'BON') || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); };
     if (!pos) return COLS.filter(function (c) { return ALLSET.indexOf(c[0]) >= 0 && c[4].indexOf('DEF') < 0 && c[4].indexOf('K') < 0 && fdOk(c); }).sort(function (a, b) { return (b[0] === '1st D') - (a[0] === '1st D'); });
     var P = pos === 'FB' ? 'RB' : pos, ORD = { QB: ['', 'PASSING', 'RUSHING'], RB: ['', 'RUSHING', 'RECEIVING'], WR: ['', 'RECEIVING', 'RUSHING'], TE: ['', 'RECEIVING', 'RUSHING'] }[P] || [], rest = ['RETURNS', 'MISC'];
     function rank(c) { var g = groupOf(c, P), i = ORD.indexOf(g); return i >= 0 ? i : ORD.length + Math.max(0, rest.indexOf(g)); }
