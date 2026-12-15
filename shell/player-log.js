@@ -80,7 +80,7 @@
     return COLS.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { var c = x.c; if (c[0] === 'CAR' && (P === 'WR' || P === 'TE') && !(typeof sc.rush_att === 'number' && sc.rush_att !== 0)) return false; return c[4].indexOf(P) >= 0 && (c[3].indexOf('*') >= 0 || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; })); })
       .sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
   }
-  function colSign(c, sc) { var t = 0; c[3].forEach(function (k) { if (typeof sc[k] === 'number') t += sc[k]; }); return t < 0 ? -1 : 1; }   // (TAR has no weight: counts as a plain more-is-better stat)
+  function colSign(c, sc) { if (c[0] === 'FL') return -1;  var t = 0; c[3].forEach(function (k) { if (typeof sc[k] === 'number') t += sc[k]; }); return t < 0 ? -1 : 1; }   // (TAR has no weight: counts as a plain more-is-better stat)
   function fmt(v) { if (v == null) return '-'; var r = Math.round(v * 100) / 100; return String(r % 1 ? r.toFixed(Math.abs(r * 10 - Math.round(r * 10)) < 1e-9 ? 1 : 2) : r); }
 
   // ---- ranks, from every player's season totals under this league's scoring
@@ -149,8 +149,9 @@
   }
 
   // ---- table
-  function shade(vals, i, sign) {   // thirds of this player's own season: best green, middle yellow, worst red
+  function shade(vals, i, sign, cost) {   // thirds of this player's own season: best green, middle yellow, worst red
     var v = vals[i]; if (v == null) return '';
+    if (cost) return v <= 0 ? ' g' : v <= 1 ? ' y' : ' r';   // a cost stat: none is green, each one lost moves it toward red
     var xs = vals.filter(function (x) { return x != null; }).sort(function (a, b) { return a - b; }); if (xs.length < 2 || xs[0] === xs[xs.length - 1]) return '';
     var lo = xs[Math.floor((xs.length - 1) / 3)], hi = xs[Math.ceil((xs.length - 1) * 2 / 3)]; if (lo === hi) return '';   // mostly-equal column (e.g. zeros): no shading
     var good = sign > 0 ? v >= hi : v <= lo, bad = sign > 0 ? v <= lo : v >= hi;
@@ -534,7 +535,7 @@
   var ALLSET = ['PYD', 'PTD', 'RYD', 'RTD', 'REC', 'YD', 'TD', '1st D'];
   // ALL view: just the headline passing / rushing / receiving numbers. A position view: every stat that position has, scored or not, plus per-play rates
   function lbColumns(pos, sc) {
-    var fdOk = function (c) { return (c[0] !== '1st D' && c[0] !== 'BON') || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); };
+    var fdOk = function (c) { if (c[0] === 'FR' && c[4].indexOf('DEF') < 0) return false; return (c[0] !== '1st D' && c[0] !== 'BON') || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); };
     if (!pos) return COLS.filter(function (c) { return ALLSET.indexOf(c[0]) >= 0 && c[4].indexOf('DEF') < 0 && c[4].indexOf('K') < 0 && fdOk(c); }).sort(function (a, b) { return (b[0] === '1st D') - (a[0] === '1st D'); });
     var P = pos === 'FB' ? 'RB' : pos, ORD = { QB: ['', 'PASSING', 'RUSHING'], RB: ['', 'RUSHING', 'RECEIVING'], WR: ['', 'RECEIVING', 'RUSHING'], TE: ['', 'RECEIVING', 'RUSHING'] }[P] || [], rest = ['RETURNS', 'MISC'];
     function rank(c) { var g = groupOf(c, P), i = ORD.indexOf(g); return i >= 0 ? i : ORD.length + Math.max(0, rest.indexOf(g)); }
@@ -568,7 +569,7 @@
       var mo = own && own[r.id], mg = mo && (mo.m || mo), mav = mo && mo.av;
       h += '<tr data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" data-pos="' + esc(r.pos) + '" data-team="' + esc(r.team) + '"><td class="s1">' + (rkPts[r.id] || i + 1) + '</td><td class="s2 pl' + (mav ? ' lg' : '') + '"' + (mav ? ' style="--lg:url(\'' + esc(mav) + '\')" title="' + esc(mg) + '"' : '') + '><span class="pn" data-s="' + esc(shortName(r.name)) + '" style="color:' + (PCOL[r.pos] || '#e8eaf6') + '">' + esc(r.name) + '</span>' + (mg && !mav ? '<small>' + esc(mg) + '</small>' : '') + '</td>' +
         '<td class="n f gp">' + r.gp + '</td><td class="n' + shade(ptv, i, 1) + '">' + fmt(r.pts) + '</td><td class="n' + shade(ppgv, i, 1) + '">' + fmt(r.ppg) + '</td>' + (snp ? (sv[i] == null ? '<td class="n d"></td>' : '<td class="n' + shade(sv, i, 1) + '">' + sv[i] + '</td>') : '');
-      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shade(cv[j], i, colSign(c, lbd.sc)) + '">' + fmt(v) + '</td>'; });
+      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shade(cv[j], i, colSign(c, lbd.sc), c[0] === 'FL') + '">' + fmt(v) + '</td>'; });
       h += '</tr>';
     });
     return { html: h + '</tbody></table></div>', total: total, shown: rows.length, sort: { k: k, d: d } };
