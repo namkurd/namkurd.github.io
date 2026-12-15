@@ -556,18 +556,18 @@
     for (var q = trs.length - 1; q >= 5 && bad(); q--) { trs[q].remove(); z = 1; seg.style.zoom = ''; while (z > .72 && bad()) { z = Math.round((z - .04) * 100) / 100; seg.style.zoom = z; } }
   }
   window.addEventListener('resize', function () { if (started && !ended) fit(); });
-  function applyPause() { try { if (yt && yt.pauseVideo) { paused() ? yt.pauseVideo() : yt.playVideo(); } } catch (e) { /* not ready */ } $('pp').innerHTML = userPaused ? ICON.play : ICON.pause; }
+  function applyPause() { musicPause(); try { if (yt && yt.pauseVideo) { paused() ? yt.pauseVideo() : yt.playVideo(); } } catch (e) { /* not ready */ } $('pp').innerHTML = userPaused ? ICON.play : ICON.pause; }
   function startClip(c) {
     var seg = cur;
     api().then(function (Y) {
       if (cur !== seg) return;
       var slot = document.createElement('div'), v = document.querySelector('.vid'); if (!v) return; v.innerHTML = ''; v.appendChild(slot);
-      var vars = { autoplay: 1, playsinline: 1, controls: 0, rel: 0, modestbranding: 1, cc_load_policy: 0, iv_load_policy: 3, disablekb: 1, start: Math.floor(c.s), mute: muted ? 1 : 0 };
+      var vars = { autoplay: 1, playsinline: 1, controls: 0, rel: 0, modestbranding: 1, cc_load_policy: 0, iv_load_policy: 3, disablekb: 1, start: Math.floor(c.s), mute: 1 };   // clips are always silent: the music is the only sound
       if (c.e && c.s !== 0) vars.end = Math.ceil(c.e);
       yt = new Y.Player(slot, { host: 'https://www.youtube-nocookie.com', videoId: c.id, playerVars: vars, events: {
         onReady: function (e) {
           try { e.target.unloadModule('captions'); e.target.unloadModule('cc'); } catch (x) { /* no captions module */ }
-          if (muted) e.target.mute(); else e.target.unMute();
+          e.target.mute();
           if (paused()) e.target.pauseVideo(); else e.target.playVideo();
           // the browser may refuse to start a clip with sound without a tap: try muted, then ask for a tap
           dog.push(setTimeout(function () {
@@ -578,7 +578,7 @@
         },
         onStateChange: function (e) {
           if (cur !== seg) return;
-          if (e.data === 1) { playing = true; var t = v.querySelector('.tap'); if (t) t.remove(); if (!muted && yt && yt.isMuted && yt.isMuted()) showSound(v); }
+          if (e.data === 1) { playing = true; var t = v.querySelector('.tap'); if (t) t.remove(); }
           if (e.data === 0 && !paused()) go(idx + 1);
         },
         onError: function () { if (cur === seg) go(idx + 1); }   // verified clips shouldn't fail; if one does, move on rather than show a dead card
@@ -598,7 +598,7 @@
     v.appendChild(b);
   }
   function finish() {   // the last card stays up; the play button becomes replay
-    ended = true; stopVideo(); [].forEach.call($('bars').children, function (b) { b.className = 'done'; });
+    ended = true; musicStop(); stopVideo(); [].forEach.call($('bars').children, function (b) { b.className = 'done'; });
     $('pp').innerHTML = ICON.replay; $('pp').setAttribute('aria-label', 'Replay'); $('clock').textContent = '';
   }
   // ---- the building blocks
@@ -773,15 +773,46 @@
   }
   // ---- controls: buttons, tap the sides of a card, hold to pause, the chapter sheet, share, sound
   function toggle() {
-    if (ended) { ended = false; userPaused = false; $('pp').innerHTML = ICON.pause; $('pp').setAttribute('aria-label', 'Pause'); last = performance.now(); go(0); requestAnimationFrame(tick); return; }
+    if (ended) { ended = false; userPaused = false; $('pp').innerHTML = ICON.pause; $('pp').setAttribute('aria-label', 'Pause'); last = performance.now(); musicStart(); go(0); requestAnimationFrame(tick); return; }
     userPaused = !userPaused; applyPause();
   }
-  function begin(at) { $('cover').hidden = true; started = true; ended = false; last = performance.now(); go(at); requestAnimationFrame(tick); }
+  // ---- the soundtrack: 17 tracks cut from one mix (audio/recap/t01.mp3 …). Track 1 loops under the start card; Watch crossfades to a random other track,
+  // and another random one follows each time a track ends, until the recap is over. YouTube clips are muted, so this is the only sound.
+  var MUSIC = { n: 17, a: null, mode: '', cur: 0, vol: .6 };
+  function mTrack(i) { return '/audio/recap/t' + (i < 10 ? '0' : '') + i + '.mp3'; }
+  function mVol() { return muted ? 0 : MUSIC.vol; }
+  function mFade(a, to, ms, done) {
+    clearInterval(a._f); var from = a.volume, t0 = performance.now();
+    a._f = setInterval(function () { var k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(a._f); if (done) done(); } }, 50);
+  }
+  function musicVol() { var a = MUSIC.a; if (!a) return; clearInterval(a._f); a.volume = mVol(); }
+  function musicPause() { var a = MUSIC.a; if (!a || MUSIC.mode !== 'recap') return; if (paused()) a.pause(); else { var p = a.play(); if (p && p.catch) p.catch(function () { /* needs a tap */ }); } }
+  function musicIntro() {
+    if (MUSIC.a || started) return;
+    var a = new Audio(mTrack(1)); a.loop = true; a.volume = 0; MUSIC.a = a; MUSIC.mode = 'intro';
+    var p = a.play();
+    if (p && p.then) p.then(function () { mFade(a, mVol(), 1500); }, function () {   // the browser wants a tap first: start on the first one
+      MUSIC.a = null;
+      var once = function (e) { if (e.target && e.target.closest && e.target.closest('#go')) return; document.removeEventListener('pointerdown', once, true); document.removeEventListener('keydown', once, true); musicIntro(); };
+      document.addEventListener('pointerdown', once, true); document.addEventListener('keydown', once, true);
+    });
+  }
+  function musicStart() {   // a random track (never track 1, never the one that just played)
+    var old = MUSIC.a; if (old) { mFade(old, 0, 700, function () { old.pause(); }); }
+    var k; do { k = 2 + Math.floor(Math.random() * (MUSIC.n - 1)); } while (k === MUSIC.cur && MUSIC.n > 2);
+    MUSIC.cur = k;
+    var a = new Audio(mTrack(k)); a.volume = 0; a.onended = function () { if (MUSIC.a === a && started && !ended) musicStart(); };
+    MUSIC.a = a; MUSIC.mode = 'recap';
+    var p = a.play(); if (p && p.then) p.then(function () { if (MUSIC.a === a) mFade(a, mVol(), 900); if (paused()) a.pause(); }, function () { /* blocked */ });
+  }
+  function musicStop() { var a = MUSIC.a; MUSIC.a = null; MUSIC.mode = ''; if (a) mFade(a, 0, 1200, function () { a.pause(); }); }
+  musicIntro();
+  function begin(at) { $('cover').hidden = true; started = true; musicStart(); ended = false; last = performance.now(); go(at); requestAnimationFrame(tick); }
   $('go').onclick = function () { begin(startAt != null && startAt > 0 ? startAt : 1); };
   $('pp').onclick = toggle;
   $('next').onclick = function () { if (ended || !started) return; go(idx + 1); };
-  $('prev').onclick = function () { if (!started) return; if (ended) { ended = false; last = performance.now(); go(segs.length - 1); requestAnimationFrame(tick); return; } go(elapsed > 2 ? idx : idx - 1); };
-  $('mu').onclick = function () { muted = !muted; try { if (yt) { muted ? yt.mute() : yt.unMute(); } } catch (e) { /* not ready */ } this.style.opacity = muted ? .55 : 1; this.setAttribute('aria-pressed', muted); };
+  $('prev').onclick = function () { if (!started) return; if (ended) { ended = false; last = performance.now(); musicStart(); go(segs.length - 1); requestAnimationFrame(tick); return; } go(elapsed > 2 ? idx : idx - 1); };
+  $('mu').onclick = function () { muted = !muted; musicVol(); this.style.opacity = muted ? .55 : 1; this.setAttribute('aria-pressed', muted); };
   $('bars').addEventListener('click', function (e) { var i = e.target.closest('i'); if (!i || !started) return; ended = false; go(Number(i.dataset.i)); });
   var holdT = null, downX = 0, downAt = 0, heldNow = false;
   $('seg').addEventListener('pointerdown', function (e) {
