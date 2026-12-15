@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Defense-vs-position ranks and weekly position finishes: data/dvp/<season>.json, from Sleeper's weekly stat feed scored with the DTF league's settings.
+"""Defense-vs-position ranks (QB, RB, WR, TE, and K: kicker points allowed; DEF: points a defense scored against that offense) and weekly position finishes: data/dvp/<season>.json, from Sleeper's weekly stat feed scored with the DTF league's settings.
 
   {"d": {"RB": {"ARI": [rank, avg_allowed], ...}, "WR": ..., "QB": ..., "TE": ...},   rank 1 = the toughest matchup (fewest points allowed per game to that position)
    "r": {sleeper_id: "r1,r2,...,r18"}}                                               the player's finish among his position that week (0 = did not play)
@@ -12,7 +12,7 @@ import json, os, sys, time, urllib.request, datetime, collections
 HUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(HUB, 'data', 'dvp')
 POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF']
-DVP_POS = ['QB', 'RB', 'WR', 'TE']
+DVP_POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF']
 OFF = ('QB', 'RB', 'WR', 'TE')
 def off_pos(pl):   # a defender also eligible on offense (Travis Hunter DB/WR) plays offense in this league
     p = pl.get('position')
