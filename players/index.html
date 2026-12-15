@@ -249,7 +249,7 @@
   }
   $('lt').addEventListener('click', function (e) {
     var h = e.target.closest('th'); if (h) { var k = h.dataset.k, s = ST.sort || { k: DEFSORT[ST.g], d: -1 }; ST.sort = { k: k, d: s.k === k ? -s.d : (k === 'name' || k === 'pos' || k === 'first' ? 1 : -1) }; ST.shown = 80; $('tw').scrollTop = 0; paint(); return; }
-    var tr = e.target.closest('tr[data-id]'); if (tr) pick(tr.dataset.id);
+    var tr = e.target.closest('tr[data-id]'); if (tr && e.target.closest('td.nm')) pick(tr.dataset.id);   // only the player's name opens his card, not the stat cells
   });
   $('tw').addEventListener('scroll', function () { var t = $('tw'); if (ST.g === 'lb') { if (LB.data && t.scrollTop + t.clientHeight > t.scrollHeight - 300 && ST.lbShown < LB.data.rows.length) { ST.lbShown += 60; var tp = t.scrollTop; paintLb(); t.scrollTop = tp; } return; } if (t.scrollTop + t.clientHeight > t.scrollHeight - 300 && ST.shown < view().length) { ST.shown += 80; var top = t.scrollTop; paint(); t.scrollTop = top; } });
   $('q').addEventListener('input', function () { ST.q = this.value; ST.shown = 80; ST.lbShown = 60; $('tw').scrollTop = 0; paint(); });
