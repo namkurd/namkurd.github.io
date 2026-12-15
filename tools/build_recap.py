@@ -409,6 +409,38 @@ def comment_of_week(week, asof):
     return c
 
 
+def full_chat_texts(rows, week):
+    """{href: the whole message} for conversations whose title was cut at 60 characters (the title is the start of one message). The text is read
+    from Slack once per week and kept in data/chat_<week>.json, like the comment of the week; a conversation whose message can't be found keeps its title."""
+    path = os.path.join(HUB, 'data', 'chat_%d.json' % week)
+    have = load('data/chat_%d.json' % week) or {}
+    cut = [t for t in rows if (t.get('title') or '').endswith('\u2026') and t.get('href') and t['href'] not in have]
+    token = os.environ.get('SLACK_BOT_TOKEN')
+    if cut and token:
+        try:
+            import build_slack
+            sl = build_slack.Slack(token)
+            for t in cut:
+                m = re.search(r'/archives/([A-Z0-9]+)/p(\d{10})(\d{6})', t['href'])
+                if not m:
+                    continue
+                ts = float('%s.%s' % (m.group(2), m.group(3))); want = t['title'].rstrip('\u2026').strip()
+                try:
+                    msgs = sl.call('conversations.history', channel=m.group(1), oldest='%.6f' % (ts - 1), latest='%.6f' % (ts + 7200), inclusive='true', limit=100).get('messages', [])
+                except Exception as e:
+                    print('chat text: %s' % e, file=sys.stderr); continue
+                for x in sorted(msgs, key=lambda y: float(y.get('ts', 0))):
+                    txt = build_slack.clean(x.get('text'))
+                    if txt.startswith(want[:40]) and len(txt) > len(want):
+                        have[t['href']] = txt[:400].rsplit(' ', 1)[0] + '\u2026' if len(txt) > 400 else txt
+                        break
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(have, f, ensure_ascii=False, indent=1)
+        except Exception as e:
+            print('chat text: %s' % e, file=sys.stderr)
+    return have
+
+
 # ---------------------------------------------------------------- the Mount Rushmore vote: closes five days after the post (kept in data/mountrushmore.json)
 MR_CHANNEL = 'C0CJXBMAYHM'
 
@@ -562,8 +594,9 @@ def build(week, src, asof):
         sl = load('slack.json') or {}
         rows = [t for t in sl.get('topics', []) if not (t.get('title') or '').startswith('*CONTENT BOYS')][:3]
         cm = comment_of_week(week, asof)
+        full = full_chat_texts(rows, week)
         if rows or cm:
-            segs.append({'type': 'slack', 'dur': 9, 'title': 'League chat', 'comment': cm, 'items': [{'t': t['title'], 'ch': t['channel'], 'n': t['messages'], 'p': t['people'], 'href': t.get('href')} for t in rows]})
+            segs.append({'type': 'slack', 'dur': 9, 'title': 'League chat', 'comment': cm, 'items': [{'t': full.get(t.get('href')) or t['title'], 'ch': t['channel'], 'n': t['messages'], 'p': t['people'], 'href': t.get('href')} for t in rows]})
     except Exception as e:
         print('slack: %s' % e, file=sys.stderr)
 
