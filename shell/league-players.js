@@ -18,8 +18,8 @@
   }
   function r1(x) { return x == null ? null : Math.round(x * 10) / 10; }
   function ck(id) { return 'dtflp.' + id; }
-  function cget(id) { try { var v = JSON.parse(localStorage.getItem(ck(id)) || 'null'); return v && v.v === 2 ? v : null; } catch (e) { return null; } }
-  function cset(id, s) { try { localStorage.setItem(ck(id), JSON.stringify(Object.assign({ v: 2 }, s))); } catch (e) { /* storage full: fetched again next time */ } }
+  function cget(id) { try { var v = JSON.parse(localStorage.getItem(ck(id)) || 'null'); return v && v.v === 3 ? v : null; } catch (e) { return null; } }
+  function cset(id, s) { try { localStorage.setItem(ck(id), JSON.stringify(Object.assign({ v: 3 }, s))); } catch (e) { /* storage full: fetched again next time */ } }
 
   // one season, reduced to what the page needs
   function season(lid) {
@@ -37,7 +37,7 @@
         return Promise.all(drafts.map(function (d) { return get('/draft/' + d.draft_id + '/picks').catch(function () { return []; }).then(function (p) { return { type: d.type, picks: p }; }); })).then(function (dp) {
           var s = {
             league: { league_id: lg.league_id, season: lg.season, status: lg.status, name: lg.name, previous_league_id: lg.previous_league_id, playoff_start: (lg.settings || {}).playoff_week_start },
-            users: (r[0] || []).map(function (u) { return { user_id: u.user_id, display_name: u.display_name }; }),
+            users: (r[0] || []).map(function (u) { return { user_id: u.user_id, display_name: u.display_name, team: (u.metadata || {}).team_name || '' }; }),
             rosters: (r[1] || []).map(function (x) { return { roster_id: x.roster_id, owner_id: x.owner_id }; }),
             weeks: r[2].map(function (ms) { return (ms || []).filter(function (m) { return m.players && m.players.length; }).map(function (m) { return { r: m.roster_id, m: m.matchup_id, p: m.players, s: m.starters || [], sp: m.starters_points || [], pp: m.players_points || {}, pts: m.points || 0 }; }); }),
             tx: [].concat.apply([], r[3].map(function (ts, i) { return (ts || []).filter(function (t) { return t.status === 'complete'; }).map(function (t) { return { id: t.transaction_id, w: i + 1, ty: t.type, a: t.adds || {}, d: t.drops || {}, r: t.roster_ids || [], bid: (t.settings || {}).waiver_bid, pk: (t.draft_picks || []).map(function (k) { return [k.season, k.round, k.roster_id, k.previous_owner_id, k.owner_id]; }), c: t.status_updated || t.created || 0 }; }); })),
@@ -51,6 +51,11 @@
     });
   }
 
+  // every season of a league, oldest first (also used by the Managers page)
+  function chainOf(lid) {
+    function ids(id, out) { if (!id || id === '0') return Promise.resolve(out); return get('/league/' + id).then(function (l) { out.push(String(id)); return ids(l.previous_league_id, out); }); }
+    return ids(String(lid), []).then(function (list) { return Promise.all(list.map(season)); }).then(function (ss) { return ss.sort(function (x, y) { return Number(x.league.season) - Number(y.league.season); }); });
+  }
   function build(lid) {
     var slim = fetch('/data/players_slim.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
     var chain = [];
@@ -150,5 +155,5 @@
       return { index: { schema: 1, season: cur, shards: 1, cols: cols, managers: mgrs, seasons: ys2, rows: rows, through: th, generic: true }, detail: detail };
     });
   }
-  W.DTFLeaguePlayers = { build: build };
+  W.DTFLeaguePlayers = { build: build, chain: chainOf };
 })();
