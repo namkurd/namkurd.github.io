@@ -115,8 +115,8 @@
     RB: { 'SNP%': [40, 65], CAR: [8, 15], RYD: [30, 65], RTD: ONE, TAR: [2, 4], REC: [2, 4], YD: [10, 30], TD: ONE, '1st D': [2, 4], STTD: ONE, '2PT': ONE, FUM: COST, FL: COST, BON: ONE },
     WR: { 'SNP%': [55, 80], TAR: [4, 8], REC: [3, 6], YD: [35, 70], TD: ONE, RTD: ONE, '1st D': [2, 4], STTD: ONE, '2PT': ONE, FUM: COST, FL: COST, BON: ONE },
     TE: { 'SNP%': [50, 75], TAR: [3, 6], REC: [2, 5], YD: [25, 55], TD: ONE, RTD: ONE, '1st D': [1, 3], STTD: ONE, '2PT': ONE, FUM: COST, FL: COST, BON: ONE },
-    K: { FGM: [1, 2], XP: [2, 4], FGX: COST, XPX: COST },
-    DEF: { SCK: [1, 3], INT: ONE, FR: ONE, FF: ONE, TD: ONE, STY: ONE, BLK: ONE, '2PT': ONE, STTD: ONE, PA: ['rev', 10, 27], YA: ['rev', 300, 400] }
+    K: { FGM: [1, 2], 'FG>30': ['G', 10, 25], XP: [2, 4], FGX: COST, XPX: COST },
+    DEF: { SCK: [1, 3], INT: ONE, 'D Ret Y': ['G', 25, 60], FR: ONE, FF: ONE, TD: ONE, STY: ONE, BLK: ONE, TFL: [4, 8], '3&O': ['G', 2, 4], '4DS': ['G', 1, 2], '2PT': ONE, STTD: ONE, PA: ['rev', 10, 27], YA: ['rev', 300, 400] }
   };
   function tier(label, pos, v) {
     var r = (RULES[pos === 'FB' ? 'RB' : pos] || {})[label]; if (!r || v == null) return '';
