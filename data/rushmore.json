@@ -1,0 +1,52 @@
+{
+ "hosts": [
+  "Steven",
+  "Kit"
+ ],
+ "episodes": [
+  {
+   "ep": 52,
+   "topic": "All-Time Backup QBs",
+   "winners": [
+    {
+     "name": "Steven",
+     "guest": false
+    },
+    {
+     "name": "Jake",
+     "guest": true
+    }
+   ]
+  },
+  {
+   "ep": 53,
+   "topic": "Best League Changes of All Time",
+   "winners": [
+    {
+     "name": "Aidan",
+     "guest": true
+    }
+   ]
+  }
+ ],
+ "standings": [
+  {
+   "name": "Aidan",
+   "wins": 1,
+   "host": false
+  },
+  {
+   "name": "Jake",
+   "wins": 1,
+   "host": false
+  },
+  {
+   "name": "Steven",
+   "wins": 1,
+   "host": true
+  }
+ ],
+ "hostWins": 1,
+ "guestWins": 2,
+ "generatedAt": "2026-12-15T00:00:00Z"
+}

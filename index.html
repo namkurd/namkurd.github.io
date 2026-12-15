@@ -284,6 +284,10 @@
   .pb b { font-size: 1rem; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .pb small { color: var(--dtf-dim); font-size: .64rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pb a { color: var(--dtf-accent); font-size: .66rem; text-decoration: none; white-space: nowrap; }
+  .sg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 10px; } .sg:has(.mr:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sgc { min-width: 0; } .sgc.mr { border-left: 1px solid var(--dtf-border); padding-left: 10px; } .sgc.mr[hidden] { display: none; }
+  .sg .sgrow { grid-template-columns: 17px minmax(0, 1fr); } .sg .mr .sgrow .n { color: var(--dtf-accent); } .sgrow .ht { margin-left: 5px; font-style: normal; font-weight: 600; font-size: .56rem; color: var(--dtf-dim); text-transform: uppercase; letter-spacing: .04em; }
+  .mrsub { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; padding-top: 3px; border-top: 1px solid var(--dtf-border); font-size: .64rem; color: var(--dtf-dim); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; } .mrsub b { color: var(--dtf-text); font-size: .8rem; }
   .sgh { display: flex; align-items: baseline; gap: 7px; margin-bottom: 3px; }
   .sgh a.k { text-decoration: none; }
   .sgh b { font-size: .78rem; } .sgh small { margin-left: auto; color: var(--dtf-dim); font-size: .64rem; white-space: nowrap; }
@@ -322,7 +326,7 @@
     .pod { display: grid; grid-template-columns: minmax(0, 172px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 12px; align-items: start; } .pod .pv { grid-column: 1; grid-row: 1 / span 2; max-width: 172px; align-self: center; } .pod .pb { grid-column: 2; grid-row: 1; justify-content: flex-start; } .pod .pname { grid-column: 2; grid-row: 2; white-space: nowrap; font-size: .92rem; }
     .pb b { font-size: 1.05rem; } .pb small { font-size: .74rem; } .sgrow .who, .sgp, .sgrow .n { font-size: .74rem; }
     /* the Shotguns card is as tall as the episode and the song together, its rows spread to fill it */
-    .lower .sg { align-self: stretch; display: flex; flex-direction: column; } #sg-l { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+    .lower .sg { align-self: stretch; } .sgc { display: flex; flex-direction: column; } #sg-l, #mr-l { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; } #mr-l { justify-content: flex-start; gap: 10px; padding-top: 6px; } .mrsub { margin-top: auto; }
   }
   .skel { height: 96px; border-radius: 20px; background: var(--dtf-panel); border: 1px solid var(--dtf-border); opacity: .6; }
 </style>
@@ -355,8 +359,10 @@
     <button type="button" id="suno-b" class="sb" aria-label="Play the theme song"><span class="se" aria-hidden="true">&#127930;</span><span class="sp" aria-hidden="true"></span><small>Theme Song</small></button>
   </section>
   <section class="card sg" id="sg" hidden aria-label="Shotguns this season">
-    <div class="sgh"><a class="k" id="sg-a" href="/FAB-Management/shotguns.html" title="Every Shotgun, by manager and week">Shotguns 🥫</a><b id="sg-t"></b><small id="sg-m"></small></div>
-    <div id="sg-l"></div>
+    <div class="sgc"><div class="sgh"><a class="k" id="sg-a" href="/FAB-Management/shotguns.html" title="Every Shotgun, by manager and week">Shotguns Owed 🥫</a><small id="sg-t"></small></div>
+    <div id="sg-l"></div></div>
+    <div class="sgc mr" id="mr" hidden title="Lifetime Mount Rushmore wins: tap to open #mountrushmore"><div class="sgh"><span class="k">Mt. Rushmore 🗿</span><small id="mr-t">lifetime wins</small></div>
+    <div id="mr-l"></div><div class="mrsub" id="mr-s"></div></div>
   </section>
 </div>
 <div class="sheet" id="suno-sheet" hidden role="dialog" aria-label="Theme song player">
@@ -1049,17 +1055,28 @@
   function paintShotguns(d) {
     SG = d;
     var me = meName(), withAny = (d.managers || []).filter(function (m) { return m.count > 0; }), clean = (d.managers || []).filter(function (m) { return !m.count; });
-    $('sg-t').textContent = d.season + ' \u00b7 ' + d.total + (d.total === 1 ? ' shotgun' : ' shotguns');
-    $('sg-m').textContent = d.throughWeek ? 'through week ' + d.throughWeek : '';
-    $('sg-l').innerHTML = (withAny.length ? withAny.map(function (m) {
-      return '<div class="sgrow' + (m.name === me ? ' mine' : '') + '"><span class="n">' + m.count + '</span><span class="who">' + esc(m.name) + (m.name === me ? '<span class="you">YOU</span>' : '') + '</span><span class="sgp">' +
-        m.shots.map(function (s) { return '<span class="' + (s.done ? 'done' : '') + '" title="' + esc(s.full) + ', week ' + s.week + ': ' + s.pts + ' pts">' + esc(s.player) + '<i>' + s.week + '</i></span>'; }).join(', ') + '</span></div>';
-    }).join('') : '<p class="none">No shotguns yet this season.</p>') + (clean.length && withAny.length ? '<p class="sgclean">Clean so far: ' + clean.map(function (m) { return esc(m.name); }).join(', ') + '</p>' : '');
+    var owed = (d.managers || []).map(function (m) { return { name: m.name, n: (m.shots || []).filter(function (x) { return !x.done; }).length }; }).filter(function (m) { return m.n > 0; }).sort(function (x, y) { return y.n - x.n || (x.name < y.name ? -1 : 1); });
+    $('sg-t').textContent = owed.length ? owed.reduce(function (a, m) { return a + m.n; }, 0) + ' owed' : '';
+    $('sg-l').innerHTML = owed.length ? owed.map(function (m) {
+      return '<div class="sgrow' + (m.name === me ? ' mine' : '') + '"><span class="n">' + m.n + '</span><span class="who">' + esc(m.name) + (m.name === me ? '<span class="you">YOU</span>' : '') + '</span></div>';
+    }).join('') : '<p class="none">Nobody owes a shotgun.</p>';
     var href = '/FAB-Management/shotguns.html' + (d.season ? '?season=' + encodeURIComponent(d.season) : ''); $('sg-a').href = href;
-    var card = $('sg'); if (!card._go) { card._go = 1; card.style.cursor = 'pointer'; card.addEventListener('click', function (e) { if (!e.target.closest('a')) location.href = $('sg-a').href; }); }   // the whole card opens the Shotguns tab
+    var card = $('sg'); if (!card._go) { card._go = 1; card.style.cursor = 'pointer'; card.addEventListener('click', function (e) { if (!e.target.closest('a, .mr')) location.href = $('sg-a').href; }); }   // the whole card opens the Shotguns tab
     $('sg').hidden = false; fitHome();
   }
   (LG ? Promise.reject(0) : get('/shotguns.json')).then(function (d) { if (d && d.managers) paintShotguns(d); }).catch(function () {});
+  // ---- lifetime Mount Rushmore wins (data/rushmore.json, tallied hourly from the closed votes in #mountrushmore): beside Shotguns, with host and guest subtotals
+  (LG ? Promise.reject(0) : get('/data/rushmore.json')).then(function (r) {
+    if (!r || !(r.standings || []).length) return;
+    var me = meName();
+    $('mr-l').innerHTML = r.standings.map(function (x) {
+      return '<div class="sgrow' + (x.name === me ? ' mine' : '') + '"><span class="n">' + x.wins + '</span><span class="who">' + esc(x.name) + '<em class="ht">' + (x.host ? 'host' : 'guest') + '</em></span></div>';
+    }).join('');
+    $('mr-s').innerHTML = '<span>Hosts <b>' + r.hostWins + '</b></span><span>Guests <b>' + r.guestWins + '</b></span>';
+    var el = $('mr'); el.hidden = false;
+    if (!el._go) { el._go = 1; el.style.cursor = 'pointer'; el.addEventListener('click', function () { window.open('https://dtf-club.slack.com/archives/C0CJXBMAYHM', '_blank', 'noopener'); }); }
+    fitHome();
+  }).catch(function () {});
   paintMe();
 })();
 </script>
