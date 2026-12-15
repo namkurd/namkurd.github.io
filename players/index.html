@@ -119,12 +119,14 @@
   <div class="split"><div class="tw" id="tw"><table class="lt" id="lt"></table><div id="lbh" hidden><div id="lbt"></div></div></div><aside class="det empty" id="det">Pick a player to see his ownership, moves, auction history, plays and injuries.</aside></div>
 </div>
 <div id="tip" role="tooltip"></div>
+<script src="/shell/rip.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function abbr(n) { var m = /^(\S+)\s+(.+)$/.exec(n); return m ? m[1].charAt(0) + '. ' + m[2] : n; }
-  function nameHtml(n) { var a = abbr(n); return a !== n ? '<span class="full">' + esc(n) + '</span><span class="abv">' + esc(a) + '</span>' : esc(n); }
+  function rip(id) { return window.DTFRip ? window.DTFRip.pre(id) : ''; }
+  function nameHtml(n, id) { var a = abbr(n), z = rip(id); return a !== n ? '<span class="full">' + z + esc(n) + '</span><span class="abv">' + z + esc(a) + '</span>' : z + esc(n); }
   function f1(n) { return n == null ? '–' : Number(n).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
   function f0(n) { return n == null ? '–' : Math.round(n).toLocaleString(); }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
@@ -235,7 +237,7 @@
     var n = Math.min(ST.shown, rows.length), body = '';
     for (var i = 0; i < n; i++) {
       var r = rows[i];
-      body += '<tr data-id="' + esc(r.id) + '"' + (r.id === ST.sel ? ' class="sel"' : '') + '><td class="l nm' + (r.name.length > 13 ? ' long' : '') + '" title="' + esc(r.name + (r.college ? ' · ' + r.college : '')) + '">' + logo(r.team) + nameHtml(r.name) + '<small class="x">' + esc(r.college || '') + '</small></td><td class="l"><span class="pos p' + r.pos + '">' + r.pos + '</span></td>';
+      body += '<tr data-id="' + esc(r.id) + '"' + (r.id === ST.sel ? ' class="sel"' : '') + '><td class="l nm' + (r.name.length > 13 ? ' long' : '') + '" title="' + esc(r.name + (r.college ? ' · ' + r.college : '')) + '">' + logo(r.team) + nameHtml(r.name, r.id) + '<small class="x">' + esc(r.college || '') + '</small></td><td class="l"><span class="pos p' + r.pos + '">' + r.pos + '</span></td>';
       cols.forEach(function (k, j) {
         var c = COLS[k], v = val(r, k), t;
         if (v == null) t = '<span class="z">–</span>';
@@ -262,7 +264,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=92'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=93'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbt'); $('cnt').textContent = ''; lbrSync();
     if (!LB.data || LB.key !== ST.lbs) {
@@ -357,7 +359,7 @@
     var um = {}; (d.own || []).forEach(function (o) { um[o[0]] = 1; }); var nm = Object.keys(um).length;
     var kp = [['Mgrs', me || !nm ? r.owners : nm, 'Managers who have owned him'], ['Rost', r.wkRost, 'Weeks on a roster (bye weeks not counted)'], ['Start', r.wkStart, 'Weeks started'], ['W-L', r.wins + '-' + r.losses, 'Record of his managers\u2019 teams in weeks he started'],
       ['Pts', f0(r.pts), 'Points as a starter'], ['Titles', (d.ch || []).length, 'Championship rosters'], ['Trades', r.trades, 'Times traded'], ['Drops', r.drops, 'Times dropped']];
-    var h = '<div class="dh"><button class="x1" aria-label="Close" id="dx">×</button><h2>' + logo(r.team) + esc(r.name) + '</h2><div class="sub">' + esc(sub) + (me ? ' \u00B7 <b>' + esc(MG[mi]) + '\u2019s numbers</b>' : '') + '</div><div class="kp">' + kp.map(function (k) { return '<div data-tip="' + esc(k[2]) + '"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>'; }).join('') + '</div>' + (honors ? '<div class="hon">' + honors + '</div>' : '') + '</div>';
+    var h = '<div class="dh"><button class="x1" aria-label="Close" id="dx">×</button><h2>' + logo(r.team) + rip(r.id) + esc(r.name) + '</h2><div class="sub">' + esc(sub) + (me ? ' \u00B7 <b>' + esc(MG[mi]) + '\u2019s numbers</b>' : '') + '</div><div class="kp">' + kp.map(function (k) { return '<div data-tip="' + esc(k[2]) + '"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>'; }).join('') + '</div>' + (honors ? '<div class="hon">' + honors + '</div>' : '') + '</div>';
     var tabs = [['own', 'Management'], ['mov', 'Moves'], ['auc', 'Auction'], ['hi', 'Highlights']]; if (ST.tab === 'inj') ST.tab = 'own';
     h += '<div class="dtabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (t[0] === ST.tab) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="db" id="db"></div>';
     $('det').className = 'det'; $('det').innerHTML = h;
