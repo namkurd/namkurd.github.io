@@ -139,7 +139,7 @@
   function fnote(pos, th) {
     var b = th && th[pos === 'FB' ? 'RB' : pos], P = pos === 'FB' ? 'RB' : pos;
     return '<div class="gnote">Colors are weekly bars for a ' + esc(P) + ' starter: <span class="gg2">green</span> strong, <span class="yy2">yellow</span> usable, <span class="rr2">red</span> weak, grey rare or low-impact. ' +
-      (b ? 'FPTS: green &ge; ' + fmt(b.g) + ' (' + esc(P) + Math.ceil(b.B / 2) + ' pace, a top-half starter), yellow &ge; ' + fmt(b.y) + ' (' + esc(P) + b.S + ' pace, the last ' + esc(P) + ' who starts counting flex spots) in this ' + b.teams + '-team league&rsquo;s scoring. Season totals are colored by their per-game average.' : '') + '</div>';
+      (b ? 'FPTS: green &ge; ' + fmt(b.g) + ' (' + esc(P) + Math.ceil(b.B / 2) + ' pace, a top-half starter), yellow &ge; ' + fmt(b.y) + ' (' + esc(P) + b.S + ' pace, the last ' + esc(P) + ' who starts counting flex spots) in this ' + b.teams + '-team league&rsquo;s scoring.' : '') + '</div>';
   }
 
   // ---- table
