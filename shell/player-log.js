@@ -545,10 +545,10 @@
   // the table: rank, name (+ manager), games, FPTS, PPG, (snap share), then the stat columns. pos '' = all positions.
   // sort = { k: 'pts' | 'ppg' | 'gp' | 'snp' | 'name' | a column label, d: 1 | -1 }
   function lbTable(lbd, pos, own, q, limit, sort) {
-    var flex = pos === 'FLEX', inPos = function (r) { return !pos || (flex ? r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : r.pos === pos); }, rkPts = {}, rkN = 0;
+    var flex = pos === 'FLEX', sflex = pos === 'SFLEX', inPos = function (r) { return !pos || (sflex ? r.pos === 'QB' || r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : flex ? r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : r.pos === pos); }, rkPts = {}, rkN = 0;
     lbd.rows.forEach(function (r) { if (inPos(r)) rkPts[r.id] = ++rkN; });   // the # column is the finish in fantasy points (lbd.rows is already in that order), whatever the table is sorted by or searched for
     var rows = lbd.rows.filter(function (r) { return inPos(r) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
-    var total = rows.length, cols = lbColumns(flex ? 'WR' : pos, lbd.sc).filter(function (c) { return !(flex && c[0] === 'EPA'); }), P = flex ? 'WR' : (pos || 'ALL'), snp = pos === 'RB' || pos === 'WR' || pos === 'TE' || flex;
+    var total = rows.length, cols = lbColumns(flex ? 'WR' : sflex ? '' : pos, lbd.sc).filter(function (c) { return !(flex && c[0] === 'EPA'); }), P = flex ? 'WR' : (sflex ? 'ALL' : (pos || 'ALL')), snp = pos === 'RB' || pos === 'WR' || pos === 'TE' || flex;
     rows.forEach(function (r) { r._snp = r.s.off_snp && r.s.tm_off_snp ? Math.round(100 * r.s.off_snp / r.s.tm_off_snp) : null; });
     var k = sort && sort.k || 'pts', d = sort && sort.d || -1, ci = -1;
     cols.forEach(function (c, j) { if (c[0] === k) ci = j; });
