@@ -309,6 +309,10 @@
   @media (min-width: 900px) {
     .lower { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
     .lower .pod { grid-column: 1; grid-row: 1; } .lower .suno { grid-column: 1; grid-row: 2; } .lower .sg { grid-column: 2; grid-row: 1 / span 2; }   /* wide: the song sits under the episode; Shotguns stays on the right */
+    /* with an open vote on a wide screen: episode, song and vote stack in the left column, Shotguns spans all three on the right */
+    .lower:has(.mrv:not([hidden])) .pod { grid-column: 1; grid-row: 1; } .lower:has(.mrv:not([hidden])) .suno { grid-column: 1; grid-row: 2; } .lower:has(.mrv:not([hidden])) .sg { grid-column: 2; grid-row: 1 / span 3; }
+    .lower:has(.mrv:not([hidden])) .suno .sb { min-height: 56px; }
+    .lower .mrv { grid-column: 1; grid-row: 3; flex-direction: row; justify-content: center; gap: 10px; padding: 0 16px; min-height: 48px; } .lower .mrv .sh { display: inline; font-size: .76rem; }
     .suno .sb { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 16px; min-height: 56px; } .suno .sb small { font-size: .76rem; }
     /* wide: the card is not made taller; the picture stays about its old size and the name sits under 'Episode N' in the text column */
     .pod { display: grid; grid-template-columns: minmax(0, 172px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 12px; align-items: start; } .pod .pv { grid-column: 1; grid-row: 1 / span 2; max-width: 172px; align-self: center; } .pod .pb { grid-column: 2; grid-row: 1; justify-content: flex-start; } .pod .pname { grid-column: 2; grid-row: 2; white-space: normal; font-size: .92rem; }
