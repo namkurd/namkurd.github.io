@@ -406,7 +406,8 @@
       for (var pw = x.wk.length; pw < 17; pw++) strip += '<i class="e"></i>';
       return '<div class="ivr"><b>' + esc(x.season) + '</b><div class="ivst">' + strip + '</div><span' + (out ? '' : ' class="z"') + '>' + (out ? out + ' wk' + (out === 1 ? '' : 's') : '\u2013') + '</span></div>';
     }).join('') + '<div class="gnote">NFL injury reports and weekly roster status (nflverse). The NFL&rsquo;s final week is left out. Injury names come from the team report, so older weeks can be unspecified.</div>';
-    return opts.split ? { sum: sumH, grid: h } : sumH + h;
+    var outBy = {}; S.forEach(function (x) { outBy[x.season] = x.wk.split('').filter(function (c, k) { return 'RPSO'.indexOf(c) >= 0 && !x.bx[k + 1]; }).length; });
+    return opts.split ? { sum: sumH, grid: h, out: outBy } : sumH + h;
   }
   function injCss() {
     if (document.getElementById('dtf-ivcss')) return;

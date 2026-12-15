@@ -58,12 +58,13 @@
   .db table { width: 100%; border-collapse: collapse; font-size: .8rem; } .db th { text-align: right; font-size: .64rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dtf-dim); padding: 3px 5px; font-weight: 700; cursor: pointer; white-space: nowrap; } .db th.l { text-align: left; }
   .db td { padding: 4px 5px; border-top: 1px solid var(--dtf-border); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .db td.l { text-align: left; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 100%; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -.05em; }
-  .tlr { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)); gap: 2px; margin: 2px 0; align-items: center; } .tlr b { font-size: .68rem; color: var(--dtf-dim); font-weight: 600; }
+  .tlr { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)) 40px; gap: 2px; margin: 2px 0; align-items: center; } .tlr b { font-size: .68rem; color: var(--dtf-dim); font-weight: 600; }
+  .tlr .tm { font-size: .62rem; font-weight: 700; color: #ff9a3c; text-align: right; white-space: nowrap; } .tlr .tm:empty { visibility: hidden; }
   .tlr i { display: block; height: 15px; border-radius: 3px; background: color-mix(in srgb, var(--dtf-text) 7%, transparent); } .tlr i.off { opacity: .25; background: none; }
   .tlr i.bye { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 55%, transparent) 0 2px, transparent 2px 4px); box-shadow: none; border: 0; }
   .tlr i.o { font-style: normal; font-size: .52rem; line-height: 15px; text-align: center; overflow: hidden; }
   .tlr i.b { box-shadow: inset 0 0 0 1.5px var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); } .tlr i.s { background: var(--c); }
-  .tlh { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)); gap: 2px; font-size: .55rem; color: var(--dtf-dim); text-align: center; } .tlh span:first-child { visibility: hidden; }
+  .tlh { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)) 40px; gap: 2px; font-size: .55rem; color: var(--dtf-dim); text-align: center; } .tlh span:first-child { visibility: hidden; }
   .key { display: flex; gap: 12px; font-size: .68rem; color: var(--dtf-dim); margin: 6px 0 2px; } .key i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -.1em; margin-right: 4px; background: var(--dtf-dim); } .key i.b { background: none; box-shadow: inset 0 0 0 1.5px var(--dtf-dim); }
   .ev { display: grid; grid-template-columns: 50px 52px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--dtf-border); font-size: .8rem; white-space: nowrap; } .ev:first-of-type { border-top: 0; }
   .evw { border-top: 1px solid var(--dtf-border); } .evw:first-of-type { border-top: 0; } .evw .ev { border-top: 0; }
@@ -249,7 +250,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=63'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=64'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
@@ -335,17 +336,17 @@
   function bodyEmoji(b) { if (/^suspension/i.test(b || '')) return '\u26D4'; return window.DTFLog && window.DTFLog.injEmoji ? (window.DTFLog.injEmoji(b) || '\uD83E\uDD15') : '\uD83E\uDD15'; }
   function tOwn(r, d) {
     var inj = injBlock(d);
-    if (!d.own.length) return '<p class="none">No roster weeks yet (he was drafted before the league moved to Sleeper in 2021).</p>' + inj.grid + inj.sum;
+    if (!d.own.length) return '<p class="none">No roster weeks yet (he was drafted before the league moved to Sleeper in 2021).</p>' + inj.sum;
     var ys = []; d.own.forEach(function (o) { if (ys.indexOf(o[1]) < 0) ys.push(o[1]); }); ys.sort();
-    var thr = IX.through, hd = '<div class="tlh"><span>.</span>' + Array.apply(null, Array(17)).map(function (_, i) { return '<span>' + ((i + 1) % 2 ? i + 1 : '') + '</span>'; }).join('') + '</div>';
-    var tl = ys.map(function (y) {
+    var thr = IX.through, hd = '<div class="tlh"><span>.</span>' + Array.apply(null, Array(17)).map(function (_, i) { return '<span>' + ((i + 1) % 2 ? i + 1 : '') + '</span>'; }).join('') + '<span class="tm" data-tip="Games missed to injury, IR or a suspension (bye weeks inside a stretch not counted)">Out</span></div>';
+    var tl = ys.slice().reverse().map(function (y) {
       var cells = []; for (var w = 0; w < 17; w++) cells.push(['', null]);
       d.own.forEach(function (o) { if (o[1] !== y) return; for (var w = 0; w < o[2].length && w < 17; w++) { var c = o[2][w]; if (c !== '-') cells[w] = [c, o[0]]; } });
       return '<div class="tlr"><b>' + yy(y) + '</b>' + cells.map(function (c, w) { var off = w + 1 > (thr[y] || 17); var bye = (d.bye || {})[y] === w + 1;
         if (bye) return '<i class="bye" style="' + (c[1] ? '--c:' + mcol(IX.managers.indexOf(c[1])) : '--c:var(--dtf-dim)') + '" data-tip="' + (c[1] ? esc(c[1]) + ' \u00B7 ' : '') + 'Bye"></i>';
         var out = c[1] && ((d.out || {})[y] || []).indexOf(w + 1) >= 0;
         var pt = ((d.wp || {})[y] || [])[w], ob = ((d.ob || {})[y] || {})[w + 1];
-        return c[1] ? '<i class="' + c[0] + (out ? ' o' : '') + '"' + (out ? ' data-b="' + esc(ob || '') + '"' : '') + ' style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + esc(c[1]) + ' \u00B7 ' + (out ? 'Out' + (ob ? ' - ' + esc(ob) : '') : (c[0] === 's' ? 'Start' : 'Bench') + (pt != null ? ' \u00B7 ' + f1(pt) : '')) + '">' + (out ? bodyEmoji(ob) : '') + '</i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '</div>';
+        return c[1] ? '<i class="' + c[0] + (out ? ' o' : '') + '"' + (out ? ' data-b="' + esc(ob || '') + '"' : '') + ' style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + esc(c[1]) + ' \u00B7 ' + (out ? 'Out' + (ob ? ' - ' + esc(ob) : '') : (c[0] === 's' ? 'Start' : 'Bench') + (pt != null ? ' \u00B7 ' + f1(pt) : '')) + '">' + (out ? bodyEmoji(ob) : '') + '</i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '<span class="tm" data-y="' + y + '"></span></div>';
     }).join('');
     var rows = d.mgr.map(function (m) { return { m: m[0], R: m[1], S: m[2], B: m[1] - m[2], W: m[5], L: m[6], P: m[3], G: m[2] ? m[3] / m[2] : null, H: m[8] ? m[7] / m[8] : null, pc: m[1] ? m[2] / m[1] : null }; });
     rows.sort(function (a, b) { var x = a[OWNSORT.k], y = b[OWNSORT.k]; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * OWNSORT.d || (a.m < b.m ? -1 : 1); });
@@ -356,7 +357,7 @@
       return '<tr' + (hl ? ' style="background:color-mix(in srgb,var(--dtf-accent) 14%,transparent)"' : '') + '><td class="l"><i class="dot" style="background:' + mcol(IX.managers.indexOf(x.m)) + '"></i>' + esc(x.m) + '</td><td>' + x.R + '</td><td>' + x.S + '</td><td>' + x.B + '</td><td>' + x.W + '</td><td>' + x.L + '</td><td>' + f1(x.P) + '</td><td>' + f1(x.G) + '</td><td>' + f1(x.H) + '</td></tr>';
     }).join('');
     return '<h3>Week by week <span style="text-transform:none;letter-spacing:0">— color = manager</span></h3>' + hd + tl + '<div class="key"><span><i></i>Started</span><span><i class="b"></i>Rostered, not started</span><span><i class="bye" style="background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dtf-dim) 40%,transparent) 0 2px,transparent 2px 4px)"></i>Bye week</span><span>\uD83E\uDDB5 Ruled out or on IR (icon = body part)</span></div>' +
-      inj.grid + '<h3>Manager comparison</h3><table><thead><tr>' + th('m', 'Manager', 'Manager', 1) + th('R', 'Rost', 'Weeks on his roster, bye weeks not counted') + th('S', 'Start', 'Weeks he started him') + th('B', 'Bench', 'Weeks on the roster but not started') + th('W', 'W', 'Wins as that manager\u2019s starter') + th('L', 'L', 'Losses as that manager\u2019s starter') + th('P', 'Pts', 'Points as his starter') + th('G', 'PPG', 'Points per start') + th('H', 'Bench PPG', 'Points per week on his bench while healthy (not ruled out, not on IR, not a bye week)') + '</tr></thead><tbody>' + tb + '</tbody></table>' + inj.sum;
+      '<h3>Manager comparison</h3><table><thead><tr>' + th('m', 'Manager', 'Manager', 1) + th('R', 'Rost', 'Weeks on his roster, bye weeks not counted') + th('S', 'Start', 'Weeks he started him') + th('B', 'Bench', 'Weeks on the roster but not started') + th('W', 'W', 'Wins as that manager\u2019s starter') + th('L', 'L', 'Losses as that manager\u2019s starter') + th('P', 'Pts', 'Points as his starter') + th('G', 'PPG', 'Points per start') + th('H', 'Bench PPG', 'Points per week on his bench while healthy (not ruled out, not on IR, not a bye week)') + '</tr></thead><tbody>' + tb + '</tbody></table>' + inj.sum;
   }
   function mi() { return ST.mgr === '' ? -1 : +ST.mgr; }
   function bindOwn() { var t = $('db').querySelector('table'); if (t) t.querySelector('thead').addEventListener('click', function (e) { var h = e.target.closest('th[data-o]'); if (!h) return; var k = h.dataset.o; OWNSORT = { k: k, d: OWNSORT.k === k ? -OWNSORT.d : (k === 'm' ? 1 : -1) }; tab(); }); }
@@ -421,7 +422,7 @@
   function injBlock(d) {
     var sg = d.sg.length ? '<h3>Shotguns delivered (' + d.sg.length + ')</h3>' + d.sg.map(function (s) { return '<div class="ev" style="grid-template-columns:50px minmax(0,1fr) auto"><span class="d">' + yy(s[0]) + ' wk ' + s[1] + '</span><span class="w"><b>' + esc(s[2] || '?') + '</b> started him and got nothing</span><span class="p">' + (s[3] ? 'served' : 'owed') + '</span></div>'; }).join('') + '<p class="note">A Shotgun is a started player who was ruled out and scored nothing.</p>' : '';
     setTimeout(function () { injPaint(d); }, 0);
-    return { grid: '<h3>Injuries by week</h3><div id="injgrid"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div>', sum: '<h3>Injury breakdown</h3><div id="injsum"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div>' + sg };
+    return { sum: '<h3>Injury breakdown</h3><div id="injsum"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div>' + sg };
   }
   var INJF = {};
   // points per game by status: started while Questionable/Doubtful, started otherwise, and benched while healthy (all his managers together)
@@ -432,15 +433,16 @@
   }
   // injuries: summary + stacked seasons from data/inj (built by tools/build_injury_history.py); rendered by DTFLog.injView
   function injPaint(d) {
-    var id = ST.sel; if (!$('injgrid') || !id) return;
+    var id = ST.sel; if (!$('injsum') || !id) return;
     var ys = Object.keys(IX.through || {}).sort().reverse(); if (!ys.length) ys = ['2026', '2025', '2024', '2023', '2022', '2021'];
     Promise.all([loadLogLib(), fetch('/data/players_slim.json').then(function (r) { return r.json(); }).catch(function () { return {}; })].concat(ys.map(function (y) { return INJF[y] || (INJF[y] = fetch('/data/inj/' + y + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })); }))).then(function (a) {
-      if (!$('injgrid') || ST.sel !== id) return;
+      if (!$('injsum') || ST.sel !== id) return;
       window.DTFLog.injCss();
       var iv = window.DTFLog.injView({ split: true, col: function (m) { return mcol(IX.managers.indexOf(m)); }, cur: (a[1] || {})[id], ppg: benchPpg(d), seasons: ys.map(function (y, k) {
         var hold = {}; d.own.forEach(function (o) { if (String(o[1]) !== String(y)) return; for (var w = 0; w < o[2].length; w++) if (o[2][w] !== '-') hold[w + 1] = { m: o[0], s: o[2][w] === 's' }; });
         return { season: y, bye: (d.bye || {})[y], e: (((a[2 + k] || {}).p) || {})[id], hold: function (w) { return hold[w] || null; } }; }) });
-      $('injgrid').innerHTML = iv.grid; if ($('injsum')) $('injsum').innerHTML = iv.sum;
+      $('injsum').innerHTML = iv.sum;
+      [].forEach.call($('db').querySelectorAll('.tlr .tm[data-y]'), function (t) { var n = iv.out[t.getAttribute('data-y')]; t.textContent = n ? n + ' wk' + (n === 1 ? '' : 's') : ''; });
     });
   }
 
