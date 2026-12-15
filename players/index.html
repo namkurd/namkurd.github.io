@@ -66,6 +66,7 @@
   .tlr i { display: block; height: 15px; border-radius: 3px; background: color-mix(in srgb, var(--dtf-text) 7%, transparent); } .tlr i.off { opacity: .25; background: none; }
   .tlr i.bye { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 55%, transparent) 0 2px, transparent 2px 4px); box-shadow: none; border: 0; }
   .tlr i.o { font-style: normal; font-size: .52rem; line-height: 15px; text-align: center; overflow: hidden; }
+  .tlr i .pp { font-style: normal; } .tlr i.s, .tlr i.b { font-style: normal; font-size: .5rem; line-height: 15px; text-align: center; font-weight: 700; color: #fff; text-shadow: 0 0 2px #000; letter-spacing: -.02em; white-space: nowrap; overflow: visible; } .tlr i.b { color: var(--dtf-text); text-shadow: none; } .tlr i sup { font-size: .36rem; font-weight: 800; vertical-align: top; position: relative; top: 1px; margin-left: 0; color: #ffd24a; text-shadow: 0 0 2px #000; line-height: 1; } .tlr i.sq { font-size: .5rem; }
   .tlr i.b { box-shadow: inset 0 0 0 1.5px var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); } .tlr i.s { background: var(--c); }
   .tlh { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)) 40px; gap: 2px; font-size: .55rem; color: var(--dtf-dim); text-align: center; } .tlh span:first-child { visibility: hidden; }
   .key { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: .68rem; color: var(--dtf-dim); margin: 6px 0 2px; } .key i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -.1em; margin-right: 4px; background: var(--dtf-dim); } .key i.b { background: none; box-shadow: inset 0 0 0 1.5px var(--dtf-dim); }
@@ -370,6 +371,7 @@
   var OWNSORT = { k: 'S', d: -1 };
   // the icon for the body part a week was missed with (suspension and personal reasons have their own)
   function bodyEmoji(b) { if (/^suspension/i.test(b || '')) return '\u26D4'; return window.DTFLog && window.DTFLog.injEmoji ? (window.DTFLog.injEmoji(b) || '\uD83E\uDD15') : '\uD83E\uDD15'; }
+  function sgwk(d, y, w) { return (d.sg || []).some(function (g) { return String(g[0]) === String(y) && g[1] === w; }); }
   function tOwn(r, d) {
     var inj = injBlock(d);
     var ys = []; d.own.forEach(function (o) { if (ys.indexOf(o[1]) < 0) ys.push(o[1]); }); ys.sort();
@@ -383,7 +385,7 @@
         if (bye) return '<i class="bye" style="' + (c[1] ? '--c:' + mcol(IX.managers.indexOf(c[1])) : '--c:var(--dtf-dim)') + '" data-tip="' + (c[1] ? esc(c[1]) + ' \u00B7 ' : '') + 'Bye"></i>';
         var out = c[1] && ((d.out || {})[y] || []).indexOf(w + 1) >= 0;
         var pt = ((d.wp || {})[y] || [])[w], ob = ((d.ob || {})[y] || {})[w + 1];
-        return c[1] ? '<i class="' + c[0] + (out ? ' o' : '') + '"' + (out ? ' data-b="' + esc(ob || '') + '"' : '') + ' style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + esc(c[1]) + ' \u00B7 ' + (out ? 'Out' + (ob ? ' - ' + esc(ob) : '') : (c[0] === 's' ? 'Start' : 'Bench') + (pt != null ? ' \u00B7 ' + f1(pt) : '')) + '">' + (out ? bodyEmoji(ob) : '') + '</i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '<span class="tm" data-y="' + y + '"></span></div>';
+        return c[1] ? '<i class="' + c[0] + (out ? ' o' : '') + '"' + (out ? ' data-b="' + esc(ob || '') + '"' : '') + ' style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + esc(c[1]) + ' \u00B7 ' + (out ? 'Out' + (ob ? ' - ' + esc(ob) : '') : (c[0] === 's' ? 'Start' : 'Bench') + (pt != null ? ' \u00B7 ' + f1(pt) : '')) + '"' + (!out && pt != null ? ' data-pt="' + Math.round(pt) + '"' : '') + '>' + (out ? bodyEmoji(ob) : sgwk(d, y, w + 1) ? '\uD83E\uDD6B' : pt != null ? '<span class="pp">' + Math.round(pt) + '</span>' : '') + '</i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '<span class="tm" data-y="' + y + '"></span></div>';
     }).join('');
     var rows = d.mgr.map(function (m) { return { m: m[0], R: m[1], S: m[2], B: m[1] - m[2], W: m[5], L: m[6], P: m[3], G: m[2] ? m[3] / m[2] : null, H: m[8] ? m[7] / m[8] : null, pc: m[1] ? m[2] / m[1] : null }; });
     rows.sort(function (a, b) { var x = a[OWNSORT.k], y = b[OWNSORT.k]; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * OWNSORT.d || (a.m < b.m ? -1 : 1); });
@@ -475,7 +477,7 @@
         if (bye) { if (x.bx[w]) { cell.classList.add('rx'); cell.setAttribute('data-tip', (tip || 'Bye') + ' \u00B7 injury continues'); } continue; }
         if (c === '.') continue;
         var nmc = nm && nm.charAt(0) === '~' ? nm.slice(1) : nm, st = ISTAT[c][0] + (nmc ? ' - ' + nmc : c === 'I' ? ' - healthy scratch' : ''), owned = /(^| )(s|b)( |$)/.test(cell.className);
-        if (owned) { if (c === 'Q' || c === 'D' || c === 'I') { cell.classList.add('sq'); cell.textContent = c; cell.setAttribute('data-tip', tip + ' \u00B7 ' + st); } continue; }
+        if (owned) { if (c === 'Q' || c === 'D' || c === 'I') { cell.classList.add('sq'); if (cell.querySelector('.pp')) cell.insertAdjacentHTML('beforeend', '<sup>' + c + '</sup>'); else cell.textContent = c; cell.setAttribute('data-tip', tip + ' \u00B7 ' + st); } continue; }
         cell.className = 'u'; cell.style.background = ISTAT[c][1];
         cell.textContent = c === 'Q' || c === 'D' || c === 'I' ? c : c === 'S' && nm === '~Suspension' ? '\u26D4' : bodyEmoji(nm);
         cell.setAttribute('data-tip', 'Not rostered \u00B7 ' + st);
