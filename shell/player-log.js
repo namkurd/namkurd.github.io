@@ -84,11 +84,16 @@
   function fmt(v) { if (v == null) return '-'; var r = Math.round(v * 100) / 100; return String(r % 1 ? r.toFixed(Math.abs(r * 10 - Math.round(r * 10)) < 1e-9 ? 1 : 2) : r); }
 
   // ---- ranks, from every player's season totals under this league's scoring
-  var POSFIX = { '12530': 'WR' };   // Travis Hunter: Sleeper lists him as DB, this league plays him at WR
+  function offPos(p) {   // a defender who is also eligible at an offensive spot (Travis Hunter: DB/WR) plays offense in this league
+    var pos = p && p.position, fp = (p && p.fantasy_positions) || [], o = ['QB', 'RB', 'WR', 'TE'];
+    if (!pos || o.indexOf(pos) >= 0 || pos === 'K' || pos === 'DEF' || pos === 'FB') return pos;
+    for (var i = 0; i < fp.length; i++) if (o.indexOf(fp[i]) >= 0) return fp[i];
+    return pos;
+  }
   function seasonAll(season) {
     return once('all' + season, function () {
       return get(S + '/' + season + '?season_type=regular&position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=K&position[]=DEF').then(function (a) {
-        return (a || []).map(function (x) { var p = x.player || {}; return { id: String(x.player_id), pos: POSFIX[String(x.player_id)] || p.position, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(), team: x.team || p.team || '', s: x.stats || {} }; }).filter(function (x) { return x.pos && (x.s.gp || x.s.gms_active); });
+        return (a || []).map(function (x) { var p = x.player || {}; return { id: String(x.player_id), pos: offPos(p), name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(), team: x.team || p.team || '', s: x.stats || {} }; }).filter(function (x) { return x.pos && (x.s.gp || x.s.gms_active); });
       });
     });
   }

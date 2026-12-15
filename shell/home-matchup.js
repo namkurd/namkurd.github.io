@@ -83,6 +83,12 @@
     });
   }
   // The projections feed is big (every player in the league), so keep just the players who have a projection, only the stats this league scores, for 20 minutes
+  function offPos(p) {   // defender also eligible on offense (Travis Hunter DB/WR): plays offense here
+    var pos = p && p.position, fp = (p && p.fantasy_positions) || [], o = ['QB', 'RB', 'WR', 'TE'];
+    if (!pos || o.indexOf(pos) >= 0 || pos === 'K' || pos === 'DEF' || pos === 'FB') return pos;
+    for (var i = 0; i < fp.length; i++) if (o.indexOf(fp[i]) >= 0) return fp[i];
+    return pos;
+  }
   function loadProj(season, wk, lid, scoring) {
     var key = 'dtf.hmproj.' + season + '.' + wk + '.' + lid, now = Date.now(), old = null;
     try { old = JSON.parse(ls(key) || 'null'); } catch (e) {}
@@ -92,7 +98,7 @@
         var out = {}; (arr || []).forEach(function (e) {
           if (!e || !e.player_id || !e.stats) return; var s = {}, any = false;
           for (var k in scoring) if (typeof e.stats[k] === 'number' && typeof scoring[k] === 'number') { s[k] = e.stats[k]; if (e.stats[k]) any = true; }
-          if (any) out[e.player_id] = { s: s, pos: String(e.player_id) === '12530' ? 'WR' : e.player && e.player.position, team: e.team || (e.player && e.player.team) };
+          if (any) out[e.player_id] = { s: s, pos: offPos(e.player), team: e.team || (e.player && e.player.team) };
         });
         if (!Object.keys(out).length) throw new Error('empty');
         try { localStorage.setItem(key, JSON.stringify({ t: now, p: out })); } catch (e) {}
