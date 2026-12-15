@@ -39,7 +39,7 @@
     ['PYD', 'Passing yards', ['pass_yd'], ['pass_yd'], ['QB']], ['PTD', 'Passing TDs', ['pass_td'], ['pass_td', 'pass_td_40p', 'pass_td_50p'], ['QB']], ['INT', 'Interceptions thrown', ['pass_int'], ['pass_int'], ['QB']],
     ['SCK', 'Times sacked', ['pass_sack'], ['pass_sack'], ['QB']],
     // runners and receivers
-    ['CAR', 'Carries', ['rush_att'], ['rush_att'], SK.concat('QB')], ['RYD', 'Rushing yards', ['rush_yd'], ['rush_yd'], SK.concat('QB')], ['RTD', 'Rushing TDs', ['rush_td'], ['rush_td', 'rush_td_40p'], SK.concat('QB')],
+    ['CAR', 'Carries', ['rush_att'], ['*'], SK.concat('QB')], ['RYD', 'Rushing yards', ['rush_yd'], ['rush_yd'], SK.concat('QB')], ['RTD', 'Rushing TDs', ['rush_td'], ['rush_td', 'rush_td_40p'], SK.concat('QB')],
     ['TAR', 'Targets', ['rec_tgt'], ['*'], SK], ['REC', 'Receptions', ['rec'], ['rec', 'rec_0_4', 'rec_5_9', 'rec_10_19', 'rec_20_29', 'rec_30_39', 'rec_40p'], SK],
     ['YD', 'Receiving yards', ['rec_yd'], ['rec_yd'], SK], ['TD', 'Receiving TDs', ['rec_td'], ['rec_td', 'rec_td_40p', 'rec_td_50p'], SK],
     ['1st D', 'First downs (passing + rushing + receiving)', ['pass_fd', 'rush_fd', 'rec_fd'], ['pass_fd', 'rush_fd', 'rec_fd', 'bonus_fd_qb', 'bonus_fd_rb', 'bonus_fd_wr', 'bonus_fd_te'], SK.concat('QB')],
@@ -77,7 +77,7 @@
     // groups run in the order that matters for the position: receivers read receiving then rushing, backs rushing then receiving, QBs passing then rushing
     var ORD = { QB: ['', 'PASSING', 'RUSHING'], RB: ['', 'RUSHING', 'RECEIVING'], WR: ['', 'RECEIVING', 'RUSHING'], TE: ['', 'RECEIVING', 'RUSHING'] }[P] || [], rest = ['RETURNS', 'MISC'];
     function rank(c) { var g = groupOf(c, P), i = ORD.indexOf(g); return i >= 0 ? i : ORD.length + Math.max(0, rest.indexOf(g)); }
-    return COLS.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { var c = x.c; return c[4].indexOf(P) >= 0 && (c[3].indexOf('*') >= 0 || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; })); })
+    return COLS.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { var c = x.c; if (c[0] === 'CAR' && (P === 'WR' || P === 'TE') && !(typeof sc.rush_att === 'number' && sc.rush_att !== 0)) return false; return c[4].indexOf(P) >= 0 && (c[3].indexOf('*') >= 0 || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; })); })
       .sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
   }
   function colSign(c, sc) { var t = 0; c[3].forEach(function (k) { if (typeof sc[k] === 'number') t += sc[k]; }); return t < 0 ? -1 : 1; }   // (TAR has no weight: counts as a plain more-is-better stat)
@@ -105,7 +105,7 @@
   // ['N', y, r]: grey normally, yellow at y, red at r (a cost stat: turnovers, misses). Missing = always grey. Weekly bars for a starter, not season totals.
   var ONE = ['G', 1, 1], COST = ['N', 1, 1];
   var RULES = {
-    QB: { 'SNP%': [50, 90], ATT: [26, 34], CMP: [16, 23], INC: ['rev', 7, 13], PYD: [200, 275], PTD: [1, 2], INT: ['N', 1, 2], SCK: ['N', 3, 4], RYD: ['G', 15, 40], RTD: ONE, '1st D': [8, 14], FUM: COST, FL: COST, '2PT': ONE, BON: ONE },
+    QB: { 'SNP%': [50, 90], ATT: [26, 34], CMP: [16, 23], INC: ['rev', 7, 13], PYD: [200, 275], PTD: [1, 2], INT: ['N', 1, 2], SCK: ['N', 3, 4], CAR: ['G', 4, 7], RYD: ['G', 15, 40], RTD: ONE, '1st D': [8, 14], FUM: COST, FL: COST, '2PT': ONE, BON: ONE },
     RB: { 'SNP%': [40, 65], CAR: [8, 15], RYD: [30, 65], RTD: ONE, TAR: [2, 4], REC: [2, 4], YD: [10, 30], TD: ONE, '1st D': [2, 4], STTD: ONE, '2PT': ONE, FUM: COST, FL: COST, BON: ONE },
     WR: { 'SNP%': [55, 80], TAR: [4, 8], REC: [3, 6], YD: [35, 70], TD: ONE, RTD: ONE, '1st D': [2, 4], STTD: ONE, '2PT': ONE, FUM: COST, FL: COST, BON: ONE },
     TE: { 'SNP%': [50, 75], TAR: [3, 6], REC: [2, 5], YD: [25, 55], TD: ONE, RTD: ONE, '1st D': [1, 3], STTD: ONE, '2PT': ONE, FUM: COST, FL: COST, BON: ONE },
