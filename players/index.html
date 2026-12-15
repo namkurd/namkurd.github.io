@@ -114,7 +114,7 @@
   <div class="head"><span class="cnt" id="cnt"></span><input type="search" id="q" placeholder="Search" aria-label="Search players (name, team or college)"><div id="lbr" class="lbr" hidden></div><select id="lbs" aria-label="Season" hidden></select><select id="mgr" aria-label="View as manager"></select></div>
   <div class="bar2">
     <div class="seg" id="grp"><button data-g="lb" aria-pressed="true">Leaderboard</button><button data-g="overview" aria-pressed="false">Overview</button><button data-g="moves" aria-pressed="false">Moves</button><button data-g="auction" aria-pressed="false">Auction</button><button data-g="health" aria-pressed="false">Injuries</button></div>
-    <div class="seg" id="pos"><button data-p="" aria-pressed="true">All</button><button data-p="QB" aria-pressed="false">QB</button><button data-p="RB" aria-pressed="false">RB</button><button data-p="WR" aria-pressed="false">WR</button><button data-p="TE" aria-pressed="false">TE</button><button data-p="FLEX" aria-pressed="false" data-tip="RB, WR and TE together">FLEX</button><button data-p="K" aria-pressed="false">K</button><button data-p="DEF" aria-pressed="false">DEF</button></div>
+    <div class="seg" id="pos"><button data-p="" aria-pressed="true">All</button><button data-p="QB" aria-pressed="false">QB</button><button data-p="RB" aria-pressed="false">RB</button><button data-p="WR" aria-pressed="false">WR</button><button data-p="TE" aria-pressed="false">TE</button><button data-p="FLEX" aria-pressed="false" data-tip="RB, WR and TE together">FLEX</button><button data-p="SFLEX" aria-pressed="false" data-tip="QB, RB, WR and TE together (superflex)">SFLEX</button><button data-p="K" aria-pressed="false">K</button><button data-p="DEF" aria-pressed="false">DEF</button></div>
   </div>
   <div class="split"><div class="tw" id="tw"><table class="lt" id="lt"></table><div id="lbh" hidden><div id="lbt"></div></div></div><aside class="det empty" id="det">Pick a player to see his ownership, moves, auction history, plays and injuries.</aside></div>
 </div>
@@ -164,6 +164,7 @@
     avg: { h: 'Avg $', tip: 'Average auction price', d: -1, f: f0 },
     adp: { h: 'ADP', tip: 'Average draft position: his average overall pick number across the drafts he went in', d: 1, f: f1 },
     avgRd: { h: 'Avg rd', tip: 'Average round he was taken in', d: 1, f: f1 },
+    posAdp: { h: 'Pos ADP', tip: 'Where he went among players at his position, ranked by ADP (RB4 = the fourth running back off the board)', d: 1, f: f0 },
     bestPk: { h: 'Best pick', tip: 'Earliest overall pick he was ever taken at', d: 1, f: f0 },
     worstPk: { h: 'Latest pick', tip: 'Latest overall pick he was ever taken at', d: 1, f: f0 },
     maxBid: { h: 'Top $', tip: 'Highest auction price', d: -1 },
@@ -180,7 +181,7 @@
     best: { h: 'Best', tip: 'His best single game as a starter', d: -1, f: f1 }
   };
   var GROUPS = { overview: ['pts', 'wins', 'losses', 'titles', 'finals', 'sackos', 'shotguns', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'ic0', 'ic1', 'ic2', 'ic3', 'ic4'] };
-  var DEFSORT = { overview: 'pts', moves: 'trades', auction: 'spent', health: 'injOut' }, DEFDIR = {};
+  var DEFSORT = { overview: 'pts', moves: 'trades', auction: 'spent', health: 'injOut' }, DEFDIR = {}, PADP = null;
   var MGI = { wkRost: 1, wkStart: 2, pts: 3, adds: 4, drops: 5, trades: 6, fab: 7, drafts: 8, spent: 9, titles: 10, plays: 11, shotguns: 12, wins: 13, losses: 14, finals: 15 };
   function val(r, k) {
     if (ST.mgr !== '') {
@@ -192,6 +193,10 @@
       if (k === 'owners') return null;
     }
     if (k === 'avg') return r.drafts ? r.spent / r.drafts : null;
+    if (k === 'posAdp') {
+      if (!PADP) { PADP = {}; var by = {}; R.forEach(function (x) { var v = val(x, 'adp'); if (v != null) (by[x.pos] = by[x.pos] || []).push([v, x.id]); }); Object.keys(by).forEach(function (ps) { by[ps].sort(function (p, q) { return p[0] - q[0]; }).forEach(function (e, i) { PADP[e[1]] = i + 1; }); }); }
+      return PADP[r.id] || null;
+    }
     if (k === 'adp' || k === 'avgRd' || k === 'bestPk' || k === 'worstPk') {
       var dr = (XL && XL.detail && XL.detail[r.id] && XL.detail[r.id].dr) || [], who = ST.mgr === '' ? null : MG[+ST.mgr];
       dr = dr.filter(function (x) { return x[3] && (who == null || x[1] === who); }); if (!dr.length) return null;
@@ -205,7 +210,7 @@
   function view() {
     var q = ST.q.toLowerCase().trim().split(/\s+/).filter(Boolean), mi = ST.mgr === '' ? -1 : +ST.mgr;
     var out = R.filter(function (r) {
-      if (ST.pos && (ST.pos === 'FLEX' ? ['RB', 'WR', 'TE'].indexOf(r.pos) < 0 : r.pos !== ST.pos)) return false;
+      if (ST.pos && (ST.pos === 'SFLEX' ? ['QB', 'RB', 'WR', 'TE'].indexOf(r.pos) < 0 : ST.pos === 'FLEX' ? ['RB', 'WR', 'TE'].indexOf(r.pos) < 0 : r.pos !== ST.pos)) return false;
       if (mi >= 0) { r._mg = r.mg.filter(function (x) { return x[0] === mi; })[0]; if (!r._mg) return false; } else r._mg = null;
       if (q.length) { var h = r._s; for (var i = 0; i < q.length; i++) if (h.indexOf(q[i]) < 0) return false; }
       return true;
@@ -262,7 +267,7 @@
     $('lt').innerHTML = '<thead><tr>' + th + '</tr></thead><tbody>' + body + '</tbody>';
   }
   $('lt').addEventListener('click', function (e) {
-    var h = e.target.closest('th'); if (h) { var k = h.dataset.k, s = ST.sort || { k: DEFSORT[ST.g], d: DEFDIR[ST.g] || -1 }; ST.sort = { k: k, d: s.k === k ? -s.d : (k === 'name' || k === 'pos' || k === 'first' || k === 'adp' || k === 'avgRd' || k === 'bestPk' || k === 'worstPk' ? 1 : -1) }; ST.shown = 80; $('tw').scrollTop = 0; paint(); return; }
+    var h = e.target.closest('th'); if (h) { var k = h.dataset.k, s = ST.sort || { k: DEFSORT[ST.g], d: DEFDIR[ST.g] || -1 }; ST.sort = { k: k, d: s.k === k ? -s.d : (k === 'name' || k === 'pos' || k === 'first' || k === 'adp' || k === 'posAdp' || k === 'avgRd' || k === 'bestPk' || k === 'worstPk' ? 1 : -1) }; ST.shown = 80; $('tw').scrollTop = 0; paint(); return; }
     var tr = e.target.closest('tr[data-id]'); if (tr && e.target.closest('td.nm')) pick(tr.dataset.id);   // only the player's name opens his card, not the stat cells
   });
   $('tw').addEventListener('scroll', function () { var t = $('tw'); if (ST.g === 'lb') { if (LB.data && t.scrollTop + t.clientHeight > t.scrollHeight - 300 && ST.lbShown < LB.data.rows.length) { ST.lbShown += 60; var tp = t.scrollTop; paintLb(); t.scrollTop = tp; } return; } if (t.scrollTop + t.clientHeight > t.scrollHeight - 300 && ST.shown < view().length) { ST.shown += 80; var top = t.scrollTop; paint(); t.scrollTop = top; } });
@@ -567,7 +572,7 @@
       // a snake / linear league has no prices: show average draft position instead of dollars
       var auction = Object.keys(b.detail).some(function (id) { return b.detail[id].dr.some(function (x) { return x[2] > 0; }); });
       XL.picks = !auction;
-      if (!auction) { GROUPS.auction = ['drafts', 'adp', 'avgRd', 'bestPk', 'worstPk', 'titles', 'first', 'last']; DEFSORT.auction = 'adp'; DEFDIR.auction = 1; COLS.drafts.tip = 'Times drafted'; }
+      if (!auction) { GROUPS.auction = ['drafts', 'adp', 'posAdp', 'avgRd', 'bestPk', 'worstPk', 'titles', 'first', 'last']; DEFSORT.auction = 'adp'; DEFDIR.auction = 1; COLS.drafts.tip = 'Times drafted'; }
       DTFLoading.done(); return b.index; })
     : fetch('/data/players/index.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })).then(boot).catch(function (e) { try { console.error('players boot', e && e.stack || e); } catch (x) {} $('lt').innerHTML = '<tbody><tr class="more"><td>Couldn’t load player data. Check your connection and refresh.</td></tr></tbody>'; });
 })();
