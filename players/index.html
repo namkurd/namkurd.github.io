@@ -461,7 +461,23 @@
     if (!d.dr.length) return '<p class="none">Never drafted at the auction.</p>';
     var tb = d.dr.map(function (x) { return '<tr><td class="l">' + x[0] + '</td><td class="l">' + esc(x[1]) + '</td><td>$' + f0(x[2]) + '</td><td>' + (x[3] || '–') + '</td><td>' + (x[4] ? f1(x[4]) : '–') + '</td><td>' + (x[5] ? r.pos + x[5] : '–') + '</td></tr>'; }).join('');
     var bd = '<div class="bd2"><div><b>' + r.drafts + '</b><span>Times drafted</span></div><div><b>$' + f0(r.spent) + '</b><span>Total spent</span></div><div><b>$' + f0(r.drafts ? r.spent / r.drafts : 0) + '</b><span>Avg price</span></div></div>';
-    return bd + '<table><thead><tr><th class="l">Year</th><th class="l">Manager</th><th data-tip="Winning bid">Price</th><th data-tip="Pick number in the draft (2021 on)">Pick</th><th data-tip="Fantasy points that season">Pts</th><th data-tip="Finish among players at his position that season">Rank</th></tr></thead><tbody>' + tb + '</tbody></table><p class="note">Price is the winning auction bid. Pts and rank are his full-season fantasy finish, whoever owned him.</p>';
+    return bd + priceChart(d.dr) + '<table><thead><tr><th class="l">Year</th><th class="l">Manager</th><th data-tip="Winning bid">Price</th><th data-tip="Pick number in the draft (2021 on)">Pick</th><th data-tip="Fantasy points that season">Pts</th><th data-tip="Finish among players at his position that season">Rank</th></tr></thead><tbody>' + tb + '</tbody></table><p class="note">Price is the winning auction bid. Pts and rank are his full-season fantasy finish, whoever owned him.</p>';
+  }
+  // price history: what he went for at each auction, one dot per year (colored by the buying manager), like the Auction archive's player chart
+  function priceChart(dr) {
+    var rows = dr.filter(function (x) { return x[2] != null; }).slice().sort(function (a, b) { return a[0] - b[0]; });
+    if (rows.length < 2) return '';
+    var W = 340, H = 168, L = 8, Rr = 8, T = 22, B = 24, y0 = rows[0][0], y1 = rows[rows.length - 1][0], mx = Math.max.apply(null, rows.map(function (x) { return x[2]; })) * 1.15 + 1;
+    var X = function (y) { return L + (y1 === y0 ? .5 : (y - y0) / (y1 - y0)) * (W - L - Rr); }, Y = function (v) { return T + (1 - v / mx) * (H - T - B); };
+    var pth = rows.map(function (x, i) { return (i ? 'L' : 'M') + X(x[0]).toFixed(1) + ' ' + Y(x[2]).toFixed(1); }).join(' ');
+    var g = '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="var(--dtf-border)"/>';
+    var dots = rows.map(function (x) {
+      var cx = X(x[0]).toFixed(1), cy = Y(x[2]).toFixed(1), c = mcol(IX.managers.indexOf(x[1]));
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="' + c + '" stroke="var(--dtf-panel)" stroke-width="1.5" data-tip="' + esc(x[1]) + ' \u00B7 ' + x[0] + ' \u00B7 $' + f0(x[2]) + (x[4] ? ' \u00B7 ' + f2(x[4]) + ' pts' : '') + '"/>' +
+        '<text x="' + cx + '" y="' + (cy - 10) + '" text-anchor="middle" font-size="11" font-weight="700" fill="var(--dtf-text)">$' + f0(x[2]) + '</text>' +
+        '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10" fill="var(--dtf-dim)">\u2019' + String(x[0]).slice(2) + '</text>';
+    }).join('');
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;margin:2px 0 8px" role="img" aria-label="Auction price by year">' + g + '<path d="' + pth + '" fill="none" stroke="var(--dtf-accent)" stroke-width="2" stroke-linejoin="round"/>' + dots + '</svg>';
   }
   /* top plays: green plays on this page, orange opens YouTube (same test and cache key as Home) */
   var EMB = {}; try { EMB = JSON.parse(ls('rumbles.embed') || '{}') || {}; } catch (e) {}
