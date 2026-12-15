@@ -139,7 +139,7 @@
   function fnote(pos, th) {
     var b = th && th[pos === 'FB' ? 'RB' : pos], P = pos === 'FB' ? 'RB' : pos;
     return '<div class="gnote">Colors are weekly bars for a ' + esc(P) + ' starter: <span class="gg2">green</span> strong, <span class="yy2">yellow</span> usable, <span class="rr2">red</span> weak, grey rare or low-impact. ' +
-      (b ? 'FPTS: green &ge; ' + fmt(b.g) + ' (' + esc(P) + Math.ceil(b.B / 2) + ' pace, a top-half starter), yellow &ge; ' + fmt(b.y) + ' (' + esc(P) + b.S + ' pace, the last ' + esc(P) + ' who starts counting flex spots) in this ' + b.teams + '-team league&rsquo;s scoring. Earlier seasons are colored by their per-game average.' : '') + '</div>';
+      (b ? 'FPTS: green &ge; ' + fmt(b.g) + ' (' + esc(P) + Math.ceil(b.B / 2) + ' pace, a top-half starter), yellow &ge; ' + fmt(b.y) + ' (' + esc(P) + b.S + ' pace, the last ' + esc(P) + ' who starts counting flex spots) in this ' + b.teams + '-team league&rsquo;s scoring.' : '') + '</div>';
   }
 
   // ---- table
@@ -180,8 +180,8 @@
     if (played) {
       var tsum = function (arr) { var t = 0; arr.forEach(function (x) { if (x != null) t += x; }); return t; }, so = 0, st = 0;
       lines.forEach(function (e) { var q = e && e.stats || {}; if (q.off_snp && q.tm_off_snp) { so += q.off_snp; st += q.tm_off_snp; } });
-      // earlier seasons get the same colors, judged per game played (a season's totals against the weekly bars); once-a-game stats (TD, fumbles) stay plain
-      var pg = !yr && th, avgT = function (arr) { return tsum(arr) / played; }, tc = function (label, v) { if (!pg) return ''; var r = (RULES[P0] || {})[label]; return r && (r[0] === 'G' || r[0] === 'N') ? '' : tier(label, P0, v); };
+      // every season total gets the same colors, judged per game played (a season's totals against the weekly bars); once-a-game stats (TD, fumbles) stay plain
+      var pg = th, avgT = function (arr) { return tsum(arr) / played; }, tc = function (label, v) { if (!pg) return ''; var r = (RULES[P0] || {})[label]; return r && (r[0] === 'G' || r[0] === 'N') ? '' : tier(label, P0, v); };
       h += '<tr class="tot"><td class="s1">TOT</td><td class="s2" title="Finish among ' + esc(pos) + 's in fantasy points">' + (posRk ? esc(pos) + posRk : '') + '</td><td class="n' + (pg ? fpTier(avgT(fp)) : '') + '">' + fmt(tsum(fp)) + '</td>' + (showSnp ? '<td class="n' + (pg ? tier('SNP%', P0, st ? Math.round(100 * so / st) : null) : '') + '">' + (st ? Math.round(100 * so / st) : '-') + '</td>' : '') + cols.map(function (c, j) { return '<td class="n' + (gb[j] ? ' gb' : '') + tc(c[0], avgT(cv[j])) + '">' + fmt(tsum(cv[j])) + '</td>'; }).join('') + '</tr>';
     }
     return h + '</tbody></table></div>' + (yr && th ? fnote(pos, th) : '');
