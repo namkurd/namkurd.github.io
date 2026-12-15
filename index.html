@@ -253,10 +253,12 @@
   /* phones: the song is a small tile (about a quarter of the row) beside the episode; tapping it opens the Suno player */
   .lower { grid-template-columns: minmax(0, 1fr) 25%; }
   .lower .pod { grid-column: 1; grid-row: 1; } .lower .suno { grid-column: 2; grid-row: 1; } .lower .sg { grid-column: 1 / -1; grid-row: 2; }
-  /* an open Mount Rushmore vote: a small tile under the theme song, beside the episode */
-  .lower .mrv { grid-column: 2; grid-row: 2; flex-direction: column; justify-content: center; align-self: stretch; gap: 1px; padding: 5px 3px; border-radius: 14px; text-align: center; font-size: 1.1rem; line-height: 1.1; white-space: normal; }
-  .lower .mrv .sh { display: block; font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; } .lower .mrv .lg, .lower .mrv .xl { display: none; }
-  .lower:has(.mrv:not([hidden])) .pod { grid-row: 1 / span 2; } .lower:has(.mrv:not([hidden])) .sg { grid-row: 3; } .lower:has(.mrv:not([hidden])) .suno .sb { min-height: 0; }
+  /* an open Mount Rushmore vote: one slim line under the episode and theme song, topic on the left (cut with an ellipsis if long), deadline on the right */
+  .lower .mrv { grid-column: 1 / -1; grid-row: 2; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0; overflow: hidden; padding: 0 12px; min-height: 34px; border-radius: 12px; font-size: 1rem; line-height: 1; white-space: nowrap; }
+  .lower .mrv .pm { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .8rem; font-weight: 700; }
+  .lower .mrv .pt { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .lower .mrv .pd { flex: none; color: var(--dtf-dim); } .lower .mrv .pd b { color: var(--dtf-accent); }
+  .lower .mrv .sh, .lower .mrv .lg, .lower .mrv .xl { display: none; }
+  .lower:has(.mrv:not([hidden])) .sg { grid-row: 3; }
   .card.suno { padding: 0; overflow: hidden; background: linear-gradient(160deg, #1b2a5c, #0d1330); border-color: #2c3f86; }
   .suno .sb { all: unset; box-sizing: border-box; width: 100%; height: 100%; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; position: relative; }
   .suno .se { font-size: 1.5rem; line-height: 1; }
@@ -313,8 +315,7 @@
     .lower .pod { grid-column: 1; grid-row: 1; } .lower .suno { grid-column: 1; grid-row: 2; } .lower .sg { grid-column: 2; grid-row: 1 / span 2; }   /* wide: the song sits under the episode; Shotguns stays on the right */
     /* with an open vote on a wide screen: episode, song and vote stack in the left column, Shotguns spans all three on the right */
     .lower:has(.mrv:not([hidden])) .pod { grid-column: 1; grid-row: 1; } .lower:has(.mrv:not([hidden])) .suno { grid-column: 1; grid-row: 2; } .lower:has(.mrv:not([hidden])) .sg { grid-column: 2; grid-row: 1 / span 3; }
-    .lower:has(.mrv:not([hidden])) .suno .sb { min-height: 56px; }
-    .lower .mrv .sh { display: none; } .lower .mrv { min-width: 0; overflow: hidden; } .lower .mrv .xl { display: flex; min-width: 0; font-size: .74rem; white-space: nowrap;} .lower .mrv .xt { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .lower .mrv .xc { flex: none; }  .lower .mrv .xl {  font-weight: 700; letter-spacing: .04em; text-transform: uppercase; } .suno .sb { justify-content: center; }
+    .lower .mrv .pm { display: none; } .lower .mrv { min-width: 0; overflow: hidden; } .lower .mrv .xl { display: flex; min-width: 0; font-size: .74rem; white-space: nowrap;} .lower .mrv .xt { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .lower .mrv .xc { flex: none; }  .lower .mrv .xl {  font-weight: 700; letter-spacing: .04em; text-transform: uppercase; } .suno .sb { justify-content: center; }
     .lower .mrv { grid-column: 1; grid-row: 3; flex-direction: row; justify-content: center; gap: 10px; padding: 0 16px; min-height: 48px; }
     .suno .sb { flex-direction: row; justify-content: center; gap: 12px; padding: 0 16px; min-height: 56px; } .suno .sb small { font-size: .76rem; }
     /* wide: the card is not made taller; the picture stays about its old size and the name sits under 'Episode N' in the text column */
@@ -521,7 +522,7 @@
     var today = et({ year: 'numeric', month: 'numeric', day: 'numeric' }) === new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric' });
     var when = today ? 'today' : et({ weekday: 'short' });
     var a = $('mrv'); a.href = v.href || 'https://dtf-club.slack.com/archives/C0CJXBMAYHM';
-    a.innerHTML = '\uD83D\uDDF3 <span class="lg">Mount Rushmore vote \u00b7 closes <b>' + esc(when) + '</b></span><span class="sh">Vote \u00b7 <b>' + esc(when) + '</b></span><span class="xl"><span class="xt">Vote for Mount Rushmore' + (v.topic ? ': ' + esc(v.topic) : '') + '</span><span class="xc"> \u00b7 closes <b>' + esc(when) + '</b></span></span>'; a.title = 'Mount Rushmore' + (v.episode ? ' \u00b7 Episode ' + v.episode : '') + (v.topic ? ': ' + v.topic : '');
+    a.innerHTML = '\uD83D\uDDF3 <span class="lg">Mount Rushmore vote \u00b7 closes <b>' + esc(when) + '</b></span><span class="pm"><span class="pt">Mt. Rushmore' + (v.topic ? ': ' + esc(v.topic) : '') + '</span><span class="pd">Vote by <b>' + esc(when) + '</b></span></span><span class="sh">Vote \u00b7 <b>' + esc(when) + '</b></span><span class="xl"><span class="xt">Vote for Mount Rushmore' + (v.topic ? ': ' + esc(v.topic) : '') + '</span><span class="xc"> \u00b7 closes <b>' + esc(when) + '</b></span></span>'; a.title = 'Mount Rushmore' + (v.episode ? ' \u00b7 Episode ' + v.episode : '') + (v.topic ? ': ' + v.topic : '');
     a.hidden = false;
   }).catch(function () {});
   $('ir2').addEventListener('click', irTap);
