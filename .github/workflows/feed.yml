@@ -70,6 +70,9 @@ jobs:
         env:
           SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
         run: python3 tools/sync_sources.py
+      - name: "Shotguns again (the Record Book was just nudged: pick up the finished week it recomputed)"
+        continue-on-error: true
+        run: python3 tools/build_shotguns.py
       - name: "Weekly recap (top plays, game of the week, records, standings)"
         continue-on-error: true
         env:
