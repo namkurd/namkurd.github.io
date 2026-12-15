@@ -376,7 +376,11 @@ def main():
             pl = P.get(pid)
             if not pl:
                 continue
+            bs0 = re.sub(r'(\d+)(\D)', lambda m: m.group(2) * int(m.group(1)), ent[2] or '')
             for i, ch in enumerate(wk):
+                nm0 = ent[1][ord(bs0[i]) - 97] if i < len(bs0) and bs0[i] != '.' and ord(bs0[i]) - 97 < len(ent[1]) else ''
+                if nm0.startswith('~') and not nm0.lower().startswith('~suspension'):
+                    continue   # a personal absence is not an injury
                 if ch in 'RPS' and any(yy == y and len(arr) > i and arr[i] != '-' for (m, yy), arr in pl['own'].items()):
                     pl.setdefault('outwk', collections.defaultdict(set))[y].add(i + 1)
     # started points when listed Questionable/Doubtful vs. when not listed
@@ -520,7 +524,7 @@ def main():
         det = {'bye': {str(y): bye_of(pid, y) for y in sorted({o[1] for o in own}) if bye_of(pid, y)}, 'own': own, 'mgr': mgr, 'tx': sorted(pl['tx'], key=lambda t: (t[0], t[1])), 'dr': sorted(pl['dr']), 'ch': sorted(pl['ch']), 'sk': sorted(pl['sk']), 'fn': sorted(pl['fn']), 'tp': tp, 'sg': sorted(pl['sg']), 'out': {str(y): sorted(ws) for y, ws in (pl.get('outwk') or {}).items()}, 'ob': pl.get('ob') or {}, 'wp': {str(y): [r1(v.get(w)) if w in v else None for w in range(1, max(v) + 1)] for y, v in (pl.get('wp') or {}).items()},
                'best': [[r1(g[0]), g[1], g[2], g[3], g[4], g[5]] for g in games], 'tpn': len(pl['tp']),
                'inj': {'O': inj['O'], 'OS': inj['OS'], 'D': inj['D'], 'DS': inj['DS'], 'Q': inj['Q'], 'QS': inj['QS'], 'types': pl['injtypes'].most_common(4),
-                       'ppgQ': r1(sum(pl['sp_q']) / len(pl['sp_q'])) if pl['sp_q'] else None, 'nQ': len(pl['sp_q']), 'ppgOk': r1(sum(pl['sp_ok']) / len(pl['sp_ok'])) if pl['sp_ok'] else None}}
+                       'ppgQ': r1(sum(pl['sp_q']) / len(pl['sp_q'])) if pl['sp_q'] else None, 'nQ': len(pl['sp_q']), 'ppgOk': r1(sum(pl['sp_ok']) / len(pl['sp_ok'])) if pl['sp_ok'] else None, 'nOk': len(pl['sp_ok'])}}
         shards[zlib.crc32(pid.encode()) % SHARDS][pid] = det
     rows.sort(key=lambda r: (-(r[10] or 0), r[1]))
     os.makedirs(OUT, exist_ok=True)
