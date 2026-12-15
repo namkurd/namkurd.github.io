@@ -197,7 +197,6 @@
     {
       "id": "players",
       "leagues": true,
-      "lv": "players",
       "name": "Players",
       "short": "Players",
       "color": "#4f8cff",
