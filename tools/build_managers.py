@@ -600,7 +600,7 @@ def main():
                           'brokenN': len(broken.get(m, []))}
         sh = shot_by.get(m, [])
         res['awards'] = {'titles': res['career']['titles'], 'runnerUps': res['career']['runnerUps'], 'thirds': res['career']['thirds'], 'sackos': res['career']['sackos'], 'seed1': res['career']['seed1'], 'topPf': res['career']['topPf'],
-                         'shotguns': {'earned': len(sh), 'served': sum(1 for s in sh if s.get('done')), 'owed': [{'s': s['season'], 'w': s['week'], 'name': s.get('full') or s.get('player')} for s in sh if not s.get('done')][:6]}}
+                         'shotguns': {'earned': len(sh), 'served': sum(1 for s in sh if s.get('done')), 'owed': [{'s': s['season'], 'w': s['week'], 'name': s.get('full') or s.get('player')} for s in sh if not s.get('done') and s['season'] == cur][:6], 'list': sorted([{'s': s['season'], 'w': s['week'], 'name': s.get('full') or s.get('player'), 'pos': s.get('pos'), 'done': bool(s.get('done'))} for s in sh], key=lambda x: (-x['s'], -x['w']))}}
         json.dump(res, open(os.path.join(OUT, res['id'] + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'), default=lambda o: list(o) if isinstance(o, set) else str(o))
         last = seas[0] if seas else {}
         out_index.append({'id': res['id'], 'name': m, 'active': res['active'], 'years': res['years'], 'titles': len(res['career']['titles']), 'finals': len(res['career']['titles']) + len(res['career']['runnerUps']),
