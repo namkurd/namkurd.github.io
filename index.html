@@ -251,10 +251,10 @@
   /* phones: the song is a small tile (about a quarter of the row) beside the episode; tapping it opens the Suno player */
   .lower { grid-template-columns: minmax(0, 1fr) 25%; }
   .lower .pod { grid-column: 1; grid-row: 1; } .lower .suno { grid-column: 2; grid-row: 1; } .lower .sg { grid-column: 1 / -1; grid-row: 2; }
-  /* an open Mount Rushmore vote: a small tile between the episode and the theme song */
-  .lower .mrv { grid-column: 2; grid-row: 1; flex-direction: column; justify-content: center; align-self: stretch; gap: 1px; padding: 4px 3px; border-radius: 14px; text-align: center; font-size: 1.25rem; line-height: 1.1; white-space: normal; }
+  /* an open Mount Rushmore vote: a small tile under the theme song, beside the episode */
+  .lower .mrv { grid-column: 2; grid-row: 2; flex-direction: column; justify-content: center; align-self: stretch; gap: 1px; padding: 5px 3px; border-radius: 14px; text-align: center; font-size: 1.1rem; line-height: 1.1; white-space: normal; }
   .lower .mrv .sh { display: block; font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; } .lower .mrv .lg { display: none; }
-  .lower:has(.mrv:not([hidden])) { grid-template-columns: minmax(0, 1fr) 19% 22%; } .lower:has(.mrv:not([hidden])) .suno { grid-column: 3; }
+  .lower:has(.mrv:not([hidden])) .pod { grid-row: 1 / span 2; } .lower:has(.mrv:not([hidden])) .sg { grid-row: 3; } .lower:has(.mrv:not([hidden])) .suno .sb { min-height: 0; }
   .card.suno { padding: 0; overflow: hidden; background: linear-gradient(160deg, #1b2a5c, #0d1330); border-color: #2c3f86; }
   .suno .sb { all: unset; box-sizing: border-box; width: 100%; height: 100%; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; position: relative; }
   .suno .se { font-size: 1.5rem; line-height: 1; }
