@@ -203,5 +203,5 @@
       });
     });
   }
-  W.DTFLeagueFab = { build: build };
+  W.DTFLeagueFab = { build: build, label: label, loadDB: loadDB };
 })();

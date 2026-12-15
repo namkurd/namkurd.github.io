@@ -88,7 +88,6 @@
     {
       "id": "trades",
       "leagues": true,
-      "lv": "trades",
       "name": "Trade Network",
       "short": "Trades",
       "color": "#22d3ee",
