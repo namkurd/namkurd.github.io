@@ -123,7 +123,7 @@
   .cotw .hk { display: inline-block; background: var(--red); padding: 2px 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; font-size: .9rem; }
   .cotw p { margin: 6px 0 4px; font-size: 1.5rem; line-height: 1.2; font-weight: 700; } .cotw .cm { font-size: 1rem; color: var(--cream); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; } .cotw .cm b { color: var(--gold); text-transform: uppercase; } .cotw .rx { margin-left: auto; font-weight: 700; }
   .topic { background: var(--ink); border-bottom: 2px solid var(--gold); padding: 6px 10px 7px; } .topic b { display: block; font-size: 1.2rem; line-height: 1.15; margin: 4px 0 5px; font-weight: 700; }
-  .topic .chip { text-transform: uppercase; } .topic .tm { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--cream); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .topic b.l2 { font-size: 1rem; } .topic b.l3 { font-size: .86rem; line-height: 1.2; } .topic b.l4 { font-size: .76rem; line-height: 1.22; font-weight: 600; } .topic .chip { text-transform: uppercase; } .topic .tm { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--cream); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
   .hb { flex: 1; position: relative; height: 8px; background: #ffffff22; } .hb i { background: linear-gradient(90deg, #d9c9a0, var(--gold)); }
   /* shotgun watch: owed punishments, one row per manager with a chip for each */
   .sos { display: flex; flex-direction: column; gap: 3px; } .so { display: grid; grid-template-columns: 2.3rem 1fr; align-items: stretch; gap: 0 9px; background: var(--ink); border-bottom: 2px solid var(--gold); min-width: 0; }
@@ -273,9 +273,10 @@
     .seg.t-race .r.bar { grid-auto-columns: 118px; } .r.bar.cols .c { overflow: visible; text-align: center; }
     .seg.t-coming > .cd { padding: 30px 14px 32px; align-self: center; } .seg.t-coming .cd .cn { font-size: 3.7rem; margin: 10px 0 6px; } .seg.t-coming .cd .cw { font-size: 1.15rem; } .seg.t-coming .cd .hk { white-space: normal; max-width: 100%; font-size: .9rem; }
     .seg.t-slack:not(:has(.cotw)) { grid-template-columns: repeat(3, 1fr); align-content: center; } .seg.t-slack:not(:has(.cotw)) > .topic { grid-column: auto; align-self: stretch; padding: 14px 16px 16px; } .seg.t-slack:not(:has(.cotw)) .topic b { font-size: 1.5rem; margin: 10px 0 12px; } .seg.t-slack:not(:has(.cotw)) .topic .tm { font-size: 1.05rem; }
-    .seg.play { grid-template-columns: 1.7fr 1fr; align-content: start; align-items: start; padding-top: 4px; column-gap: 22px; }
+    .seg.t-slack:not(:has(.cotw)) .topic b.l2 { font-size: 1.28rem; } .seg.t-slack:not(:has(.cotw)) .topic b.l3 { font-size: 1.08rem; } .seg.t-slack:not(:has(.cotw)) .topic b.l4 { font-size: .94rem; }
+    .seg.play { grid-template-columns: 1.7fr 1fr; align-content: start; align-items: stretch; padding-top: 4px; column-gap: 22px; }
     .seg.play > .pcL, .seg.play > .pcR { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-    .seg.play .vid { margin: 0; width: 100%; border: 3px solid var(--gold); }
+    .seg.play .vid { margin: 0; width: 100%; border: 3px solid var(--gold); flex: 1 0 auto; }   /* the video grows to the bottom of the right column (a vertical short gets the room) */
     .seg.c1 .fa, .seg.c3 .sit, .seg.c4 .links { display: block; } .seg.c1 .fa { display: block; }
     /* single-column cards sit in the middle, lists with many rows split in two */
     .seg.t-game, .seg.t-pod, .seg.t-lifetime, .seg.t-coming, .seg.t-shotguns { grid-template-columns: 1fr 1fr; }
@@ -514,7 +515,7 @@
   // text stays on one line where it can: the font shrinks a little at a time until the line fits (down to 70%); a line that still doesn't fit wraps as before
   var WIDE = window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)');
   var ONE = ['.r .t.w', '.r .t.col > span', '.r .t small', '.hdr .hs', '.sit', '.sc .sw', '.cd .cw small', '.mc em', '.tr small', '.rd p span', '.hdr b', '.notes p:not(.q):not(.meet)', '.tr .th b', '.sc .sh small', '.sc .sh b', '.ptz span'];
-  var GROUPS = ['.r .t.sm', '.box p b', '.mc s', '.mc small', '.cd .cn', '.cd .hk', '.topic b', '.tile .tw span', '.tile .tl span', '.dot small', '.sn .pl'];   // lines that sit side by side shrink together so they match
+  var GROUPS = ['.r .t.sm', '.box p b', '.mc s', '.mc small', '.cd .cn', '.cd .hk', '.tile .tw span', '.tile .tl span', '.dot small', '.sn .pl'];   // lines that sit side by side shrink together so they match
   function oneLine(el, min) {
     var cs = getComputedStyle(el); if (cs.display === 'inline') return;
     var base = parseFloat(cs.fontSize), k = 1;
@@ -726,7 +727,7 @@
       var clean = function (t) { t = String(t || '').replace(/[*_~`]/g, '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
       return hdr('League chat', '', '') +
         (c ? '<div class="cotw in"' + ds(1) + '><span class="hk">Comment of the week</span><p>“' + esc(clean(c.text)) + '”</p><div class="cm"><b>' + esc(c.who) + '</b> in #' + esc(c.channel) + '<span class="rx">' + (c.reactions || []).map(function (r) { return em[r.name] ? em[r.name] + (r.count > 1 ? '×' + r.count : '') : ''; }).join(' ') + ' · ' + c.n + ' reactions</span></div></div>' : '') +
-        (s.items || []).map(function (x, i) { return '<div class="topic in"' + ds(i + 3) + '><em class="chip l">#' + esc(x.ch) + '</em><b>' + esc(clean(x.t)) + '</b><div class="tm"><span>' + x.n + ' msgs · ' + x.p + ' people</span></div></div>'; }).join('');
+        (s.items || []).map(function (x, i) { return '<div class="topic in"' + ds(i + 3) + '><em class="chip l">#' + esc(x.ch) + '</em><b' + (function (n) { return n > 240 ? ' class="l4"' : n > 140 ? ' class="l3"' : n > 70 ? ' class="l2"' : ''; })(clean(x.t).length) + '>' + esc(clean(x.t)) + '</b><div class="tm"><span>' + x.n + ' msgs · ' + x.p + ' people</span></div></div>'; }).join('');
     }
     if (s.type === 'shotguns') {
       var nw = s.new || [], ow = s.owed || [], tot = ow.reduce(function (a, r) { return a + r.n; }, 0);
