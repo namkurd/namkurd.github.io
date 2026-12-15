@@ -314,11 +314,11 @@
     /* with an open vote on a wide screen: episode, song and vote stack in the left column, Shotguns spans all three on the right */
     .lower:has(.mrv:not([hidden])) .pod { grid-column: 1; grid-row: 1; } .lower:has(.mrv:not([hidden])) .suno { grid-column: 1; grid-row: 2; } .lower:has(.mrv:not([hidden])) .sg { grid-column: 2; grid-row: 1 / span 3; }
     .lower:has(.mrv:not([hidden])) .suno .sb { min-height: 56px; }
-    .lower .mrv .sh { display: none; } .lower .mrv .xl { display: inline; font-size: .74rem; white-space: nowrap; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; } .suno .sb { justify-content: center; }
+    .lower .mrv .sh { display: none; } .lower .mrv { min-width: 0; overflow: hidden; } .lower .mrv .xl { display: flex; min-width: 0; font-size: .74rem; white-space: nowrap;} .lower .mrv .xt { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .lower .mrv .xc { flex: none; }  .lower .mrv .xl {  font-weight: 700; letter-spacing: .04em; text-transform: uppercase; } .suno .sb { justify-content: center; }
     .lower .mrv { grid-column: 1; grid-row: 3; flex-direction: row; justify-content: center; gap: 10px; padding: 0 16px; min-height: 48px; }
     .suno .sb { flex-direction: row; justify-content: center; gap: 12px; padding: 0 16px; min-height: 56px; } .suno .sb small { font-size: .76rem; }
     /* wide: the card is not made taller; the picture stays about its old size and the name sits under 'Episode N' in the text column */
-    .pod { display: grid; grid-template-columns: minmax(0, 172px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 12px; align-items: start; } .pod .pv { grid-column: 1; grid-row: 1 / span 2; max-width: 172px; align-self: center; } .pod .pb { grid-column: 2; grid-row: 1; justify-content: flex-start; } .pod .pname { grid-column: 2; grid-row: 2; white-space: normal; font-size: .92rem; }
+    .pod { display: grid; grid-template-columns: minmax(0, 172px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 12px; align-items: start; } .pod .pv { grid-column: 1; grid-row: 1 / span 2; max-width: 172px; align-self: center; } .pod .pb { grid-column: 2; grid-row: 1; justify-content: flex-start; } .pod .pname { grid-column: 2; grid-row: 2; white-space: nowrap; font-size: .92rem; }
     .pb b { font-size: 1.05rem; } .pb small { font-size: .74rem; } .sgrow .who, .sgp, .sgrow .n { font-size: .74rem; }
     /* the Shotguns card is as tall as the episode and the song together, its rows spread to fill it */
     .lower .sg { align-self: stretch; display: flex; flex-direction: column; } #sg-l { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
@@ -521,7 +521,7 @@
     var today = et({ year: 'numeric', month: 'numeric', day: 'numeric' }) === new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric' });
     var when = today ? 'today' : et({ weekday: 'short' });
     var a = $('mrv'); a.href = v.href || 'https://dtf-club.slack.com/archives/C0CJXBMAYHM';
-    a.innerHTML = '\uD83D\uDDF3 <span class="lg">Mount Rushmore vote \u00b7 closes <b>' + esc(when) + '</b></span><span class="sh">Vote \u00b7 <b>' + esc(when) + '</b></span><span class="xl">Vote for Mount Rushmore' + (v.topic ? ': ' + esc(v.topic) : '') + ' \u00b7 closes <b>' + esc(when) + '</b></span>'; a.title = 'Mount Rushmore' + (v.episode ? ' \u00b7 Episode ' + v.episode : '') + (v.topic ? ': ' + v.topic : '');
+    a.innerHTML = '\uD83D\uDDF3 <span class="lg">Mount Rushmore vote \u00b7 closes <b>' + esc(when) + '</b></span><span class="sh">Vote \u00b7 <b>' + esc(when) + '</b></span><span class="xl"><span class="xt">Vote for Mount Rushmore' + (v.topic ? ': ' + esc(v.topic) : '') + '</span><span class="xc"> \u00b7 closes <b>' + esc(when) + '</b></span></span>'; a.title = 'Mount Rushmore' + (v.episode ? ' \u00b7 Episode ' + v.episode : '') + (v.topic ? ': ' + v.topic : '');
     a.hidden = false;
   }).catch(function () {});
   $('ir2').addEventListener('click', irTap);
