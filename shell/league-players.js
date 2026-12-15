@@ -155,5 +155,6 @@
       return { index: { schema: 1, season: cur, shards: 1, cols: cols, managers: mgrs, seasons: ys2, rows: rows, through: th, generic: true }, detail: detail };
     });
   }
-  W.DTFLeaguePlayers = { build: build, chain: chainOf };
+  var chainMemo = {};
+  W.DTFLeaguePlayers = { build: build, chain: function (l) { return chainMemo[l] || (chainMemo[l] = chainOf(l).catch(function (e) { delete chainMemo[l]; throw e; })); } };
 })();
