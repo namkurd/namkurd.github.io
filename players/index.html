@@ -76,6 +76,7 @@
   .ev .d { color: var(--dtf-dim); font-size: .74rem; } .ev .t { font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; } .ev .w { overflow: hidden; text-overflow: ellipsis; } .ev .a { color: var(--dtf-dim); font-size: .74rem; }
   .tAdd { color: #34d399; } .tDrop { color: #f87171; } .tTrade { color: #60a5fa; }
   .pl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 9px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--dtf-border); padding: 7px 0; cursor: pointer; text-decoration: none; }
+  .pch { position: relative; height: 300px; margin: 6px 0 10px; border: 1px solid var(--dtf-border); border-radius: 10px; overflow: hidden; } .pch iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; } .pchl { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dtf-dim); font-size: .78rem; }
   .pl:first-of-type { border-top: 0; } .pl .th { position: relative; width: 96px; height: 54px; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg, #1f2a38, #11171f); box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
   .pl .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .pl .th img:not([src]) { display: none; }
   .pl .tpl { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 26px; height: 26px; display: grid; place-items: center; padding-left: 2px; border-radius: 50%; background: rgba(6,20,12,.72); border: 1.5px solid rgba(46,204,113,.9); color: #2ecc71; font-size: .66rem; box-shadow: 0 0 12px rgba(46,204,113,.7); }
@@ -391,7 +392,7 @@
     tab();
     if (EMBED) { try { parent.postMessage({ dtfHist: 1 }, location.origin); } catch (e) {} }
   }
-  function tab() { var t = ST.tab, f = { own: tOwn, mov: tMov, auc: tAuc, hi: tHi }[t] || tOwn; $('db').innerHTML = f(CUR.r, CUR.d); $('db').scrollTop = 0; if (t === 'own') { bindOwn(); loadLogLib().then(function () { fillUnr(CUR); [].forEach.call($('db').querySelectorAll('.tlr i.o[data-b]'), function (i) { i.textContent = bodyEmoji(i.getAttribute('data-b')); }); }); } if (t === 'hi') bindHi(); }
+  function tab() { var t = ST.tab, f = { own: tOwn, mov: tMov, auc: tAuc, hi: tHi }[t] || tOwn; $('db').innerHTML = f(CUR.r, CUR.d); $('db').scrollTop = 0; if (t === 'own') { bindOwn(); loadLogLib().then(function () { fillUnr(CUR); [].forEach.call($('db').querySelectorAll('.tlr i.o[data-b]'), function (i) { i.textContent = bodyEmoji(i.getAttribute('data-b')); }); }); } if (t === 'hi') bindHi(); if (t === 'auc') loadPriceCharts($('db')); }
 
   var OWNSORT = { k: 'S', d: -1 };
   // the icon for the body part a week was missed with (suspension and personal reasons have their own)
@@ -461,7 +462,21 @@
     if (!d.dr.length) return '<p class="none">Never drafted at the auction.</p>';
     var tb = d.dr.map(function (x) { return '<tr><td class="l">' + x[0] + '</td><td class="l">' + esc(x[1]) + '</td><td>$' + f0(x[2]) + '</td><td>' + (x[3] || '–') + '</td><td>' + (x[4] ? f1(x[4]) : '–') + '</td><td>' + (x[5] ? r.pos + x[5] : '–') + '</td></tr>'; }).join('');
     var bd = '<div class="bd2"><div><b>' + r.drafts + '</b><span>Times drafted</span></div><div><b>$' + f0(r.spent) + '</b><span>Total spent</span></div><div><b>$' + f0(r.drafts ? r.spent / r.drafts : 0) + '</b><span>Avg price</span></div></div>';
-    return bd + '<table><thead><tr><th class="l">Year</th><th class="l">Manager</th><th data-tip="Winning bid">Price</th><th data-tip="Pick number in the draft (2021 on)">Pick</th><th data-tip="Fantasy points that season">Pts</th><th data-tip="Finish among players at his position that season">Rank</th></tr></thead><tbody>' + tb + '</tbody></table><p class="note">Price is the winning auction bid. Pts and rank are his full-season fantasy finish, whoever owned him.</p>';
+    return bd + '<table><thead><tr><th class="l">Year</th><th class="l">Manager</th><th data-tip="Winning bid">Price</th><th data-tip="Pick number in the draft (2021 on)">Pick</th><th data-tip="Fantasy points that season">Pts</th><th data-tip="Finish among players at his position that season">Rank</th></tr></thead><tbody>' + tb + '</tbody></table>' + priceChart(d.dr, r.id);
+  }
+  // price history: the Auction archive's own player chart, in a frame that only loads when the tab is opened (Sleeper-era ids only; no DEF)
+  function priceChart(dr, id) {
+    if (!/^\d+$/.test(String(id || '')) || !dr.length) return '';
+    return '<div class="pch" data-pid="' + esc(id) + '"><div class="pchl">Loading price history…</div></div>';
+  }
+  function loadPriceCharts(root) {
+    [].forEach.call((root || document).querySelectorAll('.pch[data-pid]:not([data-done])'), function (el) {
+      el.setAttribute('data-done', '1');
+      var f = document.createElement('iframe'); f.title = 'Auction price history'; f.loading = 'lazy'; f.setAttribute('scrolling', 'no');
+      f.src = '/SleeperAuction/?embed=1#players/id:' + el.getAttribute('data-pid');
+      f.onload = function () { var l = el.querySelector('.pchl'); if (l) l.remove(); };
+      el.appendChild(f);
+    });
   }
   /* top plays: green plays on this page, orange opens YouTube (same test and cache key as Home) */
   var EMB = {}; try { EMB = JSON.parse(ls('rumbles.embed') || '{}') || {}; } catch (e) {}
