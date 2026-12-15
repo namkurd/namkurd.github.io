@@ -249,7 +249,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=60'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=62'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbh'); $('cnt').textContent = '';
     if (!LB.data || LB.key !== ST.lbs) {
@@ -320,7 +320,7 @@
     var kp = [['Mgrs', me || !nm ? r.owners : nm, 'Managers who have owned him'], ['Rost', r.wkRost, 'Weeks on a roster (bye weeks not counted)'], ['Start', r.wkStart, 'Weeks started'], ['W-L', r.wins + '-' + r.losses, 'Record of his managers\u2019 teams in weeks he started'],
       ['Pts', f0(r.pts), 'Points as a starter'], ['Titles', (d.ch || []).length, 'Championship rosters'], ['Trades', r.trades, 'Times traded'], ['Drops', r.drops, 'Times dropped']];
     var h = '<div class="dh"><button class="x1" aria-label="Close" id="dx">×</button><h2>' + logo(r.team) + esc(r.name) + '</h2><div class="sub">' + esc(sub) + (me ? ' \u00B7 <b>' + esc(MG[mi]) + '\u2019s numbers</b>' : '') + '</div><div class="kp">' + kp.map(function (k) { return '<div data-tip="' + esc(k[2]) + '"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>'; }).join('') + '</div>' + (honors ? '<div class="hon">' + honors + '</div>' : '') + '</div>';
-    var tabs = [['own', 'Management'], ['mov', 'Moves'], ['auc', 'Auction'], ['hi', 'Highlights'], ['inj', 'Injuries']];
+    var tabs = [['own', 'Management'], ['mov', 'Moves'], ['auc', 'Auction'], ['hi', 'Highlights']]; if (ST.tab === 'inj') ST.tab = 'own';
     h += '<div class="dtabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (t[0] === ST.tab) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="db" id="db"></div>';
     $('det').className = 'det'; $('det').innerHTML = h;
     $('dx').onclick = closeDet;
@@ -328,11 +328,14 @@
     tab();
     if (EMBED) { try { parent.postMessage({ dtfHist: 1 }, location.origin); } catch (e) {} }
   }
-  function tab() { var t = ST.tab, f = { own: tOwn, mov: tMov, auc: tAuc, hi: tHi, inj: tInj }[t] || tOwn; $('db').innerHTML = f(CUR.r, CUR.d); $('db').scrollTop = 0; if (t === 'own') bindOwn(); if (t === 'hi') bindHi(); }
+  function tab() { var t = ST.tab, f = { own: tOwn, mov: tMov, auc: tAuc, hi: tHi }[t] || tOwn; $('db').innerHTML = f(CUR.r, CUR.d); $('db').scrollTop = 0; if (t === 'own') { bindOwn(); loadLogLib().then(function () { [].forEach.call($('db').querySelectorAll('.tlr i.o[data-b]'), function (i) { i.textContent = bodyEmoji(i.getAttribute('data-b')); }); }); } if (t === 'hi') bindHi(); }
 
   var OWNSORT = { k: 'S', d: -1 };
+  // the icon for the body part a week was missed with (suspension and personal reasons have their own)
+  function bodyEmoji(b) { if (/^suspension/i.test(b || '')) return '\u26D4'; return window.DTFLog && window.DTFLog.injEmoji ? (window.DTFLog.injEmoji(b) || '\uD83E\uDD15') : '\uD83E\uDD15'; }
   function tOwn(r, d) {
-    if (!d.own.length) return '<p class="none">No roster weeks yet (he was drafted before the league moved to Sleeper in 2021).</p>';
+    var inj = injBlock(d);
+    if (!d.own.length) return '<p class="none">No roster weeks yet (he was drafted before the league moved to Sleeper in 2021).</p>' + inj;
     var ys = []; d.own.forEach(function (o) { if (ys.indexOf(o[1]) < 0) ys.push(o[1]); }); ys.sort();
     var thr = IX.through, hd = '<div class="tlh"><span>.</span>' + Array.apply(null, Array(17)).map(function (_, i) { return '<span>' + ((i + 1) % 2 ? i + 1 : '') + '</span>'; }).join('') + '</div>';
     var tl = ys.map(function (y) {
@@ -342,7 +345,7 @@
         if (bye) return '<i class="bye" style="' + (c[1] ? '--c:' + mcol(IX.managers.indexOf(c[1])) : '--c:var(--dtf-dim)') + '" data-tip="' + (c[1] ? esc(c[1]) + ' \u00B7 ' : '') + 'Bye"></i>';
         var out = c[1] && ((d.out || {})[y] || []).indexOf(w + 1) >= 0;
         var pt = ((d.wp || {})[y] || [])[w], ob = ((d.ob || {})[y] || {})[w + 1];
-        return c[1] ? '<i class="' + c[0] + (out ? ' o' : '') + '" style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + esc(c[1]) + ' \u00B7 ' + (out ? 'Out' + (ob ? ' - ' + esc(ob) : '') : (c[0] === 's' ? 'Start' : 'Bench') + (pt != null ? ' \u00B7 ' + f1(pt) : '')) + '">' + (out ? '\uD83D\uDC80' : '') + '</i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '</div>';
+        return c[1] ? '<i class="' + c[0] + (out ? ' o' : '') + '"' + (out ? ' data-b="' + esc(ob || '') + '"' : '') + ' style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + esc(c[1]) + ' \u00B7 ' + (out ? 'Out' + (ob ? ' - ' + esc(ob) : '') : (c[0] === 's' ? 'Start' : 'Bench') + (pt != null ? ' \u00B7 ' + f1(pt) : '')) + '">' + (out ? bodyEmoji(ob) : '') + '</i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '</div>';
     }).join('');
     var rows = d.mgr.map(function (m) { return { m: m[0], R: m[1], S: m[2], B: m[1] - m[2], W: m[5], L: m[6], P: m[3], G: m[2] ? m[3] / m[2] : null, H: m[8] ? m[7] / m[8] : null, pc: m[1] ? m[2] / m[1] : null }; });
     rows.sort(function (a, b) { var x = a[OWNSORT.k], y = b[OWNSORT.k]; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * OWNSORT.d || (a.m < b.m ? -1 : 1); });
@@ -352,8 +355,8 @@
       var hl = mi() >= 0 && IX.managers.indexOf(x.m) === mi();
       return '<tr' + (hl ? ' style="background:color-mix(in srgb,var(--dtf-accent) 14%,transparent)"' : '') + '><td class="l"><i class="dot" style="background:' + mcol(IX.managers.indexOf(x.m)) + '"></i>' + esc(x.m) + '</td><td>' + x.R + '</td><td>' + x.S + '</td><td>' + x.B + '</td><td>' + x.W + '</td><td>' + x.L + '</td><td>' + f1(x.P) + '</td><td>' + f1(x.G) + '</td><td>' + f1(x.H) + '</td></tr>';
     }).join('');
-    return '<h3>Week by week <span style="text-transform:none;letter-spacing:0">— color = manager</span></h3>' + hd + tl + '<div class="key"><span><i></i>Started</span><span><i class="b"></i>Rostered, not started</span><span><i class="bye" style="background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dtf-dim) 40%,transparent) 0 2px,transparent 2px 4px)"></i>Bye week</span><span>\uD83D\uDC80 Ruled out or on IR</span></div>' +
-      '<h3>Manager comparison</h3><table><thead><tr>' + th('m', 'Manager', 'Manager', 1) + th('R', 'Rost', 'Weeks on his roster, bye weeks not counted') + th('S', 'Start', 'Weeks he started him') + th('B', 'Bench', 'Weeks on the roster but not started') + th('W', 'W', 'Wins as that manager\u2019s starter') + th('L', 'L', 'Losses as that manager\u2019s starter') + th('P', 'Pts', 'Points as his starter') + th('G', 'PPG', 'Points per start') + th('H', 'Bench PPG', 'Points per week on his bench while healthy (not ruled out, not on IR, not a bye week)') + '</tr></thead><tbody>' + tb + '</tbody></table>';
+    return '<h3>Week by week <span style="text-transform:none;letter-spacing:0">— color = manager</span></h3>' + hd + tl + '<div class="key"><span><i></i>Started</span><span><i class="b"></i>Rostered, not started</span><span><i class="bye" style="background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dtf-dim) 40%,transparent) 0 2px,transparent 2px 4px)"></i>Bye week</span><span>\uD83E\uDDB5 Ruled out or on IR (icon = body part)</span></div>' +
+      '<h3>Manager comparison</h3><table><thead><tr>' + th('m', 'Manager', 'Manager', 1) + th('R', 'Rost', 'Weeks on his roster, bye weeks not counted') + th('S', 'Start', 'Weeks he started him') + th('B', 'Bench', 'Weeks on the roster but not started') + th('W', 'W', 'Wins as that manager\u2019s starter') + th('L', 'L', 'Losses as that manager\u2019s starter') + th('P', 'Pts', 'Points as his starter') + th('G', 'PPG', 'Points per start') + th('H', 'Bench PPG', 'Points per week on his bench while healthy (not ruled out, not on IR, not a bye week)') + '</tr></thead><tbody>' + tb + '</tbody></table>' + inj;
   }
   function mi() { return ST.mgr === '' ? -1 : +ST.mgr; }
   function bindOwn() { var t = $('db').querySelector('table'); if (t) t.querySelector('thead').addEventListener('click', function (e) { var h = e.target.closest('th[data-o]'); if (!h) return; var k = h.dataset.o; OWNSORT = { k: k, d: OWNSORT.k === k ? -OWNSORT.d : (k === 'm' ? 1 : -1) }; tab(); }); }
@@ -415,12 +418,18 @@
     b.addEventListener('click', function (e) { if (e.target === b || e.target.classList.contains('x')) closePlay(); }); document.body.appendChild(b); document.addEventListener('keydown', onKey);
   }
   function onKey(e) { if (e.key === 'Escape') closePlay(); } function closePlay() { var b = $('pbox'); if (b) b.remove(); document.removeEventListener('keydown', onKey); }
-  function tInj(r, d) {
+  function injBlock(d) {
     var sg = d.sg.length ? '<h3>Shotguns delivered (' + d.sg.length + ')</h3>' + d.sg.map(function (s) { return '<div class="ev" style="grid-template-columns:50px minmax(0,1fr) auto"><span class="d">' + yy(s[0]) + ' wk ' + s[1] + '</span><span class="w"><b>' + esc(s[2] || '?') + '</b> started him and got nothing</span><span class="p">' + (s[3] ? 'served' : 'owed') + '</span></div>'; }).join('') + '<p class="note">A Shotgun is a started player who was ruled out and scored nothing.</p>' : '';
     setTimeout(function () { injPaint(d); }, 0);
-    return '<div id="injwk"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div>' + sg;
+    return '<h3>Injuries</h3><div id="injwk"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div>' + sg;
   }
   var INJF = {};
+  // points per game by status: started while Questionable/Doubtful, started otherwise, and benched while healthy (all his managers together)
+  function benchPpg(d) {
+    var i = d.inj || {}, bp = 0, bn = 0; (d.mgr || []).forEach(function (m) { bp += m[7] || 0; bn += m[8] || 0; });
+    if (!i.nQ && !bn) return null;
+    return { nQ: i.nQ || 0, ppgQ: i.ppgQ, nOk: i.nOk || 0, ppgOk: i.ppgOk, nB: bn, ppgB: bn ? bp / bn : null };
+  }
   // injuries: summary + stacked seasons from data/inj (built by tools/build_injury_history.py); rendered by DTFLog.injView
   function injPaint(d) {
     var id = ST.sel; if (!$('injwk') || !id) return;
@@ -428,7 +437,7 @@
     Promise.all([loadLogLib(), fetch('/data/players_slim.json').then(function (r) { return r.json(); }).catch(function () { return {}; })].concat(ys.map(function (y) { return INJF[y] || (INJF[y] = fetch('/data/inj/' + y + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })); }))).then(function (a) {
       if (!$('injwk') || ST.sel !== id) return;
       window.DTFLog.injCss();
-      $('injwk').innerHTML = window.DTFLog.injView({ col: function (m) { return mcol(IX.managers.indexOf(m)); }, cur: (a[1] || {})[id], ppg: d.inj && d.inj.nQ ? { nQ: d.inj.nQ, ppgQ: d.inj.ppgQ, ppgOk: d.inj.ppgOk } : null, seasons: ys.map(function (y, k) {
+      $('injwk').innerHTML = window.DTFLog.injView({ col: function (m) { return mcol(IX.managers.indexOf(m)); }, cur: (a[1] || {})[id], ppg: benchPpg(d), seasons: ys.map(function (y, k) {
         var hold = {}; d.own.forEach(function (o) { if (String(o[1]) !== String(y)) return; for (var w = 0; w < o[2].length; w++) if (o[2][w] !== '-') hold[w + 1] = { m: o[0], s: o[2][w] === 's' }; });
         return { season: y, bye: (d.bye || {})[y], e: (((a[2 + k] || {}).p) || {})[id], hold: function (w) { return hold[w] || null; } }; }) });
     });
