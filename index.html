@@ -464,7 +464,7 @@
           var f1 = function (x) { return Number(x).toFixed(1); };
           return { season: season, standings: [], ir: null, generatedAt: new Date().toISOString(), sections: [
             { id: 'top', items: tops.map(function (t, i) { return { rank: i + 1, title: nm(t.pid) + ' ' + f1(t.pts) + ' pts', sub: rn[t.rid] + ' · Wk ' + t.w + (ps(t.pid) ? ' · ' + ps(t.pid) : ''), managers: [rn[t.rid]], href: url }; }) },
-            { id: 'matchups', items: games.slice(0, 10).map(function (g, i) { return { rank: i + 1, title: rn[g.a.roster_id] + ' ' + f1(g.a.points) + ' – ' + f1(g.b.points) + ' ' + rn[g.b.roster_id], sub: 'Week ' + g.w + ' · ' + f1(g.d) + '-pt finish', managers: [rn[g.a.roster_id], rn[g.b.roster_id]], href: '/SleeperLiveRumbles/rumbles.html?season=' + season }; }) },
+            { id: 'matchups', items: games.slice(0, 10).map(function (g, i) { return { rank: i + 1, title: rn[g.a.roster_id] + ' ' + f1(g.a.points) + ' – ' + f1(g.b.points) + ' ' + rn[g.b.roster_id], sub: 'Week ' + g.w + ' · ' + f1(g.d) + '-pt finish', managers: [rn[g.a.roster_id], rn[g.b.roster_id]], href: '/SleeperLiveRumbles/rumbles.html?wp=' + g.w + '.' + g.a.roster_id + '.' + g.b.roster_id }; }) },
             { id: 'waivers', items: wv.map(function (c, i) { return { rank: i + 1, title: nm(c.pid) + ' · ' + rn[c.rid], sub: '+' + f1(c.pts) + ' pts started' + (c.bid != null ? ' · $' + c.bid : '') + ' · Wk ' + c.w, managers: [rn[c.rid]], href: url }; }) },
             { id: 'free-agents', items: fa.map(function (c, i) { return { rank: i + 1, title: nm(c.pid) + ' · ' + rn[c.rid], sub: '+' + f1(c.pts) + ' pts started · Wk ' + c.w, managers: [rn[c.rid]], href: url }; }) }
           ] };
