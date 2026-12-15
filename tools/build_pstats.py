@@ -2,6 +2,7 @@
 """Per-player extras Sleeper does not have, for the Players leaderboard: data/pstats/<season>.json = { sleeper_id: [EPA, DPI drawn, DPI yards] }.
 
 Source is nflverse (github.com/nflverse/nflverse-data):
+  EPA        team defenses (keyed by team abbreviation like Sleeper): minus the offense's EPA on the pass and run plays they faced, from the play-by-play
   EPA        stats_player_week_<season>.csv: a QB's passing + rushing EPA, everyone else's rushing + receiving EPA (the same definition Rumble Central uses)
   DPI drawn  play_by_play_<season>.csv.gz: accepted Defensive Pass Interference penalties. nflverse leaves the receiver id blank on these no-play rows, so the
              target is read from the play text ("pass incomplete deep right to 5-J.Palmer") and matched to the offense's roster by team + jersey number + last name
@@ -59,7 +60,10 @@ def build(season):
     miss = hit = 0
     try:
         for r in rows(NV + 'pbp/play_by_play_%d.csv.gz' % season, gz=True):
-            if r.get('penalty_type') != 'Defensive Pass Interference' or r.get('season_type', 'REG') != 'REG': continue
+            if r.get('season_type', 'REG') != 'REG': continue
+            if r.get('play_type') in ('pass', 'run') and r.get('defteam') and r.get('epa'):   # a defense's EPA: minus what the offense gained on its pass and run plays
+                dt = FIX.get(r['defteam'], r['defteam']); slot(dt)[0] -= num(r['epa'])
+            if r.get('penalty_type') != 'Defensive Pass Interference': continue
             yd = num(r.get('penalty_yards'))
             if yd <= 0: continue   # declined or offset
             m = re.search(r'(?:to|for) (\d+)-([A-Za-z\.\'\-]+)', r.get('desc') or '')

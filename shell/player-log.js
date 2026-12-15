@@ -62,7 +62,7 @@
   // the grouped header over the columns, like Sleeper's FANTASY / RECEIVING bands
   function groupOf(c, pos) {
     var l = c[0]; if (pos === 'ALL') pos = c[4].length === 1 ? c[4][0] : (c[4].indexOf('QB') >= 0 && c[4].length === 1 ? 'QB' : 'RB');
-    if (pos === 'DEF') return ['PA', 'YA'].indexOf(l) >= 0 ? 'ALLOWED' : ['STTD', '2PT'].indexOf(l) >= 0 ? 'SPECIAL TEAMS' : 'DEFENSE';
+    if (pos === 'DEF') return l === 'EPA' ? 'MISC' : ['PA', 'YA'].indexOf(l) >= 0 ? 'ALLOWED' : ['STTD', '2PT'].indexOf(l) >= 0 ? 'SPECIAL TEAMS' : 'DEFENSE';
     if (pos === 'K') return 'KICKING';
     if (['ATT', 'CMP', 'INC', 'PYD', 'PTD', 'INT', 'SCK', 'PFD', 'P2', 'CMP%', 'Y/A'].indexOf(l) >= 0) return 'PASSING';
     if (['CAR', 'RYD', 'RTD', 'YPC'].indexOf(l) >= 0) return 'RUSHING';
@@ -520,7 +520,7 @@
     ['CMP%', 'Completion percentage', function (s) { return s.pass_att ? Math.round(1000 * (s.pass_cmp || 0) / s.pass_att) / 10 : null; }, ['*'], ['QB']], ['Y/A', 'Passing yards per attempt', rt('pass_yd', 'pass_att'), ['*'], ['QB']],
     ['YPC', 'Rushing yards per carry', rt('rush_yd', 'rush_att'), ['*'], SK.concat('QB')],
     ['Y/T', 'Receiving yards per target', rt('rec_yd', 'rec_tgt'), ['*'], SK], ['Y/R', 'Receiving yards per reception', rt('rec_yd', 'rec'), ['*'], SK],
-    ['EPA', 'Expected points added: what his plays were worth to his offense (nflverse)', function (s) { return s.x_epa == null ? null : Math.round(s.x_epa * 10) / 10; }, ['*'], SK.concat('QB')],
+    ['EPA', 'Expected points added (nflverse): a player\u2019s plays for his offense; for a defense, minus what the offense gained against it', function (s) { return s.x_epa == null ? null : Math.round(s.x_epa * 10) / 10; }, ['*'], SK.concat('QB', 'DEF')],
     ['DPI', 'Defensive pass interference penalties drawn (accepted)', function (s) { return s.x_dpi || 0; }, ['*'], ['WR', 'TE', 'RB']], ['DPIY', 'Yards gained from the pass interference penalties he drew', function (s) { return s.x_dpiy || 0; }, ['*'], ['WR', 'TE', 'RB']],
     ['TKL', 'Tackles (skill players: on turnovers and special teams)', function (s) { return val(s, 'tkl') || val(s, 'idp_tkl') || (val(s, 'idp_tkl_solo') + val(s, 'idp_tkl_ast')) || 0; }, ['*'], SK.concat('QB')]
   ];
@@ -546,7 +546,7 @@
     var flex = pos === 'FLEX', inPos = function (r) { return !pos || (flex ? r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : r.pos === pos); }, rkPts = {}, rkN = 0;
     lbd.rows.forEach(function (r) { if (inPos(r)) rkPts[r.id] = ++rkN; });   // the # column is the finish in fantasy points (lbd.rows is already in that order), whatever the table is sorted by or searched for
     var rows = lbd.rows.filter(function (r) { return inPos(r) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
-    var total = rows.length, cols = lbColumns(flex ? 'WR' : pos, lbd.sc), P = flex ? 'WR' : (pos || 'ALL'), snp = pos === 'RB' || pos === 'WR' || pos === 'TE' || flex;
+    var total = rows.length, cols = lbColumns(flex ? 'WR' : pos, lbd.sc).filter(function (c) { return !(flex && c[0] === 'EPA'); }), P = flex ? 'WR' : (pos || 'ALL'), snp = pos === 'RB' || pos === 'WR' || pos === 'TE' || flex;
     rows.forEach(function (r) { r._snp = r.s.off_snp && r.s.tm_off_snp ? Math.round(100 * r.s.off_snp / r.s.tm_off_snp) : null; });
     var k = sort && sort.k || 'pts', d = sort && sort.d || -1, ci = -1;
     cols.forEach(function (c, j) { if (c[0] === k) ci = j; });
