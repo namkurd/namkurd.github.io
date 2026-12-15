@@ -60,6 +60,7 @@
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -.05em; }
   .tlr { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)) 40px; gap: 2px; margin: 2px 0; align-items: center; } .tlr b { font-size: .68rem; color: var(--dtf-dim); font-weight: 600; }
   .tlr .tm { font-size: .62rem; font-weight: 700; color: #ff9a3c; text-align: right; white-space: nowrap; } .tlr .tm:empty { visibility: hidden; }
+  @media (max-width: 520px) { .db table { font-size: .74rem; } .db th { font-size: .56rem; padding: 3px 2px; } .db td { padding-left: 2px; padding-right: 2px; } .db td.l { max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
   .tlr i.u { font-style: normal; font-size: .52rem; line-height: 15px; text-align: center; overflow: hidden; color: #11152b; font-weight: 800; opacity: 1; } .tlr i.sq { font-style: normal; font-size: .5rem; line-height: 15px; text-align: center; font-weight: 800; color: #fff; text-shadow: 0 0 2px #000; }
   .tlr i.bye.rx, .key i.bye.rx { background: repeating-linear-gradient(135deg, rgba(255,107,107,.9) 0 2px, transparent 2px 4px); } .key b { color: var(--dtf-text); }
   .tlr i { display: block; height: 15px; border-radius: 3px; background: color-mix(in srgb, var(--dtf-text) 7%, transparent); } .tlr i.off { opacity: .25; background: none; }
@@ -67,7 +68,7 @@
   .tlr i.o { font-style: normal; font-size: .52rem; line-height: 15px; text-align: center; overflow: hidden; }
   .tlr i.b { box-shadow: inset 0 0 0 1.5px var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); } .tlr i.s { background: var(--c); }
   .tlh { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)) 40px; gap: 2px; font-size: .55rem; color: var(--dtf-dim); text-align: center; } .tlh span:first-child { visibility: hidden; }
-  .key { display: flex; gap: 12px; font-size: .68rem; color: var(--dtf-dim); margin: 6px 0 2px; } .key i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -.1em; margin-right: 4px; background: var(--dtf-dim); } .key i.b { background: none; box-shadow: inset 0 0 0 1.5px var(--dtf-dim); }
+  .key { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: .68rem; color: var(--dtf-dim); margin: 6px 0 2px; } .key i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -.1em; margin-right: 4px; background: var(--dtf-dim); } .key i.b { background: none; box-shadow: inset 0 0 0 1.5px var(--dtf-dim); }
   .ev { display: grid; grid-template-columns: 50px 52px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--dtf-border); font-size: .8rem; white-space: nowrap; } .ev:first-of-type { border-top: 0; }
   .evw { border-top: 1px solid var(--dtf-border); } .evw:first-of-type { border-top: 0; } .evw .ev { border-top: 0; }
   .trd { margin: -1px 0 7px 58px; padding: 6px 9px; border-radius: 9px; background: color-mix(in srgb, var(--dtf-text) 5%, transparent); font-size: .76rem; line-height: 1.45; color: var(--dtf-dim); } .trd b { color: var(--dtf-text); } .trd u { text-decoration: none; color: var(--dtf-text); font-weight: 700; } .trd a { display: inline-block; margin-top: 3px; color: #22d3ee; text-decoration: none; font-weight: 600; }
@@ -127,9 +128,9 @@
   var tip = $('tip'), tipT = null;
   function showTip(el) { var t = el.getAttribute('data-tip'); if (!t) return; tip.textContent = t; tip.classList.add('on'); var r = el.getBoundingClientRect(), w = tip.offsetWidth; tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = (r.bottom + 6 + tip.offsetHeight > innerHeight ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + 'px'; }
   function hideTip() { tip.classList.remove('on'); }
-  document.addEventListener('pointerover', function (e) { var el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el); });
-  document.addEventListener('pointerout', function (e) { if (e.target.closest && e.target.closest('[data-tip]')) hideTip(); });
-  document.addEventListener('pointerdown', function (e) { var el = e.target.closest && e.target.closest('[data-tip]'); if (el && e.pointerType === 'touch') { showTip(el); clearTimeout(tipT); tipT = setTimeout(hideTip, 2200); } });
+  document.addEventListener('pointerover', function (e) { if (e.pointerType === 'touch') return; var el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el); });
+  document.addEventListener('pointerout', function (e) { if (e.pointerType === 'touch') return; if (e.target.closest && e.target.closest('[data-tip]')) hideTip(); });   // a finger lifting fires pointerout straight away: touch uses the timed hide below
+  document.addEventListener('pointerdown', function (e) { var el = e.target.closest && e.target.closest('[data-tip]'); if (e.pointerType !== 'touch') return; clearTimeout(tipT); if (el) { showTip(el); tipT = setTimeout(hideTip, 3500); } else hideTip(); });
 
   /* ---------- table ---------- */
   var COLS = {
@@ -340,7 +341,7 @@
     var inj = injBlock(d);
     var ys = []; d.own.forEach(function (o) { if (ys.indexOf(o[1]) < 0) ys.push(o[1]); }); ys.sort();
     var thr = IX.through, hd = '<div class="tlh"><span>.</span>' + Array.apply(null, Array(17)).map(function (_, i) { return '<span>' + ((i + 1) % 2 ? i + 1 : '') + '</span>'; }).join('') + '<span class="tm" data-tip="Games missed to injury, IR or a suspension (bye weeks inside a stretch not counted)">Out</span></div>';
-    var KEY = '<div class="key"><span><i></i>Started</span><span><i class="b"></i>Rostered, not started</span><span><i class="bye" style="background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dtf-dim) 40%,transparent) 0 2px,transparent 2px 4px)"></i>Bye week</span><span><i class="bye rx"></i>Bye inside an injury</span><span>\uD83E\uDDB5 Ruled out or on IR (icon = body part)</span><span><i class="u" style="background:#ff6b6b"></i>Hurt, on nobody\u2019s roster</span><span style="flex-basis:100%"><b>Q</b> Questionable \u00B7 <b>D</b> Doubtful \u00B7 <b>I</b> Inactive (healthy scratch)</span></div>';
+    var KEY = '<div class="key"><span><i></i>Started</span><span><i class="b"></i>Bench</span><span><i class="bye" style="background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dtf-dim) 40%,transparent) 0 2px,transparent 2px 4px)"></i>Bye</span><span><i class="bye rx"></i>Bye, hurt</span><span>\uD83E\uDDB5 Out / IR</span><span><i class="u" style="background:#ff6b6b"></i>Hurt, unrostered</span><span data-tip="Questionable, Doubtful, Inactive (healthy scratch)"><b>Q D I</b> Status</span></div>';
     if (!d.own.length) return '<h3>Week by week</h3><div id="wkst">' + hd + '</div>' + KEY + '<p class="none">No roster weeks yet (he was drafted before the league moved to Sleeper in 2021).</p>' + inj.sum;
     var tl = ys.slice().reverse().map(function (y) {
       var cells = []; for (var w = 0; w < 17; w++) cells.push(['', null]);
@@ -360,7 +361,7 @@
       return '<tr' + (hl ? ' style="background:color-mix(in srgb,var(--dtf-accent) 14%,transparent)"' : '') + '><td class="l"><i class="dot" style="background:' + mcol(IX.managers.indexOf(x.m)) + '"></i>' + esc(x.m) + '</td><td>' + x.R + '</td><td>' + x.S + '</td><td>' + x.B + '</td><td>' + x.W + '</td><td>' + x.L + '</td><td>' + f1(x.P) + '</td><td>' + f1(x.G) + '</td><td>' + f1(x.H) + '</td></tr>';
     }).join('');
     return '<h3>Week by week <span style="text-transform:none;letter-spacing:0">— color = manager</span></h3>' + '<div id="wkst">' + hd + tl + '</div>' + KEY +
-      '<h3>Manager comparison</h3><table><thead><tr>' + th('m', 'Manager', 'Manager', 1) + th('R', 'Rost', 'Weeks on his roster, bye weeks not counted') + th('S', 'Start', 'Weeks he started him') + th('B', 'Bench', 'Weeks on the roster but not started') + th('W', 'W', 'Wins as that manager\u2019s starter') + th('L', 'L', 'Losses as that manager\u2019s starter') + th('P', 'Pts', 'Points as his starter') + th('G', 'PPG', 'Points per start') + th('H', 'Bench PPG', 'Points per week on his bench while healthy (not ruled out, not on IR, not a bye week)') + '</tr></thead><tbody>' + tb + '</tbody></table>' + inj.sum;
+      '<h3>Manager comparison</h3><table><thead><tr>' + th('m', 'Manager', 'Manager', 1) + th('R', 'Rost', 'Weeks on his roster, bye weeks not counted') + th('S', 'Start', 'Weeks he started him') + th('B', 'Bench', 'Weeks on the roster but not started') + th('W', 'W', 'Wins as that manager\u2019s starter') + th('L', 'L', 'Losses as that manager\u2019s starter') + th('P', 'Pts', 'Points as his starter') + th('G', 'PPG', 'Points per start') + th('H', 'Bench<br>PPG', 'Points per week on his bench while healthy (not ruled out, not on IR, not a bye week)') + '</tr></thead><tbody>' + tb + '</tbody></table>' + inj.sum;
   }
   function mi() { return ST.mgr === '' ? -1 : +ST.mgr; }
   function bindOwn() { var t = $('db').querySelector('table'); if (t) t.querySelector('thead').addEventListener('click', function (e) { var h = e.target.closest('th[data-o]'); if (!h) return; var k = h.dataset.o; OWNSORT = { k: k, d: OWNSORT.k === k ? -OWNSORT.d : (k === 'm' ? 1 : -1) }; tab(); }); }
