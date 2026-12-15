@@ -3,7 +3,8 @@
 
 Every Mount Rushmore vote is a post "Episode N Mount Rushmore: <topic>" in #mountrushmore; when voting closes, a reply in its thread reads
 "Voting is closed. ... Winner: Aidan (guest)" or "Winners: Steven and Jake (guest) - it's a tie ...". This reads those replies (SLACK_BOT_TOKEN,
-like the comment of the week) and tallies a win per winner. The hosts are Steven and Kit; every other winner counts as a guest.
+like the comment of the week) and tallies a win per winner. The hosts are Steven and Ankit ("Kit" in the posts); every other winner counts as a guest, except that Alex hosts in the
+episodes where he drafted and Ankit did not (he fills in when Ankit is away), so his win in such an episode counts as a host win.
 
     python3 tools/build_rushmore.py        # needs SLACK_BOT_TOKEN; without it the file is left as it is
     python3 tools/build_rushmore.py --test # runs the parser on sample posts
@@ -16,7 +17,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 HUB = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 CHANNEL = 'C0CJXBMAYHM'
-HOSTS = ['Steven', 'Kit']
+HOSTS = ['Steven', 'Ankit']
+FILL_IN = ('Alex', 'Ankit')   # Alex hosts when he drafted and Ankit did not
+ALIAS = {'Kit': 'Ankit'}
 OUT = os.path.join(HUB, 'data', 'rushmore.json')
 
 
@@ -37,14 +40,30 @@ def parse_result(text):
     return out
 
 
+def drafters(text):
+    """The names in a picks post ("1\ufe0f\u20e3 Alex" / ":one: Alex" ...), in order."""
+    out = []
+    for m in re.finditer(r'(?:^|\n)\s*\**\s*(?::(?:one|two|three|four|five|six):|\d\ufe0f?\u20e3)\s*\**\s*([A-Z][A-Za-z\'.-]+)', (text or '')):
+        out.append(ALIAS.get(m.group(1), m.group(1)))
+    return out
+
+
+def host_flags(winners, drafted):
+    sub, away = FILL_IN
+    hosting = {sub} if (sub in drafted and away not in drafted) else set()
+    return [dict(w, guest=not (w['name'] in HOSTS or w['name'] in hosting)) for w in winners]
+
+
 def tally(episodes):
     wins = {}
     for e in episodes:
         for w in e['winners']:
-            wins[w['name']] = wins.get(w['name'], 0) + 1
-    rows = [{'name': n, 'wins': c, 'host': n in HOSTS} for n, c in wins.items()]
+            r = wins.setdefault(w['name'], {'name': w['name'], 'wins': 0, 'hostWins': 0})
+            r['wins'] += 1
+            r['hostWins'] += 0 if w.get('guest') else 1
+    rows = [dict(r, host=r['hostWins'] * 2 >= r['wins']) for r in wins.values()]
     rows.sort(key=lambda r: (-r['wins'], r['name']))
-    return rows, sum(r['wins'] for r in rows if r['host']), sum(r['wins'] for r in rows if not r['host'])
+    return rows, sum(r['hostWins'] for r in rows), sum(r['wins'] - r['hostWins'] for r in rows)
 
 
 def fetch(token):
@@ -55,13 +74,16 @@ def fetch(token):
         mt = re.match(r'^\s*Episode (\d+) Mount Rushmore: (.+?)\s*(?:\n|\*Sent using\*|$)', m.get('text') or '')
         if not mt or (m.get('thread_ts') and m.get('thread_ts') != m.get('ts')):
             continue
-        res = None
+        res, drafted = None, []
         for r in sl.pages('conversations.replies', 'messages', channel=CHANNEL, ts=m['ts'], limit=200):
             got = parse_result(r.get('text'))
             if got is not None:
                 res = got   # the last closing post wins
+            elif not drafted:
+                drafted = drafters(r.get('text'))
         if res is not None:
-            found[int(mt.group(1))] = {'ep': int(mt.group(1)), 'topic': mt.group(2).strip(), 'winners': res}
+            res = [dict(w, name=ALIAS.get(w['name'], w['name'])) for w in res]
+            found[int(mt.group(1))] = {'ep': int(mt.group(1)), 'topic': mt.group(2).strip(), 'drafters': drafted, 'winners': host_flags(res, drafted)}
     return found
 
 
@@ -70,6 +92,7 @@ def main():
         print(parse_result('Voting is closed. Episode 53 Mount Rushmore: X\n\nWinner: Aidan (guest)\n\nVote counts:'))
         print(parse_result("Voting is closed. Episode 52\n\nWinners: Steven and Jake (guest) – it's a tie, so each gets a win.\n"))
         print(parse_result('Winner: nobody'))
+        print(drafters('Vote\n\n:one: Alex\n\u2022 x\n\n2\ufe0f\u20e3 Steven\n\n**3\ufe0f\u20e3 Aidan (guest)**'), host_flags([{'name': 'Alex', 'guest': False}], ['Alex', 'Steven']), host_flags([{'name': 'Alex', 'guest': False}], ['Alex', 'Ankit']))
         return
     try:
         old = json.load(open(OUT, encoding='utf-8'))
