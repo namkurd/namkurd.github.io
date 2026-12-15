@@ -461,7 +461,7 @@
     if (!d.dr.length) return '<p class="none">Never drafted at the auction.</p>';
     var tb = d.dr.map(function (x) { return '<tr><td class="l">' + x[0] + '</td><td class="l">' + esc(x[1]) + '</td><td>$' + f0(x[2]) + '</td><td>' + (x[3] || '–') + '</td><td>' + (x[4] ? f1(x[4]) : '–') + '</td><td>' + (x[5] ? r.pos + x[5] : '–') + '</td></tr>'; }).join('');
     var bd = '<div class="bd2"><div><b>' + r.drafts + '</b><span>Times drafted</span></div><div><b>$' + f0(r.spent) + '</b><span>Total spent</span></div><div><b>$' + f0(r.drafts ? r.spent / r.drafts : 0) + '</b><span>Avg price</span></div></div>';
-    return bd + priceChart(d.dr) + '<table><thead><tr><th class="l">Year</th><th class="l">Manager</th><th data-tip="Winning bid">Price</th><th data-tip="Pick number in the draft (2021 on)">Pick</th><th data-tip="Fantasy points that season">Pts</th><th data-tip="Finish among players at his position that season">Rank</th></tr></thead><tbody>' + tb + '</tbody></table><p class="note">Price is the winning auction bid. Pts and rank are his full-season fantasy finish, whoever owned him.</p>';
+    return bd + '<table><thead><tr><th class="l">Year</th><th class="l">Manager</th><th data-tip="Winning bid">Price</th><th data-tip="Pick number in the draft (2021 on)">Pick</th><th data-tip="Fantasy points that season">Pts</th><th data-tip="Finish among players at his position that season">Rank</th></tr></thead><tbody>' + tb + '</tbody></table>' + priceChart(d.dr);
   }
   // price history: what he went for at each auction, one dot per year (colored by the buying manager), like the Auction archive's player chart
   function priceChart(dr) {
