@@ -520,7 +520,7 @@
     ['CMP%', 'Completion percentage', function (s) { return s.pass_att ? Math.round(1000 * (s.pass_cmp || 0) / s.pass_att) / 10 : null; }, ['*'], ['QB']], ['Y/A', 'Passing yards per attempt', rt('pass_yd', 'pass_att'), ['*'], ['QB']],
     ['YPC', 'Rushing yards per carry', rt('rush_yd', 'rush_att'), ['*'], SK.concat('QB')],
     ['Y/T', 'Receiving yards per target', rt('rec_yd', 'rec_tgt'), ['*'], SK], ['Y/R', 'Receiving yards per reception', rt('rec_yd', 'rec'), ['*'], SK],
-    ['EPA', 'Expected points added (nflverse): a player\u2019s plays for his offense; for a defense, minus what the offense gained against it', function (s) { return s.x_epa == null ? null : Math.round(s.x_epa * 10) / 10; }, ['*'], SK.concat('QB', 'DEF')],
+    ['EPA', 'Expected points added (nflverse): a player\u2019s plays for his offense; for a defense, minus what the offense gained against it', function (s) { return s.x_epa == null ? null : Math.round(s.x_epa * 10) / 10; }, ['*'], ['QB', 'DEF']],
     ['DPI', 'Defensive pass interference penalties drawn (accepted)', function (s) { return s.x_dpi || 0; }, ['*'], ['WR', 'TE', 'RB']], ['DPIY', 'Yards gained from the pass interference penalties he drew', function (s) { return s.x_dpiy || 0; }, ['*'], ['WR', 'TE', 'RB']],
     ['TKL', 'Tackles (skill players: on turnovers and special teams)', function (s) { return val(s, 'tkl') || val(s, 'idp_tkl') || (val(s, 'idp_tkl_solo') + val(s, 'idp_tkl_ast')) || 0; }, ['*'], SK.concat('QB')]
   ];
