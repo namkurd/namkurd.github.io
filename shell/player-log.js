@@ -533,7 +533,9 @@
   // the table: rank, name (+ manager), games, FPTS, PPG, (snap share), then the stat columns. pos '' = all positions.
   // sort = { k: 'pts' | 'ppg' | 'gp' | 'snp' | 'name' | a column label, d: 1 | -1 }
   function lbTable(lbd, pos, own, q, limit, sort) {
-    var flex = pos === 'FLEX', rows = lbd.rows.filter(function (r) { return (!pos || (flex ? r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : r.pos === pos)) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
+    var flex = pos === 'FLEX', inPos = function (r) { return !pos || (flex ? r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : r.pos === pos); }, rkPts = {}, rkN = 0;
+    lbd.rows.forEach(function (r) { if (inPos(r)) rkPts[r.id] = ++rkN; });   // the # column is the finish in fantasy points (lbd.rows is already in that order), whatever the table is sorted by or searched for
+    var rows = lbd.rows.filter(function (r) { return inPos(r) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
     var total = rows.length, cols = lbColumns(flex ? 'WR' : pos, lbd.sc), P = flex ? 'WR' : (pos || 'ALL'), snp = pos === 'RB' || pos === 'WR' || pos === 'TE' || flex;
     rows.forEach(function (r) { r._snp = r.s.off_snp && r.s.tm_off_snp ? Math.round(100 * r.s.off_snp / r.s.tm_off_snp) : null; });
     var k = sort && sort.k || 'pts', d = sort && sort.d || -1, ci = -1;
@@ -554,7 +556,7 @@
     var PCOL = { QB: '#ff6b6b', RB: '#4ade80', WR: '#60a5fa', TE: '#facc15', K: '#c084fc', DEF: '#d6a06b' };
     rows.forEach(function (r, i) {
       var mo = own && own[r.id], mg = mo && (mo.m || mo), mav = mo && mo.av;
-      h += '<tr data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" data-pos="' + esc(r.pos) + '" data-team="' + esc(r.team) + '"><td class="s1">' + (i + 1) + '</td><td class="s2 pl' + (mav ? ' lg' : '') + '"' + (mav ? ' style="--lg:url(\'' + esc(mav) + '\')" title="' + esc(mg) + '"' : '') + '><span class="pn" data-s="' + esc(shortName(r.name)) + '" style="color:' + (PCOL[r.pos] || '#e8eaf6') + '">' + esc(r.name) + '</span>' + (mg && !mav ? '<small>' + esc(mg) + '</small>' : '') + '</td>' +
+      h += '<tr data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" data-pos="' + esc(r.pos) + '" data-team="' + esc(r.team) + '"><td class="s1">' + (rkPts[r.id] || i + 1) + '</td><td class="s2 pl' + (mav ? ' lg' : '') + '"' + (mav ? ' style="--lg:url(\'' + esc(mav) + '\')" title="' + esc(mg) + '"' : '') + '><span class="pn" data-s="' + esc(shortName(r.name)) + '" style="color:' + (PCOL[r.pos] || '#e8eaf6') + '">' + esc(r.name) + '</span>' + (mg && !mav ? '<small>' + esc(mg) + '</small>' : '') + '</td>' +
         '<td class="n f gp">' + r.gp + '</td><td class="n' + shade(ptv, i, 1) + '">' + fmt(r.pts) + '</td><td class="n' + shade(ppgv, i, 1) + '">' + fmt(r.ppg) + '</td>' + (snp ? (sv[i] == null ? '<td class="n d"></td>' : '<td class="n' + shade(sv, i, 1) + '">' + sv[i] + '</td>') : '');
       cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shade(cv[j], i, colSign(c, lbd.sc)) + '">' + fmt(v) + '</td>'; });
       h += '</tr>';
