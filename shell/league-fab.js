@@ -22,8 +22,8 @@
   function r1(x) { return Math.round(x * 10) / 10; }
   function r2(x) { return Math.round(x * 100) / 100; }
   function ck(id) { return 'dtflf.' + id; }
-  function cget(id) { try { var v = JSON.parse(localStorage.getItem(ck(id)) || 'null'); return v && v.v === 1 ? v : null; } catch (e) { return null; } }
-  function cset(id, o) { try { localStorage.setItem(ck(id), JSON.stringify({ v: 1, d: o })); } catch (e) { /* too big: rebuilt next time */ } }
+  function cget(id) { try { var v = JSON.parse(localStorage.getItem(ck(id)) || 'null'); return v && v.v === 2 ? v : null; } catch (e) { return null; } }
+  function cset(id, o) { try { localStorage.setItem(ck(id), JSON.stringify({ v: 2, d: o })); } catch (e) { /* too big: rebuilt next time */ } }
 
   var dbP = null;
   function loadDB(ids) {
@@ -53,6 +53,64 @@
       });
       return out;
     });
+  }
+
+
+  var ELIG = { QB: ['QB'], RB: ['RB'], WR: ['WR'], TE: ['TE'], K: ['K'], DEF: ['DEF'], FLEX: ['RB', 'WR', 'TE'], REC_FLEX: ['WR', 'TE'], WRRB_FLEX: ['WR', 'RB'], SUPER_FLEX: ['QB', 'RB', 'WR', 'TE'] }, TOSS = 2;
+  // Sleeper's pre-game projections scored with the league's settings, {week: {pid: pts}}
+  function projections(lg, weeks, db) {
+    var sc = lg.scoring_settings || {};
+    return pool(weeks, function (w) { return get('/projections/nfl/regular/' + lg.season + '/' + w).catch(function () { return null; }); }, 5).then(function (res) {
+      var out = {};
+      res.forEach(function (st, i) {
+        var o = out[weeks[i]] = {}; if (!st) return;
+        Object.keys(st).forEach(function (pid) { var x = st[pid]; if (!x || !db[pid]) return; var p = 0; Object.keys(x).forEach(function (k) { if (sc[k] != null && typeof x[k] === 'number') p += x[k] * sc[k]; }); o[pid] = r2(p); });
+      });
+      return out;
+    });
+  }
+  function tier(ps, pb) { if (pb == null) return null; var gap = pb - (ps || 0); if (gap > TOSS) return 'against'; if (Math.abs(gap) <= TOSS) return 'flip'; return null; }
+  function lineupDecisions(S, lg, db, WP, PJ, rp, rn, season, regEnd, done) {
+    var slots = (lg.roster_positions || []).filter(function (x) { return x !== 'BN' && x !== 'IR' && x !== 'TAXI'; }), out = [], calls = [];
+    var pos = function (pid) { var p = db[pid]; return (p && p.position) || (/^\d+$/.test(pid) ? '?' : 'DEF'); }, nm = function (pid) { return label(db, pid).n; };
+    for (var w = 1; w <= Math.min(done, regEnd); w++) {
+      var rows = S.weeks[w - 1] || [], played = WP[w] || {}, pj = PJ[w] || {};
+      rows.forEach(function (e) {
+        var opp = e.m != null ? rows.filter(function (o) { return o.m === e.m && o.r !== e.r; })[0] : null, pts = e.pp || {}, st = e.s || [];
+        var bench = e.p.filter(function (p) { return st.indexOf(p) < 0; }), bad = [], good = [];
+        st.forEach(function (pid, i) {
+          if (!pid || pid === '0' || i >= slots.length) return;
+          var ps = pos(pid); if (rp[ps] == null) return; var sc = pts[pid] || 0;
+          if (sc < rp[ps]) bad.push([i, pid, ps, sc]); else good.push([i, pid, ps, sc]);
+        });
+        var base = function (slot, pid, q, tr, extra) { return Object.assign({ s: season, w: w, m: rn[e.r], slot: slot, my: r2(e.pts || 0), opp: opp ? r2(opp.pts || 0) : null, oppm: opp ? rn[opp.r] : null }, extra); };
+        var used = {};
+        bad.sort(function (a, b) { return (a[3] - rp[a[2]]) - (b[3] - rp[b[2]]); }).forEach(function (b) {
+          var slot = slots[b[0]], el = ELIG[slot] || [slot];
+          var c = bench.filter(function (q) { return !used[q] && el.indexOf(pos(q)) >= 0 && rp[pos(q)] != null && (pts[q] || 0) > rp[pos(q)] && (pts[q] || 0) > b[3]; })
+            .map(function (q) { return [pts[q] || 0, q, tier(pj[b[1]], pj[q])]; }).filter(function (x) { return x[2]; });
+          if (!c.length) return;
+          var best = c.sort(function (x, y) { return ((y[2] === 'against') - (x[2] === 'against')) || (y[0] - x[0]); })[0], q = best[1];
+          used[q] = 1;
+          out.push(base(slot, b[1], q, best[2], { out: { pid: b[1], pl: nm(b[1]), pos: b[2], pts: r2(b[3]), rp: rp[b[2]], played: played[b[1]] != null ? 1 : 0, proj: pj[b[1]] == null ? null : pj[b[1]] },
+            inn: { pid: q, pl: nm(q), pos: pos(q), pts: r2(best[0]), rp: rp[pos(q)], proj: pj[q] == null ? null : pj[q] }, tier: best[2] === 'against' ? 'clear' : best[2], lost: r2(best[0] - b[3]) }));
+        });
+        var usedW = {};
+        good.sort(function (a, b) { return (pj[b[1]] || 0) - (pj[a[1]] || 0); }).forEach(function (g) {
+          var slot = slots[g[0]], el = ELIG[slot] || [slot];
+          var c = bench.filter(function (q) { return !usedW[q] && el.indexOf(pos(q)) >= 0 && rp[pos(q)] != null && (pts[q] || 0) < rp[pos(q)] && (pts[q] || 0) < g[3]; })
+            .map(function (q) { return [pj[q], q, tier(pj[g[1]], pj[q])]; }).filter(function (x) { return x[2]; });
+          if (!c.length) return;
+          var best = c.sort(function (x, y) { return ((y[2] === 'against') - (x[2] === 'against')) || ((y[0] || 0) - (x[0] || 0)); })[0], q = best[1];
+          usedW[q] = 1;
+          calls.push(base(slot, g[1], q, best[2], { tier: best[2] === 'against' ? 'brain' : 'flip', out: { pid: g[1], pl: nm(g[1]), pos: g[2], pts: r2(g[3]), rp: rp[g[2]], proj: pj[g[1]] == null ? null : pj[g[1]] },
+            inn: { pid: q, pl: nm(q), pos: pos(q), pts: r2(pts[q] || 0), rp: rp[pos(q)], proj: pj[q] == null ? null : pj[q] }, gain: r2(g[3] - (pts[q] || 0)) }));
+        });
+      });
+    }
+    var wl = {}; out.forEach(function (d) { var k = d.m + '|' + d.w; wl[k] = (wl[k] || 0) + d.lost; });
+    out.forEach(function (d) { var t = wl[d.m + '|' + d.w]; d.flipped = d.opp != null && d.my < d.opp && d.opp <= d.my + t ? 1 : 0; d.wkLost = r2(t); });
+    return { lineup: out, calls: calls };
   }
 
   function analyze(S, lg, db) {
@@ -163,11 +221,18 @@
         return { m: n, rid: rid, used: x.s.waiver_budget_used || 0, bids: bids[n] || 0, faab_traded: 0, faab_ok: true, wins: x.w, losses: x.s.losses || 0, ties: x.s.ties || 0, pw: pw, weeks: Math.min(done, regEnd) + pw,
           pf: r1(x.f), pfp: avg ? Math.round(x.f / avg * 100) : null, rank: rk[rid], rumbles: 0, inPO: !!poRids[rid], seed: null, finish: place, fpts: r2(x.f) };
       });
-      return { meta: { s: season, league_id: S.league.league_id, done: done, finished: finished, reg_end: regEnd, budget: (lg.settings || {}).waiver_budget || 0, teams: tm, repl: repl }, adds: adds, drops: drops };
+      var scores = {}; for (var sw = 1; sw <= Math.min(done, regEnd); sw++) if ((S.weeks[sw - 1] || []).length) scores[sw] = S.weeks[sw - 1].map(function (e) { return [rn[e.r], r2(e.pts || 0), e.m == null ? null : e.m]; });
+      return projections(lg, wks.filter(function (w) { return w <= regEnd; }), db).then(function (PJ) {
+      var LD = lineupDecisions(S, lg, db, WP, PJ, rp, rn, season, regEnd, done);
+      return { meta: { s: season, league_id: S.league.league_id, done: done, finished: finished, reg_end: regEnd, budget: (lg.settings || {}).waiver_budget || 0, teams: tm, repl: repl }, adds: adds, drops: drops, lineup: LD.lineup, calls: LD.calls, scores: scores }; });
     });
   }
 
-  function summarize(seasons, adds, drops) {
+  function rumbles(ws, mgr, my) {
+    var me = ws.filter(function (x) { return x[0] === mgr; })[0], p = my == null ? me[1] : my, opp = ws.filter(function (x) { return x[0] !== mgr && x[2] != null && x[2] === me[2]; })[0];
+    return ws.filter(function (x) { return x[0] !== mgr && p > x[1]; }).length + (opp && p > opp[1] ? 0 : 0);
+  }
+  function summarize(seasons, adds, drops, lineup, calls, scores) {
     var G = { flex: ['RB', 'WR', 'TE'], stream: ['QB', 'K', 'DEF'] }, out = {};
     seasons.forEach(function (meta) {
       meta.teams.forEach(function (t) {
@@ -179,6 +244,17 @@
             fab: A.reduce(function (a, x) { return a + (x.ty === 'W' ? x.b : 0); }, 0), hits: A.filter(function (x) { return (x.par || 0) >= HIT; }).length,
             early: A.filter(function (x) { return x.tim === 'early'; }).length, chase: A.filter(function (x) { return x.tim === 'chase'; }).length, adds: A.length, weeks: t.weeks };
         });
+        var weeks = Math.min(meta.done, meta.reg_end), ws = (scores || {})[meta.s] || {}, o = out[meta.s][t.m];
+        [['lineup', ['clear']], ['lineupWithFlips', ['clear', 'flip']]].forEach(function (kt) {
+          var L = lineup.filter(function (d) { return d.s === meta.s && d.m === t.m && kt[1].indexOf(d.tier) >= 0; }), by = {};
+          L.forEach(function (d) { by[d.w] = (by[d.w] || 0) + d.lost; });
+          var tot = Object.keys(by).reduce(function (a, w) { return a + by[w]; }, 0);
+          o[kt[0]] = { mistakes: L.length, lost: r1(tot), lostWk: weeks ? r2(tot / weeks) : null,
+            winsLost: Object.keys(by).filter(function (w) { var wk = ws[w]; if (!wk) return false; var me = wk.filter(function (x) { return x[0] === t.m; })[0], op = wk.filter(function (x) { return x[0] !== t.m && x[2] != null && x[2] === me[2]; })[0]; return op && me[1] < op[1] && op[1] < me[1] + by[w]; }).length,
+            rumblesLost: Object.keys(by).reduce(function (a, w) { var wk = ws[w]; return wk && wk.some(function (x) { return x[0] === t.m; }) ? a + rumbles(wk, t.m, wk.filter(function (x) { return x[0] === t.m; })[0][1] + by[w]) - rumbles(wk, t.m) : a; }, 0), weeks: weeks };
+        });
+        var C = calls.filter(function (c) { return c.s === meta.s && c.m === t.m; }), F = lineup.filter(function (d) { return d.s === meta.s && d.m === t.m && d.tier === 'flip'; });
+        o.calls = { bigBrain: C.filter(function (c) { return c.tier === 'brain'; }).length, bigBrainPts: r1(C.filter(function (c) { return c.tier === 'brain'; }).reduce(function (a, c) { return a + c.gain; }, 0)), flipsWon: C.filter(function (c) { return c.tier === 'flip'; }).length, flipsLost: F.length };
       });
     });
     return out;
@@ -195,11 +271,11 @@
           });
         }, 2);
       }).then(function (rs) {
-        var seasons = rs.map(function (r) { return r.meta; }), adds = [], drops = [], mg = {};
-        rs.forEach(function (r) { adds = adds.concat(r.adds); drops = drops.concat(r.drops); r.meta.teams.forEach(function (t) { mg[t.m] = 1; }); });
+        var seasons = rs.map(function (r) { return r.meta; }), adds = [], drops = [], lineup = [], calls = [], scores = {}, mg = {};
+        rs.forEach(function (r) { adds = adds.concat(r.adds); drops = drops.concat(r.drops); lineup = lineup.concat(r.lineup); calls = calls.concat(r.calls); scores[r.meta.s] = r.scores; r.meta.teams.forEach(function (t) { mg[t.m] = 1; }); });
         var cur = seasons[seasons.length - 1];
         return { generated: new Date().toISOString(), nfl: { season: String(cur.s), week: cur.done }, hit_threshold: HIT, timing_edge: EDGE, chase_spike: SPIKE, managers: Object.keys(mg).sort(),
-          seasons: seasons, summary: summarize(seasons, adds, drops), adds: adds, drops: drops, lineup: [], calls: [], scores: {}, rumble_bonus: 0 };
+          seasons: seasons, summary: summarize(seasons, adds, drops, lineup, calls, scores), adds: adds, drops: drops, lineup: lineup, calls: calls, scores: scores, rumble_bonus: 0 };
       });
     });
   }
