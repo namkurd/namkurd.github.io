@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-15T13:42:31Z",
+ "generated": "2026-12-15T15:41:08Z",
  "season": 2026,
  "managers": [
   {
@@ -13,12 +13,12 @@
    ],
    "titles": 3,
    "finals": 5,
-   "playoffs": 8,
+   "playoffs": 9,
    "seasons": 14,
    "w": 126,
-   "l": 74,
+   "l": 75,
    "team": "🏆🏆🏆 Lore of the Rings 🏆🏆🏆",
-   "lastResult": "In progress"
+   "lastResult": "Made playoffs"
   },
   {
    "id": "ryan",
@@ -30,12 +30,12 @@
    ],
    "titles": 3,
    "finals": 6,
-   "playoffs": 7,
+   "playoffs": 8,
    "seasons": 14,
    "w": 104,
-   "l": 96,
+   "l": 97,
    "team": "Covet Thy Nabers Flowers",
-   "lastResult": "In progress"
+   "lastResult": "Made playoffs"
   },
   {
    "id": "ankit",
@@ -49,10 +49,10 @@
    "finals": 2,
    "playoffs": 3,
    "seasons": 14,
-   "w": 89,
+   "w": 90,
    "l": 111,
    "team": "diviNg to pYl on",
-   "lastResult": "In progress"
+   "lastResult": "Missed playoffs"
   },
   {
    "id": "haan",
@@ -64,12 +64,12 @@
    ],
    "titles": 2,
    "finals": 2,
-   "playoffs": 6,
+   "playoffs": 7,
    "seasons": 14,
    "w": 94,
-   "l": 106,
+   "l": 107,
    "team": "Dear Jon(Taylors Version)",
-   "lastResult": "In progress"
+   "lastResult": "Made playoffs"
   },
   {
    "id": "jake",
@@ -81,12 +81,12 @@
    ],
    "titles": 2,
    "finals": 3,
-   "playoffs": 4,
+   "playoffs": 5,
    "seasons": 14,
    "w": 103,
-   "l": 97,
+   "l": 98,
    "team": "12 Teams 1 Cup",
-   "lastResult": "In progress"
+   "lastResult": "Made playoffs"
   },
   {
    "id": "alex",
@@ -100,10 +100,10 @@
    "finals": 2,
    "playoffs": 4,
    "seasons": 8,
-   "w": 60,
+   "w": 61,
    "l": 55,
    "team": "Songs in the Key of Ball",
-   "lastResult": "In progress"
+   "lastResult": "Missed playoffs"
   },
   {
    "id": "aidan",
@@ -118,9 +118,9 @@
    "playoffs": 5,
    "seasons": 11,
    "w": 81,
-   "l": 77,
+   "l": 78,
    "team": "Hot Ones Time Machine",
-   "lastResult": "In progress"
+   "lastResult": "Missed playoffs"
   },
   {
    "id": "christian",
@@ -134,10 +134,10 @@
    "finals": 0,
    "playoffs": 0,
    "seasons": 3,
-   "w": 17,
+   "w": 18,
    "l": 26,
    "team": "Spider 3 Y Banana",
-   "lastResult": "In progress"
+   "lastResult": "Missed playoffs"
   },
   {
    "id": "joe",
@@ -151,10 +151,10 @@
    "finals": 2,
    "playoffs": 6,
    "seasons": 14,
-   "w": 96,
+   "w": 97,
    "l": 104,
    "team": "Virtue Signal Caller",
-   "lastResult": "In progress"
+   "lastResult": "Missed playoffs"
   },
   {
    "id": "kaitlyn",
@@ -169,9 +169,9 @@
    "playoffs": 0,
    "seasons": 1,
    "w": 6,
-   "l": 7,
+   "l": 8,
    "team": "All-in on Allen",
-   "lastResult": "In progress"
+   "lastResult": "Missed playoffs"
   },
   {
    "id": "stephanie",
@@ -183,12 +183,12 @@
    ],
    "titles": 0,
    "finals": 0,
-   "playoffs": 0,
+   "playoffs": 1,
    "seasons": 1,
-   "w": 8,
+   "w": 9,
    "l": 5,
    "team": "The Lady Greyhounds",
-   "lastResult": "In progress"
+   "lastResult": "Made playoffs"
   },
   {
    "id": "steven",
@@ -200,12 +200,12 @@
    ],
    "titles": 0,
    "finals": 3,
-   "playoffs": 6,
+   "playoffs": 7,
    "seasons": 14,
-   "w": 103,
+   "w": 104,
    "l": 97,
    "team": "No Country For Old Men",
-   "lastResult": "In progress"
+   "lastResult": "Made playoffs"
   },
   {
    "id": "tommy",

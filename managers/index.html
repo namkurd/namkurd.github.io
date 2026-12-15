@@ -383,7 +383,17 @@
     var held = (RC.held || []).length ? '<h3>Records held (' + RC.heldN + ')</h3>' + RC.held.map(function (r) { return '<div class="rv"><div>' + esc(r.name) + '</div><div><b>' + esc(r.value) + '</b></div><div class="s">' + esc(r.cat) + (r.when ? ' · ' + esc(r.when) : '') + '</div></div>'; }).join('') : '<p class="empty">No records held right now.</p>';
     H.push(sec('records', 'Records &amp; awards', aw + sg + held + (RC.leaderboards ? '<p class="note">On ' + RC.leaderboards + ' Record Book leaderboards. <a href="/Recordbook/">Open the Record Book</a></p>' : '')));
 
-    var nav = '<nav class="jump">' + [['seasons', 'Seasons'], ['best', 'Best'], ['highs', 'Highs & lows'], ['rivals', 'Rivals'], ['playoffs', 'Playoffs'], ['style', 'Style'], ['players', 'Players'], ['nflcol', 'NFL & college'], ['draft', 'Draft'], ['plays', 'Plays'], ['records', 'Records']].filter(function (k) { return H.join('').indexOf('id="' + k[0] + '"') >= 0; }).map(function (k) { return '<a href="#' + k[0] + '">' + k[1] + '</a>'; }).join('') + '</nav>';
+    /* shotgun history: every one he has earned, newest first (served/owed is tracked for the current season only) */
+    var SGL = (A.shotguns && A.shotguns.list) || [];
+    if (SGL.length) {
+      var sgy = {}; SGL.forEach(function (x) { sgy[x.s] = (sgy[x.s] || 0) + 1; });
+      var cur = Math.max.apply(null, S.map(function (x) { return x.s; }).concat(SGL.map(function (x) { return x.s; })));
+      var sgp = '<div class="teams" style="margin:0 0 8px">' + Object.keys(sgy).sort().reverse().map(function (y) { return '<span class="pill"><b>' + y + ':</b> ' + sgy[y] + '</span>'; }).join('') + '</div>';
+      var sgr = SGL.map(function (x) { var st = x.done ? '✓ served' : x.s === cur ? 'owed' : ''; return '<div class="rv"><div>🥫 ' + esc(x.name) + ' <span class="dim">' + esc(x.pos || '') + (st ? ' · ' + st : '') + '</span></div><div><b>' + x.s + ' wk ' + x.w + '</b></div></div>'; }).join('');
+      H.push(sec('shotguns', 'Shotguns (' + SGL.length + ')', '<p class="dim">' + A.shotguns.earned + ' earned · ' + SGL.filter(function (x) { return x.done; }).length + ' served' + (SGL.filter(function (x) { return x.s === cur && !x.done; }).length ? ' · owes ' + SGL.filter(function (x) { return x.s === cur && !x.done; }).length : '') + '</p>' + sgp + sgr, 'A Shotgun is a starter who took the field and scored 0 or less. Served/owed is tracked for ' + cur + '.'));
+    }
+
+    var nav = '<nav class="jump">' + [['seasons', 'Seasons'], ['best', 'Best'], ['highs', 'Highs & lows'], ['rivals', 'Rivals'], ['playoffs', 'Playoffs'], ['style', 'Style'], ['players', 'Players'], ['nflcol', 'NFL & college'], ['draft', 'Draft'], ['plays', 'Plays'], ['shotguns', 'Shotguns'], ['records', 'Records']].filter(function (k) { return H.join('').indexOf('id="' + k[0] + '"') >= 0; }).map(function (k) { return '<a href="#' + k[0] + '">' + k[1] + '</a>'; }).join('') + '</nav>';
     app.innerHTML = head + nav + H.join('') + (d.career.seasons && !G.high ? '<p class="note">Game-level stats, players and rivalries are only recorded from 2021, so they’re not available for ' + esc(d.name) + '.</p>' : '');
     document.title = d.name + ' · Managers';
     if (location.hash) { var hs = document.querySelector(location.hash.replace(/[^#\w-]/g, '')); if (hs && hs.tagName === 'DETAILS') { hs.open = true; hs.scrollIntoView(); } }
