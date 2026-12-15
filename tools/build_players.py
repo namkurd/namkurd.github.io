@@ -475,7 +475,7 @@ def main():
     def per_mgr(pl):   # [manager, weeks rostered, weeks started, points, adds, drops, trades, FAB, times drafted, $ spent, titles, top plays, shotguns] for each manager who owned him
         out = {}
         def g(m):
-            return out.setdefault(m, [MI[m], 0, 0, 0.0, 0, 0, 0, 0, 0, 0.0, 0, 0, 0, 0, 0])
+            return out.setdefault(m, [MI[m], 0, 0, 0.0, 0, 0, 0, 0, 0, 0.0, 0, 0, 0, 0, 0, 0])
         for m, a in pl['mgr'].items():
             e = g(m); e[1], e[2], e[3], e[13], e[14] = a[0], a[1], r1(a[2]), a[4], a[5]
         for y, w, ty, m, other, bid, *_x in pl['tx']:
@@ -494,6 +494,8 @@ def main():
             e = g(d[1]); e[8] += 1; e[9] += d[2]
         for c in pl['ch']:
             g(c[1])[10] += 1
+        for c in pl['fn']:
+            g(c[1])[15] += 1
         for t in pl['tp']:
             if t.get('by'):
                 g(t['by'])[11] += 1
