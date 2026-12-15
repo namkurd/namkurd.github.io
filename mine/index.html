@@ -22,11 +22,11 @@
 
   function loadLeague(L) {
     if (cache[L.id]) return cache[L.id];
-    return cache[L.id] = Promise.all([U.jg('/league/' + L.id), U.jg('/league/' + L.id + '/users'), U.jg('/league/' + L.id + '/rosters')]).then(function (a) {
+    return cache[L.id] = Promise.all([U.jg('/league/' + L.id), U.jg('/league/' + L.id + '/users'), U.jg('/league/' + L.id + '/rosters'), U.jg('/league/' + L.id + '/winners_bracket').catch(function () { return []; }), U.jg('/league/' + L.id + '/losers_bracket').catch(function () { return []; })]).then(function (a) {
       var un = {}, ro = {}; a[1].forEach(function (u) { un[u.user_id] = u.display_name; });
       var dn = {}; if (L.dtf) DTFMGR.forEach(function (m) { dn[m.sleeper_user_id] = m.name; });
       a[2].forEach(function (r) { ro[r.roster_id] = { uid: r.owner_id, name: dn[r.owner_id] || un[r.owner_id] || ('Team ' + r.roster_id) }; });
-      return { L: L, lg: a[0], ro: ro, users: a[1], rosters: a[2], weeks: {} };
+      return { L: L, lg: a[0], ro: ro, users: a[1], rosters: a[2], br: [a[3], a[4]].map(function (b) { return Array.isArray(b) ? b : []; }), weeks: {} };
     });
   }
   function loadWeek(D, w) { return D.weeks[w] || (D.weeks[w] = U.jg('/league/' + D.L.id + '/matchups/' + w).catch(function () { return []; })); }
@@ -269,6 +269,23 @@
     if (g.every(function (x) { return x.status === 'pre_game'; })) return 'fut';
     return 'live';
   }
+  // Playoff weeks: Sleeper's matchup feed keeps regular-season-style placeholder pairings, so the opponent comes from the playoff brackets.
+  // -> null when the brackets don't apply (regular season, or no bracket for that round); else { opp: roster id or null (bye / out), inBr: still in a bracket }
+  function bracketOpp(D, w, rid) {
+    var pws = Number(D.lg && D.lg.settings && D.lg.settings.playoff_week_start) || 0, round = pws ? w - pws + 1 : 0; if (round < 1) return null;
+    var any = false, opp = null, inBr = false;
+    (D.br || []).forEach(function (br) {
+      var byM = {}; br.forEach(function (m) { byM[m.m] = m; });
+      var res = function (x) { if (x == null) return null; if (typeof x === 'number') return x; if (x.w != null) return byM[x.w] ? res(byM[x.w].w) : null; if (x.l != null) return byM[x.l] ? res(byM[x.l].l) : null; return null; };
+      br.forEach(function (m) {
+        var a = res(m.t1 != null ? m.t1 : m.t1_from), c = res(m.t2 != null ? m.t2 : m.t2_from);
+        if (a === rid || c === rid) inBr = true;
+        if (Number(m.r) !== round) return;
+        any = true; if (a === rid && c != null) opp = c; else if (c === rid && a != null) opp = a;
+      });
+    });
+    return any ? { opp: opp, inBr: inBr } : null;
+  }
   var askFor = {}, openMap = {};
   function cardHtml(D, ms, PN, stats, LVd, ask, idx) {
     var L = D.L, head = '<div class="mu-lgh"><b>' + esc(L.name) + '</b><span>' + (L.season ? esc(L.season) + ' · ' : '') + 'Week ' + week + ' · <a href="' + (L.dtf ? '/SleeperLiveRumbles/rumbles.html' : '#') + '" data-open="' + (L.dtf ? '' : esc(L.id)) + '">Rumble Central ›</a> · <button data-chg="' + esc(L.id) + '">Not you?</button></span></div>';
@@ -277,14 +294,14 @@
       D.rosters.map(function (r) { return '<option value="' + r.roster_id + '">' + esc(D.ro[r.roster_id].name) + '</option>'; }).join('') + '</select><p class="dim" style="margin-top:8px">Saved on this device, so you only pick once.</p></div></div></section>';
     var me = ms.filter(function (m) { return m.roster_id === rid; })[0];
     if (!me) return '<section class="mu-lg" data-l="' + esc(L.id) + '">' + head + '<div class="mu-card"><div class="mu-ask dim">No matchup for you in week ' + week + '.</div></div></section>';
-    var op = me.matchup_id != null ? ms.filter(function (m) { return m.matchup_id === me.matchup_id && m.roster_id !== rid; })[0] : null;
+    var bo = bracketOpp(D, week, rid), op = bo ? (bo.opp != null ? ms.filter(function (m) { return m.roster_id === bo.opp; })[0] || null : null) : me.matchup_id != null ? ms.filter(function (m) { return m.matchup_id === me.matchup_id && m.roster_id !== rid; })[0] : null;
     var kind = weekKind(LVd), a = teamOf(D, me, PN, LVd, kind), b = op ? teamOf(D, op, PN, LVd, kind) : null, sc = D.lg.scoring_settings || {};
     var key = L.id, open = openMap[key] === true, col = PAL[(me.matchup_id || 1) % PAL.length];
     var pct = null, done = kind === 'past';
     if (b) { if (done) pct = a.pts - b.pts > 0.004 ? 100 : a.pts - b.pts < -0.004 ? 0 : 50; else pct = Math.max(1, Math.min(99, Math.round(winChance(kind === 'fut' ? 0 : a.pts - b.pts, a.st, b.st) * 100))); }
     var bar = '';
     if (pct != null) { var pos = done ? (pct > 50 ? 0 : pct < 50 ? 100 : 50) : Math.max(8, Math.min(92, 100 - pct)), lead = pct >= 50, who = lead ? a : b; bar = '<div class="mu-wpw"><div class="mu-bar"><i></i><span class="mu-dot' + (done ? ' win' : '') + '" style="left:' + pos + '%;--c:' + (lead ? col : 'var(--bad)') + '" title="' + esc(who.name) + (done ? ' won' : ' is ahead: ' + (lead ? pct : 100 - pct) + '% to win') + '">' + esc(who.name.charAt(0).toUpperCase()) + '</span></div></div>'; }
-    return '<section class="mu-lg" data-l="' + esc(L.id) + '">' + head + '<div class="mu-card mine' + (open ? ' open' : '') + (b ? '' : ' solo') + '" style="--c:' + col + '" data-k="' + esc(key) + '"><div class="mu-hd" role="button" tabindex="0" aria-expanded="' + open + '">' + headSide(a, 'l', true, false, kind, pct == null || done ? null : pct) + '<span class="mu-vs">VS</span>' + headSide(b, 'r', false, true, kind, pct == null || done ? null : 100 - pct) + bar + '</div>' +
+    return '<section class="mu-lg" data-l="' + esc(L.id) + '">' + head + '<div class="mu-card mine' + (open ? ' open' : '') + (b ? '' : ' solo') + '" style="--c:' + col + '" data-k="' + esc(key) + '"><div class="mu-hd" role="button" tabindex="0" aria-expanded="' + open + '">' + headSide(a, 'l', true, false, kind, pct == null || done ? null : pct) + '<span class="mu-vs">' + (b || !bo ? 'VS' : bo.inBr ? 'BYE' : 'OUT') + '</span>' + headSide(b, 'r', false, true, kind, pct == null || done ? null : 100 - pct) + bar + '</div>' +
       (open ? '<div class="mu-body">' + bodyHtml(a, b, stats[L.id], sc, kind) + '</div>' : '') + '</div></section>';
   }
 
