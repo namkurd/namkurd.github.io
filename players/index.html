@@ -165,7 +165,7 @@
     maxBid: { h: 'Top $', tip: 'Highest auction price', d: -1 },
     first: { h: 'First', tip: 'First season he was drafted or on a roster', d: 1 },
     last: { h: 'Last', tip: 'Latest season he was drafted or on a roster', d: -1 },
-    injOut: { h: 'Out', tip: 'Games missed: weeks Out, on IR/PUP, suspended, or Inactive with an injury or illness, on any team (nflverse, 2021 on). Healthy scratches do not count. Matches the card', d: -1 },
+    injOut: { h: 'Out', tip: 'Games missed: weeks Out, on IR/PUP, suspended, or Inactive with an injury or illness, on any team (nflverse). Healthy scratches do not count. Matches the card', d: -1 },
     startedOut: { h: 'Started out', tip: 'Weeks a manager started him while he was ruled Out', d: -1 },
     shotguns: { h: '\uD83E\uDD6B', tip: 'Shotguns he delivered: started and scored nothing after being ruled out', d: -1 },
     ic0: { h: '\uD83E\uDDE0', tip: 'Games missed with a concussion (IR, out or inactive, 2021 on, any team)', d: -1 },
@@ -214,7 +214,7 @@
   var IC = { state: 0 }, ICE = ['\uD83E\uDDE0', '\uD83E\uDDB5', '\uD83E\uDDB6', '\uD83D\uDCAA', '\uD83E\uDE7B'];
   function loadIc() {
     IC.state = 1; var ys = Object.keys(IX.through || {}); if (!ys.length) ys = ['2021', '2022', '2023', '2024', '2025', '2026'];
-    ys = ys.filter(function (y) { return Number(y) >= 2021; });
+    ys = ys.filter(function (y) { return Number(y) >= 2016; });
     Promise.all([loadLogLib()].concat(ys.map(function (y) { return INJF[y] || (INJF[y] = fetch('/data/inj/' + y + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })); }))).then(function (a) {
       var tot = {}, all = {}, un = function (z) { return String(z || '').replace(/(\d+)(\D)/g, function (m, n, c) { return new Array(+n + 1).join(c); }); };
       ys.forEach(function (y, k) { var p = (a[1 + k] || {}).p || {}, fin = Number(y) >= 2021 ? 17 : 16;
@@ -545,9 +545,8 @@
   // another Sleeper league is active (saved in the nav menu): build the same data live from Sleeper instead of reading DTF Club's prebuilt files
   var XL = null; try { var xid = localStorage.getItem('dtf.league'); if (xid) XL = { id: xid }; } catch (e) {}
   (XL ? new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/league-players.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }).then(function () { return new Promise(function (res) { var s2 = document.createElement('script'); s2.src = '/shell/league-loading.js?v=2'; s2.onload = res; s2.onerror = res; document.head.appendChild(s2); }); }).then(function () { DTFLoading.start('Building the players page\u2026'); $('lt').innerHTML = '<tbody><tr class="more"><td>Loading this league\u2019s history from Sleeper\u2026</td></tr></tbody>'; return DTFLeaguePlayers.build(XL.id); }).then(function (b) { XL.detail = b.detail; document.body.classList.add('xl');
-      // DTF Club only: sacko, shotgun and clip columns, the injury report (built for DTF's rosters)
+      // DTF Club only: sacko, shotgun and clip columns
       Object.keys(GROUPS).forEach(function (g) { GROUPS[g] = GROUPS[g].filter(function (k) { return k !== 'sackos' && k !== 'shotguns' && k !== 'plays'; }); });
-      var hb = document.querySelector('#grp button[data-g="health"]'); if (hb) hb.hidden = true;
       var ab = document.querySelector('#grp button[data-g="auction"]'); if (ab) ab.textContent = 'Draft';
       DTFLoading.done(); return b.index; })
     : fetch('/data/players/index.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })).then(boot).catch(function (e) { try { console.error('players boot', e && e.stack || e); } catch (x) {} $('lt').innerHTML = '<tbody><tr class="more"><td>Couldn’t load player data. Check your connection and refresh.</td></tr></tbody>'; });
