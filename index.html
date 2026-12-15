@@ -26,7 +26,7 @@
   .lgcard { margin: 14px 0; padding: 16px; } .lgcard b { font-size: 1.05rem; } .lgcard p { margin: 6px 0 0; color: var(--dtf-dim); font-size: .86rem; }
   @media (max-width: 430px) { .top { gap: 6px; } h1.home { font-size: 1.12rem; } .lgb { max-width: 86px; padding: 0 8px; font-size: .7rem; } .lgd { left: -30px; } .me { padding: 0 9px; font-size: .72rem; } }
   /* a saved secondary league: only league-aware content */
-  body.other-league #next, body.other-league #ir, body.other-league #mrv, body.other-league #ir2, body.other-league #lower, body.other-league #rcp, body.other-league #me { display: none !important; }
+  body.other-league #next, body.other-league #ir, body.other-league #irf, body.other-league #mrv, body.other-league #ir2, body.other-league #lower, body.other-league #rcp, body.other-league #me { display: none !important; }
   .dtf-wrap a.rcp { color: #04210f; }
   h1.home { white-space: nowrap; }
   @media (max-width: 400px) { .rcp .rw { display: none; } .rcp { padding: 0 9px; } }
@@ -61,7 +61,7 @@
   .tile.wide .wb { display: flex; flex-direction: column; min-width: 0; }
   /* IR eligibility status (from FAB's IR check) */
   .ir { display: inline-block; width: auto; max-width: 100%; margin: 0 0 5px; padding: 2px 9px; border: 1px solid var(--dtf-border); border-radius: 10px; background: var(--dtf-panel); color: var(--dtf-text); font: inherit; font-size: .72rem; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .ir[hidden] { display: none; } #ir:not([hidden]), #ir2:not([hidden]) { display: block; width: fit-content; }
+  .ir[hidden] { display: none; } #ir:not([hidden]), #ir2:not([hidden]) { display: block; width: fit-content; } #irf:not([hidden]) { display: block; }
   /* the IR check and an open Mount Rushmore vote share one line: the IR text gives way (ellipsis) before the vote link does */
   .irrow { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 5px; } .irrow:not(:has(:not([hidden]))) { display: none; }
   .irrow #ir:not([hidden]) { flex: 0 1 auto; min-width: 0; margin: 0; }
@@ -79,7 +79,7 @@
   .actrow { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 5px; } .actrow:not(:has(:not([hidden]))) { display: none; }
   .actrow .rcp { margin-left: 0; flex: 1 1 auto; justify-content: center; height: 30px; } .actrow .newsb { margin-left: 0; flex: 1 1 auto; justify-content: center; height: 30px; padding: 0 10px; font-size: .76rem; font-weight: 700; }
   .top .newsb { margin-left: 0; padding: 0 9px; height: 28px; align-items: center; } @media (max-width: 430px) { .top .newsb { padding: 0 7px; font-size: .66rem; } }
-  .irrow .hmt { margin-left: auto; width: auto; flex: none; flex-direction: row; gap: 5px; padding: 2px 9px; border-radius: 10px; } .irrow .hmt img { width: 16px; height: 16px; } .irrow .hmt span { font-size: .72rem; line-height: 1.5; white-space: nowrap; }
+  .actrow .hmt { margin-left: 0; width: auto; flex: 0 1 auto; flex-direction: row; gap: 5px; padding: 0 9px; height: 30px; border-radius: 10px; } .actrow .hmt img { width: 16px; height: 16px; } .actrow .hmt span { font-size: .72rem; white-space: nowrap; font-weight: 700; } .irrow .hmt { margin-left: auto; width: auto; flex: none; flex-direction: row; gap: 5px; padding: 2px 9px; border-radius: 10px; } .irrow .hmt img { width: 16px; height: 16px; } .irrow .hmt span { font-size: .72rem; line-height: 1.5; white-space: nowrap; }
   .hmrow:has(.hmt:not([hidden])) .hm-k { display: none; } .hmrow:has(.hmt:not([hidden])) .hm { padding-left: 9px; padding-right: 9px; }
   .hm[hidden] { display: none; } .hm:hover { border-color: var(--c); } .hm-wk { position: absolute; top: -7px; left: 12px; font-size: .52rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--dtf-dim); background: var(--dtf-bg); padding: 0 5px; border-radius: 6px; }
   .hm-l, .hm-r { display: flex; align-items: baseline; gap: 6px; min-width: 0; } .hm-r { justify-content: flex-end; text-align: right; } .hm-n { flex: 0 1 auto; min-width: 0; color: var(--c); font-weight: 800; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hm-s { font-weight: 800; font-size: 1.02rem; font-variant-numeric: tabular-nums; }
@@ -200,7 +200,9 @@
   .none { margin: 8px 4px; color: var(--dtf-dim); font-size: .8rem; }
   .meta { margin: 2px 4px 0; font-size: .68rem; color: var(--dtf-dim); text-align: right; }
   .meta .old { color: #e0a23a; }
-  .foot { margin: 8px 0 2px; text-align: center; font-size: .8rem; }
+  .foot { margin: 8px 0 2px; font-size: .8rem; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .foot:not(:has(#irf:not([hidden]))) { justify-content: center; } #foot .ir { margin: 0; flex: 0 1 auto; min-width: 0; font-size: .7rem; } .foot a { flex: none; white-space: nowrap; } .foot a .sh { display: none; } .foot a[hidden] { display: none; }
+  @media (max-width: 440px) { .foot a .lg { display: none; } .foot a .sh { display: inline; } }
   .foot[hidden] { display: none; }
 
   @media (min-width: 900px) {
@@ -326,8 +328,8 @@
 <div class="top"><h1 class="home">Rumble Hub</h1><div class="lgw"><button class="lgb" id="lgb" type="button" aria-haspopup="true" aria-expanded="false" aria-label="League"><span id="lgn">DTF Club</span><i aria-hidden="true">&#9662;</i></button><div class="lgd" id="lgd" hidden></div></div><button class="me ask" id="me" type="button" aria-label="Who are you?">Who are you?</button></div>
 <section class="card lgcard" id="lgcard" hidden></section>
 <div class="next" id="next" hidden></div>
-<div class="actrow" id="actrow"><a class="rcp" id="rcp" href="/recap/" hidden></a><button class="newsb" id="newsb" type="button" hidden aria-label="My News: latest news on your roster">📰 My News</button></div>
-<div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button><a class="hmt" id="hmt" href="/mine/" hidden aria-label="My Matchups: this week's matchup in every saved league"><img src="/shell/icons/tools/mine.svg" alt="" width="24" height="24"><span>My matchups</span></a></div>
+<div class="actrow" id="actrow"><a class="rcp" id="rcp" href="/recap/" hidden></a><button class="newsb" id="newsb" type="button" hidden aria-label="My News: latest news on your roster">📰 My News</button><a class="hmt" id="hmt" href="/mine/" hidden aria-label="My Matchups: this week's matchup in every saved league"><img src="/shell/icons/tools/mine.svg" alt="" width="24" height="24"><span>My matchups</span></a></div>
+<div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button></div>
   <button class="ir warn" id="ir2" type="button" hidden></button>
 <div class="hmrow" id="hmrow"><a class="hm" id="hmu" href="/SleeperLiveRumbles/rumbles.html?tab=matchups" hidden></a></div>
 <script src="/shell/home-matchup.js?v=10"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script>
@@ -358,11 +360,11 @@
 <div class="sheet" id="suno-sheet" hidden role="dialog" aria-label="Theme song player">
   <div class="sh"><button type="button" class="sx" id="suno-x" aria-label="Close">&times;</button><div class="clips"><button type="button" id="clip-in" data-k="in">&#9654; Intro</button><button type="button" id="clip-out" data-k="out">&#9654; Outro</button><button type="button" id="clip-stop" disabled>&#9632; Stop</button></div><iframe id="suno-f" title="Theme song on Suno" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="https://suno.com/song/675fe4d6-4948-4e43-be08-24a6f1e8db05" target="_blank" rel="noopener">Open on Suno</a></div>
 </div>
-<p class="foot" id="foot"><a href="/install/">Add Rumble Hub to your home screen</a></p>
+<p class="foot" id="foot"><button class="ir" id="irf" type="button" hidden></button><a id="inst" href="/install/"><span class="lg">Add Rumble Hub to your home screen</span><span class="sh">Add to home screen</span></a></p>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) $('foot').hidden = true;   // already installed
+  if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) $('inst').hidden = true;   // already installed: the link goes, the IR check stays
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // the league in use: DTF Club by default, or a saved league picked here or in the nav menu (dtf.league / dtf.leagues)
   var LG = null, LGS = [];
@@ -491,7 +493,7 @@
   }
   // ---- IR eligibility check (computed from FAB-Management's ir_check.py by the hourly feed job)
   function paintIR(ir, gen) {
-    var b = $('ir'), b2 = $('ir2'); b.hidden = true; b2.hidden = true;
+    var b = $('ir'), b2 = $('ir2'), bf = $('irf'); b.hidden = true; b2.hidden = true; bf.hidden = true;
     if (!ir || !ir.week) return;
     // The IR week turns over on Tuesday 05:00 UTC. A check made before the latest turnover describes last week, so say nothing until the next one lands.
     var now = new Date(), cut = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 5)); cut.setUTCDate(cut.getUTCDate() - ((cut.getUTCDay() + 5) % 7));
@@ -502,7 +504,7 @@
     // two separate lines: a rule being broken right now, and a heads-up about a player who cannot go on IR yet
     if (v.length) show(b, 'bad', '⛔ ' + v.map(who).join(', '), 'On IR but shouldn’t be · Week ' + ir.week);
     if (k.length) show(v.length ? b2 : b, 'warn', '🟡 ' + k.map(who).join(', '), 'Not IR eligible until next week · Week ' + ir.week);
-    if (!v.length && !k.length) show(b, '', '✅ <b>IR check · Wk ' + ir.week + '</b> <span class="dim">· all clear</span>', 'IR check · Week ' + ir.week);
+    if (!v.length && !k.length) show(bf, '', '✅ <b>IR check · Wk ' + ir.week + '</b> <span class="dim">· all clear</span>', 'IR check · Week ' + ir.week);
   }
   // tapping a manager's name in an alert opens that manager's full card in Rumble Central; tapping anywhere else on the alert expands it
   function irTap(e) {
