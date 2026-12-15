@@ -42,6 +42,14 @@ def rle(s):   # '..RRRR.' -> '2.4R1.' : a count before each run of 2+ (single ch
         out += s[i] if j - i == 1 else '%d%s' % (j - i, s[i]); i = j
     return out
 
+def trle(a):
+    out, i = '', 0
+    while i < len(a):
+        j = i
+        while j < len(a) and a[j] == a[i]: j += 1
+        out += '%s%d' % (a[i], j - i); i = j
+    return out
+
 def noninj(b):
     # a report reason that is not an injury ('Not injury related - resting player', coach's decision, ...) -> '~Label'; the views treat it as a healthy scratch
     l = b.lower()
@@ -53,11 +61,13 @@ def build(season, g2s):
     code = {}      # (gsis, week) -> char
     wbody = {}     # (gsis, week) -> body part from that week's report
     ids = {}
+    team = {}      # (gsis, week) -> NFL team that week
     for r in fetch(RW % season):
         if r['game_type'] != 'REG' or r['position'] not in FP: continue
         w = int(r['week'] or 0)
         if not 1 <= w <= nw: continue
         g = r['gsis_id']; ids[g] = r['sleeper_id'] or ids.get(g, '')
+        if r.get('team'): team[(g, w)] = r['team']
         st, ab = r['status'], r['status_description_abbr']
         c = 'R' if st == 'RES' and ab in IR_CODES else 'P' if (st == 'RES' and ab in PUP_CODES) or st == 'PUP' else 'S' if st == 'SUS' else 'I' if st == 'INA' else ''
         if c: code[(g, w)] = c
@@ -75,7 +85,11 @@ def build(season, g2s):
             b = noninj(b) or b
             if (g, w) not in wbody or wbody[(g, w)].startswith('~'): wbody[(g, w)] = b
     out = {}
+    tm = {}        # sleeper id -> run-length encoded team per week ('KC9BUF9'; '.' = none), every player on the weekly rosters
     for g in {g for g, _ in code}:
+        sid0 = ids.get(g) or g2s.get(g, '')
+        if sid0 and any((g, w) in team for w in range(1, nw + 1)): tm[sid0] = trle([team.get((g, w), '.') for w in range(1, nw + 1)])
+
         s = ''.join(code.get((g, w), '.') for w in range(1, nw + 1))
         if not any(c in s for c in 'RPSOID'): continue   # Questionable-only players are left out to keep the files small
         sid = ids.get(g) or g2s.get(g, '')
@@ -110,7 +124,7 @@ def build(season, g2s):
             hold = prev if s[w - 1] == '.' else ''   # an active week keeps the injury for the next week only
             prev = b if s[w - 1] != '.' and not b.startswith('~') else ''
         out[sid] = [rle(s), bl, rle(bs)]
-    return out
+    return out, tm
 
 def current_season():
     import datetime; d = datetime.date.today(); return d.year if d.month >= 9 else d.year - 1
@@ -122,10 +136,10 @@ def refresh(hours):
             return print('injury history %d is fresh' % y)
     except Exception:
         pass
-    g2s = sleeper_gsis(); o = build(y, g2s)
+    g2s = sleeper_gsis(); o, tm = build(y, g2s)
     os.makedirs(OUT, exist_ok=True)
     with open(path, 'w') as f:
-        json.dump({'t': int(time.time()), 'p': o}, f, separators=(',', ':'), sort_keys=True)
+        json.dump({'t': int(time.time()), 'p': o, 'tm': tm}, f, separators=(',', ':'), sort_keys=True)
     print(y, len(o), 'players (refreshed)')
 
 def main():
@@ -138,10 +152,10 @@ def main():
     g2s = sleeper_gsis()
     os.makedirs(OUT, exist_ok=True)
     for y in range(first, last + 1):
-        try: o = build(y, g2s)
+        try: o, tm = build(y, g2s)
         except Exception as e: print(y, 'skipped:', e, file=sys.stderr); continue
         with open(os.path.join(OUT, '%d.json' % y), 'w') as f:
-            json.dump({'p': o}, f, separators=(',', ':'), sort_keys=True)
+            json.dump({'p': o, 'tm': tm}, f, separators=(',', ':'), sort_keys=True)
         print(y, len(o), 'players')
 
 main()

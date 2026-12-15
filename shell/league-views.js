@@ -6,7 +6,7 @@
   'use strict';
   var API = 'https://api.sleeper.app/v1', W = window;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function f1(x) { return Number(x || 0).toFixed(1); }
+  function f1(x) { return Number(x || 0).toFixed(2); }
   function jg(p) {
     var n = 0;
     function go() { return fetch(API + p).then(function (r) { if (!r.ok) throw new Error('Sleeper HTTP ' + r.status); return r.json(); }).catch(function (e) { if (++n < 3) return new Promise(function (ok) { setTimeout(ok, 400 * n); }).then(go); throw e; }); }
@@ -501,7 +501,7 @@
         out.sort(function (a, b) { var x = s.k === 'n' || s.k === 'pos' ? a[s.k] : val(a, s.k), y = s.k === 'n' || s.k === 'pos' ? b[s.k] : val(b, s.k); if (x == null && y == null) return a.n < b.n ? -1 : 1; if (x == null) return 1; if (y == null) return -1; if (x === y) return a.n < b.n ? -1 : 1; return (x < y ? -1 : 1) * s.d; });
         return out;
       }
-      var f1x = function (n) { return n == null ? '–' : Number(n).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); };
+      var f1x = function (n) { return n == null ? '–' : Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
       el.innerHTML = '<div class="phead"><span class="cnt" id="pcnt"></span><input type="search" id="pq" placeholder="Search player or team" aria-label="Search players"><select id="pm" aria-label="View as manager"><option value="">All managers</option>' + mg.map(function (m) { return '<option>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
         '<div class="vbar"><div class="seg" id="pg"><button type="button" data-g="overview" aria-pressed="true">Overview</button><button type="button" data-g="moves" aria-pressed="false">Moves</button></div><div class="seg" id="pp">' + ['', 'QB', 'RB', 'WR', 'TE', 'K', 'DEF'].map(function (x) { return '<button type="button" data-p="' + x + '" aria-pressed="' + (x === '') + '">' + (x || 'All') + '</button>'; }).join('') + '</div></div>' +
         '<div class="split" id="split"><div class="tblw tall" id="ptw"><table class="tb lt" id="plt"></table></div><aside class="det" id="pdet"></aside></div>';
@@ -566,7 +566,7 @@
       Object.keys(H.champs).forEach(function (y) { if (D[H.champs[y]]) D[H.champs[y]].titles++; });
       H.years.forEach(function (y) { var rows = Object.keys(D).filter(function (n) { return D[n].yrs[y]; }).sort(function (a, b) { var x = D[a].yrs[y], z = D[b].yrs[y]; return (z.w - x.w) || (z.pf - x.pf); }); YR[y] = rows; });
       var list = Object.keys(D).map(function (k) { return D[k]; }).filter(function (d) { return d.w + d.l + d.t > 0; }).sort(function (a, b) { return a.n.toLowerCase() < b.n.toLowerCase() ? -1 : 1; });
-      var f1x = function (n) { return Number(n).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }, ord = function (n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+      var f1x = function (n) { return Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }, ord = function (n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
       var OPEN = {}; ['seasons', 'highs'].forEach(function (k) { OPEN[k] = true; });
       function index() {
         el.innerHTML = '<div class="mlist">' + list.map(function (d) {
@@ -613,7 +613,7 @@
   // ---- Records: every record that can be built from this league's Sleeper history
   function records(el, L) {
     loading(el, 'every season');
-    var f1x = function (n) { return Number(n).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); };
+    var f1x = function (n) { return Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
     var pct = function (n) { return (n * 100).toFixed(1) + '%'; };
     var int = function (n) { return String(Math.round(n)); };
     history(L).then(function (H) {

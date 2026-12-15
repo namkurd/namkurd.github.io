@@ -265,7 +265,7 @@
   function headSide(t, side, you, opp, kind, pct) {
     if (!t) return '<div class="mu-hs ' + side + '"></div>';
     return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + esc(t.name) + '</span>' + (you ? '<span class="rb-you">YOU</span>' : '') + (opp ? '<span class="rb-you rb-opp">OPP</span>' : '') + '<span class="mu-tsw"><span class="mu-ts">' + t.pts.toFixed(2) + '</span></span></div>' +
-      '<div class="mu-hb"><span><b>H2H ' + t.w + '-' + t.l + (t.t ? '-' + t.t : '') + '</b></span>' + (pct == null ? '' : '<span class="mu-wp ' + (pct > 53 ? 'g' : pct < 47 ? 'r' : 'y') + '" title="Win probability">' + pct + '%</span>') + '</div><div class="mu-hb"><span class="mu-hv">PF <b>' + t.pf.toFixed(1) + '</b></span>' + (kind === 'live' || kind === 'fut' ? '<span class="mu-pj">proj ' + t.proj.toFixed(2) + '</span>' : '') + '</div></div>';
+      '<div class="mu-hb"><span><b>H2H ' + t.w + '-' + t.l + (t.t ? '-' + t.t : '') + '</b></span>' + (pct == null ? '' : '<span class="mu-wp ' + (pct > 53 ? 'g' : pct < 47 ? 'r' : 'y') + '" title="Win probability">' + pct + '%</span>') + '</div><div class="mu-hb"><span class="mu-hv">PF <b>' + t.pf.toFixed(2) + '</b></span>' + (kind === 'live' || kind === 'fut' ? '<span class="mu-pj">proj ' + t.proj.toFixed(2) + '</span>' : '') + '</div></div>';
   }
   function bodyHtml(a, b, stats, sc, kind) {
     var h = '', n = Math.max(a.st.length, b ? b.st.length : 0), i;
