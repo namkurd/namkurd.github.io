@@ -149,6 +149,7 @@
     pts: { h: 'Pts', tip: 'Fantasy points scored while in a starting lineup', d: -1, f: f1 },
     ppg: { h: 'PPG', tip: 'Points per start', d: -1, f: f1 },
     titles: { h: '🏆', tip: 'Championship rosters: on the winning team’s roster in the title game week', d: -1 },
+    finals: { h: '🥈', tip: 'Runner-up rosters: on the losing finalist’s roster in the title game week', d: -1 },
     sackos: { h: '💩', tip: 'Sacko rosters: on the last-place team’s roster in the title game week', d: -1 },
     plays: { h: '▶', tip: 'Clips of his plays in the top plays library', d: -1 },
     adds: { h: 'Adds', tip: 'Times picked up off waivers or free agency', d: -1 },
@@ -171,9 +172,9 @@
     ic4: { h: '\uD83E\uDE7B', tip: 'Games missed with a back, neck, rib or chest injury (2021 on)', d: -1 },
     best: { h: 'Best', tip: 'His best single game as a starter', d: -1, f: f1 }
   };
-  var GROUPS = { overview: ['pts', 'wins', 'losses', 'titles', 'sackos', 'shotguns', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'ic0', 'ic1', 'ic2', 'ic3', 'ic4'] };
+  var GROUPS = { overview: ['pts', 'wins', 'losses', 'titles', 'finals', 'sackos', 'shotguns', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'ic0', 'ic1', 'ic2', 'ic3', 'ic4'] };
   var DEFSORT = { overview: 'pts', moves: 'trades', auction: 'spent', health: 'injOut' };
-  var MGI = { wkRost: 1, wkStart: 2, pts: 3, adds: 4, drops: 5, trades: 6, fab: 7, drafts: 8, spent: 9, titles: 10, plays: 11, shotguns: 12, wins: 13, losses: 14 };
+  var MGI = { wkRost: 1, wkStart: 2, pts: 3, adds: 4, drops: 5, trades: 6, fab: 7, drafts: 8, spent: 9, titles: 10, plays: 11, shotguns: 12, wins: 13, losses: 14, finals: 15 };
   function val(r, k) {
     if (ST.mgr !== '') {
       var m = r._mg;

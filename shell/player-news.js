@@ -110,8 +110,8 @@
   }
   function lifetime(id) {
     if (!LTP) LTP = fetch('/data/players/index.json').then(function (r) { return r.json(); }).then(function (ix) {
-      SHARDS = ix.shards; var c = ix.cols, m = {}; ['id', 'wins', 'losses', 'titles', 'sackos'].forEach(function (k) { m[k] = c.indexOf(k); });
-      m.college = c.indexOf('college'); var out = {}; ix.rows.forEach(function (r) { out[r[m.id]] = { c: r[m.college] || '', w: r[m.wins] || 0, l: r[m.losses] || 0, t: r[m.titles] || 0, s: r[m.sackos] || 0 }; }); return out;
+      SHARDS = ix.shards; var c = ix.cols, m = {}; ['id', 'wins', 'losses', 'titles', 'sackos', 'finals', 'shotguns'].forEach(function (k) { m[k] = c.indexOf(k); });
+      m.college = c.indexOf('college'); var out = {}; ix.rows.forEach(function (r) { out[r[m.id]] = { c: r[m.college] || '', w: r[m.wins] || 0, l: r[m.losses] || 0, t: r[m.titles] || 0, s: r[m.sackos] || 0, f: r[m.finals] || 0, g: r[m.shotguns] || 0 }; }); return out;
     }).catch(function () { LTP = null; return {}; });
     return LTP.then(function (o) { return o[id] || null; });
   }
@@ -173,13 +173,13 @@
     function tidy() { var d = mine.querySelector('.lt'), x = mine.querySelector('.x'); if (!d || !x) return; d.style.right = '8px'; var a = d.getBoundingClientRect(), b = x.getBoundingClientRect(); if (a.right > b.left - 6 && a.top < b.bottom) d.style.right = (8 + a.right - (b.left - 6)) + 'px'; }
     lifetime(p.id).then(function (v) {
       if (v && v.c) { COL = v.c; var ab = mine.querySelector('#dtfn-ab'); if (ab && ab.getAttribute('data-c') !== '1' && ab.getAttribute('data-f') === '1') { ab.setAttribute('data-c', '1'); (ab.querySelector('.l1') || ab).insertAdjacentHTML('beforeend', ' \u00B7 ' + esc(v.c)); } }
-      if (el !== mine || !v || !(v.w + v.l + v.t + v.s)) return;
+      if (el !== mine || !v || !(v.w + v.l + v.t + v.s + v.f + v.g)) return;
       // lifetime record is DTF Club history only: skip it when the card was opened from another league
       loadLog().then(function () { return window.DTFLog.isDtf(p.lid); }).then(function (dtf) {
         if (!dtf || el !== mine) return; var bn = mine.querySelector('.bn'), d = document.createElement('div'); d.className = 'lt';
         d.setAttribute('title', 'Lifetime in this league: record of his managers\u2019 teams in weeks he started, championship rosters, sacko rosters');
         honors(p.id).then(function (h) { if (!h || el !== mine) return; var rr = mine.querySelector('.rkr'); if (rr && !mine.querySelector('.hon')) rr.insertAdjacentHTML('afterend', '<div class="hon">' + h + '</div>'); });
-        d.innerHTML = 'W-L <b>' + v.w + '-' + v.l + '</b> &nbsp;\uD83C\uDFC6 <b>' + v.t + '</b> &nbsp;\uD83D\uDCA9 <b>' + v.s + '</b>'; bn.appendChild(d);
+        d.innerHTML = 'W-L <b>' + v.w + '-' + v.l + '</b> &nbsp;\uD83C\uDFC6 <b>' + v.t + '</b> &nbsp;\uD83E\uDD48 <b>' + v.f + '</b> &nbsp;\uD83D\uDCA9 <b>' + v.s + '</b> &nbsp;\uD83E\uDD6B <b>' + v.g + '</b>'; bn.appendChild(d);
       });
     });
     // news
