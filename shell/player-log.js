@@ -467,16 +467,26 @@
   // ---- league-wide leaderboard (the Players tool): everyone's season totals under this league's scoring
   function columnsAll(sc) { return COLS.filter(function (c) { return c[3].indexOf('*') >= 0 || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); }); }
   function applies(c, pos) { var P = pos === 'FB' ? 'RB' : pos; return c[4].indexOf(P) >= 0; }
+  // season: '2025', or a range '2022-2025' whose stats are added together (a player's snaps, games and EPA included)
   function leaderboard(lid, season) {
     return leagueId(lid).then(function (id) {
       return league(id).then(function (lg) {
-        var sc = lg.scoring_settings || {}, cur = String(lg.season || new Date().getFullYear()), y = String(season || cur);
-        return Promise.all([seasonAll(y), once('ps' + y, function () { return get('/data/pstats/' + y + '.json').catch(function () { return null; }); }, 6 * 3600 * 1000)]).then(function (pa) {
-          var all = pa[0], ps = (pa[1] && pa[1].p) || {};
-          all.forEach(function (x) { var q = ps[x.id]; if (q) { x.s = Object.assign({}, x.s, { x_epa: q[0], x_dpi: q[1], x_dpiy: q[2] }); } });
-          var rows = all.filter(function (x) { return x.pos !== 'FB'; }).map(function (x) { var gp = Number(x.s.gp) || Number(x.s.gms_active) || 0, pts = score(x.s, sc); return { id: x.id, name: x.name || x.id, pos: x.pos, team: x.team, s: x.s, pts: pts, gp: gp, ppg: gp ? pts / gp : 0 }; });
+        var sc = lg.scoring_settings || {}, cur = String(lg.season || new Date().getFullYear()), key = String(season || cur), m = key.split('-'), y0 = Number(m[0]), y1 = Number(m[m.length - 1]), ys = [];
+        for (var y = y0; y <= y1; y++) ys.push(String(y));
+        return Promise.all(ys.map(function (y) { return Promise.all([seasonAll(y), once('ps' + y, function () { return get('/data/pstats/' + y + '.json').catch(function () { return null; }); }, 6 * 3600 * 1000)]); })).then(function (pa) {
+          var byId = {}, order = [];
+          pa.forEach(function (r) {   // oldest first: the newest season's position and team win
+            var ps = (r[1] && r[1].p) || {};
+            r[0].forEach(function (x) {
+              var t = byId[x.id]; if (!t) { t = byId[x.id] = { id: x.id, s: {} }; order.push(t); }
+              t.pos = x.pos; t.team = x.team || t.team; t.name = x.name || t.name;
+              Object.keys(x.s).forEach(function (k) { if (typeof x.s[k] === 'number' && !/^(pos_)?rank|^pos_rank/.test(k)) t.s[k] = (t.s[k] || 0) + x.s[k]; });
+              var q = ps[x.id]; if (q) { t.s.x_epa = (t.s.x_epa || 0) + q[0]; t.s.x_dpi = (t.s.x_dpi || 0) + q[1]; t.s.x_dpiy = (t.s.x_dpiy || 0) + q[2]; }
+            });
+          });
+          var rows = order.filter(function (x) { return x.pos !== 'FB'; }).map(function (x) { var gp = Number(x.s.gp) || Number(x.s.gms_active) || 0, pts = score(x.s, sc); return { id: x.id, name: x.name || x.id, pos: x.pos, team: x.team, s: x.s, pts: pts, gp: gp, ppg: gp ? pts / gp : 0 }; });
           rows.sort(function (a, b) { return b.pts - a.pts; });
-          return { sc: sc, season: y, current: cur, lid: id, rows: rows };
+          return { sc: sc, season: ys.length > 1 ? ys[0] + '-' + ys[ys.length - 1] : ys[0], current: cur, lid: id, rows: rows };
         });
       });
     });

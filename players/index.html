@@ -97,6 +97,13 @@
   body.emb .det { position: static !important; height: 100%; border: 0; border-radius: 12px; } body.emb .dh .x1, body.emb .dh h2, body.emb .dh .sub, body.emb .dh .hon { display: none; } body.emb .dh { padding-top: 2px; }
   body:not(.emb) .det { display: none; } body:not(.emb) .split { grid-template-columns: minmax(0, 1fr) !important; }
   body.lb .det { display: none; } body.lb .split { grid-template-columns: minmax(0, 1fr); } body.lb #mgr { display: none; }
+  .lrc { margin: 8px 10px 2px; padding: 10px 16px 6px; background: var(--dtf-bg, #11152b); border: 1px solid var(--dtf-border); border-radius: 14px; } .lrh { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .lrh span { color: var(--dtf-dim); font-size: .8rem; } .lrh b { color: var(--dtf-text); font-size: .88rem; margin-left: 4px; }
+  .lrh button { appearance: none; border: 1px solid var(--dtf-border); background: none; color: var(--dtf-dim); font: inherit; font-size: .68rem; font-weight: 700; padding: 4px 9px; border-radius: 8px; cursor: pointer; } .lrh button:not(:disabled) { color: var(--dtf-text); border-color: #f0914a; } .lrh button:disabled { opacity: .55; cursor: default; }
+  .lrg { position: relative; height: 30px; margin: 2px 11px 0; } .lrtrack, .lrfill { position: absolute; top: 13px; height: 4px; border-radius: 2px; } .lrtrack { left: 0; right: 0; background: var(--dtf-border); } .lrfill { background: #f0914a; }
+  .lrdot { position: absolute; top: 11px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--dtf-panel); border: 2px solid var(--dtf-border); } .lrdot.on { border-color: #f0914a; background: #f0914a; }
+  .lrg input { position: absolute; left: -11px; width: calc(100% + 22px); top: 0; height: 30px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; } .lrg input::-webkit-slider-runnable-track { background: transparent; height: 30px; } .lrg input::-moz-range-track { background: transparent; height: 30px; }
+  .lrg input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 22px; height: 22px; margin-top: 4px; border-radius: 50%; background: #fff; border: 4px solid #f0914a; cursor: grab; box-shadow: 0 1px 4px rgba(0,0,0,.35); } .lrg input::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 4px solid #f0914a; cursor: grab; }
+  .lrlab { position: relative; height: 20px; margin: 0 11px; } .lrlab button { position: absolute; transform: translateX(-50%); appearance: none; border: 0; background: none; padding: 2px 3px; font: inherit; font-size: .72rem; font-weight: 700; color: var(--dtf-dim); cursor: pointer; } .lrlab button.in { color: var(--dtf-text); }
   #lbs { font: inherit; font-size: .78rem; font-weight: 700; color: var(--dtf-text); background: none; border: 1px solid var(--dtf-border); border-radius: 10px; padding: 4px 8px; flex: none; } #lbs[hidden] { display: none; }
   #tip { position: fixed; z-index: 2147483000; max-width: 240px; background: #000; color: #fff; border: 1px solid var(--dtf-border); border-radius: 8px; padding: 6px 9px; font-size: .74rem; line-height: 1.3; pointer-events: none; opacity: 0; transition: opacity .1s; }
   #tip.on { opacity: 1; }
@@ -108,7 +115,7 @@
     <div class="seg" id="grp"><button data-g="lb" aria-pressed="true">Leaderboard</button><button data-g="overview" aria-pressed="false">Overview</button><button data-g="moves" aria-pressed="false">Moves</button><button data-g="auction" aria-pressed="false">Auction</button><button data-g="health" aria-pressed="false">Injuries</button></div>
     <div class="seg" id="pos"><button data-p="" aria-pressed="true">All</button><button data-p="QB" aria-pressed="false">QB</button><button data-p="RB" aria-pressed="false">RB</button><button data-p="WR" aria-pressed="false">WR</button><button data-p="TE" aria-pressed="false">TE</button><button data-p="FLEX" aria-pressed="false" data-tip="RB, WR and TE together">FLEX</button><button data-p="K" aria-pressed="false">K</button><button data-p="DEF" aria-pressed="false">DEF</button></div>
   </div>
-  <div class="split"><div class="tw" id="tw"><table class="lt" id="lt"></table><div id="lbh" hidden></div></div><aside class="det empty" id="det">Pick a player to see his ownership, moves, auction history, plays and injuries.</aside></div>
+  <div class="split"><div class="tw" id="tw"><table class="lt" id="lt"></table><div id="lbh" hidden><div id="lbr"></div><div id="lbt"></div></div></div><aside class="det empty" id="det">Pick a player to see his ownership, moves, auction history, plays and injuries.</aside></div>
 </div>
 <div id="tip" role="tooltip"></div>
 <script>
@@ -216,7 +223,7 @@
     }).catch(function () { IC.state = 2; });
   }
   function paint() {
-    document.body.classList.toggle('lb', ST.g === 'lb'); $('lbs').hidden = ST.g !== 'lb'; $('lt').hidden = ST.g === 'lb'; $('lbh').hidden = ST.g !== 'lb';
+    document.body.classList.toggle('lb', ST.g === 'lb'); $('lbs').hidden = true; $('lt').hidden = ST.g === 'lb'; $('lbh').hidden = ST.g !== 'lb';
     if (ST.g === 'lb') return paintLb();
     $('lt').classList.toggle('hl', ST.g === 'health'); if (ST.g === 'health' && !IC.state) loadIc();
     var rows = view(), cols = GROUPS[ST.g], s = ST.sort || { k: DEFSORT[ST.g], d: -1 };
@@ -253,16 +260,16 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=87'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=88'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
-    var host = $('lbh'); $('cnt').textContent = '';
+    var host = $('lbt'); $('cnt').textContent = ''; lbrSync();
     if (!LB.data || LB.key !== ST.lbs) {
       if (LB.busy) return; LB.busy = true;
       if (LB.data) host.style.opacity = '.45'; else host.innerHTML = '<div class="sk-tbl"><span class="sk-lbl">Loading the leaderboard</span>' + new Array(12).join('<div class="sk-row"><span class="sk t" style="flex:1.6"></span><span class="sk n"></span><span class="sk n"></span><span class="sk n"></span><span class="sk n"></span></div>') + '</div>';
       loadLogLib().then(function () { return Promise.all([window.DTFLog.leaderboard(null, ST.lbs || null), window.DTFLog.ownerInfo(null).catch(function () { return {}; })]); }).then(function (a) {
         LB.data = a[0]; LB.own = a[1]; LB.key = ST.lbs; LB.busy = false; host.style.opacity = '';
         if (!ST.lbs) ST.lbs = LB.key = a[0].season;
-        var sel = $('lbs'); sel.innerHTML = window.DTFLog.seasonList(a[0].current).map(function (y) { return '<option value="' + y + '"' + (y === a[0].season ? ' selected' : '') + '>' + y + '</option>'; }).join(''); sel.value = a[0].season;
+        LB.cur = a[0].current; lbrSync();
         if (!document.getElementById('dtfl-css')) { var st = document.createElement('style'); st.id = 'dtfl-css'; st.textContent = window.DTFLog.css + '#lbw{background:#11152b;padding:4px 0 0;min-height:100%}'; document.head.appendChild(st); }
         paintLb();
       }).catch(function () { LB.busy = false; host.style.opacity = ''; host.innerHTML = '<div class="note" style="padding:14px">Couldn’t load the leaderboard. Check your connection and try again.</div>'; });
@@ -280,7 +287,34 @@
     var k = h.getAttribute('data-k'), cur = ST.lbSort || { k: 'pts', d: -1 };
     ST.lbSort = { k: k, d: cur.k === k ? -cur.d : (k === 'name' ? 1 : -1) }; ST.lbShown = 60; $('tw').scrollTop = 0; paintLb();
   });
-  $('lbs').addEventListener('change', function () { ST.lbs = this.value; LB.keepTop = $('tw').scrollTop; paint(); });   // a new year keeps the position tab, the sort, how far down the list you are and the sideways scroll
+  // ---- the Seasons slider (the same control as Lifetime / Trade Network): one year, or a range of years added together. A new range keeps the position tab, the sort and the scroll position.
+  function lbrList() { return window.DTFLog && LB.cur ? window.DTFLog.seasonList(LB.cur).slice().reverse() : []; }   // oldest first
+  function lbrIdx() { var c = lbrList(), m = String(ST.lbs || LB.cur || '').split('-'), a = Math.max(0, c.indexOf(m[0])), b = Math.max(a, c.indexOf(m[m.length - 1])); return [a, b]; }
+  function lbrKey(a, b) { var c = lbrList(); return a === b ? c[a] : c[a] + '-' + c[b]; }
+  function lbrPaint(a, b) {
+    var c = lbrList(), n = c.length, el = $('lbr'), pc = function (i) { return n > 1 ? i / (n - 1) * 100 : 0; };
+    el.querySelector('#lrfill').style.cssText = 'left:' + pc(a) + '%;width:' + (pc(b) - pc(a)) + '%';
+    [].forEach.call(el.querySelectorAll('.lrdot'), function (x) { x.classList.toggle('on', +x.dataset.i >= a && +x.dataset.i <= b); });
+    [].forEach.call(el.querySelectorAll('.lrlab button'), function (x) { x.classList.toggle('in', +x.dataset.i >= a && +x.dataset.i <= b); });
+    el.querySelector('#lrlbl').textContent = ' ' + (a === b ? c[a] : c[a] + '\u2013' + c[b]);
+    el.querySelector('#lrreset').disabled = a === 0 && b === n - 1;
+    el.querySelector('#lr0').value = a; el.querySelector('#lr1').value = b;
+  }
+  function lbrSync() {
+    var c = lbrList(), el = $('lbr'); if (!el || c.length < 2) { if (el) el.innerHTML = ''; return; }
+    if (!el.firstChild) {
+      var n = c.length, pc = function (i) { return i / (n - 1) * 100; };
+      el.innerHTML = '<div class="lrc"><div class="lrh"><span>Seasons:<b id="lrlbl"></b></span><button id="lrreset" type="button">Reset to all years</button></div>' +
+        '<div class="lrg"><div class="lrtrack"></div><div class="lrfill" id="lrfill"></div>' + c.map(function (y, i) { return '<div class="lrdot" data-i="' + i + '" style="left:' + pc(i) + '%"></div>'; }).join('') +
+        '<input type="range" id="lr0" min="0" max="' + (n - 1) + '" step="1" aria-label="From season"><input type="range" id="lr1" min="0" max="' + (n - 1) + '" step="1" aria-label="To season"></div>' +
+        '<div class="lrlab">' + c.map(function (y, i) { return '<button type="button" data-i="' + i + '" style="left:' + pc(i) + '%">\u2019' + y.slice(2) + '</button>'; }).join('') + '</div></div>';
+      var go = function (a, b) { var k = lbrKey(a, b); if (k !== ST.lbs) { ST.lbs = k; LB.keepTop = $('tw').scrollTop; paint(); } };
+      el.addEventListener('input', function (e) { var ix = lbrIdx(), a = +el.querySelector('#lr0').value, b = +el.querySelector('#lr1').value; if (e.target.id === 'lr0') a = Math.min(a, b); else b = Math.max(a, b); lbrPaint(a, b); el._v = [a, b]; });
+      el.addEventListener('change', function (e) { if (e.target.id === 'lr0' || e.target.id === 'lr1') { var v = el._v || lbrIdx(); go(v[0], v[1]); } });
+      el.addEventListener('click', function (e) { var t = e.target.closest('.lrlab button'); if (t) { go(+t.dataset.i, +t.dataset.i); return; } if (e.target.id === 'lrreset') go(0, c.length - 1); });
+    }
+    var ix = lbrIdx(); lbrPaint(ix[0], ix[1]);
+  }
   document.addEventListener('click', function (e) {
     var tr = e.target.closest && e.target.closest('.gl.lb tr[data-id]'); if (!tr || !e.target.closest('td.pl')) return;   // only the player's name opens his card, not the stat cells
     var o = { id: tr.dataset.id, name: tr.dataset.n, pos: tr.dataset.pos, team: tr.dataset.team };
