@@ -129,6 +129,12 @@
   function nameHtml(n, id) { var a = abbr(n), z = rip(id); return a !== n ? '<span class="full">' + z + esc(n) + '</span><span class="abv">' + z + esc(a) + '</span>' : z + esc(n); }
   function f1(n) { return n == null ? '–' : Number(n).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
   function f2(n) { return n == null ? '–' : Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  // the NFL team he was on in a given week: d.wt[season] is run-length encoded ('KC9BUF9'; '.' = none, e.g. a bye week)
+  function wkTeam(d, y, wk) {
+    var e = d.wt && d.wt[y]; if (!e) return ''; var re = /([A-Z]+|\.)(\d+)/g, m, i = 0, t = '', ct = {};
+    while ((m = re.exec(e))) { var n = +m[2]; if (wk > i && wk <= i + n) { t = m[1]; break; } i += n; }
+    if (t === '.') t = ''; return t === 'LA' ? 'LAR' : t;
+  }
   function f0(n) { return n == null ? '–' : Math.round(n).toLocaleString(); }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   var ESPN = { LAR: 'lar', WAS: 'wsh', JAC: 'jax' };
@@ -404,7 +410,7 @@
         if (bye) return '<i class="bye" style="' + (c[1] ? '--c:' + mcol(IX.managers.indexOf(c[1])) : '--c:var(--dtf-dim)') + '" data-tip="' + (c[1] ? esc(c[1]) + ' \u00B7 ' : '') + 'Bye"></i>';
         var out = c[1] && ((d.out || {})[y] || []).indexOf(w + 1) >= 0;
         var pt = ((d.wp || {})[y] || [])[w], ob = ((d.ob || {})[y] || {})[w + 1];
-        return c[1] ? '<i class="' + c[0] + (out ? ' o' : '') + '"' + (out ? ' data-b="' + esc(ob || '') + '"' : '') + ' style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + esc(c[1]) + ' \u00B7 ' + (out ? 'Out' + (ob ? ' - ' + esc(ob) : '') : (c[0] === 's' ? 'Start' : 'Bench') + (pt != null ? ' \u00B7 ' + f1(pt) : '')) + '"' + (!out && pt != null ? ' data-pt="' + Math.round(pt) + '"' : '') + (!out && sgwk(d, y, w + 1) ? ' data-sg="1"' : '') + '>' + (out ? bodyEmoji(ob) : sgwk(d, y, w + 1) ? '\uD83E\uDD6B' : pt != null ? '<span class="pp">' + Math.round(pt) + '</span>' : '') + '</i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '<span class="tm" data-y="' + y + '"></span></div>';
+        return c[1] ? '<i class="' + c[0] + (out ? ' o' : '') + '"' + (out ? ' data-b="' + esc(ob || '') + '"' : '') + ' style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + esc(c[1]) + ' \u00B7 ' + (out ? 'Out' + (ob ? ' - ' + esc(ob) : '') : (c[0] === 's' ? 'Start' : 'Bench') + (wkTeam(d, y, w + 1) ? ' \u00B7 ' + wkTeam(d, y, w + 1) : '') + (pt != null ? ' \u00B7 ' + f2(pt) : '')) + '"' + (!out && pt != null ? ' data-pt="' + Math.round(pt) + '"' : '') + (!out && sgwk(d, y, w + 1) ? ' data-sg="1"' : '') + '>' + (out ? bodyEmoji(ob) : sgwk(d, y, w + 1) ? '\uD83E\uDD6B' : pt != null ? '<span class="pp">' + Math.round(pt) + '</span>' : '') + '</i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '<span class="tm" data-y="' + y + '"></span></div>';
     }).join('');
     var rows = d.mgr.map(function (m) { return { m: m[0], R: m[1], S: m[2], B: m[1] - m[2], W: m[5], L: m[6], P: m[3], G: m[2] ? m[3] / m[2] : null, H: m[8] ? m[7] / m[8] : null, pc: m[1] ? m[2] / m[1] : null }; });
     rows.sort(function (a, b) { var x = a[OWNSORT.k], y = b[OWNSORT.k]; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * OWNSORT.d || (a.m < b.m ? -1 : 1); });

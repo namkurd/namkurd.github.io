@@ -422,7 +422,7 @@ def main():
             bw = bye_of(pid, y)
             if bw and arr[bw - 1] == 'b':
                 pl['mgr'][m][0] -= 1
-    INJF = {}
+    INJF = {}; TMF = {}
     # same rules as the injury tab: inactive for an injury or illness is ruled out, and a bye week inside one injury stretch extends it
     for pid, pl in P.items():
         for y in seasons:
@@ -523,7 +523,11 @@ def main():
         mgr = sorted([[m, a[0], a[1], r1(a[2]), r1(a[3]), a[4], a[5], r1((pl['bh'].get(m) or [0, 0])[0]), (pl['bh'].get(m) or [0, 0])[1]] for m, a in pl['mgr'].items()], key=lambda x: (-x[2], -x[1], x[0]))
         games = sorted(pl['games'], key=lambda g: -g[0])[:5]
         tp = sorted(pl['tp'], key=lambda p: -(p['swing'] or 0))[:8]
-        det = {'bye': {str(y): bye_of(pid, y) for y in sorted({o[1] for o in own}) if bye_of(pid, y)}, 'own': own, 'mgr': mgr, 'tx': sorted(pl['tx'], key=lambda t: (t[0], t[1])), 'dr': sorted(pl['dr']), 'ch': sorted(pl['ch']), 'sk': sorted(pl['sk']), 'fn': sorted(pl['fn']), 'tp': tp, 'sg': sorted(pl['sg']), 'out': {str(y): sorted(ws) for y, ws in (pl.get('outwk') or {}).items()}, 'ob': pl.get('ob') or {}, 'wp': {str(y): [r1(v.get(w)) if w in v else None for w in range(1, max(v) + 1)] for y, v in (pl.get('wp') or {}).items()},
+        wt = {}   # the NFL team he was on each week (nflverse weekly rosters via build_injury_history.py): {season: 'KC9BUF9'}
+        for y in sorted({o[1] for o in own}):
+            t = TMF.setdefault(y, (jload(os.path.join(HUB, 'data', 'inj', '%d.json' % y), {}) or {}).get('tm', {})).get(pid)
+            if t: wt[str(y)] = t
+        det = {'bye': {str(y): bye_of(pid, y) for y in sorted({o[1] for o in own}) if bye_of(pid, y)}, 'wt': wt, 'own': own, 'mgr': mgr, 'tx': sorted(pl['tx'], key=lambda t: (t[0], t[1])), 'dr': sorted(pl['dr']), 'ch': sorted(pl['ch']), 'sk': sorted(pl['sk']), 'fn': sorted(pl['fn']), 'tp': tp, 'sg': sorted(pl['sg']), 'out': {str(y): sorted(ws) for y, ws in (pl.get('outwk') or {}).items()}, 'ob': pl.get('ob') or {}, 'wp': {str(y): [r1(v.get(w)) if w in v else None for w in range(1, max(v) + 1)] for y, v in (pl.get('wp') or {}).items()},
                'best': [[r1(g[0]), g[1], g[2], g[3], g[4], g[5]] for g in games], 'tpn': len(pl['tp']),
                'inj': {'O': inj['O'], 'OS': inj['OS'], 'D': inj['D'], 'DS': inj['DS'], 'Q': inj['Q'], 'QS': inj['QS'], 'types': pl['injtypes'].most_common(4),
                        'ppgQ': r1(sum(pl['sp_q']) / len(pl['sp_q'])) if pl['sp_q'] else None, 'nQ': len(pl['sp_q']), 'ppgOk': r1(sum(pl['sp_ok']) / len(pl['sp_ok'])) if pl['sp_ok'] else None, 'nOk': len(pl['sp_ok'])}}
