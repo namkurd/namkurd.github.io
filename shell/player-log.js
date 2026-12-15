@@ -471,7 +471,9 @@
     return leagueId(lid).then(function (id) {
       return league(id).then(function (lg) {
         var sc = lg.scoring_settings || {}, cur = String(lg.season || new Date().getFullYear()), y = String(season || cur);
-        return seasonAll(y).then(function (all) {
+        return Promise.all([seasonAll(y), once('ps' + y, function () { return get('/data/pstats/' + y + '.json').catch(function () { return null; }); }, 6 * 3600 * 1000)]).then(function (pa) {
+          var all = pa[0], ps = (pa[1] && pa[1].p) || {};
+          all.forEach(function (x) { var q = ps[x.id]; if (q) { x.s = Object.assign({}, x.s, { x_epa: q[0], x_dpi: q[1], x_dpiy: q[2] }); } });
           var rows = all.filter(function (x) { return x.pos !== 'FB'; }).map(function (x) { var gp = Number(x.s.gp) || Number(x.s.gms_active) || 0, pts = score(x.s, sc); return { id: x.id, name: x.name || x.id, pos: x.pos, team: x.team, s: x.s, pts: pts, gp: gp, ppg: gp ? pts / gp : 0 }; });
           rows.sort(function (a, b) { return b.pts - a.pts; });
           return { sc: sc, season: y, current: cur, lid: id, rows: rows };
@@ -508,6 +510,8 @@
     ['CMP%', 'Completion percentage', function (s) { return s.pass_att ? Math.round(1000 * (s.pass_cmp || 0) / s.pass_att) / 10 : null; }, ['*'], ['QB']], ['Y/A', 'Passing yards per attempt', rt('pass_yd', 'pass_att'), ['*'], ['QB']],
     ['YPC', 'Rushing yards per carry', rt('rush_yd', 'rush_att'), ['*'], SK.concat('QB')],
     ['Y/T', 'Receiving yards per target', rt('rec_yd', 'rec_tgt'), ['*'], SK], ['Y/R', 'Receiving yards per reception', rt('rec_yd', 'rec'), ['*'], SK],
+    ['EPA', 'Expected points added: what his plays were worth to his offense (nflverse)', function (s) { return s.x_epa == null ? null : Math.round(s.x_epa * 10) / 10; }, ['*'], SK.concat('QB')],
+    ['DPI', 'Defensive pass interference penalties drawn (accepted)', function (s) { return s.x_dpi || 0; }, ['*'], ['WR', 'TE']], ['DPIY', 'Yards gained from the pass interference penalties he drew', function (s) { return s.x_dpiy || 0; }, ['*'], ['WR', 'TE']],
     ['TKL', 'Tackles (skill players: on turnovers and special teams)', function (s) { return val(s, 'tkl') || val(s, 'idp_tkl') || (val(s, 'idp_tkl_solo') + val(s, 'idp_tkl_ast')) || 0; }, ['*'], SK.concat('QB')]
   ];
   // names that get cut off: the common nickname (same list Rumble Central's cards use) or just the last name
