@@ -449,7 +449,7 @@
     html += '<span class="sp"></span>' + ((reg.external || []).filter(okFor).length ? '<button id="more" aria-haspopup="dialog" aria-expanded="false"><span class="lb">More ▾</span></button>' : '') + '</nav>';
     s.innerHTML = html;
     UI.ctx = s.querySelector('.ctx'); UI.vt = s.querySelector('.vt');
-    var sheet = s.querySelector('.sheet'), scrim = s.querySelector('.scrim'), opener = null;
+    var sheet = s.querySelector('.sheet'), scrim = s.querySelector('.scrim'), opener = null, openY = 0;
     function close() { sheet.hidden = scrim.hidden = true; if (opener) { opener.setAttribute('aria-expanded', 'false'); opener.focus({ preventScroll: true }); opener = null; } }
     function open(btn, list) {
       if (!sheet.hidden && opener === btn) return close();
@@ -461,7 +461,7 @@
         var ext = !x.path;
         return '<a href="' + esc(x.path || x.url) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + ' class="' + (act.id === x.id ? 'on ' : '') + (ext ? 'xt' : '') + '">' + (x.logo ? (x.id === 'players' ? '<span class="lgw"><img class="lg" src="' + esc(x.logo) + '" alt="" width="36" height="36" style="--c:' + esc(x.color || '#888') + '"><i class="jn">' + String((function () { var n = new Date(); return n.getMonth() < 2 ? n.getFullYear() - 1 : n.getFullYear(); })()).slice(-2) + '</i></span>' : '<img class="lg" src="' + esc(x.logo) + '" alt="" width="36" height="36" style="--c:' + esc(x.color || '#888') + '">') : '') + '<span><b>' + esc(x.name) + '</b>' + (x.description ? '<small>' + esc(x.description) + '</small>' : '') + '</span></a>';
       }).join('');
-      sheet.hidden = scrim.hidden = false;
+      sheet.hidden = scrim.hidden = false; openY = W.scrollY;
     }
     s.querySelectorAll('button[data-t]').forEach(function (b) { b.addEventListener('click', function () { open(b, items(b.getAttribute('data-t'))); }); });
     var more = s.getElementById('more'); if (more) more.addEventListener('click', function () { open(more, (reg.external || []).filter(okFor).map(fix)); });
@@ -482,7 +482,7 @@
     s.getElementById('wx').addEventListener('click', wclose);
     who.addEventListener('click', function (e) { if (e.target === who) wclose(); });
     D.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!lgm.hidden) lgm.hidden = true; else if (!who.hidden) who.hidden = true; else if (!sheet.hidden) close(); } });
-    W.addEventListener('scroll', function () { if (!sheet.hidden) close(); }, { passive: true });
+    W.addEventListener('scroll', function () { if (!sheet.hidden && Math.abs(W.scrollY - openY) > 12) close(); }, { passive: true });   // the 1px nudge that re-seats the bars after a tap must not read as the page scrolling away
     // the leagues picker: switch to a saved league, add one by its Sleeper ID, or remove one
     var lgm = s.querySelector('.lgm'), lgl = lgm.querySelector('.lgl'), lgi = lgm.querySelector('input'), lga = lgm.querySelector('.lga button'), lgs = lgm.querySelector('.lgs');
     function lgmsg(t, err) { lgs.textContent = t || ''; lgs.className = 'lgs' + (err ? ' err' : ''); }
