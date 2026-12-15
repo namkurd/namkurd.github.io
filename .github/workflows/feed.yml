@@ -88,6 +88,11 @@ jobs:
       - name: "Managers page data"
         continue-on-error: true
         run: python3 tools/build_managers.py --rb recordbook
+      - name: "Mount Rushmore standings (winners of the closed votes in #mountrushmore)"
+        continue-on-error: true
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+        run: python3 tools/build_rushmore.py
       - name: "IR weeks (Sleeper keeps no history, so each hour's IR slots are recorded)"
         continue-on-error: true
         run: python3 tools/build_ir_weeks.py
