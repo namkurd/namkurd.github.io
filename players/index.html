@@ -459,7 +459,7 @@
   }
   function onKey(e) { if (e.key === 'Escape') closePlay(); } function closePlay() { var b = $('pbox'); if (b) b.remove(); document.removeEventListener('keydown', onKey); }
   function injBlock(d) {
-    var sg = d.sg.length ? '<h3>Shotguns delivered (' + d.sg.length + ')</h3>' + d.sg.map(function (s) { return '<div class="ev" style="grid-template-columns:50px minmax(0,1fr) auto"><span class="d">' + yy(s[0]) + ' wk ' + s[1] + '</span><span class="w"><b>' + esc(s[2] || '?') + '</b> started him and got nothing</span><span class="p">' + (s[3] ? 'served' : 'owed') + '</span></div>'; }).join('') + '<p class="note">A Shotgun is a started player who was ruled out and scored nothing.</p>' : '';
+    var sg = d.sg.length ? '<h3>Shotguns delivered (' + d.sg.length + ')</h3>' + d.sg.map(function (s) { return '<div class="ev" style="grid-template-columns:50px minmax(0,1fr) auto"><span class="d">' + yy(s[0]) + ' wk ' + s[1] + '</span><span class="w"><b>' + esc(s[2] || '?') + '</b> started him and got nothing</span><span class="p">' + (s[0] < 2025 ? '' : s[3] ? 'served' : 'owed') + '</span></div>'; }).join('') + '<p class="note">A Shotgun is a started player who was ruled out and scored nothing.</p>' : '';
     setTimeout(function () { injPaint(d); }, 0);
     return { sum: '<h3>Injury breakdown</h3><div id="injsum"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div>' + sg };
   }

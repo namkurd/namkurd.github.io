@@ -11,7 +11,8 @@ players), so this reads that cache instead of repeating the rules.
     python3 tools/build_shotguns.py                  # the Record Book's cache from raw.githubusercontent.com
     python3 tools/build_shotguns.py --src /path      # /path/Recordbook/data/cache/{facts,names}.json (for testing)
 
-Who has served their punishment is kept in data/shotguns_done.json: {"keys": ["2026-8-4881-9", ...]} (season-week-player id-roster id).
+Who has served their punishment is kept in data/shotguns_done.json: {"keys": ["2026-8-4881-9", ...], "seasons": [2025]} (keys are season-week-player id-roster id;
+a season listed under "seasons" was served in full). Shotguns before 2025 carried no punishment, so they are never owed or served.
 Each Shotgun carries `done` from it; the Home screen does not show it yet.
 If the cache can't be read the previous shotguns.json is kept.
 """
@@ -56,6 +57,14 @@ def fetch_rc(name, src):
 def short(name):
     parts = (name or '').split()
     return parts[0][0] + '. ' + ' '.join(parts[1:]) if len(parts) >= 2 else name or ''
+
+
+class Done(set):
+    """Keys of served shotguns, plus whole seasons that were served in full (a key starts with its season)."""
+    def __init__(self, keys=(), seasons=()):
+        super().__init__(keys); self.seasons = {int(y) for y in seasons}
+    def __contains__(self, k):
+        return set.__contains__(self, k) or (isinstance(k, str) and k.split('-')[0].isdigit() and int(k.split('-')[0]) in self.seasons)
 
 
 def build(facts, names, managers, season, done, out_qbs=frozenset()):
@@ -130,7 +139,7 @@ def main():
         league = load('league.json'); managers = load('managers.json')['managers']
         season = int(league.get('season') or load('managers.json')['season'])
         try:
-            done = set(load('data/shotguns_done.json').get('keys') or [])
+            dj = load('data/shotguns_done.json'); done = Done(dj.get('keys') or [], dj.get('seasons') or [])
         except Exception:
             done = set()
         try:
