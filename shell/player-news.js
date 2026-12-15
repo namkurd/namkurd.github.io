@@ -94,7 +94,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=62'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=63'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   var SHARDS = 0, CRCT = null;
@@ -142,9 +142,11 @@
           hs.innerHTML = tabsH; var bx = hs.querySelector('.lhb'), bar = hs.querySelector('.lhtabs');
           function show(k) { cur = k; [].forEach.call(bar.children, function (x) { x.setAttribute('aria-selected', x.getAttribute('data-k') === k); });
             if (k !== 'own') { bx.innerHTML = cache[k]; return; }
-            // Management carries the injuries under the managers
-            bx.innerHTML = cache.own + '<h3 class="lh3">Injuries</h3><div class="lhinj">' + (cache.inj || '<div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w80"></span></div>') + '</div>';
-            if (!cache.inj) window.DTFLog.leagueInjuries(p.lid, p.id, h.M, h.col).then(function (x) { cache.inj = x; var t = el === mine && cur === 'own' && bx.querySelector('.lhinj'); if (t) t.innerHTML = x; }, function () { var t = el === mine && cur === 'own' && bx.querySelector('.lhinj'); if (t) t.innerHTML = '<div class="em">Couldn\u2019t load injuries.</div>'; }); }
+            // Management: week-by-week injury grid above the managers, body-part breakdown below them
+            var sk = '<div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w80"></span></div>', mk = '<h3 class="lh3">Manager comparison</h3>', ix = cache.own.indexOf(mk), ig = '<h3 class="lh3">Injuries by week</h3><div class="lhig">' + sk + '</div>', is = '<h3 class="lh3">Injury breakdown</h3><div class="lhis">' + sk + '</div>';
+            bx.innerHTML = ix < 0 ? cache.own + ig + is : cache.own.slice(0, ix) + ig + cache.own.slice(ix) + is;
+            function fill(x) { if (el !== mine || cur !== 'own') return; var g = bx.querySelector('.lhig'), m = bx.querySelector('.lhis'); if (g) g.innerHTML = x ? x.grid : '<div class="em">Couldn\u2019t load injuries.</div>'; if (m) m.innerHTML = x ? x.sum : ''; }
+            if (cache.inj) fill(cache.inj); else window.DTFLog.leagueInjuries(p.lid, p.id, h.M, h.col).then(function (x) { cache.inj = x; fill(x); }, function () { fill(null); }); }
           bar.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) show(b.getAttribute('data-k')); }); show('own');
         }, function () { if (el === mine) hs.innerHTML = '<div class="em">Couldn\u2019t load this league\u2019s history.</div>'; }); } }); }
       function histFrame() { hs.innerHTML = '<div class="hsk"><div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w80"></span></div></div><iframe title="History" src="/players/?embed=1&p=' + encodeURIComponent(p.id) + '" loading="eager"></iframe>'; var fr = hs.querySelector('iframe'), fin = 0, done = function () { if (fin) return; fin = 1; var k = hs.querySelector('.hsk'); if (k) k.remove(); fr.style.display = 'none'; void fr.offsetHeight; fr.style.display = 'block'; };   // the skeleton stays until the page has drawn; the nudge makes iOS repaint the frame

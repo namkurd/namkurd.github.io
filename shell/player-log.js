@@ -357,7 +357,7 @@
       x.wk = a.join('');
     });
     var h = '', cur = opts.cur || {};
-    if (!S.length && !cur.injury_status) return '<div class="em">No injuries, IR stints or inactive weeks on record for him.</div>';
+    if (!S.length && !cur.injury_status) { var emp = '<div class="em">No injuries, IR stints or inactive weeks on record for him.</div>'; return opts.split ? { sum: emp, grid: '' } : emp; }
     // episodes: consecutive flagged weeks that name the same injury (or none)
     var eps = [], agg = {}, missedAll = 0, seasonsOut = 0, firstYr = null;
     S.forEach(function (x) {
@@ -393,6 +393,7 @@
         tile(pp.nOk, pp.ppgOk, 'Started<br>healthy', '#4fd18b', 'Points per start in weeks he was not listed') + tile(pp.nB, pp.ppgB, 'Benched<br>healthy', '#9aa4d6', 'Points per week on a bench while healthy (not ruled out, not on IR, not a bye week)') + '</div>';
     }
     h += '</div>';
+    var sumH = h; h = '';   // the summary and body-part table; the week grid follows (opts.split hands them back separately)
     // stacked seasons, newest first
     var hdr = ''; for (var hw = 1; hw <= 17; hw++) hdr += '<i>' + (hw % 2 ? hw : '') + '</i>';
     h += '<div class="ivr ivhd"><b></b><div class="ivst ivw">' + hdr + '</div><span></span></div>';
@@ -405,7 +406,7 @@
       for (var pw = x.wk.length; pw < 17; pw++) strip += '<i class="e"></i>';
       return '<div class="ivr"><b>' + esc(x.season) + '</b><div class="ivst">' + strip + '</div><span' + (out ? '' : ' class="z"') + '>' + (out ? out + ' wk' + (out === 1 ? '' : 's') : '\u2013') + '</span></div>';
     }).join('') + '<div class="gnote">NFL injury reports and weekly roster status (nflverse). The NFL&rsquo;s final week is left out. Injury names come from the team report, so older weeks can be unspecified.</div>';
-    return h;
+    return opts.split ? { sum: sumH, grid: h } : sumH + h;
   }
   function injCss() {
     if (document.getElementById('dtf-ivcss')) return;
@@ -430,7 +431,7 @@
       var q = [], ok = [], bn = [];
       M.forEach(function (r, i) { var e = (((a[2 + i] || {}).p) || {})[pid]; if (!e) return; var wk = unrle(e[0]); Object.keys(r.wk).forEach(function (w) { var c = r.wk[w]; if (c.pts == null || Number(w) >= (Number(r.season) >= 2021 ? 18 : 17)) return; var ch = wk[w - 1] || '.'; if (!c.s) { if (ch === '.' || ch === 'Q' || ch === 'D') bn.push(Number(c.pts)); return; } if (ch === 'D' || ch === 'Q') q.push(Number(c.pts)); else if (ch === '.') ok.push(Number(c.pts)); }); });
       var avg = function (x) { return x.reduce(function (t, v) { return t + v; }, 0) / (x.length || 1); };
-      return injView({ col: col, cur: (a[1] || {})[pid], ppg: q.length || bn.length ? { nQ: q.length, ppgQ: avg(q), nOk: ok.length, ppgOk: avg(ok), nB: bn.length, ppgB: avg(bn) } : null, seasons: M.map(function (r, i) { return { season: r.season, bye: ((a[0] || {})[r.season] || {})[((a[1] || {})[pid] || {}).team],  e: (((a[2 + i] || {}).p) || {})[pid], hold: function (w) { var c = r.wk[w]; return c ? { m: c.m, s: c.s } : null; } }; }) });
+      return injView({ split: true, col: col, cur: (a[1] || {})[pid], ppg: q.length || bn.length ? { nQ: q.length, ppgQ: avg(q), nOk: ok.length, ppgOk: avg(ok), nB: bn.length, ppgB: avg(bn) } : null, seasons: M.map(function (r, i) { return { season: r.season, bye: ((a[0] || {})[r.season] || {})[((a[1] || {})[pid] || {}).team],  e: (((a[2 + i] || {}).p) || {})[pid], hold: function (w) { var c = r.wk[w]; return c ? { m: c.m, s: c.s } : null; } }; }) });
     });
   }
   function seasons(ctx) { var out = [], y = Number(ctx.season) - 1, lo = Math.max(2009, ctx.first || 2021); for (; y >= lo; y--) out.push(String(y)); return out; }
