@@ -181,7 +181,13 @@
       var tsum = function (arr) { var t = 0; arr.forEach(function (x) { if (x != null) t += x; }); return t; }, so = 0, st = 0;
       lines.forEach(function (e) { var q = e && e.stats || {}; if (q.off_snp && q.tm_off_snp) { so += q.off_snp; st += q.tm_off_snp; } });
       // every season total gets the same colors, judged per game played (a season's totals against the weekly bars); once-a-game stats (TD, fumbles) stay plain
-      var pg = th, avgT = function (arr) { return tsum(arr) / played; }, tc = function (label, v) { if (!pg) return ''; var r = (RULES[P0] || {})[label]; return r && (r[0] === 'G' || r[0] === 'N') ? '' : tier(label, P0, v); };
+      var pg = th, avgT = function (arr) { return tsum(arr) / played; }, tc = function (label, v) {
+        if (!pg) return ''; var r = (RULES[P0] || {})[label]; if (!r) return '';
+        // once-a-game stats judged by how often they happen: scoring (TD) green at a TD every other game, yellow every third or fourth; rare plays yellow on any; fumbles and giveaways red when frequent
+        if (r[0] === 'G') return /^(2PT|STTD|BON)$/.test(label) ? (v > 0 ? ' y' : '') : v >= 0.6 ? ' g' : v >= 0.3 ? ' y' : '';
+        if (r[0] === 'N') return v >= 0.4 ? ' r' : v >= 0.2 ? ' y' : '';
+        return tier(label, P0, v);
+      };
       h += '<tr class="tot"><td class="s1">TOT</td><td class="s2' + (posRk && bars ? ' rk' + (posRk <= Math.ceil(bars.B / 2) ? ' g' : posRk <= bars.S ? ' y' : ' r') : '') + '" title="Finish among ' + esc(pos) + 's in fantasy points">' + (posRk ? esc(pos) + posRk : '') + '</td><td class="n' + (pg ? fpTier(avgT(fp)) : '') + '">' + fmt(tsum(fp)) + '</td>' + (showSnp ? '<td class="n' + (pg ? tier('SNP%', P0, st ? Math.round(100 * so / st) : null) : '') + '">' + (st ? Math.round(100 * so / st) : '-') + '</td>' : '') + cols.map(function (c, j) { return '<td class="n' + (gb[j] ? ' gb' : '') + tc(c[0], avgT(cv[j])) + '">' + fmt(tsum(cv[j])) + '</td>'; }).join('') + '</tr>';
     }
     return h + '</tbody></table></div>' + (yr && th ? fnote(pos, th) : '');
