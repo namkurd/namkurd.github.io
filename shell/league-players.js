@@ -112,7 +112,7 @@
           }
         });
         // draft: auction price, or the pick number for a snake / linear draft
-        (s.draft || []).forEach(function (d) { d.picks.forEach(function (k) { if (!k.pid) return; var n = M[k.r]; if (!n) return; var p = pl(k.pid); p.dr.push([y, n, k.amt || 0, k.no || null, null, null, null]); p.owners[n] = 1; }); });
+        (s.draft || []).forEach(function (d) { d.picks.forEach(function (k) { if (!k.pid) return; var n = M[k.r]; if (!n) return; var p = pl(k.pid); p.dr.push([y, n, k.amt || 0, k.no || null, null, null, k.no ? Math.ceil(k.no / (s.rosters.length || 12)) : null]); p.owners[n] = 1; }); });
         // champion / runner-up: the players on the final's two rosters
         var fin = (s.bracket || []).filter(function (g) { return g.p === 1 && g.w && g.l; })[0] || (s.bracket || []).filter(function (g) { return g.w && g.l; }).sort(function (a, b) { return b.r - a.r; })[0];
         var fw = (s.league.playoff_start || 15) + ((fin && fin.r) || 3) - 1;
