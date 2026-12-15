@@ -372,7 +372,7 @@
     });
     document.addEventListener('click', function (e) { if (!d.hidden && !d.contains(e.target)) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-    if (LG) { var c = $('lgcard'); c.innerHTML = '<b>' + esc(LG.name) + '</b>' + (LG.season ? ' <span style="color:var(--dtf-dim)">\u00b7 ' + esc(LG.season) + '</span>' : '') + '<p>Every tool here is rebuilt from Sleeper for this league, using its own scoring.</p>'; c.hidden = false; }
+    if (LG) { var c = $('lgcard'); c.innerHTML = '<b>' + esc(LG.name) + '</b>' + (LG.season ? ' <span style="color:var(--dtf-dim)">\u00b7 ' + esc(LG.season) + '</span>' : '') ; c.hidden = false; }
   })();
   // the weekly recap: a green pill beside the title once there is one (data/recap.json, built from the finished week)
   (LG ? Promise.reject(0) : get('/data/recap.json')).then(function (r) { var a = $('rcp'); if (!r || !r.week) return; a.href = '/recap/?week=' + r.week; a.innerHTML = '\u25B6 <span class="rw">Wk ' + r.week + '&nbsp;</span>recap'; a.hidden = false; }).catch(function () {});

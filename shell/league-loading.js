@@ -12,7 +12,6 @@
   function warmKey() { return 'dtfl.warm.' + LID + '.' + KIND; }
   function isWarm() { try { return !!localStorage.getItem(warmKey()); } catch (e) { return false; } }
   var GENERIC = [
-    'Everything here is rebuilt from Sleeper for your league, using its own scoring settings.',
     'The first load pulls every season of your league’s history. After that it is kept on this device and opens quickly.',
     'Points above replacement compare a player with what a freely available player at his position would have scored.'
   ];
