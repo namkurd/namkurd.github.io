@@ -92,7 +92,7 @@
         var out = {}; (arr || []).forEach(function (e) {
           if (!e || !e.player_id || !e.stats) return; var s = {}, any = false;
           for (var k in scoring) if (typeof e.stats[k] === 'number' && typeof scoring[k] === 'number') { s[k] = e.stats[k]; if (e.stats[k]) any = true; }
-          if (any) out[e.player_id] = { s: s, pos: e.player && e.player.position, team: e.team || (e.player && e.player.team) };
+          if (any) out[e.player_id] = { s: s, pos: String(e.player_id) === '12530' ? 'WR' : e.player && e.player.position, team: e.team || (e.player && e.player.team) };
         });
         if (!Object.keys(out).length) throw new Error('empty');
         try { localStorage.setItem(key, JSON.stringify({ t: now, p: out })); } catch (e) {}

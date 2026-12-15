@@ -7,6 +7,9 @@ URL = "https://api.sleeper.app/v1/players/nfl"
 KEEP = {"QB", "RB", "WR", "TE", "K", "DEF"}
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "players_slim.json")
 
+# Sleeper lists these as DB; this league treats them as WR (Travis Hunter)
+POS_FIX = {"12530": "WR"}
+
 def main():
     req = urllib.request.Request(URL, headers={"Accept-Encoding": "identity", "User-Agent": "rumble-hub"})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -16,6 +19,7 @@ def main():
         if not m or not (m.get("team") or m.get("position") in KEEP):
             continue
         out[pid] = {k: m.get(k) or None for k in ("team", "position", "injury_status", "first_name", "last_name", "full_name")}
+        if pid in POS_FIX: out[pid]["position"] = POS_FIX[pid]   # dual-eligible players, as this league plays them
         if m.get("team") and m.get("depth_chart_position"):   # NFL depth chart slot (the player card's Team tab); omitted when none
             out[pid]["depth_chart_position"] = m["depth_chart_position"]
             if m.get("depth_chart_order") is not None:
