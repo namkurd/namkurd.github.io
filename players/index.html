@@ -231,7 +231,7 @@
     var rows = view(), cols = GROUPS[ST.g], s = ST.sort || { k: DEFSORT[ST.g], d: -1 };
     $('cnt').textContent = rows.length.toLocaleString() + ' players';
     var th = '<th class="l' + (s.k === 'name' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="name" data-tip="Every player who has started a game (2021 on) or been drafted (2012 on)">Player</th><th class="l' + (s.k === 'pos' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="pos">Pos</th>';
-    cols.forEach(function (k, i) { var c = COLS[k]; th += '<th class="' + (i > 3 && ST.g !== 'health' ? 'x ' : '') + (s.k === k ? 'on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="' + k + '" data-tip="' + esc(c.tip) + '">' + c.h + '</th>'; });
+    cols.forEach(function (k, i) { var c = COLS[k]; th += '<th class="' + (i > 3 && ST.g !== 'health' && k !== 'finals' && k !== 'shotguns' ? 'x ' : '') + (s.k === k ? 'on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="' + k + '" data-tip="' + esc(c.tip) + '">' + c.h + '</th>'; });
     var n = Math.min(ST.shown, rows.length), body = '';
     for (var i = 0; i < n; i++) {
       var r = rows[i];
@@ -241,7 +241,7 @@
         if (v == null) t = '<span class="z">–</span>';
         else if (k === 'first' || k === 'last') t = v;
         else { t = c.f ? c.f(v) : Math.round(v).toLocaleString(); if (v === 0 && !c.f) t = '<span class="z">0</span>'; }
-        body += '<td class="' + (j > 3 && ST.g !== 'health' ? 'x' : '') + '">' + t + '</td>';
+        body += '<td class="' + (j > 3 && ST.g !== 'health' && k !== 'finals' && k !== 'shotguns' ? 'x' : '') + '">' + t + '</td>';
       });
       body += '</tr>';
     }
