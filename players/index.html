@@ -385,7 +385,7 @@
         if (bye) return '<i class="bye" style="' + (c[1] ? '--c:' + mcol(IX.managers.indexOf(c[1])) : '--c:var(--dtf-dim)') + '" data-tip="' + (c[1] ? esc(c[1]) + ' \u00B7 ' : '') + 'Bye"></i>';
         var out = c[1] && ((d.out || {})[y] || []).indexOf(w + 1) >= 0;
         var pt = ((d.wp || {})[y] || [])[w], ob = ((d.ob || {})[y] || {})[w + 1];
-        return c[1] ? '<i class="' + c[0] + (out ? ' o' : '') + '"' + (out ? ' data-b="' + esc(ob || '') + '"' : '') + ' style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + esc(c[1]) + ' \u00B7 ' + (out ? 'Out' + (ob ? ' - ' + esc(ob) : '') : (c[0] === 's' ? 'Start' : 'Bench') + (pt != null ? ' \u00B7 ' + f1(pt) : '')) + '"' + (!out && pt != null ? ' data-pt="' + Math.round(pt) + '"' : '') + '>' + (out ? bodyEmoji(ob) : sgwk(d, y, w + 1) ? '\uD83E\uDD6B' : pt != null ? '<span class="pp">' + Math.round(pt) + '</span>' : '') + '</i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '<span class="tm" data-y="' + y + '"></span></div>';
+        return c[1] ? '<i class="' + c[0] + (out ? ' o' : '') + '"' + (out ? ' data-b="' + esc(ob || '') + '"' : '') + ' style="--c:' + mcol(IX.managers.indexOf(c[1])) + '" data-tip="' + esc(c[1]) + ' \u00B7 ' + (out ? 'Out' + (ob ? ' - ' + esc(ob) : '') : (c[0] === 's' ? 'Start' : 'Bench') + (pt != null ? ' \u00B7 ' + f1(pt) : '')) + '"' + (!out && pt != null ? ' data-pt="' + Math.round(pt) + '"' : '') + (!out && sgwk(d, y, w + 1) ? ' data-sg="1"' : '') + '>' + (out ? bodyEmoji(ob) : sgwk(d, y, w + 1) ? '\uD83E\uDD6B' : pt != null ? '<span class="pp">' + Math.round(pt) + '</span>' : '') + '</i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '<span class="tm" data-y="' + y + '"></span></div>';
     }).join('');
     var rows = d.mgr.map(function (m) { return { m: m[0], R: m[1], S: m[2], B: m[1] - m[2], W: m[5], L: m[6], P: m[3], G: m[2] ? m[3] / m[2] : null, H: m[8] ? m[7] / m[8] : null, pc: m[1] ? m[2] / m[1] : null }; });
     rows.sort(function (a, b) { var x = a[OWNSORT.k], y = b[OWNSORT.k]; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * OWNSORT.d || (a.m < b.m ? -1 : 1); });
@@ -477,7 +477,7 @@
         if (bye) { if (x.bx[w]) { cell.classList.add('rx'); cell.setAttribute('data-tip', (tip || 'Bye') + ' \u00B7 injury continues'); } continue; }
         if (c === '.') continue;
         var nmc = nm && nm.charAt(0) === '~' ? nm.slice(1) : nm, st = ISTAT[c][0] + (nmc ? ' - ' + nmc : c === 'I' ? ' - healthy scratch' : ''), owned = /(^| )(s|b)( |$)/.test(cell.className);
-        if (owned) { if (c === 'Q' || c === 'D' || c === 'I') { cell.classList.add('sq'); if (cell.querySelector('.pp')) cell.insertAdjacentHTML('beforeend', '<sup>' + c + '</sup>'); else cell.textContent = c; cell.setAttribute('data-tip', tip + ' \u00B7 ' + st); } continue; }
+        if (owned) { if (c === 'Q' || c === 'D' || c === 'I') { cell.classList.add('sq'); if (cell.querySelector('.pp') || cell.getAttribute('data-sg')) cell.insertAdjacentHTML('beforeend', '<sup>' + c + '</sup>'); else cell.textContent = c; cell.setAttribute('data-tip', tip + ' \u00B7 ' + st); } continue; }
         cell.className = 'u'; cell.style.background = ISTAT[c][1];
         cell.textContent = c === 'Q' || c === 'D' || c === 'I' ? c : c === 'S' && nm === '~Suspension' ? '\u26D4' : bodyEmoji(nm);
         cell.setAttribute('data-tip', 'Not rostered \u00B7 ' + st);
