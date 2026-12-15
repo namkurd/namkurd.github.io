@@ -13,6 +13,11 @@ HUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(HUB, 'data', 'dvp')
 POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF']
 DVP_POS = ['QB', 'RB', 'WR', 'TE']
+OFF = ('QB', 'RB', 'WR', 'TE')
+def off_pos(pl):   # a defender also eligible on offense (Travis Hunter DB/WR) plays offense in this league
+    p = pl.get('position')
+    if p in OFF or p in ('K', 'DEF', 'FB') or not p: return p
+    return next((f for f in (pl.get('fantasy_positions') or []) if f in OFF), p)
 HDR = {'User-Agent': 'rumble-hub'}
 
 def get(url):
@@ -51,7 +56,7 @@ def build(season, sc):
         got = False
         for x in rows:
             s = x.get('stats') or {}; pl = x.get('player') or {}
-            p = pl.get('position')
+            p = off_pos(pl)
             if p not in POS or not (s.get('gp') or s.get('gms_active')): continue
             if not (s.get('off_snp') or s.get('def_snp') or s.get('st_snp') or s.get('pts_std') or s.get('pts_ppr') or s.get('pts_half_ppr') or p in ('K', 'DEF')):
                 pass
