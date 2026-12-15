@@ -121,8 +121,14 @@
         get('https://api.sleeper.app/stats/nfl/' + season + '/' + wk + '?season_type=regular').catch(function () { return []; }),
         (roundLabel(wk, lg.settings || {}).round ? get(G + '/league/' + W.lid + '/winners_bracket').catch(function () { return null; }) : Promise.resolve(null))]).then(function (b) {
         var ms = b[0], mine = ms.filter(function (m) { return m.roster_id === my.roster_id; })[0], RL = roundLabel(wk, lg.settings || {}), out = RL.round && b[6] && b[6].length ? bracketState(b[6], my.roster_id) === 'out' : false;
-        var noGame = !mine || mine.matchup_id == null;
-        var opp = noGame ? null : ms.filter(function (m) { return m.matchup_id === mine.matchup_id && m.roster_id !== my.roster_id; })[0]; if (!noGame && !opp) return null;
+        var noGame = !mine || mine.matchup_id == null, opp = null, brM = null;
+        // A playoff week: the bracket says who plays whom. Sleeper's matchup feed can still hold regular-season-style pairings for the week (a first-round bye is "paired" with someone), so a team the bracket has no game for this round is on a bye / out, whatever the feed says.
+        if (RL.round && b[6] && b[6].length) {
+          brM = b[6].filter(function (m) { return m.r === RL.round && (m.t1 === my.roster_id || m.t2 === my.roster_id); })[0] || null;
+          if (!brM) noGame = true;
+          else { var orid = brM.t1 === my.roster_id ? brM.t2 : brM.t1; if (orid == null) return null; opp = ms.filter(function (m) { return m.roster_id === orid; })[0] || null; if (!opp || !mine) return null; }
+        } else if (!noGame) opp = ms.filter(function (m) { return m.matchup_id === mine.matchup_id && m.roster_id !== my.roster_id; })[0];
+        if (!noGame && !opp) return null;
         if (noGame && !(RL.round && b[6] && b[6].length)) return null;
         var un = {}; b[1].forEach(function (u) { un[u.user_id] = u.display_name; });
         var proj = b[2] || {}, late = b[2] === null ? pp : null;
