@@ -97,6 +97,9 @@ jobs:
       - name: "Defense-vs-position ranks + weekly finishes (current season)"
         continue-on-error: true
         run: python3 tools/build_dvp.py --refresh 1
+      - name: "EPA + pass-interference stats for the leaderboard (current season, hourly)"
+        continue-on-error: true
+        run: python3 tools/build_pstats.py --refresh 1
       - name: "Players page data"
         continue-on-error: true
         run: python3 tools/build_players.py --rb recordbook
