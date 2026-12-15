@@ -663,7 +663,7 @@
   }
   function plus(v, mx) { return mx != null && v >= mx ? String(v) : v + '+'; }   // the most a team can score in a week is just that number, not "or more"
   function labelRow(s, dup) { return '<div class="r bar cols' + (dup ? ' dup' : '') + '"><span class="t"></span><span class="lb">PLAYOFF CHANCE</span>' + (s.byes > 1 ? '<span class="c">BYE CHANCE</span>' : '') + '</div>'; }
-  function f1(n) { return Number(n).toFixed(1); }
+  function f1(n) { return Number(n).toFixed(2); }
   function sgn(n) { return (n >= 0 ? '+' : '\u2212') + Math.abs(n).toFixed(1); }
   function ppct(x) { if (x == null) return '\u2013'; var v = x * 100; return v >= 99.5 && v < 100 ? '>99%' : v > 0 && v < .5 ? '<1%' : Math.round(v) + '%'; }
   function pts(n) { return (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(1); }

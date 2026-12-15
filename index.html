@@ -340,7 +340,7 @@
 <div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button></div>
   <button class="ir warn" id="ir2" type="button" hidden></button>
 <div class="hmrow" id="hmrow"><a class="hm" id="hmu" href="/SleeperLiveRumbles/rumbles.html?tab=matchups" hidden></a></div>
-<script src="/shell/home-matchup.js?v=10"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script>
+<script src="/shell/home-matchup.js?v=11"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script>
 <section class="feed" id="feed" aria-label="This season at a glance" hidden>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="panels" id="panels"></div>
@@ -490,7 +490,7 @@
         return pn.then(function () {
           var nm = function (id) { return (PN[id] || id).split('|')[0]; }, ps = function (id) { return (PN[id] || '').split('|')[1] || ''; };
           var url = 'https://sleeper.com/leagues/' + L.id;
-          var f1 = function (x) { return Number(x).toFixed(1); };
+          var f1 = function (x) { return Number(x).toFixed(2); };
           return { season: season, standings: [], ir: null, generatedAt: new Date().toISOString(), sections: [
             { id: 'top', items: tops.map(function (t, i) { return { rank: i + 1, title: nm(t.pid) + ' ' + f1(t.pts) + ' pts', sub: rn[t.rid] + ' · Wk ' + t.w + (ps(t.pid) ? ' · ' + ps(t.pid) : ''), managers: [rn[t.rid]], href: url }; }) },
             { id: 'matchups', items: games.slice(0, 10).map(function (g, i) { return { rank: i + 1, title: rn[g.a.roster_id] + ' ' + f1(g.a.points) + ' – ' + f1(g.b.points) + ' ' + rn[g.b.roster_id], sub: 'Week ' + g.w + ' · ' + f1(g.d) + '-pt finish', managers: [rn[g.a.roster_id], rn[g.b.roster_id]], href: '/SleeperLiveRumbles/rumbles.html?wp=' + g.w + '.' + g.a.roster_id + '.' + g.b.roster_id }; }) },
@@ -573,7 +573,7 @@
     var ext = /^https?:/.test(it.href), mgrs = (it.managers || []).join('|');
     var open = '<a class="row' + (id === 'trades' ? ' trade' : id === 'slack' ? ' slack' : id === 'matchups' ? ' mu' : '') + '" data-m="' + esc(mgrs) + '" href="' + esc(it.href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + (id === 'trades' && it.sub ? '<span class="rkc"><span class="rk">' + it.rank + '</span><em class="wkn">' + esc(it.sub) + '</em></span>' : '<span class="rk">' + it.rank + '</span>');
     if (id === 'trades' && it.gets) {
-      var win = it.winner ? '<span class="win">▲ ' + esc(it.winner) + ' +' + it.edge.toFixed(1) + '</span>' : '<span class="win even">Even</span>';
+      var win = it.winner ? '<span class="win">▲ ' + esc(it.winner) + ' +' + it.edge.toFixed(2) + '</span>' : '<span class="win even">Even</span>';
       var gets = it.gets.map(function (g, i) {
         var tv = g.v != null ? ' <em class="tv">' + Number(g.v).toFixed(1) + '</em>' : '';
         return '<span class="gl"><small class="gets"><i>' + esc(g.m) + '</i> gets ' + esc(g.players.join(', ')) + tv + '</small>' + (i ? win : '<span class="youslot"></span>') + '</span>';
@@ -927,13 +927,13 @@
       var wk = (/Wk (\d+)/.exec(r.querySelector('small').textContent) || [])[1], sub = r.querySelector('small').textContent;
       if (fa) {
         var res = fa.ms > fa.os ? 'win' : fa.ms < fa.os ? 'loss' : 'tie';
-        fant = '<div class="pfant"><b><span class="lg">Week</span><span class="sh">Wk</span> ' + esc(wk || '') + '</b><span>' + esc(fa.m) + ' ' + fa.ms.toFixed(1) + ' \u2013 ' + fa.os.toFixed(1) + ' ' + esc(fa.o) + '</span><em class="pres ' + res + '">' + (res === 'win' ? 'Win' : res === 'loss' ? 'Loss' : 'Tie') + '</em></div>';
+        fant = '<div class="pfant"><b><span class="lg">Week</span><span class="sh">Wk</span> ' + esc(wk || '') + '</b><span>' + esc(fa.m) + ' ' + fa.ms.toFixed(2) + ' \u2013 ' + fa.os.toFixed(2) + ' ' + esc(fa.o) + '</span><em class="pres ' + res + '">' + (res === 'win' ? 'Win' : res === 'loss' ? 'Loss' : 'Tie') + '</em></div>';
       } else {
         fant = '<div class="pfant"><span>' + esc(sub) + '</span></div>';
       }
       var pd = r.querySelector('.pd');
       var m = document.createElement('div'); m.id = 'pmodal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', r.querySelector('b').textContent);
-      m.innerHTML = '<div class="pcard"><div class="ptop"><span class="pt">' + esc(r.querySelector('b').textContent) + '</span>' + (inf.pts != null ? '<em class="ppts' + (inf.pts < 0 ? ' neg' : '') + '" title="Fantasy points this play earned">' + (inf.pts >= 0 ? '+' : '\u2212') + Math.abs(inf.pts).toFixed(1) + ' pts</em>' : '') + (pd ? '<em class="ppd">' + esc(pd.textContent) + '</em>' : '') + '<button type="button" class="pclose" aria-label="Close">&times;</button>' +
+      m.innerHTML = '<div class="pcard"><div class="ptop"><span class="pt">' + esc(r.querySelector('b').textContent) + '</span>' + (inf.pts != null ? '<em class="ppts' + (inf.pts < 0 ? ' neg' : '') + '" title="Fantasy points this play earned">' + (inf.pts >= 0 ? '+' : '\u2212') + Math.abs(inf.pts).toFixed(2) + ' pts</em>' : '') + (pd ? '<em class="ppd">' + esc(pd.textContent) + '</em>' : '') + '<button type="button" class="pclose" aria-label="Close">&times;</button>' +
         '<div class="pr2">' + fant + (pd ? '<em class="ppd ppd2">' + esc(pd.textContent) + '</em>' : '') + '<div class="pacts">' + (inf.replay ? '<a href="' + esc(inf.replay) + '"><span class="lg">Rumble replay</span><span class="sh">Replay</span> \u203a</a>' : '') + '<a href="' + esc(r.href) + '" target="_blank" rel="noopener"><span class="lg">Watch on YouTube</span><span class="sh">YouTube</span> \u203a</a></div></div></div>' +
         '<div class="pw"><iframe src="https://www.youtube-nocookie.com/embed/' + r.dataset.yt + '?start=' + r.dataset.s + (r.dataset.s === '0' ? '' : '&end=' + r.dataset.e) + '&autoplay=1&playsinline=1&rel=0&modestbranding=1" title="' + esc(r.querySelector('b').textContent) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>' + '<div class="pnfl">' + nfl + '<div class="pacts pft">' + (inf.replay ? '<a href="' + esc(inf.replay) + '">Rumble replay \u203a</a>' : '') + '<a href="' + esc(r.href) + '" target="_blank" rel="noopener">Watch on YouTube \u203a</a></div></div></div>';
       m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.pclose')) closePlay(); });

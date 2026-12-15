@@ -81,6 +81,7 @@
       .sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
   }
   function colSign(c, sc) { if (c[0] === 'FL') return -1;  var t = 0; c[3].forEach(function (k) { if (typeof sc[k] === 'number') t += sc[k]; }); return t < 0 ? -1 : 1; }   // (TAR has no weight: counts as a plain more-is-better stat)
+  function fmtP(v) { return v == null ? '-' : Number(v).toFixed(2); }
   function fmt(v) { if (v == null) return '-'; var r = Math.round(v * 100) / 100; return String(r % 1 ? r.toFixed(Math.abs(r * 10 - Math.round(r * 10)) < 1e-9 ? 1 : 2) : r); }
 
   // ---- ranks, from every player's season totals under this league's scoring
@@ -415,7 +416,7 @@
     var pp = opts.ppg;
     // points per game by status: started while Questionable/Doubtful vs. started otherwise vs. benched while healthy
     if (pp && (pp.nQ || pp.nB)) {
-      var tile = function (n, v, lab, c, tip) { return '<div title="' + esc(tip) + '"><b' + (n ? ' style="color:' + c + '"' : '') + '>' + (n ? Number(v).toFixed(1) : '\u2013') + '</b><span>' + lab + '</span><small>' + (n ? n + (n === 1 ? ' game' : ' games') : 'none') + '</small></div>'; };
+      var tile = function (n, v, lab, c, tip) { return '<div title="' + esc(tip) + '"><b' + (n ? ' style="color:' + c + '"' : '') + '>' + (n ? Number(v).toFixed(2) : '\u2013') + '</b><span>' + lab + '</span><small>' + (n ? n + (n === 1 ? ' game' : ' games') : 'none') + '</small></div>'; };
       h += '<div class="ivh">Points per game</div><div class="ivc">' + tile(pp.nQ, pp.ppgQ, 'Started<br>Questionable', '#ffc94d', 'Points per start in weeks he was listed Questionable or Doubtful') +
         tile(pp.nOk, pp.ppgOk, 'Started<br>healthy', '#4fd18b', 'Points per start in weeks he was not listed') + tile(pp.nB, pp.ppgB, 'Benched<br>healthy', '#9aa4d6', 'Points per week on a bench while healthy (not ruled out, not on IR, not a bye week)') + '</div>';
     }
@@ -568,7 +569,7 @@
     rows.forEach(function (r, i) {
       var mo = own && own[r.id], mg = mo && (mo.m || mo), mav = mo && mo.av;
       h += '<tr data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" data-pos="' + esc(r.pos) + '" data-team="' + esc(r.team) + '"><td class="s1">' + (rkPts[r.id] || i + 1) + '</td><td class="s2 pl' + (mav ? ' lg' : '') + '"' + (mav ? ' style="--lg:url(\'' + esc(mav) + '\')" title="' + esc(mg) + '"' : '') + '><span class="pn" data-s="' + esc(rip(r.id) + shortName(r.name)) + '" style="color:' + (PCOL[r.pos] || '#e8eaf6') + '">' + esc(rip(r.id) + r.name) + '</span>' + (mg && !mav ? '<small>' + esc(mg) + '</small>' : '') + '</td>' +
-        '<td class="n f gp">' + r.gp + '</td><td class="n' + shade(ptv, i, 1) + '">' + fmt(r.pts) + '</td><td class="n' + shade(ppgv, i, 1) + '">' + fmt(r.ppg) + '</td>' + (snp ? (sv[i] == null ? '<td class="n d"></td>' : '<td class="n' + shade(sv, i, 1) + '">' + sv[i] + '</td>') : '');
+        '<td class="n f gp">' + r.gp + '</td><td class="n' + shade(ptv, i, 1) + '">' + fmtP(r.pts) + '</td><td class="n' + shade(ppgv, i, 1) + '">' + fmtP(r.ppg) + '</td>' + (snp ? (sv[i] == null ? '<td class="n d"></td>' : '<td class="n' + shade(sv, i, 1) + '">' + sv[i] + '</td>') : '');
       cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shade(cv[j], i, colSign(c, lbd.sc), c[0] === 'FL') + '">' + fmt(v) + '</td>'; });
       h += '</tr>';
     });

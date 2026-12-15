@@ -83,8 +83,8 @@
     function rcard(rc) {
       var logo = rc.logo ? '<img class="lg" src="' + esc(rc.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=lg>' + esc((rc.team || rc.m || '?').charAt(0)) + '</span>\'">' : '<span class="lg">' + esc((rc.team || rc.m || '?').charAt(0)) + '</span>';
       return '<div class="rcard" aria-label="Week ' + rc.week + ' lineup"><div class="rch">' + logo + '<div class="rct"><b>' + esc(rc.team || rc.m) + '</b><span>' + esc(rc.record) + ' reg. season</span></div></div>' +
-        rc.lineup.map(function (l) { return '<div class="rcl"><i>' + esc(l.s) + '</i><span>' + esc(l.n) + '</span><em>' + l.p.toFixed(1) + '</em></div>'; }).join('') +
-        '<div class="rcf">' + (rc.link ? '<a class="watch" href="' + esc(rc.link) + '" title="Watch the final in Rumble Central" aria-label="Watch the final in Rumble Central">▶ Watch</a>' : '<span>Total</span>') + '<b>' + rc.total.toFixed(1) + '</b></div></div>';
+        rc.lineup.map(function (l) { return '<div class="rcl"><i>' + esc(l.s) + '</i><span>' + esc(l.n) + '</span><em>' + l.p.toFixed(2) + '</em></div>'; }).join('') +
+        '<div class="rcf">' + (rc.link ? '<a class="watch" href="' + esc(rc.link) + '" title="Watch the final in Rumble Central" aria-label="Watch the final in Rumble Central">▶ Watch</a>' : '<span>Total</span>') + '<b>' + rc.total.toFixed(2) + '</b></div></div>';
     }
     function list(kind, el) {
       el.innerHTML = seasons.filter(function (s) { return s[kind]; }).map(function (s) {
