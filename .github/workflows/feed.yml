@@ -91,6 +91,9 @@ jobs:
       - name: "Injury history (nflverse roster status + injury reports; current season, at most once a day)"
         continue-on-error: true
         run: python3 tools/build_injury_history.py --refresh 20
+      - name: "Defense-vs-position ranks + weekly finishes (current season)"
+        continue-on-error: true
+        run: python3 tools/build_dvp.py --refresh 1
       - name: "Players page data"
         continue-on-error: true
         run: python3 tools/build_players.py --rb recordbook
