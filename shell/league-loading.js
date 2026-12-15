@@ -87,7 +87,7 @@
     if (best) out.push({ n: r1(best.v) + ' points', t: 'is the highest score in your league’s history, by ' + best.m + ' in week ' + best.w + ' of ' + best.y + '.' });
     if (low && low.v > 0) out.push({ n: r1(low.v) + ' points', t: 'is the lowest score ever, by ' + low.m + ' in week ' + low.w + ' of ' + low.y + '. Ouch.' });
     if (blow) out.push({ n: r1(blow.d) + '-point margin', t: ': the biggest blowout, ' + blow.w + ' over ' + blow.l + ' in week ' + blow.wk + ' of ' + blow.y + '.' });
-    if (close) out.push({ n: r1(close.d) + ' points', t: 'was the closest finish: ' + close.w + ' edged ' + close.l + ' in week ' + close.wk + ' of ' + close.y + '.' });
+    if (close) out.push({ n: r1(close.d) + ' points', t: 'was the closest finish: ' + close.w + ' beat ' + close.l + ' in week ' + close.wk + ' of ' + close.y + '.' });
     // longest win streak
     var runs = {}, bestRun = null;
     games.slice().sort(function (p, q) { return (p.y - q.y) || (p.w - q.w); }).forEach(function (g) {

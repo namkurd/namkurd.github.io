@@ -74,7 +74,7 @@ if pg:
     w = collections.Counter(g['winner'] for g in pg); l = collections.Counter(g['loser'] for g in pg)
     m, v = w.most_common(1)[0]; add('playoffs', '%s has the most playoff wins in league history: %d (and %d losses).' % (m, v, l[m]))
     g = max(pg, key=lambda g: g['winner_score'] - g['loser_score']); add('playoffs', 'The biggest playoff blowout: %s beat %s by %.1f in %d.' % (g['winner'], g['loser'], g['winner_score'] - g['loser_score'], g['season']))
-    g = min(pg, key=lambda g: g['winner_score'] - g['loser_score']); add('playoffs', 'The closest playoff game ever: %s edged %s by just %.1f in %d.' % (g['winner'], g['loser'], g['winner_score'] - g['loser_score'], g['season']))
+    g = min(pg, key=lambda g: g['winner_score'] - g['loser_score']); add('playoffs', 'The closest playoff game ever: %s beat %s by just %.1f in %d.' % (g['winner'], g['loser'], g['winner_score'] - g['loser_score'], g['season']))
     g = max(pg, key=lambda g: g['winner_score']); add('playoffs', 'The highest playoff score on record: %s with %.1f in %d.' % (g['winner'], g['winner_score'], g['season']))
 
 # ---------- head to head, streaks, rivalries ----------
@@ -92,7 +92,11 @@ if games:
         hi, lo, hw, lw = (x, y, a, b) if a >= b else (y, x, b, a)
         add('h2h', '%s owns the most lopsided rivalry: %d-%d against %s all-time.' % (hi, hw, lw, lo))
         for (x, y), (a, b) in [kv for kv in big if abs(kv[1][0] - kv[1][1]) <= 1][:2]:
-            add('h2h', '%s vs. %s is dead even: %d-%d over %d games.' % (x, y, a, b, a + b))
+            if a == b:
+                add('h2h', '%s vs. %s is dead even: %d-%d over %d games.' % (x, y, a, b, a + b))
+            else:   # a one-game gap is a tight series, not an even one
+                hi, hw, lw = (x, a, b) if a > b else (y, b, a)
+                add('h2h', '%s vs. %s is a tight series: %s leads %d-%d over %d games.' % (x, y, hi, hw, lw, a + b))
     (x, y), (a, b) = max(pair.items(), key=lambda kv: sum(kv[1]))
     add('h2h', '%s and %s have played each other %d times, and %s leads %d-%d.' % (x, y, a + b, x if a >= b else y, max(a, b), min(a, b)))
     order = sorted(games, key=lambda g: (g[0], g[1])); seqs = collections.defaultdict(list)
