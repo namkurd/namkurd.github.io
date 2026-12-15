@@ -162,7 +162,7 @@
     var snp = lines.map(function (e) { var s = e && e.stats || {}; return e && s.off_snp && s.tm_off_snp ? Math.round(100 * s.off_snp / s.tm_off_snp) : null; });
     var cv = cols.map(function (c) { return lines.map(function (e) { return e ? cell(c, e.stats || {}) : null; }); });
     var showSnp = pos !== 'K' && pos !== 'DEF' && snp.some(function (x) { return x != null; });
-    var dvPos = (dv && dv.d && dv.d[pos === 'FB' ? 'RB' : pos]) || null, wkRk = dv && dv.r && dv.r[__id] ? String(dv.r[__id]).split(',').map(Number) : null, showRk = !!wkRk;
+    var dvPos = (dv && dv.d && dv.d[pos === 'FB' ? 'RB' : pos]) || null, wkRk = dv && dv.r && dv.r[__id] ? String(dv.r[__id]).split(',').map(Number) : null, showRk = false;   // weekly position-finish column removed by request (data still in data/dvp)
     var oppCol = function (o) {   // opponent text: green = soft matchup for this position, deeper red = tougher (rank 1 = fewest points allowed to the position)
       var r = dvPos && dvPos[String(o).replace('@', '')]; if (!r) return '';
       var t = (r[0] - 1) / Math.max(1, Object.keys(dvPos).length - 1);
