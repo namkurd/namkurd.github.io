@@ -255,7 +255,7 @@
   .lower .pod { grid-column: 1; grid-row: 1; } .lower .suno { grid-column: 2; grid-row: 1; } .lower .sg { grid-column: 1 / -1; grid-row: 2; }
   /* an open Mount Rushmore vote: a small tile under the theme song, beside the episode */
   .lower .mrv { grid-column: 2; grid-row: 2; flex-direction: column; justify-content: center; align-self: stretch; gap: 1px; padding: 5px 3px; border-radius: 14px; text-align: center; font-size: 1.1rem; line-height: 1.1; white-space: normal; }
-  .lower .mrv .sh { display: block; font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; } .lower .mrv .lg { display: none; }
+  .lower .mrv .sh { display: block; font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; } .lower .mrv .lg, .lower .mrv .xl { display: none; }
   .lower:has(.mrv:not([hidden])) .pod { grid-row: 1 / span 2; } .lower:has(.mrv:not([hidden])) .sg { grid-row: 3; } .lower:has(.mrv:not([hidden])) .suno .sb { min-height: 0; }
   .card.suno { padding: 0; overflow: hidden; background: linear-gradient(160deg, #1b2a5c, #0d1330); border-color: #2c3f86; }
   .suno .sb { all: unset; box-sizing: border-box; width: 100%; height: 100%; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; position: relative; }
@@ -314,8 +314,9 @@
     /* with an open vote on a wide screen: episode, song and vote stack in the left column, Shotguns spans all three on the right */
     .lower:has(.mrv:not([hidden])) .pod { grid-column: 1; grid-row: 1; } .lower:has(.mrv:not([hidden])) .suno { grid-column: 1; grid-row: 2; } .lower:has(.mrv:not([hidden])) .sg { grid-column: 2; grid-row: 1 / span 3; }
     .lower:has(.mrv:not([hidden])) .suno .sb { min-height: 56px; }
-    .lower .mrv { grid-column: 1; grid-row: 3; flex-direction: row; justify-content: center; gap: 10px; padding: 0 16px; min-height: 48px; } .lower .mrv .sh { display: inline; font-size: .76rem; }
-    .suno .sb { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 16px; min-height: 56px; } .suno .sb small { font-size: .76rem; }
+    .lower .mrv .sh { display: none; } .lower .mrv .xl { display: inline; font-size: .74rem; white-space: nowrap; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; } .suno .sb { justify-content: center; }
+    .lower .mrv { grid-column: 1; grid-row: 3; flex-direction: row; justify-content: center; gap: 10px; padding: 0 16px; min-height: 48px; }
+    .suno .sb { flex-direction: row; justify-content: center; gap: 12px; padding: 0 16px; min-height: 56px; } .suno .sb small { font-size: .76rem; }
     /* wide: the card is not made taller; the picture stays about its old size and the name sits under 'Episode N' in the text column */
     .pod { display: grid; grid-template-columns: minmax(0, 172px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 12px; align-items: start; } .pod .pv { grid-column: 1; grid-row: 1 / span 2; max-width: 172px; align-self: center; } .pod .pb { grid-column: 2; grid-row: 1; justify-content: flex-start; } .pod .pname { grid-column: 2; grid-row: 2; white-space: normal; font-size: .92rem; }
     .pb b { font-size: 1.05rem; } .pb small { font-size: .74rem; } .sgrow .who, .sgp, .sgrow .n { font-size: .74rem; }
@@ -520,7 +521,7 @@
     var today = et({ year: 'numeric', month: 'numeric', day: 'numeric' }) === new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric' });
     var when = today ? 'today' : et({ weekday: 'short' });
     var a = $('mrv'); a.href = v.href || 'https://dtf-club.slack.com/archives/C0CJXBMAYHM';
-    a.innerHTML = '\uD83D\uDDF3 <span class="lg">Mount Rushmore vote \u00b7 closes <b>' + esc(when) + '</b></span><span class="sh">Vote \u00b7 <b>' + esc(when) + '</b></span>'; a.title = 'Mount Rushmore' + (v.episode ? ' \u00b7 Episode ' + v.episode : '') + (v.topic ? ': ' + v.topic : '');
+    a.innerHTML = '\uD83D\uDDF3 <span class="lg">Mount Rushmore vote \u00b7 closes <b>' + esc(when) + '</b></span><span class="sh">Vote \u00b7 <b>' + esc(when) + '</b></span><span class="xl">Vote for Mount Rushmore' + (v.topic ? ': ' + esc(v.topic) : '') + ' \u00b7 closes <b>' + esc(when) + '</b></span>'; a.title = 'Mount Rushmore' + (v.episode ? ' \u00b7 Episode ' + v.episode : '') + (v.topic ? ': ' + v.topic : '');
     a.hidden = false;
   }).catch(function () {});
   $('ir2').addEventListener('click', irTap);
