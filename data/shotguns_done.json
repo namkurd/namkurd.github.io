@@ -1,12 +1,12 @@
 {
-  "_comment": "Shotgun punishments served: keys are season-week-player id-roster id (see shotguns.json). Not shown on Home yet.",
-  "keys": [
-    "2026-1-7553-8",
-    "2026-6-12481-1",
-    "2026-8-13276-1",
-    "2026-4-10229-5",
-    "2026-12-6650-2",
-    "2026-13-12502-2",
-    "2026-9-11635-1"
-  ]
+ "_comment": "Shotgun punishments served: keys are season-week-player id-roster id (see shotguns.json). Not shown on Home yet.",
+ "keys": [
+  "2026-1-7553-8",
+  "2026-6-12481-1",
+  "2026-8-13276-1",
+  "2026-4-10229-5",
+  "2026-12-6650-2",
+  "2026-13-12502-2",
+  "2026-8-4037-4"
+ ]
 }
