@@ -228,14 +228,20 @@
 
     /* positional relative value */
     out += '<!--S:vor--><h2>Positional value over replacement</h2><div class="card"><p class="lede"><b>Replacement level</b> is the best player left at a position after every team fills its starting slots (flex and superflex included, filled by the highest scorers available) and its bench. <b>Value over replacement (VOR)</b> is a player&rsquo;s points minus that player&rsquo;s. Share of VOR shows how much of the league&rsquo;s total starter value each position holds.</p>';
-    out += '<div class="tw"><table><thead><tr><th class="l">Pos</th><th>Starters</th><th>Rostered</th><th>Repl<br><span style="font-weight:500;text-transform:none;letter-spacing:0">' + NAMES[ST.fr] + '</span></th><th>Repl<br><span style="font-weight:500;text-transform:none;letter-spacing:0">' + NAMES[ST.to] + '</span></th><th>Top-1<br><span style="font-weight:500;text-transform:none;letter-spacing:0">' + NAMES[ST.fr] + '</span></th><th>Top-1<br><span style="font-weight:500;text-transform:none;letter-spacing:0">' + NAMES[ST.to] + '</span></th><th>Share<br><span style="font-weight:500;text-transform:none;letter-spacing:0">' + NAMES[ST.fr] + '</span></th><th>Share<br><span style="font-weight:500;text-transform:none;letter-spacing:0">' + NAMES[ST.to] + '</span></th><th title="Share of the league\'s value divided by the number of starters at the position">Per starter<br><span style="font-weight:500;text-transform:none;letter-spacing:0">' + NAMES[ST.fr] + '</span></th><th>Per starter<br><span style="font-weight:500;text-transform:none;letter-spacing:0">' + NAMES[ST.to] + '</span></th></tr></thead><tbody>' +
+    var acs = act(), SUBH = function (t, tip) { return acs.map(function (i) { return '<th' + (tip ? ' title="' + tip + '"' : '') + '>' + t + '<br><span style="font-weight:500;text-transform:none;letter-spacing:0">' + NAMES[i] + '</span></th>'; }).join(''); };
+    var grand = {}, shr = function (V, p) { return grand[V.__i] ? V.P.filter(function (x) { return x.pos === p && x.taken === 's'; }).reduce(function (t, x) { return t + x.vor; }, 0) / grand[V.__i] * 100 : 0; };
+    acs.forEach(function (i) { VS[i].__i = i; grand[i] = show.reduce(function (g, p) { return g + VS[i].P.filter(function (x) { return x.pos === p && x.taken === 's'; }).reduce(function (t, x) { return t + x.vor; }, 0); }, 0); });
+    var joined = function (f) { var v = acs.map(function (i) { return f(VS[i]); }); return v.every(function (x) { return x === v[0]; }) ? v[0] : v.join('&rarr;'); };
+    out += '<div class="tw"><table><thead><tr><th class="l">Pos</th><th>Starters</th><th>Rostered</th>' + SUBH('Repl') + SUBH('Top-1') + SUBH('Share') + SUBH('Per starter', 'Share of the league\'s value divided by the number of starters at the position') + '</tr></thead><tbody>' +
       show.map(function (p) {
-        var topA = A.byPos[p][0], topB = B.byPos[p][0];
-        var sa = A.P.filter(function (x) { return x.pos === p && x.taken === 's'; }).reduce(function (t, x) { return t + x.vor; }, 0), sb = B.P.filter(function (x) { return x.pos === p && x.taken === 's'; }).reduce(function (t, x) { return t + x.vor; }, 0);
-        var shA = grandA ? sa / grandA * 100 : 0, shB = grandB ? sb / grandB * 100 : 0;
-        return '<tr><td class="l p' + p + '"><b>' + p + '</b></td><td>' + A.starters[p] + (B.starters[p] !== A.starters[p] ? '&rarr;' + B.starters[p] : '') + '</td><td>' + A.rostered[p] + (B.rostered[p] !== A.rostered[p] ? '&rarr;' + B.rostered[p] : '') + '</td><td class="z">' + f1(A.repl[p]) + '</td><td>' + f1(B.repl[p]) + '</td><td class="z">' + f1(topA ? topA.vor : 0) + '</td><td>' + f1(topB ? topB.vor : 0) + '</td><td class="z">' + f1(shA) + '%</td><td><b>' + f1(shB) + '%</b> <span class="' + (shB - shA > .4 ? 'up' : shB - shA < -.4 ? 'dn' : 'z') + '">' + sg(shB - shA) + '</span></td><td class="z">' + f2(A.starters[p] ? shA / A.starters[p] : 0) + '%</td><td><b>' + f2(B.starters[p] ? shB / B.starters[p] : 0) + '%</b></td></tr>';
+        var c = function (f, dp) { return acs.map(function (i, k) { return '<td' + (k ? '' : ' class="z"') + '>' + f(VS[i]) + '</td>'; }).join(''); };
+        return '<tr><td class="l p' + p + '"><b>' + p + '</b></td><td>' + joined(function (V) { return V.starters[p]; }) + '</td><td>' + joined(function (V) { return V.rostered[p]; }) + '</td>' +
+          acs.map(function (i) { return '<td' + (i === acs[0] ? ' class="z"' : '') + '>' + f1(VS[i].repl[p]) + '</td>'; }).join('') +
+          acs.map(function (i) { var t = VS[i].byPos[p][0]; return '<td' + (i === acs[0] ? ' class="z"' : '') + '>' + f1(t ? t.vor : 0) + '</td>'; }).join('') +
+          acs.map(function (i) { return '<td' + (i === acs[0] ? ' class="z"' : '') + '>' + f1(shr(VS[i], p)) + '%</td>'; }).join('') +
+          acs.map(function (i) { var V = VS[i]; return '<td' + (i === acs[0] ? ' class="z"' : '') + '>' + f2(V.starters[p] ? shr(V, p) / V.starters[p] : 0) + '%</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>' +
-      '<p class="lede" style="margin:6px 0 0"><b>How to read it.</b> <b>Starters</b> is how many players across the whole league start at that position (every team&rsquo;s slots, flex and superflex included). <b>Rostered</b> adds the bench. Two numbers joined by an arrow (14&rarr;12) mean the count under ' + NAMES[ST.fr] + ' became the second number under ' + NAMES[ST.to] + ': the scoring changed which players are best, so flex and bench spots move between positions. <b>Repl</b> and <b>Top-1</b> are season points; the top player&rsquo;s value over replacement is Top-1. <b>Share</b> is the position&rsquo;s part of the league&rsquo;s total starter value. <b>Per starter</b> divides that share by the number of starters, so a position with one slot per team (TE, K, DEF) can be compared fairly with one that fills many (WR).</p>';
+      '<p class="lede" style="margin:6px 0 0"><b>How to read it.</b> <b>Starters</b> is how many players across the whole league start at that position (every team&rsquo;s slots, flex and superflex included). <b>Rostered</b> adds the bench. Numbers joined by an arrow (14&rarr;12) mean the count changed from one set to the next: the scoring changed which players are best, so flex and bench spots move between positions. <b>Repl</b> and <b>Top-1</b> are season points; the top player&rsquo;s value over replacement is Top-1. <b>Share</b> is the position&rsquo;s part of the league&rsquo;s total starter value. <b>Per starter</b> divides that share by the number of starters, so a position with one slot per team (TE, K, DEF) can be compared fairly with one that fills many (WR).</p>';
     out += curves(A, B, show) + '</div>';
 
     /* each rule on its own: change only that rule from A to B and see what it does to positional value */
@@ -267,10 +273,11 @@
     var chips = ['', 'QB', 'RB', 'WR', 'TE', 'K', 'DEF'].filter(function (p) { return !p || show.indexOf(p) >= 0; }).map(function (p) { return '<button data-pos="' + p + '"' + (ST.pos === p ? ' class="on"' : '') + '>' + (p || 'All') + '</button>'; }).join('');
     var sorts = [['b', 'Best under ' + NAMES[ST.to]], ['a', 'Best under ' + NAMES[ST.fr]], ['up', 'Biggest risers'], ['dn', 'Biggest fallers']].map(function (s) { return '<button data-sort="' + s[0] + '"' + (ST.sort === s[0] ? ' class="on"' : '') + '>' + s[1] + '</button>'; }).join('');
     out += '<!--S:players--><h2>Players</h2><div class="card"><p class="lede">Ranked by value over replacement, so a position&rsquo;s scarcity is built in. <b>Rank</b> is the overall VOR rank; <b>Pts +/&minus;</b> is the points a player gains or loses under the new rules, <b>VORP</b> is value over replacement under each set, and the arrows show how many places a player moves overall (<b>Move</b>) and within his position (<b>Pos move</b>) from ' + NAMES[ST.fr] + ' to ' + NAMES[ST.to] + '.</p><div class="chips">' + chips + '</div><div class="chips">' + sorts + '</div>' +
-      '<div class="tw"><table><thead><tr><th class="l">Player</th><th>Pts ' + NAMES[ST.fr] + '</th><th>Pts ' + NAMES[ST.to] + '</th><th>Pts +/&minus;</th><th>VORP ' + NAMES[ST.fr] + '</th><th>VORP ' + NAMES[ST.to] + '</th><th>Rank ' + NAMES[ST.fr] + '</th><th>Rank ' + NAMES[ST.to] + '</th><th>Move</th><th>Pos move</th></tr></thead><tbody>' +
+      '<div class="tw"><table><thead><tr><th class="l">Player</th>' + SUBH('Pts') + '<th>Pts +/&minus;<br><span style="font-weight:500;text-transform:none;letter-spacing:0">' + NAMES[ST.fr] + '&rarr;' + NAMES[ST.to] + '</span></th>' + SUBH('VORP') + SUBH('Rank') + '<th>Move</th><th>Pos move</th></tr></thead><tbody>' +
       rows.slice(0, ST.shown).map(function (r) {
         var dp = r.b.pts - r.a.pts, mv2 = function (n) { return n === 0 ? '&ndash;' : (n > 0 ? '&#9650;' : '&#9660;') + Math.abs(n); }, cl = function (n) { return n > 0 ? 'up' : n < 0 ? 'dn' : 'z'; };
-        return '<tr><td class="l p' + r.pos + '"><b>' + esc(r.name) + '</b> <span class="z">' + r.pos + '</span></td><td class="z">' + f1(r.a.pts) + '</td><td>' + f1(r.b.pts) + '</td><td class="' + (Math.abs(dp) < .05 ? 'z' : cl(dp)) + '">' + (Math.abs(dp) < .05 ? '&ndash;' : sg(dp, 1)) + '</td><td class="z">' + f1(r.a.vor) + '</td><td>' + f1(r.b.vor) + '</td><td class="z">' + r.a.vrk + '</td><td>' + r.b.vrk + '</td><td class="' + cl(-r.d) + '" title="Overall rank">' + mv2(-r.d) + '</td><td class="' + cl(r.dpos) + '" title="' + esc(r.pos) + ' rank ' + r.a.posrk + ' to ' + r.b.posrk + '">' + mv2(r.dpos) + '</td></tr>'; }).join('') +
+        var cs = function (f) { return acs.map(function (i) { var x = VS[i].byId[r.id]; return '<td' + (i === acs[0] ? ' class="z"' : '') + '>' + f(x) + '</td>'; }).join(''); };
+        return '<tr><td class="l p' + r.pos + '"><b>' + esc(r.name) + '</b> <span class="z">' + r.pos + '</span></td>' + cs(function (x) { return f1(x.pts); }) + '<td class="' + (Math.abs(dp) < .05 ? 'z' : cl(dp)) + '">' + (Math.abs(dp) < .05 ? '&ndash;' : sg(dp, 1)) + '</td>' + cs(function (x) { return f1(x.vor); }) + cs(function (x) { return x.vrk; }) + '<td class="' + cl(-r.d) + '" title="Overall rank">' + mv2(-r.d) + '</td><td class="' + cl(r.dpos) + '" title="' + esc(r.pos) + ' rank ' + r.a.posrk + ' to ' + r.b.posrk + '">' + mv2(r.dpos) + '</td></tr>'; }).join('') +
       '</tbody></table></div>' + (rows.length > ST.shown ? '<div class="chips" style="margin-top:8px"><button data-more="1">Show more (' + (rows.length - ST.shown) + ')</button></div>' : '') + '</div>';
 
     /* the rules */
@@ -284,9 +291,23 @@
       var vals = ac.map(function (i) { return ST.S[i].sc[k] || 0; }), chg = vals.some(function (v) { return v !== vals[0]; });
       rr += '<tr' + (chg ? ' class="chg"' : '') + '><td class="l k" title="' + esc(k) + '">' + esc(lab(k)) + '</td>' + ac.map(function (i) { return '<td><input type="number" step="0.01" data-i="' + i + '" data-k="' + esc(k) + '" value="' + (ST.S[i].sc[k] || 0) + '"></td>'; }).join('') + '</tr>';
     });
-    out += '<!--S:rules--><h2>Scoring rules</h2><div class="card"><details><summary>Edit the rules (points per unit)</summary><p class="lede" style="margin-top:8px">Type a new value to try it in any set. Highlighted rows differ between sets. Edits change that set only; the saved baseline stays until you press &ldquo;Save as my SF PPR baseline&rdquo;.</p><div class="tw"><table class="rules"><thead><tr><th class="l">Rule</th>' + ac.map(function (i) { return '<th>' + NAMES[i] + '</th>'; }).join('') + '</tr></thead><tbody>' + rr + '</tbody></table></div></details></div>';
+    out += '<!--S:rules--><h2>Scoring rules</h2><div class="card"><details id="edr"' + (ST.edOpen ? ' open' : '') + '><summary>Edit the rules (points per unit)</summary><p class="lede" style="margin-top:8px">Type a new value to try it in any set. Highlighted rows differ between sets. Edits change that set only; the saved baseline stays until you press &ldquo;Save as my SF PPR baseline&rdquo;.</p><div class="tw"><table class="rules"><thead><tr><th class="l">Rule</th>' + ac.map(function (i) { return '<th>' + NAMES[i] + '</th>'; }).join('') + '</tr></thead><tbody>' + rr + '</tbody></table></div></details></div>';
     var secs = {}; out.split('<!--S:').slice(1).forEach(function (c) { var i = c.indexOf('-->'); secs[c.slice(0, i)] = c.slice(i + 3); });
+    var fe = document.activeElement, fk = fe && fe.dataset && fe.dataset.k ? [fe.dataset.i, fe.dataset.k, fe.selectionStart] : null, sy = window.scrollY;
     $('out').innerHTML = ['index', 'vor', 'favor', 'iso', 'relate', 'players', 'rules'].map(function (k) { return secs[k] || ''; }).join('');
+    window.scrollTo(window.scrollX, sy);
+    if (fk) { var nf = document.querySelector('input[data-i="' + fk[0] + '"][data-k="' + fk[1] + '"]'); if (nf) { nf.focus(); try { nf.setSelectionRange(fk[2], fk[2]); } catch (e) {} } }
+  }
+  document.addEventListener('toggle', function (e) { if (e.target && e.target.id === 'edr') ST.edOpen = e.target.open; }, true);
+  var edT = 0;   // rule values apply as you type (after a short pause), no need to press Enter or leave the box
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!(t.dataset && t.dataset.k && t.dataset.i != null)) return;
+    clearTimeout(edT); edT = setTimeout(function () { var v = parseFloat(t.value); if (isNaN(v)) return; applyRule(t, v); }, 450);
+  });
+  function applyRule(t, v) {
+    var si = Number(t.dataset.i), k = t.dataset.k; ST.S[si].sc[k] = v;
+    if (ST.S[si].p !== 'custom') { ST.S[si].p = 'custom'; renderSides(); }
+    sync(); persist(); view();
   }
 
   function metrics(V, show) {
@@ -377,9 +398,7 @@
     }
     if (t.dataset && t.dataset.ro) { var R0 = ST.R || (ST.R = clone(leagueRoster())), v0 = Math.max(0, parseInt(t.value, 10) || 0), kk = t.dataset.ro; if (kk === 'n') R0.n = Math.max(2, v0); else if (kk === 'bn') R0.bn = v0; else R0.s[kk] = v0; ST.rp = 'custom'; persist(); renderSides(); return view(); }
     if (t.dataset && t.dataset.k && t.dataset.i != null) {
-      var si = Number(t.dataset.i), k = t.dataset.k, v = parseFloat(t.value); if (isNaN(v)) v = 0;
-      ST.S[si].sc[k] = v; if (ST.S[si].p !== 'custom') { ST.S[si].p = 'custom'; renderSides(); }
-      sync(); persist(); view();
+      var v = parseFloat(t.value); if (isNaN(v)) v = 0; clearTimeout(edT); if (ST.S[Number(t.dataset.i)].sc[t.dataset.k] !== v) applyRule(t, v);
     }
   });
   document.addEventListener('click', function (e) {
