@@ -37,12 +37,6 @@
   .tier { display: inline-block; min-width: 26px; text-align: center; font-size: .72rem; font-weight: 800; border-radius: 6px; padding: 1px 5px; color: #0f1115; }
   .opp { font-weight: 700; } .bye { color: var(--dtf-dim); font-weight: 600; } .wx { font-size: .75rem; margin-left: 3px; }
   .pts { font-weight: 700; } .lv { color: var(--dtf-accent); }
-  .nws { display: flex; flex-direction: column; gap: 8px; }
-  .nw { border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); padding: 8px 12px; }
-  .nw summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; } .nw summary::-webkit-details-marker { display: none; }
-  .nw .who { flex: 1 1 auto; min-width: 0; font-weight: 700; font-size: .84rem; } .nw .hd { order: 3; flex: 1 0 100%; min-width: 0; font-size: .82rem; line-height: 1.35; } .nw .when { order: 2; flex: none; color: var(--dtf-dim); font-size: .7rem; }
-  .nw .bd { margin: 6px 0 2px; font-size: .8rem; line-height: 1.45; color: var(--dtf-text); } .nw .bd + .bd { border-top: 1px solid var(--dtf-border); padding-top: 6px; } .nw .bd b { display: block; font-size: .8rem; } .nw .src { color: var(--dtf-dim); font-size: .68rem; }
-  .nw .tg { font-size: .6rem; font-weight: 800; color: var(--dtf-dim); border: 1px solid var(--dtf-border); border-radius: 4px; padding: 0 4px; margin-left: 6px; }
   .mf { display: block; width: 100%; border: 0; border-radius: 12px; height: calc(100dvh - var(--dtf-top-pad, 0px) - var(--dtf-nav-h, 0px) - 96px); min-height: 420px; background: var(--dtf-bg); }
   .leg { color: var(--dtf-dim); font-size: .72rem; line-height: 1.5; margin: 8px 2px 0; } .leg b { color: var(--dtf-text); }
 </style>
@@ -231,24 +225,17 @@
       $('out').innerHTML = h + '<p class="leg"><b>Opp</b> is colored by how soft that defense is against the position (green soft, red tough); &#128168; wind 15+ mph, &#10052;&#65039; freezing, &#127967; dome. <b>Line</b>: minus = favorite. <b>Impl</b>: points the market expects that team to score. <b>Boris</b>: Boris Chen tier (T1 best) and position rank. <b>L3</b> turns green or red when the last three games run 1.5+ points above or below the season rate. Lines and weather: nflverse (' + ago() + '); tiers: borischen.co; projections: Sleeper; kickoffs Eastern.</p>';
     });
   }
-  /* ---------- news: the newest Sleeper news blurb for everyone on the roster ---------- */
-  function agoMs(ms) { var m = Math.round(Math.max(0, Date.now() - ms) / 60000); if (m < 2) return 'just now'; if (m < 60) return m + 'm ago'; var h = Math.round(m / 60); if (h < 24) return h + 'h ago'; var d = Math.round(h / 24); return d < 14 ? d + 'd ago' : new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
+  /* ---------- news: the same full-screen My News as Home (shell/my-news.js), opened over this page ---------- */
+  function loadJs(src) { return new Promise(function (res) { if (document.querySelector('script[data-src="' + src + '"]')) return res(); var sc = document.createElement('script'); sc.src = src; sc.dataset.src = src; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); }); }
   function newsView() {
-    $('out').innerHTML = '<p class="none">Loading news&hellip;</p>';
-    var ids = (D.mr.players || []).filter(function (p) { return p && p !== '0'; }), starters = D.mr.starters || [], res = D.mr.reserve || [];
-    var q = ids.map(function (id, i) { var j = JSON.stringify(String(id)); return 'n' + i + ':get_player_news(sport:"nfl",player_id:' + j + ',limit:6){metadata source published}'; }).join(' ');
-    return fetch('https://api.sleeper.app/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: 'query { ' + q + ' }' }) }).then(function (r) { return r.json(); }).then(function (j) {
-      var d = (j && j.data) || {}, list = ids.map(function (id, i) { var n = (d['n' + i] || []).filter(function (x) { return x && x.metadata; }).sort(function (a, b) { return (b.published || 0) - (a.published || 0); }); return { id: id, n: n }; });
-      list.sort(function (a, b) { return ((b.n[0] || {}).published || 0) - ((a.n[0] || {}).published || 0); });
-      var SRC = { rotoballer: 'RotoBaller', fantasy_pros: 'FantasyPros', rotoworld: 'Rotoworld', nbc: 'NBC Sports', espn: 'ESPN', yahoo: 'Yahoo Sports', rotowire: 'RotoWire' };
-      var h = '<p class="sub" style="margin:0 0 8px">Latest news on your roster, newest first. Tap a player for older updates.</p><div class="nws">' + list.map(function (x) {
-        var p = D.slim[x.id] || {}, pos = p.position || 'DEF', nm = pos === 'DEF' ? (p.last_name || x.id) + ' D' : p.full_name || x.id, tag = res.indexOf(x.id) >= 0 ? 'IR' : starters.indexOf(x.id) >= 0 ? 'Starter' : 'Bench', n0 = x.n[0], m0 = n0 && n0.metadata;
-        var inj = String(p.injury_status || '').toLowerCase(), ib = inj ? '<span class="inj ' + (inj === 'questionable' ? 'Q' : inj === 'doubtful' ? 'D' : 'O') + '">' + esc(inj === 'questionable' ? 'Q' : inj === 'doubtful' ? 'D' : p.injury_status) + '</span>' : '';
-        var body = x.n.map(function (n) { var m = n.metadata; return '<div class="bd"><b>' + esc(m.title || 'Update') + '</b>' + esc(m.description || '') + (m.analysis ? ' ' + esc(m.analysis) : '') + '<div class="src">' + esc(SRC[n.source] || String(n.source || 'News').replace(/_/g, ' ')) + ' \u00b7 ' + agoMs(n.published) + '</div></div>'; }).join('');
-        return '<details class="nw"><summary><span class="who"><span class="ps" style="color:' + (PC[pos] || 'inherit') + '">' + esc(pos) + '</span>' + esc(nm) + ib + '<span class="tg">' + tag + '</span></span><span class="hd ' + (m0 ? '' : 'z') + '">' + (m0 ? esc(m0.title || 'Update') : 'No recent news') + '</span><span class="when">' + (n0 ? agoMs(n0.published) : '') + '</span></summary>' + body + '</details>';
-      }).join('') + '</div>';
-      $('out').innerHTML = h;
-    }).catch(function () { $('out').innerHTML = '<p class="none">Couldn&rsquo;t load the news. Try again in a moment.</p>'; });
+    $('out').innerHTML = '<p class="none">Opening My News&hellip;</p>';
+    if (!$('newsb')) { var b = document.createElement('button'); b.id = 'newsb'; b.hidden = true; b.type = 'button'; document.body.appendChild(b); }
+    var go = function () {
+      var b = $('newsb'); if (!b) return; b.click();
+      var mo = new MutationObserver(function () { if (!document.getElementById('mynews')) { mo.disconnect(); if (ST.tab === 'news') { ST.tab = 'lineup'; ls('dtf.mt.tab', 'lineup'); render(); } } });
+      mo.observe(document.body, { childList: true });
+    };
+    return loadJs('/shell/home-matchup.js?v=11').then(function () { return loadJs('/shell/my-news.js?v=11'); }).then(function () { setTimeout(go, 150); });
   }
   function ago() { var b = D.my && D.my.built ? Math.round((Date.now() / 1000 - D.my.built) / 60) : null; return b == null ? '' : 'updated ' + (b < 90 ? b + ' min' : Math.round(b / 60) + ' h') + ' ago'; }
   document.addEventListener('change', function (e) { if (e.target.id === 'ws') { ST.week = +e.target.value; render(); } });
