@@ -445,7 +445,8 @@
     });
     // desktop: every tool on one bar
     html += '</nav><nav class="bar dsk" aria-label="Rumble Hub"><a class="brand" href="/">Rumble Hub</a>';
-    [].concat(reg.tools || [], reg.pages || []).filter(function (x) { return !x.gate && !x.menuOnly && okFor(x); }).forEach(function (x) {   // a gated tile (Playoff Hunt) lives on Home only
+    var HO = ['rumbles', 'myteam', 'players', 'lifetime', 'trades', 'fab', 'auction', 'managers', 'champions', 'recordbook', 'rulebook', 'scoring'];   // same order as the tiles on Home
+    [].concat(reg.tools || [], reg.pages || []).filter(function (x) { return !x.gate && !x.menuOnly && okFor(x); }).map(function (x, i) { var r = HO.indexOf(x.id); return [x, r < 0 ? HO.length : r, i]; }).sort(function (a, b) { return a[1] - b[1] || a[2] - b[2]; }).map(function (x) { return x[0]; }).forEach(function (x) {   // a gated tile (Playoff Hunt) lives on Home only
       html += '<a href="' + esc(x.path) + '"' + (act.id === x.id ? ' class="on" aria-current="page"' : '') + '>' + (x.logo ? (x.id === 'players' ? '<span class="nw">' : '') + '<img class="ni" src="' + esc(x.logo) + '" alt="" width="20" height="20" style="--c:' + esc(x.color || '#888') + '">' + (x.id === 'players' ? '<i class="jn">' + String((function () { var n = new Date(); return n.getMonth() < 2 ? n.getFullYear() - 1 : n.getFullYear(); })()).slice(-2) + '</i></span>' : '') : '') + '<span class="lb">' + esc(x.short || x.name) + '</span></a>';
     });
     html += '<span class="sp"></span>' + ((reg.external || []).filter(okFor).length ? '<button id="more" aria-haspopup="dialog" aria-expanded="false"><span class="lb">More ▾</span></button>' : '') + '</nav>';
