@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Scoring Lab</title>
+<title>Lab</title>
 <link rel="stylesheet" href="/shell/tokens.css">
 <style>
   .wrap { max-width: 1100px; margin: 0 auto; padding: 12px 14px 40px; }
@@ -20,6 +20,7 @@
   .side h3 { margin: 0 0 6px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
   .side.s0 h3 { color: #9aa4d6; } .side.s1 h3 { color: #4fd18b; } .side.s2 h3 { color: var(--dtf-accent); } .side.off { opacity: .65; }
   .side select { width: 100%; box-sizing: border-box; }
+  @media (max-width: 700px) { input, select { font-size: 16px; } }   /* iOS zooms the page into any field under 16px and leaves it zoomed, which strands the bottom bar mid-screen */
   .side .mini { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
   .side .mini button { font-size: .68rem; padding: 3px 8px; }
   .ros { color: var(--dtf-dim); font-size: .78rem; margin-top: 8px; } .ros summary { color: var(--dtf-text); } .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; margin-top: 8px; } .rl { display: flex; flex-direction: column; gap: 2px; font-size: .64rem; text-transform: uppercase; letter-spacing: .05em; color: var(--dtf-dim); } .rl input, .rl select { width: 100%; box-sizing: border-box; text-transform: none; } .rl.wide { grid-column: 1 / -1; }
@@ -55,7 +56,7 @@
 </style></head>
 <body class="dtf-page">
 <div class="wrap">
-  <h1>&#x1F9EA; Scoring Lab</h1>
+  <h1>&#x1F9EA; Lab</h1>
   <p class="sub">Re-score a real season under any scoring system, side by side. See which stats and positions each rule favors, and how that moves each position's value over a replacement-level player, using your league's real roster slots and bench.</p>
 
   <div class="card">
