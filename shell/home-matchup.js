@@ -65,12 +65,14 @@
   }
   // ---- who am I, in which league
   function me(LG) {   // -> Promise<{lid, uid|null, rid|null}>
+    if (window.DTFViewAs && window.DTFViewAs.name) LG = null;   // My Team: looking at another manager's team
     if (LG) {
       var lid = String(LG.id), uid = null;
       try { uid = (JSON.parse(ls('dtf.mine') || '{}') || {})[lid] || null; } catch (e) {}
       return Promise.resolve({ lid: lid, uid: uid, rid: uid ? null : (ls('rumbles.me.' + lid) || null), name: ls('rumbles.me.' + lid + '.name') });
     }
     var nm = null; try { var v = JSON.parse(ls('dtf.me') || 'null'); nm = v && v.name; } catch (e) { nm = ls('dtf.me'); }
+    if (window.DTFViewAs && window.DTFViewAs.name) nm = window.DTFViewAs.name;
     if (!nm) return Promise.resolve(null);
     var ik = 'dtf.hmme.' + String(nm).toLowerCase(), hit = null;   // who the DTF manager is rarely changes: reuse it, so the card's data requests start at once
     try { hit = JSON.parse(ls(ik) || 'null'); } catch (e) {}
