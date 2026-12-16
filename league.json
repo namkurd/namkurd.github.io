@@ -4,7 +4,7 @@
  "season": 2026,
  "league_id": "1389416556617801728",
  "week": 15,
- "status": "in_season",
+ "status": "post_season",
  "keyDates": [
   {
    "id": "trade-deadline",
@@ -26,5 +26,5 @@
   }
  ],
  "slack": "https://dtf-club.slack.com/",
- "generatedAt": "2026-12-15T12:54:00Z"
+ "generatedAt": "2026-12-16T18:11:34Z"
 }
