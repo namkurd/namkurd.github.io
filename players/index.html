@@ -30,9 +30,10 @@
   table.lt tr.sel td { background: color-mix(in srgb, var(--dtf-accent) 18%, transparent); }
   td.nm { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } td.nm .lg { height: 1.35em; width: 1.35em; object-fit: contain; vertical-align: -.3em; margin-right: 6px; } td.nm small { color: var(--dtf-dim); font-weight: 400; margin-left: 6px; font-size: .72rem; }
   table.lt.hl td, table.lt.hl th { padding-left: 4px; padding-right: 4px; } table.lt.hl td.nm { max-width: 132px; } table.lt.hl th { font-size: .95rem; }
-  .abv { display: none; } @media (max-width: 899px) { td.nm.long .full { display: none; } td.nm.long .abv { display: inline; } .pos { border: 0; padding: 0; } table.lt td, table.lt th { padding-left: 5px; padding-right: 5px; } } @media (max-width: 1250px) { td.nm small { display: none; } }
+  .abv { display: none; } @media (max-width: 899px) { table.lt:not(.hl) .ps { display: none; } td.nm.long .full { display: none; } td.nm.long .abv { display: inline; } .pos { border: 0; padding: 0; } table.lt td, table.lt th { padding-left: 5px; padding-right: 5px; } } @media (max-width: 1250px) { td.nm small { display: none; } }
   .z { color: var(--dtf-dim); opacity: .55; }
   .pos { font-size: .68rem; font-weight: 800; letter-spacing: .03em; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--dtf-border); }
+  table.lt td.nm.pQB { color: #f87171; } table.lt td.nm.pRB { color: #34d399; } table.lt td.nm.pWR { color: #60a5fa; } table.lt td.nm.pTE { color: #fbbf24; } table.lt td.nm.pK { color: #c084fc; } table.lt td.nm.pDEF { color: #a8a29e; }
   .pQB { color: #f87171; } .pRB { color: #34d399; } .pWR { color: #60a5fa; } .pTE { color: #fbbf24; } .pK { color: #c084fc; } .pDEF { color: #a8a29e; }
   .pb { display: inline-block; width: 34px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--dtf-text) 14%, transparent); margin-left: 6px; vertical-align: middle; overflow: hidden; } .pb i { display: block; height: 100%; background: var(--dtf-accent); }
   .more td { text-align: center !important; color: var(--dtf-dim); height: 40px; }
@@ -256,18 +257,18 @@
     $('lt').classList.toggle('hl', ST.g === 'health'); if (ST.g === 'health' && !IC.state) loadIc();
     var rows = view(), cols = GROUPS[ST.g], s = ST.sort || { k: DEFSORT[ST.g], d: DEFDIR[ST.g] || -1 };
     $('cnt').textContent = rows.length.toLocaleString() + ' players';
-    var th = '<th class="l' + (s.k === 'name' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="name" data-tip="Every player who has started a game (2021 on) or been drafted (2012 on)">Player</th><th class="l' + (s.k === 'pos' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="pos">Pos</th>';
-    cols.forEach(function (k, i) { var c = COLS[k]; th += '<th class="' + (i > 3 && ST.g !== 'health' && k !== 'finals' && k !== 'shotguns' ? 'x ' : '') + (s.k === k ? 'on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="' + k + '" data-tip="' + esc(c.tip) + '">' + c.h + '</th>'; });
+    var th = '<th class="l' + (s.k === 'name' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="name" data-tip="Every player who has started a game (2021 on) or been drafted (2012 on)">Player</th><th class="l ps' + (s.k === 'pos' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="pos">Pos</th>';
+    cols.forEach(function (k, i) { var c = COLS[k]; th += '<th class="' + (i > 3 && ST.g !== 'health' && k !== 'finals' && k !== 'sackos' && k !== 'shotguns' ? 'x ' : '') + (s.k === k ? 'on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="' + k + '" data-tip="' + esc(c.tip) + '">' + c.h + '</th>'; });
     var n = Math.min(ST.shown, rows.length), body = '';
     for (var i = 0; i < n; i++) {
       var r = rows[i];
-      body += '<tr data-id="' + esc(r.id) + '"' + (r.id === ST.sel ? ' class="sel"' : '') + '><td class="l nm' + (r.name.length > 13 ? ' long' : '') + '" title="' + esc(r.name + (r.college ? ' · ' + r.college : '')) + '">' + logo(r.team) + nameHtml(r.name, r.id) + '<small class="x">' + esc(r.college || '') + '</small></td><td class="l"><span class="pos p' + r.pos + '">' + r.pos + '</span></td>';
+      body += '<tr data-id="' + esc(r.id) + '"' + (r.id === ST.sel ? ' class="sel"' : '') + '><td class="l nm p' + r.pos + (r.name.length > 11 ? ' long' : '') + '" title="' + esc(r.name + (r.college ? ' · ' + r.college : '')) + '">' + logo(r.team) + nameHtml(r.name, r.id) + '<small class="x">' + esc(r.college || '') + '</small></td><td class="l ps"><span class="pos p' + r.pos + '">' + r.pos + '</span></td>';
       cols.forEach(function (k, j) {
         var c = COLS[k], v = val(r, k), t;
         if (v == null) t = '<span class="z">–</span>';
         else if (k === 'first' || k === 'last') t = v;
         else { t = c.f ? c.f(v) : Math.round(v).toLocaleString(); if (v === 0 && !c.f) t = '<span class="z">0</span>'; }
-        body += '<td class="' + (j > 3 && ST.g !== 'health' && k !== 'finals' && k !== 'shotguns' ? 'x' : '') + '">' + t + '</td>';
+        body += '<td class="' + (j > 3 && ST.g !== 'health' && k !== 'finals' && k !== 'sackos' && k !== 'shotguns' ? 'x' : '') + '">' + t + '</td>';
       });
       body += '</tr>';
     }
