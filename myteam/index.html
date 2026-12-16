@@ -64,7 +64,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function jget(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
-  var SL = 'https://api.sleeper.app/v1', POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'], PC = { QB: '#f87171', RB: '#34d399', WR: '#60a5fa', TE: '#fbbf24', K: '#c084fc', DEF: '#a8a29e' };
+  var SL = 'https://api.sleeper.app/v1', POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'], PC = { QB: '#f87171', RB: '#34d399', WR: '#60a5fa', TE: '#fbbf24', K: '#c084fc', DEF: '#c08457' };
   function f1(n) { return n == null || isNaN(n) ? '–' : Number(n).toFixed(1); }
   var ELIG = { QB: ['QB'], RB: ['RB'], WR: ['WR'], TE: ['TE'], K: ['K'], DEF: ['DEF'], FLEX: ['RB', 'WR', 'TE'], REC_FLEX: ['WR', 'TE'], SUPER_FLEX: ['QB', 'RB', 'WR', 'TE'], WRRB_FLEX: ['RB', 'WR'] };
   var SLN = { REC_FLEX: 'W/T flex', SUPER_FLEX: 'superflex', FLEX: 'flex', WRRB_FLEX: 'W/R flex' };
@@ -168,14 +168,14 @@
     return o;
   }
   function abbr(n) { if (n.length <= 14) return n; var m = n.match(/^(\S)\S*\s+(.+)$/); return m ? m[1] + '. ' + m[2] : n; }
-  var FXC = '#22d3ee', FN = 0;
+  var FXC = '#e5e7eb', FXB = '#2e323a', FN = 0;
   function flxN() { if (!FN) Object.keys(D.my && D.my.t || {}).forEach(function (k) { FN = Math.max(FN, D.my.t[k][3] || 0); }); return FN || 12; }
   function row(pid, o) {
     o = o || {};
     var x = info(pid, o.hist), g = x.g, t = dvpT(x.pos, g && g[0]), C = D.cur;
     var spread = g && g[2] != null ? (g[2] === 0 ? 'PK' : (g[2] > 0 ? '+' : '\u2212') + Math.abs(g[2])) : '';
     var impCol = g && g[4] != null ? ramp((g[4] - 16) / 12) : null;
-    var tier = x.t ? '<span class="a" style="color:' + (PC[x.pos] || 'inherit') + '"><span class="tier" style="background:' + (PC[x.pos] || '#888') + '" title="Boris Chen tier ' + x.t[0] + ' of ' + x.t[2] + ' at ' + x.pos + '">T' + x.t[0] + '</span><span class="rk">#' + x.t[1] + '</span></span>' + (x.t[4] ? '<span class="a fx" style="color:' + FXC + '" title="Boris Chen flex ranking (FLX PPR): tier ' + x.t[3] + ', rank ' + x.t[4] + '"><span class="tier" style="background:' + FXC + '">T' + x.t[3] + '</span><span class="rk">#' + x.t[4] + '</span></span>' : '') : '<span class="a">&ndash;</span>';
+    var tier = x.t ? '<span class="a" style="color:' + (PC[x.pos] || 'inherit') + '"><span class="tier" style="background:' + (PC[x.pos] || '#888') + '" title="Boris Chen tier ' + x.t[0] + ' of ' + x.t[2] + ' at ' + x.pos + '">T' + x.t[0] + '</span><span class="rk">#' + x.t[1] + '</span></span>' + (x.t[4] ? '<span class="a fx" style="color:' + FXC + '" title="Boris Chen flex ranking (FLX PPR): tier ' + x.t[3] + ', rank ' + x.t[4] + '"><span class="tier" style="background:' + FXB + ';color:#fff;box-shadow:inset 0 0 0 1px #5a606b">T' + x.t[3] + '</span><span class="rk">#' + x.t[4] + '</span></span>' : '') : '<span class="a">&ndash;</span>';
     var inj = x.inj ? '<span class="inj ' + x.inj + '" title="' + esc(x.injs) + '">' + (x.inj === 'O' ? 'OUT' : x.inj) + '</span>' : '';
     var pp = (o.pp || C.pp)[pid], show = o.live != null ? o.live : C.live, hasPts = show && pp != null;
     var kick = g ? dayName(g[5]) + ' ' + clock(g[6]) : '';
@@ -230,7 +230,7 @@
     var tok = ST.tok, v = ST.tab === 'opp' ? oppView() : ST.tab === 'wire' ? wireView() : lineupView();
     Promise.resolve(v).then(function (h) {
       if (tok !== ST.tok) return;
-      $('out').innerHTML = h + '<p class="leg"><b>Opp</b> is colored by how soft that defense is for the position (green soft, red tough), with the spread (minus = favorite) and the team\'s implied score (from the spread and total, colored) underneath; &#128168; wind 15+ mph, &#10052;&#65039; freezing, &#127967; dome. <b>Proj</b> is Sleeper\'s projection in your scoring (live games show points, then projection). <b>Boris</b> is the Boris Chen tier (T1 best) and position rank, colored by position, with the flex (FLX PPR) tier and rank stacked beneath in cyan for RB/WR/TE. Lines and weather: nflverse (' + ago() + '); tiers: borischen.co; kickoffs Eastern.</p>';
+      $('out').innerHTML = h + '<p class="leg"><b>Opp</b> is colored by how soft that defense is for the position (green soft, red tough), with the spread (minus = favorite) and the team\'s implied score (from the spread and total, colored) underneath; &#128168; wind 15+ mph, &#10052;&#65039; freezing, &#127967; dome. <b>Proj</b> is Sleeper\'s projection in your scoring (live games show points, then projection). <b>Boris</b> is the Boris Chen tier (T1 best) and position rank, colored by position, with the flex (FLX PPR) tier and rank stacked beneath in charcoal for RB/WR/TE. Lines and weather: nflverse (' + ago() + '); tiers: borischen.co; kickoffs Eastern.</p>';
     });
   }
   /* ---------- news: the same full-screen My News as Home (shell/my-news.js), opened over this page ---------- */
