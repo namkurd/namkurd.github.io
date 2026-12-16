@@ -119,7 +119,8 @@
         get('https://api.sleeper.app/scores/nfl/regular/' + season + '/' + wk).catch(function () { return []; }),
         histP,
         get('https://api.sleeper.app/stats/nfl/' + season + '/' + wk + '?season_type=regular').catch(function () { return []; }),
-        (roundLabel(wk, lg.settings || {}).round ? get(G + '/league/' + W.lid + '/winners_bracket').catch(function () { return null; }) : Promise.resolve(null))]).then(function (b) {
+        (roundLabel(wk, lg.settings || {}).round ? get(G + '/league/' + W.lid + '/winners_bracket').catch(function () { return null; }) : Promise.resolve(null)),
+        (roundLabel(wk, lg.settings || {}).round ? get(G + '/league/' + W.lid + '/losers_bracket').catch(function () { return null; }) : Promise.resolve(null))]).then(function (b) {
         var ms = b[0], mine = ms.filter(function (m) { return m.roster_id === my.roster_id; })[0], RL = roundLabel(wk, lg.settings || {}), out = RL.round && b[6] && b[6].length ? bracketState(b[6], my.roster_id) === 'out' : false;
         var noGame = !mine || mine.matchup_id == null, opp = null, brM = null;
         // A playoff week: the bracket says who plays whom. Sleeper's matchup feed can still hold regular-season-style pairings for the week (a first-round bye is "paired" with someone), so a team the bracket has no game for this round is on a bye / out, whatever the feed says.
@@ -128,6 +129,11 @@
           if (!brM) noGame = true;
           else { var orid = brM.t1 === my.roster_id ? brM.t2 : brM.t1; if (orid == null) return null; opp = ms.filter(function (m) { return m.roster_id === orid; })[0] || null; if (!opp || !mine) return null; }
         } else if (!noGame) opp = ms.filter(function (m) { return m.matchup_id === mine.matchup_id && m.roster_id !== my.roster_id; })[0];
+        var cons = false;   // out of the winners bracket: the consolation bracket may still have a game this round
+        if (noGame && RL.round && b[7] && b[7].length) {
+          var cm = b[7].filter(function (m) { return m.r === RL.round && (m.t1 === my.roster_id || m.t2 === my.roster_id); })[0];
+          if (cm) { var crid = cm.t1 === my.roster_id ? cm.t2 : cm.t1; if (typeof crid === 'number') { var co = ms.filter(function (m) { return m.roster_id === crid; })[0]; if (co && mine) { opp = co; noGame = false; cons = true; } } }
+        }
         if (!noGame && !opp) return null;
         if (noGame && !(RL.round && b[6] && b[6].length)) return null;
         var un = {}; b[1].forEach(function (u) { un[u.user_id] = u.display_name; });
@@ -146,14 +152,14 @@
         }
         if (noGame) {   // a playoff week with no game: either a first-round bye, or out
           var bye = !out && RL.round === 1 && RL.teams < RL.pow;
-          return { A: team({ roster_id: my.roster_id }), note: bye ? 'bye' : 'out', label: RL.label, wk: wk, col: PAL[0], dtf: !!W.dtf };
+          return { A: team(mine || { roster_id: my.roster_id }), note: bye ? 'bye' : 'out', label: RL.label, wk: wk, col: PAL[0], dtf: !!W.dtf };
         }
         var A = team(mine), B = team(opp), gs = Object.keys(sc).map(function (k) { return sc[k].status; });
         var kind = !gs.length || gs.every(function (x) { return x === 'complete'; }) ? 'past' : gs.every(function (x) { return x === 'pre_game'; }) ? 'fut' : 'live';
         if (kind === 'fut') { A.pts = A.proj; B.pts = B.proj; }
         var pct = late ? 50 : kind === 'past' ? (A.pts > B.pts + 0.004 ? 100 : A.pts < B.pts - 0.004 ? 0 : 50) : Math.max(1, Math.min(99, Math.round(winChance(kind === 'fut' ? 0 : A.pts - B.pts, A.st, B.st) * 100)));
         if (late && kind === 'fut') return { late: late, skip: true };   // before kickoff the numbers ARE the projections: wait for them
-        return { A: A, B: B, kind: kind, pct: pct, wk: wk, col: PAL[mine.matchup_id % PAL.length], dtf: !!W.dtf, late: late, label: out ? 'Eliminated' : RL.label };
+        return { A: A, B: B, kind: kind, pct: pct, wk: wk, col: PAL[mine.matchup_id % PAL.length], dtf: !!W.dtf, late: late, label: cons ? 'Consolation' : out ? 'Eliminated' : RL.label };
       });
     });
   }
@@ -161,7 +167,7 @@
     if (d.note) {
       var t0 = d.A, rc = (t0.rm != null ? '<b>' + t0.rm + '</b><span class="hm-k"> Rmbls</span> · ' : '') + '<span class="hm-k">H2H </span>' + t0.w + '-' + t0.l;
       return '<div class="hm-l"><span class="hm-n">' + esc(t0.name) + '</span></div><span class="hm-v"><i>' + esc(d.label) + '</i></span><div class="hm-r"><span class="hm-s hm-note ' + d.note + '">' + (d.note === 'bye' ? 'On a bye' : 'Eliminated') + '</span></div>' +
-        '<div class="hm-l hm-sm">' + rc + '</div><span></span><div class="hm-r hm-sm">' + (d.note === 'bye' ? 'Advances to the next round' : 'Out of the playoffs') + '</div>';
+        '<div class="hm-l hm-sm">' + rc + (t0.proj > 0 ? ' · proj <b>' + t0.proj.toFixed(2) + '</b>' : '') + '</div><span></span><div class="hm-r hm-sm">' + (d.note === 'bye' ? 'Advances to the next round' : 'Out of the playoffs') + '</div>';
     }
     var A = d.A, B = d.B, past = d.kind === 'past', pos = past ? (d.pct > 50 ? 0 : d.pct < 50 ? 100 : 50) : Math.max(8, Math.min(92, 100 - d.pct)), lead = d.pct >= 50 ? A : B;
     var rec = function (t) { return (t.rm != null ? '<b>' + t.rm + '</b><span class="hm-k"> Rmbls</span> · ' : '') + '<span class="hm-k">H2H </span>' + t.w + '-' + t.l; };

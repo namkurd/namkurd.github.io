@@ -47,6 +47,7 @@
   .hm-bar { position: relative; flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) 0 50%, #e5484d 50% 100%); } .hm-bar i { position: absolute; left: 50%; top: -3px; width: 1px; height: 10px; background: var(--dtf-dim); }
   .hm-dot { position: absolute; top: 50%; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border-radius: 50%; background: var(--c); color: #fff; font-size: .55rem; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--dtf-panel); } .hm-dot.win { box-shadow: 0 0 0 2px var(--dtf-panel), 0 0 8px 2px rgba(255,200,60,.7); }
   #hmw { margin: 0 0 8px; } #hmw .hm { display: grid; flex: none; } #hmw .hm[hidden] { display: none; }
+  @media (max-width: 430px) { th, td { padding-left: 3px; padding-right: 3px; } td { font-size: .8rem; } td td, td .b { font-size: .66rem; } td.c .tier { width: 27px; } td.c .rk { width: 24px; margin-left: 3px; } }
 </style>
 </head>
 <body class="dtf-page">
@@ -243,7 +244,7 @@
       var mo = new MutationObserver(function () { if (!document.getElementById('mynews')) { mo.disconnect(); if (ST.tab === 'news') { ST.tab = 'lineup'; ls('dtf.mt.tab', 'lineup'); render(); } } });
       mo.observe(document.body, { childList: true });
     };
-    return loadJs('/shell/home-matchup.js?v=12').then(function () { return loadJs('/shell/my-news.js?v=11'); }).then(function () { setTimeout(go, 150); });
+    return loadJs('/shell/home-matchup.js?v=13').then(function () { return loadJs('/shell/my-news.js?v=11'); }).then(function () { setTimeout(go, 150); });
   }
   function ago() { var b = D.my && D.my.built ? Math.round((Date.now() / 1000 - D.my.built) / 60) : null; return b == null ? '' : 'updated ' + (b < 90 ? b + ' min' : Math.round(b / 60) + ' h') + ' ago'; }
   document.addEventListener('change', function (e) { if (e.target.id === 'ws') { ST.week = +e.target.value; render(); } });
@@ -253,7 +254,7 @@
     else if (b.dataset.t) { ST.tab = b.dataset.t; ls('dtf.mt.tab', ST.tab); render(); }
   });
   window.addEventListener('dtf:me', function () { load(); });
-  loadJs('/shell/home-matchup.js?v=12').then(function () { if (window.DTFHomeMatchup) { ST.hmOn = 1; ST.hmw = ST.week; DTFHomeMatchup.mount($('hmu'), null, { week: function () { return ST.week; } }); } });
+  loadJs('/shell/home-matchup.js?v=13').then(function () { if (window.DTFHomeMatchup) { ST.hmOn = 1; ST.hmw = ST.week; DTFHomeMatchup.mount($('hmu'), null, { week: function () { return ST.week; } }); } });
   load().catch(function () { $('out').innerHTML = '<p class="none">Couldn&rsquo;t load your team. Check your connection and try again.</p>'; });
 })();
 </script>
