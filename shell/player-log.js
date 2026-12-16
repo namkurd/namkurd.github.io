@@ -120,6 +120,11 @@
     K: { FGM: [1, 2], 'FG>30': ['G', 10, 25], XP: [2, 4], FGX: COST, XPX: COST },
     DEF: { SCK: [1, 3], INT: ONE, 'D Ret Y': ['G', 25, 60], FR: ONE, FF: ONE, TD: ONE, STY: ONE, BLK: ONE, TFL: [4, 8], '3&O': ['G', 2, 4], '4DS': ['G', 1, 2], '2PT': ONE, STTD: ONE, PA: ['rev', 10, 27], YA: ['rev', 300, 400] }
   };
+  // the same green / yellow / red bars for the advanced columns (per game: below the first number red, at the second green)
+  RULES.QB['xFP'] = [12, 19]; RULES.QB['+/-'] = [-3, 3]; RULES.QB['AY/A'] = [6, 8]; RULES.QB['EPA/A'] = [0, .2]; RULES.QB['CPOE'] = [-3, 3]; RULES.QB['PACR'] = [.8, 1.05]; RULES.QB['SK%'] = ['N', 6, 10]; RULES.QB['CAY'] = [5, 7]; RULES.QB['xCMP%'] = [60, 67];
+  RULES.RB['xFP'] = [5, 11]; RULES.RB['+/-'] = [-2, 2]; RULES.RB['CAR%'] = [40, 65]; RULES.RB['TGT%'] = [8, 15]; RULES.RB['EPA/C'] = [-.05, .1]; RULES.RB['EPA/T'] = [0, .3]; RULES.RB['YAC/R'] = [5, 8]; RULES.RB['RYOE'] = [-5, 15]; RULES.RB['RYOE/A'] = [-.2, .6]; RULES.RB['EFF'] = ['rev', 3.6, 4.3]; RULES.RB['SEP'] = [2.5, 3.5]; RULES.RB['YAC+'] = [-.3, .5];
+  RULES.WR['xFP'] = [7, 13]; RULES.WR['+/-'] = [-3, 3]; RULES.WR['TGT%'] = [18, 26]; RULES.WR['AY%'] = [20, 35]; RULES.WR['WOPR'] = [.5, .75]; RULES.WR['RACR'] = [.7, 1.1]; RULES.WR['EPA/T'] = [0, .35]; RULES.WR['YAC/R'] = [3.5, 6]; RULES.WR['SEP'] = [2.6, 3.4]; RULES.WR['YAC+'] = [-.3, .6];
+  RULES.TE['xFP'] = [4, 9]; RULES.TE['+/-'] = [-2.5, 2.5]; RULES.TE['TGT%'] = [12, 20]; RULES.TE['AY%'] = [10, 22]; RULES.TE['WOPR'] = [.35, .6]; RULES.TE['RACR'] = [.6, 1]; RULES.TE['EPA/T'] = [-.05, .3]; RULES.TE['YAC/R'] = [3, 5.5]; RULES.TE['SEP'] = [2.2, 3]; RULES.TE['YAC+'] = [-.3, .5];
   function tier(label, pos, v) {
     var r = (RULES[pos === 'FB' ? 'RB' : pos] || {})[label]; if (!r || v == null) return '';
     if (r[0] === 'rev') return v <= r[1] ? ' g' : v >= r[2] ? ' r' : ' y';
@@ -187,7 +192,7 @@
     var lines = wk.map(function (w) { return weeks[w] || null; });
     var fp = lines.map(function (e) { return e ? score(e.stats || {}, sc) : null; });
     var snp = lines.map(function (e) { var s = e && e.stats || {}; return e && s.off_snp && s.tm_off_snp ? Math.round(100 * s.off_snp / s.tm_off_snp) : null; });
-    var aug = function (e, w) { var o = {}, q = advW && advW[w] || {}; for (var k in (e.stats || {})) o[k] = e.stats[k]; for (var k2 in q) o['a_' + k2] = q[k2]; return o; };
+    var aug = function (e, w) { var o = {}, q = advW && advW[w] || {}; for (var k in (e.stats || {})) o[k] = e.stats[k]; for (var k2 in q) o['a_' + k2] = q[k2]; o._xr = XR[season]; o._xp = pos === 'FB' ? 'RB' : pos; return o; };
     var lst = advW ? lines.map(function (e, i) { return e ? aug(e, wk[i]) : null; }) : lines.map(function (e) { return e ? e.stats || {} : null; });
     var cv = cols.map(function (c) { return lst.map(function (q) { return q ? cell(c, q) : null; }); });
     var showSnp = pos !== 'K' && pos !== 'DEF' && snp.some(function (x) { return x != null; });
@@ -212,12 +217,13 @@
       h += '<tr><td class="s1">' + w + '</td><td class="s2' + (bye ? ' bye' : '') + (up ? ' up' : '') + (oc && !dvPos ? ' o' + oc : '') + '"' + (dvPos && oppCol(opp) ? ' style="' + oppCol(opp) + '"' : '') + '>' + esc(opp) + '</td>';
       if (bye) { h += '<td class="n s3 bye"></td>' + (showSnp ? '<td class="n bye"></td>' : '') + (showRk ? '<td class="n bye"></td>' : '') + cols.map(function (c, j) { return '<td class="n bye' + (gb[j] ? ' gb' : '') + '"></td>'; }).join('') + '</tr>'; return; }
       h += '<td class="n s3 ' + (e ? 'fp' + (bars ? fpTier(fp[i]) : shade(fp, i, 1)) : 'd') + '">' + (fp[i] == null ? '-' : fp[i].toFixed(2)) + '</td>' + (showSnp ? '<td class="n' + (e ? (th ? tier('SNP%', P0, snp[i]) : shade(snp, i, 1)) : ' d') + '">' + (snp[i] == null ? '-' : snp[i]) + '</td>' : '') + (showRk ? (function () { var rv = e && wkRk ? wkRk[w - 1] : 0; return '<td class="n' + (rv ? rkTier(rv) : ' d') + '">' + (rv ? rv : '-') + '</td>'; })() : '');
-      cols.forEach(function (c, j) { h += '<td class="n' + (gb[j] ? ' gb' : '') + (e ? (th && !c[5] ? tier(c[0], P0, cv[j][i]) : shade(cv[j], i, colSign(c, sc), !!c[6])) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
+      cols.forEach(function (c, j) { h += '<td class="n' + (gb[j] ? ' gb' : '') + (e ? (th ? tier(c[0], P0, cv[j][i]) : shade(cv[j], i, colSign(c, sc), !!c[6])) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
       h += '</tr>';
     });
     // season subtotal under the last week
     var played = lines.filter(Boolean).length;
     if (played) {
+      var tcell = function (c) { var o = { _xr: XR[season], _xp: P0 }; lst.forEach(function (q) { if (q) for (var k in q) if (typeof q[k] === 'number') o[k] = (o[k] || 0) + q[k]; }); return cell(c, o); };
       var tsum = function (arr) { var t = 0; arr.forEach(function (x) { if (x != null) t += x; }); return t; }, so = 0, st = 0;
       lines.forEach(function (e) { var q = e && e.stats || {}; if (q.off_snp && q.tm_off_snp) { so += q.off_snp; st += q.tm_off_snp; } });
       // every season total gets the same colors, judged per game played (a season's totals against the weekly bars); once-a-game stats (TD, fumbles) stay plain
@@ -228,7 +234,7 @@
         if (r[0] === 'N') return v >= 0.4 ? ' r' : v >= 0.2 ? ' y' : '';
         return tier(label, P0, v);
       };
-      h += '<tr class="tot"><td class="s1">TOT</td><td class="s2' + (posRk && bars ? ' rk' + (posRk <= Math.ceil(bars.B / 2) ? ' g' : posRk <= bars.S ? ' y' : ' r') : '') + '" title="Finish among ' + esc(pos) + 's in fantasy points">' + (posRk ? esc(pos) + posRk : '') + '</td><td class="n s3' + (pg ? fpTier(avgT(fp)) : '') + '">' + tsum(fp).toFixed(2) + '</td>' + (showSnp ? '<td class="n' + (pg ? tier('SNP%', P0, st ? Math.round(100 * so / st) : null) : '') + '">' + (st ? Math.round(100 * so / st) : '-') + '</td>' : '') + (showRk ? (function () { var rs = (wkRk || []).filter(function (x, k) { return x && lines[k]; }); if (!rs.length) return '<td class="n"></td>'; var av = Math.round(rs.reduce(function (t, x) { return t + x; }, 0) / rs.length); return '<td class="n' + (pg ? rkTier(av) : '') + '" title="Average weekly finish">' + av + '</td>'; })() : '') + cols.map(function (c, j) { return '<td class="n' + (gb[j] ? ' gb' : '') + (c[5] || c[0] === 'Y/T' || c[0] === 'Y/R' ? '' : tc(c[0], avgT(cv[j]))) + '">' + (c[0] === 'Y/T' || c[0] === 'Y/R' ? (function () { var n = c[0] === 'Y/T' ? 'rec_tgt' : 'rec', a = 0, b = 0; lines.forEach(function (e) { var q = e && e.stats || {}; a += q.rec_yd || 0; b += q[n] || 0; }); return b ? (Math.round(10 * a / b) / 10).toString() : '-'; })() : (c[5] ? fmt(cell(c, (function () { var o = {}; lst.forEach(function (q) { if (q) for (var k in q) if (typeof q[k] === 'number') o[k] = (o[k] || 0) + q[k]; }); return o; })())) : fmt(tsum(cv[j])))) + '</td>'; }).join('') + '</tr>';
+      h += '<tr class="tot"><td class="s1">TOT</td><td class="s2' + (posRk && bars ? ' rk' + (posRk <= Math.ceil(bars.B / 2) ? ' g' : posRk <= bars.S ? ' y' : ' r') : '') + '" title="Finish among ' + esc(pos) + 's in fantasy points">' + (posRk ? esc(pos) + posRk : '') + '</td><td class="n s3' + (pg ? fpTier(avgT(fp)) : '') + '">' + tsum(fp).toFixed(2) + '</td>' + (showSnp ? '<td class="n' + (pg ? tier('SNP%', P0, st ? Math.round(100 * so / st) : null) : '') + '">' + (st ? Math.round(100 * so / st) : '-') + '</td>' : '') + (showRk ? (function () { var rs = (wkRk || []).filter(function (x, k) { return x && lines[k]; }); if (!rs.length) return '<td class="n"></td>'; var av = Math.round(rs.reduce(function (t, x) { return t + x; }, 0) / rs.length); return '<td class="n' + (pg ? rkTier(av) : '') + '" title="Average weekly finish">' + av + '</td>'; })() : '') + cols.map(function (c, j) { return '<td class="n' + (gb[j] ? ' gb' : '') + (c[5] ? (th ? tier(c[0], P0, c[5] === 'EXPECTED' ? tcell(c) / played : tcell(c)) : '') : c[0] === 'Y/T' || c[0] === 'Y/R' ? '' : tc(c[0], avgT(cv[j]))) + '">' + (c[0] === 'Y/T' || c[0] === 'Y/R' ? (function () { var n = c[0] === 'Y/T' ? 'rec_tgt' : 'rec', a = 0, b = 0; lines.forEach(function (e) { var q = e && e.stats || {}; a += q.rec_yd || 0; b += q[n] || 0; }); return b ? (Math.round(10 * a / b) / 10).toString() : '-'; })() : (c[5] ? fmt(tcell(c)) : fmt(tsum(cv[j])))) + '</td>'; }).join('') + '</tr>';
     }
     return h + '</tbody></table></div>' + (yr && th ? fnote(pos, th) : '');
   }
@@ -268,6 +274,7 @@
             var gp = Number(rk.gp) || Object.keys(W.weeks).length;
             chips = '<div class="rk" title="Ranked among all ' + rk.tot + ' players with a stat line this season, scored with this league&rsquo;s settings (' + rk.ptot + ' at ' + esc(pos) + ')"><div class="lk" role="link" tabindex="0" data-lb="' + esc(pos) + '" data-s="' + esc(season) + '" title="Open the ' + esc(pos) + ' leaderboard"><b>#' + rk.pos + '</b>' + esc(pos) + '</div><div class="lk" role="link" tabindex="0" data-lb="" data-s="' + esc(season) + '" title="Open the overall leaderboard"><b>#' + rk.ov + '</b>OVR</div><div><b>' + fmt(rk.pts) + '</b>PTS</div><div><b>' + (gp ? fmt(rk.pts / gp) : '-') + '</b>PPG</div></div>';
           }
+          if (all) XR[season] = xrates(all, sc);
           var th = fptsBars(lg, all, sc), log = Object.keys(W.weeks).length || rk ? table(W.weeks, ((a[1] || {})[season] || {})[team], W.last, pos, team, sc, season, true, a[4], rk ? rk.pos : 0, th, a[5], id) : '<div class="em">No stats for this player this season yet.</div>';
           return { ranks: chips, log: log, ctx: ctx };
         });
@@ -278,6 +285,7 @@
   function prior(ctx, season) {
     return Promise.all([weeksOf(ctx.id, season), byes(), seasonAll(season).catch(function () { return null; }), dvpOf(season)]).then(function (a) {
       if (!a[0].last) return '<div class="em">No games this season.</div>';
+      if (a[2]) XR[season] = xrates(a[2], ctx.sc);
       var rk = a[2] && ctx.pos ? ranks(a[2], ctx.sc, ctx.id, ctx.pos) : null;
       return table(a[0].weeks, ((a[1] || {})[season] || {})[ctx.team], a[0].last, ctx.pos, ctx.team, ctx.sc, season, undefined, undefined, rk ? rk.pos : 0, fptsBars(ctx.lg, a[2], ctx.sc), a[3], ctx.id);
     });
@@ -512,6 +520,7 @@
           });
           var rows = order.filter(function (x) { return x.pos !== 'FB'; }).map(function (x) { var gp = Number(x.s.gp) || Number(x.s.gms_active) || 0, pts = score(x.s, sc); return { id: x.id, name: x.name || x.id, pos: x.pos, team: x.team, s: x.s, pts: pts, gp: gp, ppg: gp ? pts / gp : 0 }; });
           rows.sort(function (a, b) { return b.pts - a.pts; });
+          if (withAdv) { var xr = xrates(rows, sc); rows.forEach(function (r) { r.s._xr = xr; r.s._xp = r.pos; }); }
           return { sc: sc, season: ys.length > 1 ? ys[0] + '-' + ys[ys.length - 1] : ys[0], current: cur, lid: id, rows: rows, rp: lg.roster_positions || [], n: lg.total_rosters || 0, name: lg.name || '' };
         });
       });
@@ -554,7 +563,19 @@
   // Every column is a ratio of two sums (merged into the stat line as a_<key>), so any range of seasons just adds up. [label, tip, fn, ['*'], positions, group, lower-is-better]
   var rd = function (v, n) { var m = Math.pow(10, n); return Math.round(v * m) / m; }, AV = function (s, k) { return typeof s['a_' + k] === 'number' ? s['a_' + k] : 0; };
   var ratio = function (n, d, mul, dec) { return function (s) { var b = AV(s, d); return b ? rd(AV(s, n) / b * mul, dec) : null; }; };
+  // Expected fantasy points from volume: his pass attempts, carries and targets, each at the league-average fantasy value of that opportunity for his position
+  // (the rates come from every player in the same seasons, in this league's scoring). +/- is what he actually scored from passing, rushing and receiving, minus that.
+  function xrates(all, sc) {
+    var g = { P: {}, R: {}, C: {} }; Object.keys(sc).forEach(function (k) { var w = sc[k]; if (typeof w !== 'number' || !w) return; if (/^(pass_|bonus_pass)/.test(k)) g.P[k] = w; else if (/^(rush_|bonus_rush)/.test(k)) g.R[k] = w; else if (k === 'rec' || /^(rec_|bonus_rec)/.test(k)) g.C[k] = w; });
+    var t = {}; (all || []).forEach(function (x) { var q = t[x.pos] = t[x.pos] || { pa: 0, ra: 0, tg: 0, ps: 0, rs: 0, cs: 0 }, s = x.s || {}; q.pa += s.pass_att || 0; q.ra += s.rush_att || 0; q.tg += s.rec_tgt || 0; q.ps += score(s, g.P); q.rs += score(s, g.R); q.cs += score(s, g.C); });
+    var o = { g: g, att: {}, car: {}, tgt: {} }; ['QB', 'RB', 'WR', 'TE'].forEach(function (p) { var q = t[p]; if (!q) return; o.att[p] = q.pa ? q.ps / q.pa : 0; o.car[p] = q.ra ? q.rs / q.ra : 0; o.tgt[p] = q.tg ? q.cs / q.tg : 0; });
+    return o;
+  }
+  var XR = {};
+  function xfp(s) { var x = s._xr, p = s._xp; if (!x || !x.att) return null; return (s.pass_att || 0) * (x.att[p] || 0) + (s.rush_att || 0) * (x.car[p] || 0) + (s.rec_tgt || 0) * (x.tgt[p] || 0); }
   var ADV = [
+    ['xFP', 'Expected fantasy points from his volume: attempts, carries and targets at the league-average value of each for his position', function (s) { var v = xfp(s); return v == null ? null : rd(v, 1); }, ['*'], ['QB', 'RB', 'WR', 'TE'], 'EXPECTED'],
+    ['+/-', 'Fantasy points from passing, rushing and receiving above (+) or below (-) expected for his volume', function (s) { var v = xfp(s); if (v == null) return null; var x = s._xr; return rd(score(s, x.g.P) + score(s, x.g.R) + score(s, x.g.C) - v, 1); }, ['*'], ['QB', 'RB', 'WR', 'TE'], 'EXPECTED'],
     ['AY/A', 'Air yards per pass attempt', ratio('pay', 'pa', 1, 1), ['*'], ['QB'], 'PASSING'], ['EPA/A', 'Passing EPA per attempt', ratio('pe', 'pa', 1, 2), ['*'], ['QB'], 'PASSING'],
     ['CPOE', 'Completion percentage over expected (nflverse)', ratio('pcp', 'pa', 1, 1), ['*'], ['QB'], 'PASSING'], ['PACR', 'Passing air conversion ratio: passing yards per air yard', ratio('pyd', 'pay', 1, 2), ['*'], ['QB'], 'PASSING'],
     ['SK%', 'Sack rate: sacks per dropback (lower is better)', function (s) { var d = AV(s, 'pa') + AV(s, 'sk'); return d ? rd(100 * AV(s, 'sk') / d, 1) : null; }, ['*'], ['QB'], 'PASSING', true],
@@ -572,9 +593,9 @@
     ['IAY', 'Average intended air yards per target (Next Gen Stats)', ratio('niayr', 'nt', 1, 1), ['*'], ['WR', 'TE'], 'NEXT GEN'], ['YAC+', 'Yards after the catch above expected, per reception (Next Gen Stats)', ratio('nyoe', 'nrc', 1, 2), ['*'], SK, 'NEXT GEN']
   ];
   var ADVORD = {
-    QB: ['AY/A', 'EPA/A', 'CPOE', 'PACR', 'SK%', 'TTT', 'CAY', 'IAY', 'AGG', 'xCMP%'], RB: ['CAR%', 'TGT%', 'EPA/C', 'EPA/T', 'YAC/R', 'RYOE', 'RYOE/A', 'EFF', '8+%', 'SEP', 'YAC+'],
-    WR: ['TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'], TE: ['TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'],
-    '': ['CAR%', 'TGT%', 'WOPR', 'EPA/A', 'CPOE', 'RYOE', 'SEP']
+    QB: ['xFP', '+/-', 'AY/A', 'EPA/A', 'CPOE', 'PACR', 'SK%', 'TTT', 'CAY', 'IAY', 'AGG', 'xCMP%'], RB: ['xFP', '+/-', 'CAR%', 'TGT%', 'EPA/C', 'EPA/T', 'YAC/R', 'RYOE', 'RYOE/A', 'EFF', '8+%', 'SEP', 'YAC+'],
+    WR: ['xFP', '+/-', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'], TE: ['xFP', '+/-', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'],
+    '': ['xFP', '+/-', 'CAR%', 'TGT%', 'WOPR', 'EPA/A', 'CPOE', 'RYOE', 'SEP']
   };
   function advCols(pos) {
     var P = pos === 'FB' ? 'RB' : pos, o = ADVORD[P || ''] || [];
