@@ -181,8 +181,10 @@
     '@media(min-width:900px){.who{align-items:center}.wc{border-radius:18px}.bar{top:0;bottom:auto;height:48px;border-top:0;border-bottom:1px solid var(--bd);padding:0 16px;justify-content:flex-start;align-items:center;gap:2px;font:500 14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
     '.bar>a,.bar>button{flex:none;height:36px;flex-direction:row;gap:0;padding:0 12px;border-radius:8px}.bar>a:hover,.bar>button:hover{background:var(--acbg);color:var(--tx)}.bar .ic,.mb{display:none}.bar .on{background:var(--acbg);color:var(--ac)}.bar .on .lb{font-weight:700}' +
     '.bar .grp .lb::after{content:none}.bar .brand{font-weight:800;color:var(--tx);margin-right:10px;letter-spacing:.02em}.bar .sp{flex:1}.dk{display:flex}' +
+    '.bar .ni{display:none}.bar .lb{white-space:nowrap}' +
     '.ctx{top:48px;height:44px;padding:0 16px;border-bottom:1px solid var(--bd)}.ctx.nov,.ctx .ib,.ctx .ttl{display:none}.vt{-webkit-mask-image:none;mask-image:none}.vt button{padding:0 14px}.vt button:first-child{margin-left:-14px}' +
-    '.sheet{left:auto;right:16px;top:52px;bottom:auto;min-width:260px;transform-origin:top right}}';
+    '.sheet{left:auto;right:16px;top:52px;bottom:auto;min-width:260px;transform-origin:top right}}'+
+    '@media(min-width:1560px){.bar .ni{display:block;flex:none;width:22px;height:22px;padding:2px;box-sizing:border-box;margin-right:7px;object-fit:contain;border-radius:6px;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 32%,#0f1115),#0f1115)}.bar>a{align-items:center}}';
 
   var VIEWS = null;   // the tool's declared views, normalized
   var UI = {};
@@ -444,7 +446,7 @@
     // desktop: every tool on one bar
     html += '</nav><nav class="bar dsk" aria-label="Rumble Hub"><a class="brand" href="/">Rumble Hub</a>';
     [].concat(reg.tools || [], reg.pages || []).filter(function (x) { return !x.gate && !x.menuOnly && okFor(x); }).forEach(function (x) {   // a gated tile (Playoff Hunt) lives on Home only
-      html += '<a href="' + esc(x.path) + '"' + (act.id === x.id ? ' class="on" aria-current="page"' : '') + '><span class="lb">' + esc(x.short || x.name) + '</span></a>';
+      html += '<a href="' + esc(x.path) + '"' + (act.id === x.id ? ' class="on" aria-current="page"' : '') + '>' + (x.logo ? '<img class="ni" src="' + esc(x.logo) + '" alt="" width="20" height="20" style="--c:' + esc(x.color || '#888') + '">' : '') + '<span class="lb">' + esc(x.short || x.name) + '</span></a>';
     });
     html += '<span class="sp"></span>' + ((reg.external || []).filter(okFor).length ? '<button id="more" aria-haspopup="dialog" aria-expanded="false"><span class="lb">More ▾</span></button>' : '') + '</nav>';
     s.innerHTML = html;
