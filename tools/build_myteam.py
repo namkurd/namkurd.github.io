@@ -53,13 +53,14 @@ def main():
     tiers = {}
     flex = {}
     for _, name in [('FLX', 'text_FLX-PPR')]:
-        for t, p in tier_list(name): flex[norm(p)] = t
+        for r, (t, p) in enumerate(tier_list(name), 1): flex[norm(p)] = [t, r]
     for pos, _, name in LISTS:
         lst = tier_list(name); n = lst[-1][0] if lst else 0
         for r, (t, p) in enumerate(lst, 1):
             if pos == 'DEF': pid = NAMES.get(p)
             else: pid = idx.get((norm(p), pos))
-            if pid: tiers[pid] = [t, r, n, flex.get(norm(p)) if pos != 'DEF' else None]
+            if pid: f = flex.get(norm(p)) if pos != 'DEF' else None
+            tiers[pid] = [t, r, n, f[0] if f else None, f[1] if f else None]
     rows = list(csv.DictReader(io.StringIO(fetch('https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv'))))
     season = max(int(r['season']) for r in rows if r['game_type'] == 'REG')
     g = {}
