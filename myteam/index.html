@@ -25,7 +25,7 @@
   table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; table-layout: auto; }
   th { background: var(--dtf-panel); text-align: right; font-size: .62rem; text-transform: uppercase; letter-spacing: .03em; color: var(--dtf-dim); font-weight: 700; padding: 6px 5px; border-bottom: 1px solid var(--dtf-border); }
   td { text-align: right; padding: 3px 5px; height: 42px; border-bottom: 1px solid color-mix(in srgb, var(--dtf-border) 60%, transparent); line-height: 1.25; vertical-align: middle; }
-  th.l, td.l { text-align: left; } th.c, td.c { text-align: center; } td.c .a { font-weight: 700; } td.c .fx { margin-top: 1px; } td.c .tier { font-size: .68rem; line-height: 1.2; }
+  th.l, td.l { text-align: left; } th.c, td.c { text-align: center; } td.c .a { font-weight: 700; } td.c .fx { margin-top: 1px; } td.c .tier { font-size: .68rem; line-height: 1.2; width: 30px; padding: 1px 0; } td.c .rk { display: inline-block; width: 26px; text-align: left; margin-left: 4px; }
   td .a { display: block; font-weight: 700; } td .b { display: block; font-size: .68rem; color: var(--dtf-dim); font-weight: 500; }
   tr.bn td { opacity: .92; }
   tr.sec td { height: 22px; padding: 0 8px; background: color-mix(in srgb, var(--dtf-bg) 75%, var(--dtf-panel)); color: var(--dtf-dim); font-size: .62rem; letter-spacing: .07em; text-transform: uppercase; text-align: left; font-weight: 700; }
@@ -164,7 +164,7 @@
     var x = info(pid, o.hist), g = x.g, t = dvpT(x.pos, g && g[0]), C = D.cur;
     var spread = g && g[2] != null ? (g[2] === 0 ? 'PK' : (g[2] > 0 ? '+' : '\u2212') + Math.abs(g[2])) : '';
     var impCol = g && g[4] != null ? ramp((g[4] - 16) / 12) : null;
-    var tier = x.t ? '<span class="a"><span class="tier" style="background:' + tierCol(x.t[0], x.t[2]) + '" title="Boris Chen tier ' + x.t[0] + ' of ' + x.t[2] + ' at ' + x.pos + '">T' + x.t[0] + '</span> #' + x.t[1] + '</span>' + (x.t[4] ? '<span class="a fx" title="Boris Chen flex ranking (FLX PPR): tier ' + x.t[3] + ', rank ' + x.t[4] + '"><span class="tier" style="background:' + tierCol(x.t[3], flxN()) + '">T' + x.t[3] + '</span> #' + x.t[4] + '</span>' : '') : '<span class="a">&ndash;</span>';
+    var tier = x.t ? '<span class="a"><span class="tier" style="background:' + tierCol(x.t[0], x.t[2]) + '" title="Boris Chen tier ' + x.t[0] + ' of ' + x.t[2] + ' at ' + x.pos + '">T' + x.t[0] + '</span><span class="rk">#' + x.t[1] + '</span></span>' + (x.t[4] ? '<span class="a fx" title="Boris Chen flex ranking (FLX PPR): tier ' + x.t[3] + ', rank ' + x.t[4] + '"><span class="tier" style="background:' + tierCol(x.t[3], flxN()) + '">T' + x.t[3] + '</span><span class="rk">#' + x.t[4] + '</span></span>' : '') : '<span class="a">&ndash;</span>';
     var inj = x.inj ? '<span class="inj ' + x.inj + '" title="' + esc(x.injs) + '">' + (x.inj === 'O' ? 'OUT' : x.inj) + '</span>' : '';
     var l3c = x.l3 == null ? '' : (x.ppg != null && x.l3 > x.ppg + 1.5 ? 'up' : x.ppg != null && x.l3 < x.ppg - 1.5 ? 'dn' : '');
     var pp = (o.pp || C.pp)[pid], show = o.live != null ? o.live : C.live, hasPts = show && pp != null;
