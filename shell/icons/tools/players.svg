@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Players">
 <defs><linearGradient id="jb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6aa3ff"/><stop offset="1" stop-color="#2f5fd0"/></linearGradient></defs>
-<path d="M32 12 10 24l9 18 11-6v48h36V36l11 6 9-18L64 12c-3 7-9 11-16 11s-13-4-16-11Z" fill="url(#jb)"/>
-<path d="M32 12c3 7 9 11 16 11s13-4 16-11" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3"/>
-<path d="M10 24l9 18 11-6" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="3"/><path d="M86 24l-9 18-11-6" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="3"/>
+<path d="M31 9 5 21l7 24 13-4v47h46V41l13 4 7-24L65 9c-3 8-9 13-17 13S34 17 31 9Z" fill="url(#jb)"/>
+<path d="M25 41v47M71 41v47" stroke="#1e3f9a" stroke-opacity=".35" stroke-width="2"/>
+<path d="M31 9c3 8 9 13 17 13s14-5 17-13" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="3"/>
+<path d="M7 33l16-5M89 33l-16-5M9 40l15-5M87 40l-15-5" stroke="#fff" stroke-opacity=".9" stroke-width="3" stroke-linecap="round"/>
 </svg>
