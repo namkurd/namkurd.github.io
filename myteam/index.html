@@ -19,20 +19,20 @@
   .seg select { border: 0; border-radius: 0; background: none; font-weight: 600; font-size: .8rem; padding: 6px 6px; }
   .none { color: var(--dtf-dim); font-size: .85rem; padding: 14px 2px; }
   .up { color: #4fd18b; } .dn { color: #ff7b7b; } .z { color: var(--dtf-dim); }
-  .tw { overflow: auto; border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); max-height: calc(100dvh - 210px); overscroll-behavior: contain; }
-  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  th { position: sticky; top: 0; z-index: 2; background: var(--dtf-panel); text-align: right; font-size: .66rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dtf-dim); font-weight: 700; padding: 7px 8px; border-bottom: 1px solid var(--dtf-border); }
-  td { text-align: right; padding: 0 8px; height: 36px; border-bottom: 1px solid color-mix(in srgb, var(--dtf-border) 60%, transparent); }
+  .tabs { display: flex; width: 100%; margin-bottom: 8px; } .tabs button { flex: 1; padding: 7px 4px; }
+  .sub { display: none; }
+  .tw { overflow-x: auto; border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); overscroll-behavior: contain; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; table-layout: auto; }
+  th { background: var(--dtf-panel); text-align: right; font-size: .62rem; text-transform: uppercase; letter-spacing: .03em; color: var(--dtf-dim); font-weight: 700; padding: 6px 5px; border-bottom: 1px solid var(--dtf-border); }
+  td { text-align: right; padding: 3px 5px; height: 42px; border-bottom: 1px solid color-mix(in srgb, var(--dtf-border) 60%, transparent); line-height: 1.25; vertical-align: middle; }
   th.l, td.l { text-align: left; }
-  td.pl { position: sticky; left: 0; z-index: 1; background: var(--dtf-panel); min-width: 156px; box-shadow: 1px 0 0 var(--dtf-border); }
-  th.pl { left: 0; z-index: 3; }
-  tr.bn td.pl, tr.bn td { opacity: .9; }
-  tr.sec td { height: 24px; background: color-mix(in srgb, var(--dtf-bg) 75%, var(--dtf-panel)); color: var(--dtf-dim); font-size: .64rem; letter-spacing: .07em; text-transform: uppercase; text-align: left; font-weight: 700; }
-  tr.sec td.pl { background: color-mix(in srgb, var(--dtf-bg) 75%, var(--dtf-panel)); }
+  td .a { display: block; font-weight: 700; } td .b { display: block; font-size: .68rem; color: var(--dtf-dim); font-weight: 500; }
+  tr.bn td { opacity: .92; }
+  tr.sec td { height: 22px; padding: 0 8px; background: color-mix(in srgb, var(--dtf-bg) 75%, var(--dtf-panel)); color: var(--dtf-dim); font-size: .62rem; letter-spacing: .07em; text-transform: uppercase; text-align: left; font-weight: 700; }
   tbody tr:hover td { background: color-mix(in srgb, var(--dtf-accent) 7%, var(--dtf-panel)); }
-  .ps { font-size: .64rem; font-weight: 800; letter-spacing: .03em; margin-right: 7px; display: inline-block; width: 24px; }
-  .nm { font-weight: 600; cursor: pointer; } .tm { color: var(--dtf-dim); font-size: .7rem; margin-left: 5px; }
-  .inj { display: inline-block; font-size: .58rem; font-weight: 800; border-radius: 4px; padding: 1px 4px; margin-left: 5px; color: #0f1115; vertical-align: 1px; } .inj.Q { background: #f0c24b; } .inj.D { background: #f08a4b; } .inj.O { background: #e5584f; color: #fff; }
+  .nm { font-weight: 700; cursor: pointer; } .tm { color: var(--dtf-dim); }
+  .inj { display: inline-block; font-size: .56rem; font-weight: 800; border-radius: 4px; padding: 1px 4px; margin-left: 5px; color: #0f1115; vertical-align: 1px; } .inj.Q { background: #f0c24b; } .inj.D { background: #f08a4b; } .inj.O { background: #e5584f; color: #fff; }
+  .wide { display: none; } @media (min-width: 760px) { .wide { display: table-cell; } td { padding: 3px 10px; } }
   .chip { display: inline-block; min-width: 36px; text-align: center; font-size: .64rem; font-weight: 700; border-radius: 5px; padding: 1px 4px; margin-left: 3px; color: #0f1115; }
   .tier { display: inline-block; min-width: 26px; text-align: center; font-size: .72rem; font-weight: 800; border-radius: 6px; padding: 1px 5px; color: #0f1115; }
   .opp { font-weight: 700; } .bye { color: var(--dtf-dim); font-weight: 600; } .wx { font-size: .75rem; margin-left: 3px; }
@@ -43,9 +43,8 @@
 </head>
 <body class="dtf-page">
 <div class="wrap">
-  <div class="head"><h1>My Team</h1><span class="sp"></span>
-    <div class="seg" id="tabs"><button data-t="lineup" aria-pressed="true">Lineup</button><button data-t="opp" aria-pressed="false">Opponent</button><button data-t="wire" aria-pressed="false">Waiver</button><button data-t="mu" aria-pressed="false">Matchups</button><button data-t="news" aria-pressed="false">News</button></div>
-    <div class="seg" id="wkc"><button id="pv" aria-label="Previous week">&lsaquo;</button><select id="ws" aria-label="Week"></select><button id="nx" aria-label="Next week">&rsaquo;</button></div></div>
+  <div class="head"><h1>My Team</h1><span class="sp"></span><div class="seg" id="wkc"><button id="pv" aria-label="Previous week">&lsaquo;</button><select id="ws" aria-label="Week"></select><button id="nx" aria-label="Next week">&rsaquo;</button></div></div>
+  <div class="seg tabs" id="tabs"><button data-t="lineup" aria-pressed="true">Lineup</button><button data-t="opp" aria-pressed="false">Opponent</button><button data-t="wire" aria-pressed="false">Waiver</button><button data-t="mu" aria-pressed="false">Matchups</button><button data-t="news" aria-pressed="false">News</button></div>
   <p class="sub" id="sub"></p>
   <div id="out"><div class="sk-box"><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div>
 </div>
@@ -157,28 +156,26 @@
     else { if (g[9] != null && g[9] >= 15) o += '<span class="wx" title="Wind ' + Math.round(g[9]) + ' mph">&#128168;</span>'; if (g[8] != null && g[8] <= 32) o += '<span class="wx" title="' + Math.round(g[8]) + '°F">&#10052;&#65039;</span>'; }
     return o;
   }
+  function abbr(n) { if (n.length <= 14) return n; var m = n.match(/^(\S)\S*\s+(.+)$/); return m ? m[1] + '. ' + m[2] : n; }
   function row(pid, o) {
     o = o || {};
     var x = info(pid, o.hist), g = x.g, t = dvpT(x.pos, g && g[0]), C = D.cur;
-    var spread = g && g[2] != null ? (g[2] === 0 ? 'PK' : (g[2] > 0 ? '+' : '−') + Math.abs(g[2])) : '–';
+    var spread = g && g[2] != null ? (g[2] === 0 ? 'PK' : (g[2] > 0 ? '+' : '\u2212') + Math.abs(g[2])) : '';
     var impCol = g && g[4] != null ? ramp((g[4] - 16) / 12) : null;
-    var tier = x.t ? '<span class="tier" style="background:' + tierCol(x.t[0], x.t[2]) + '" title="Boris Chen tier ' + x.t[0] + ' of ' + x.t[2] + ', rank ' + x.t[1] + ' at ' + x.pos + (x.t[3] ? ' (FLX tier ' + x.t[3] + ')' : '') + '">T' + x.t[0] + '</span> <span class="z">' + x.t[1] + '</span>' : '<span class="z">–</span>';
+    var tier = x.t ? '<span class="tier" style="background:' + tierCol(x.t[0], x.t[2]) + '" title="Boris Chen tier ' + x.t[0] + ' of ' + x.t[2] + ', rank ' + x.t[1] + ' at ' + x.pos + (x.t[3] ? ' (FLX tier ' + x.t[3] + ')' : '') + '">T' + x.t[0] + '</span><span class="b">#' + x.t[1] + '</span>' : '<span class="b">&ndash;</span>';
     var inj = x.inj ? '<span class="inj ' + x.inj + '" title="' + esc(x.injs) + '">' + (x.inj === 'O' ? 'OUT' : x.inj) + '</span>' : '';
-    var l3t = x.l3 == null ? '<span class="z">–</span>' : '<span class="' + (x.ppg != null && x.l3 > x.ppg + 1.5 ? 'up' : x.ppg != null && x.l3 < x.ppg - 1.5 ? 'dn' : '') + '" title="Last ' + x.last.length + ': ' + x.last.map(f1).join(', ') + '">' + f1(x.l3) + '</span>';
-    var pp = (o.pp || C.pp)[pid], show = o.live != null ? o.live : C.live;
-    return '<tr class="' + (o.cls || '') + '"><td class="l pl"><span class="ps" style="color:' + (PC[x.pos] || 'inherit') + '">' + esc(x.pos) + '</span><span class="nm" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(x.name) + '</span>' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span>' : '') + inj + '</td>' +
-      '<td class="l">' + (g ? '<span class="opp" style="color:' + (t == null ? 'inherit' : ramp(t)) + '">' + esc(oppText(g)) + '</span>' + wxIcons(g) : (x.bye ? '<span class="bye">BYE</span>' : '<span class="z">–</span>')) + '</td>' +
-      '<td class="l z">' + (g ? esc(dayName(g[5])) + ' ' + esc(clock(g[6])) : '') + '</td>' +
-      (show ? '<td class="pts">' + (pp != null ? Number(pp).toFixed(2) : '<span class="z">–</span>') + '</td>' : '') +
-      '<td><b>' + f1(x.proj) + '</b></td><td class="l">' + tier + '</td>' +
-      '<td><span class="' + (g && g[2] < 0 ? 'up' : g && g[2] > 0 ? 'dn' : '') + '" title="Point spread from this team\'s side (minus = favorite)">' + spread + '</span></td>' +
-      '<td>' + (g && g[3] != null ? g[3] : '–') + '</td>' +
-      '<td>' + (g && g[4] != null ? '<span style="color:' + impCol + ';font-weight:700">' + f1(g[4]) + '</span>' : '–') + '</td>' +
-      '<td>' + (x.rank ? '<span title="Rank at ' + esc(x.pos) + ' by points per game">' + esc(x.pos) + x.rank + '</span>' : '<span class="z">–</span>') + '</td>' +
-      '<td>' + f1(x.ppg) + '</td><td>' + l3t + '</td><td class="l" style="min-width:172px">' + (x.team ? nextOpps(x.team, x.pos) : '') + '</td></tr>';
+    var l3c = x.l3 == null ? '' : (x.ppg != null && x.l3 > x.ppg + 1.5 ? 'up' : x.ppg != null && x.l3 < x.ppg - 1.5 ? 'dn' : '');
+    var pp = (o.pp || C.pp)[pid], show = o.live != null ? o.live : C.live, hasPts = show && pp != null;
+    var kick = g ? dayName(g[5]) + ' ' + clock(g[6]) : '';
+    return '<tr class="' + (o.cls || '') + '"><td class="l" style="padding-left:9px"><span class="a nm" style="color:' + (PC[x.pos] || 'inherit') + '" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(abbr(x.name)) + inj + '</span><span class="b">' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span> \u00b7 ' : '') + esc(kick || (x.bye ? 'bye' : '')) + '</span></td>' +
+      '<td class="l">' + (g ? '<span class="a" style="color:' + (t == null ? 'inherit' : ramp(t)) + '">' + esc(oppText(g)) + wxIcons(g) + '</span><span class="b">' + spread + (g[3] != null ? ' \u00b7 ' + g[3] : '') + '</span>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
+      '<td>' + (hasPts ? '<span class="a">' + Number(pp).toFixed(1) + '</span><span class="b">proj ' + f1(x.proj) + '</span>' : '<span class="a">' + f1(x.proj) + '</span><span class="b" title="Points the market expects this team to score">' + (g && g[4] != null ? '<span style="color:' + impCol + '">' + f1(g[4]) + '</span>' : '') + '</span>') + '</td>' +
+      '<td>' + tier + '</td>' +
+      '<td><span class="a ' + l3c + '" title="' + (x.last.length ? 'Last ' + x.last.length + ': ' + x.last.map(f1).join(', ') : '') + '">' + (x.l3 == null ? '\u2013' : f1(x.l3)) + '</span><span class="b">' + [x.rank ? esc(x.pos) + x.rank : '', x.ppg != null ? f1(x.ppg) : ''].filter(Boolean).join(' \u00b7 ') + '</span></td>' +
+      '<td class="l wide" style="min-width:172px">' + (x.team ? nextOpps(x.team, x.pos) : '') + '</td></tr>';
   }
   function thead(show) {
-    return '<thead><tr><th class="l pl">Player</th><th class="l">Opp</th><th class="l">Kick</th>' + (show ? '<th title="Points so far this week">Pts</th>' : '') + '<th title="Sleeper projection, scored with your league rules">Proj</th><th class="l" title="Boris Chen tier (T1 best) and rank at the position">Boris</th><th title="Point spread from this team\'s side (minus = favorite)">Line</th><th title="Game total (over/under)">O/U</th><th title="Points the market expects this team to score">Impl</th><th title="Rank at the position by points per game">Rank</th><th title="Points per game this season">PPG</th><th title="Average of the last three games before this week">L3</th><th class="l">Next 4 opponents</th></tr></thead>';
+    return '<thead><tr><th class="l">Player</th><th class="l" title="Opponent (colored by how soft the defense is for the position), point spread and over/under">Opp \u00b7 Line</th><th title="' + (show ? 'Points so far, then projection' : 'Sleeper projection (league scoring), then the points the market expects the team to score') + '">' + (show ? 'Pts' : 'Proj') + '</th><th title="Boris Chen tier (T1 best) and rank at the position">Boris</th><th title="Average of the last three games, then position rank and points per game this season">Form</th><th class="l wide">Next 4</th></tr></thead>';
   }
   function table(body, show, cols) { return '<div class="tw"><table>' + thead(show) + '<tbody>' + body + '</tbody></table></div>'; }
 
@@ -191,8 +188,8 @@
     var C = D.cur, sl = slots(), h = '';
     var body = sorted(sl).map(function (s) { return row(s.pid); }).join('');
     var cols = C.live ? 14 : 13;
-    if (C.bench.length) body += '<tr class="sec"><td class="pl" colspan="' + cols + '">Bench</td></tr>' + C.bench.map(function (p) { return row(p, { cls: 'bn' }); }).join('');
-    if (C.res.length) body += '<tr class="sec"><td class="pl" colspan="' + cols + '">Injured reserve</td></tr>' + C.res.map(function (p) { return row(p, { cls: 'bn' }); }).join('');
+    if (C.bench.length) body += '<tr class="sec"><td colspan="6">Bench</td></tr>' + C.bench.map(function (p) { return row(p, { cls: 'bn' }); }).join('');
+    if (C.res.length) body += '<tr class="sec"><td colspan="6">Injured reserve</td></tr>' + C.res.map(function (p) { return row(p, { cls: 'bn' }); }).join('');
     return h + table(body, C.live);
   }
   function oppView() {
@@ -214,7 +211,7 @@
     return Promise.all(pick.map(hist)).then(function (wp) {
       var H = {}; pick.forEach(function (p, i) { H[p] = wp[i]; });
       var body = '', last = '';
-      pick.forEach(function (pid) { var pos = info(pid, H).pos; if (pos !== last) { body += '<tr class="sec"><td class="pl" colspan="13">' + pos + '</td></tr>'; last = pos; } body += row(pid, { hist: H, live: false }); });
+      pick.forEach(function (pid) { var pos = info(pid, H).pos; if (pos !== last) { body += '<tr class="sec"><td colspan="6">' + pos + '</td></tr>'; last = pos; } body += row(pid, { hist: H, live: false }); });
       return '<p class="sub" style="margin:0 0 6px">Best available by Boris Chen rank, players nobody in the league has rostered.</p>' + table(body, false);
     });
   }
@@ -222,7 +219,7 @@
     var tok = ST.tok, v = ST.tab === 'opp' ? oppView() : ST.tab === 'wire' ? wireView() : lineupView();
     Promise.resolve(v).then(function (h) {
       if (tok !== ST.tok) return;
-      $('out').innerHTML = h + '<p class="leg"><b>Opp</b> is colored by how soft that defense is against the position (green soft, red tough); &#128168; wind 15+ mph, &#10052;&#65039; freezing, &#127967; dome. <b>Line</b>: minus = favorite. <b>Impl</b>: points the market expects that team to score. <b>Boris</b>: Boris Chen tier (T1 best) and position rank. <b>L3</b> turns green or red when the last three games run 1.5+ points above or below the season rate. Lines and weather: nflverse (' + ago() + '); tiers: borischen.co; projections: Sleeper; kickoffs Eastern.</p>';
+      $('out').innerHTML = h + '<p class="leg"><b>Opp</b> is colored by how soft that defense is for the position (green soft, red tough), with the spread (minus = favorite) and over/under underneath; &#128168; wind 15+ mph, &#10052;&#65039; freezing, &#127967; dome. <b>Proj</b> is Sleeper\'s projection in your scoring, with the points the market expects that team to score underneath (colored). <b>Boris</b> is the Boris Chen tier (T1 best) and rank. <b>Form</b> is the last-three average (green or red when 1.5+ off the season rate), then position rank and season PPG. Lines and weather: nflverse (' + ago() + '); tiers: borischen.co; kickoffs Eastern.</p>';
     });
   }
   /* ---------- news: the same full-screen My News as Home (shell/my-news.js), opened over this page ---------- */
