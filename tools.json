@@ -58,32 +58,19 @@
       }
     },
     {
-      "id": "h2h",
-      "leagues": true,
-      "lv": "h2h",
-      "name": "Head-to-Head",
-      "short": "H2H",
-      "color": "#ef4444",
-      "color2": "#3b82f6",
-      "logo": "/shell/icons/tools/h2h.svg",
-      "tagline": "Career matchup matrix",
-      "tab": "history",
-      "path": "/Sleeper-Head-to-Head/",
-      "repo": "namkurd/Sleeper-Head-to-Head",
-      "description": "Career win-loss matrix between every pair of managers"
-    },
-    {
       "id": "lifetime",
       "leagues": true,
-      "name": "Lifetime",
+      "name": "Lifetime & H2H",
       "short": "Lifetime",
       "color": "#34d399",
       "logo": "/shell/icons/tools/lifetime.svg",
-      "tagline": "All-time W–L for everyone",
+      "tagline": "All-time records and head-to-head",
       "tab": "history",
-      "path": "/sleepersheet/",
+      "path": "/lifetime/",
       "repo": "namkurd/sleepersheet",
-      "description": "All-time records for every manager"
+      "description": "All-time records for every manager and the career win-loss matrix between every pair",
+      "lv": "h2h",
+      "color2": "#ef4444"
     },
     {
       "id": "trades",
@@ -235,7 +222,7 @@
       "path": "/scoring/",
       "description": "Re-score a season under any scoring, see what it favors and value over replacement by position",
       "sq": true,
-      "label": "Scoring"
+      "label": "Lab"
     },
     {
       "id": "mine",

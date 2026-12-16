@@ -37,14 +37,15 @@
   .tier { display: inline-block; min-width: 26px; text-align: center; font-size: .72rem; font-weight: 800; border-radius: 6px; padding: 1px 5px; color: #0f1115; }
   .opp { font-weight: 700; } .bye { color: var(--dtf-dim); font-weight: 600; } .wx { font-size: .75rem; margin-left: 3px; }
   .pts { font-weight: 700; } .lv { color: var(--dtf-accent); }
+  .mf { display: block; width: 100%; border: 0; border-radius: 12px; height: calc(100dvh - var(--dtf-top-pad, 0px) - var(--dtf-nav-h, 0px) - 96px); min-height: 420px; background: var(--dtf-bg); }
   .leg { color: var(--dtf-dim); font-size: .72rem; line-height: 1.5; margin: 8px 2px 0; } .leg b { color: var(--dtf-text); }
 </style>
 </head>
 <body class="dtf-page">
 <div class="wrap">
   <div class="head"><h1>My Team</h1><span class="sp"></span>
-    <div class="seg" id="tabs"><button data-t="lineup" aria-pressed="true">Lineup</button><button data-t="opp" aria-pressed="false">Opponent</button><button data-t="wire" aria-pressed="false">Waiver</button></div>
-    <div class="seg"><button id="pv" aria-label="Previous week">&lsaquo;</button><select id="ws" aria-label="Week"></select><button id="nx" aria-label="Next week">&rsaquo;</button></div></div>
+    <div class="seg" id="tabs"><button data-t="lineup" aria-pressed="true">Lineup</button><button data-t="opp" aria-pressed="false">Opponent</button><button data-t="wire" aria-pressed="false">Waiver</button><button data-t="mu" aria-pressed="false">Matchups</button><button data-t="news" aria-pressed="false">News</button></div>
+    <div class="seg" id="wkc"><button id="pv" aria-label="Previous week">&lsaquo;</button><select id="ws" aria-label="Week"></select><button id="nx" aria-label="Next week">&rsaquo;</button></div></div>
   <p class="sub" id="sub"></p>
   <div id="out"><div class="sk-box"><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div>
 </div>
@@ -110,6 +111,9 @@
     });
   }
   function render() {
+    $('wkc').style.display = (ST.tab === 'mu' || ST.tab === 'news') ? 'none' : '';
+    if (ST.tab === 'mu') { [].forEach.call($('tabs').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.dataset.t === ST.tab ? 'true' : 'false'); }); $('out').innerHTML = '<iframe class="mf" src="/mine/?embed=1" title="My matchups"></iframe>'; return Promise.resolve(); }
+    if (ST.tab === 'news') { [].forEach.call($('tabs').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.dataset.t === ST.tab ? 'true' : 'false'); }); return newsView(); }
     var w = ST.week; $('ws').value = w; $('pv').disabled = w <= 1; $('nx').disabled = w >= 18;
     [].forEach.call($('tabs').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.dataset.t === ST.tab ? 'true' : 'false'); });
     var lid = D.lid, tok = ST.tok = (ST.tok || 0) + 1;
@@ -220,6 +224,18 @@
       if (tok !== ST.tok) return;
       $('out').innerHTML = h + '<p class="leg"><b>Opp</b> is colored by how soft that defense is against the position (green soft, red tough); &#128168; wind 15+ mph, &#10052;&#65039; freezing, &#127967; dome. <b>Line</b>: minus = favorite. <b>Impl</b>: points the market expects that team to score. <b>Boris</b>: Boris Chen tier (T1 best) and position rank. <b>L3</b> turns green or red when the last three games run 1.5+ points above or below the season rate. Lines and weather: nflverse (' + ago() + '); tiers: borischen.co; projections: Sleeper; kickoffs Eastern.</p>';
     });
+  }
+  /* ---------- news: the same full-screen My News as Home (shell/my-news.js), opened over this page ---------- */
+  function loadJs(src) { return new Promise(function (res) { if (document.querySelector('script[data-src="' + src + '"]')) return res(); var sc = document.createElement('script'); sc.src = src; sc.dataset.src = src; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); }); }
+  function newsView() {
+    $('out').innerHTML = '<p class="none">Opening My News&hellip;</p>';
+    if (!$('newsb')) { var b = document.createElement('button'); b.id = 'newsb'; b.hidden = true; b.type = 'button'; document.body.appendChild(b); }
+    var go = function () {
+      var b = $('newsb'); if (!b) return; b.click();
+      var mo = new MutationObserver(function () { if (!document.getElementById('mynews')) { mo.disconnect(); if (ST.tab === 'news') { ST.tab = 'lineup'; ls('dtf.mt.tab', 'lineup'); render(); } } });
+      mo.observe(document.body, { childList: true });
+    };
+    return loadJs('/shell/home-matchup.js?v=11').then(function () { return loadJs('/shell/my-news.js?v=11'); }).then(function () { setTimeout(go, 150); });
   }
   function ago() { var b = D.my && D.my.built ? Math.round((Date.now() / 1000 - D.my.built) / 60) : null; return b == null ? '' : 'updated ' + (b < 90 ? b + ' min' : Math.round(b / 60) + ' h') + ' ago'; }
   document.addEventListener('change', function (e) { if (e.target.id === 'ws') { ST.week = +e.target.value; render(); } });
