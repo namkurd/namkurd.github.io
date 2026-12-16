@@ -100,10 +100,10 @@
   var GN = ['Passing', 'Rushing', 'Receiving', 'Fumbles & returns', 'Kicking', 'Defense', 'Defense by skill players (dual-eligible, like Travis Hunter)'];
 
   /* ---------- state ---------- */
-  var D = null, LG = null, ST = { season: '', S: null, fr: 0, to: 2, norm: 0, vm: 'total', ladder: 'QB', pos: '', sort: 'b', shown: 40, met: 'share', R: null, rp: 'league' };
+  var D = null, LG = null, ST = { season: '', S: null, fr: 0, to: 2, norm: 0, vm: 'total', ladder: 'QB', pos: '', sort: 'b', shown: 40, met: 'share', R: null, rp: 'league', alloc: 'hist' };
   var NAMES = ['Baseline', 'Current rules', 'Proposed'];
-  var saved = load('dtf.sl.state', null); if (saved) { ST.S = saved.S || null; ST.fr = saved.fr != null ? saved.fr : ST.fr; ST.to = saved.to != null ? saved.to : ST.to; ST.norm = saved.norm != null ? saved.norm : 0; ST.R = saved.R || null; ST.rp = saved.rp || 'league'; }
-  function persist() { ls('dtf.sl.state', JSON.stringify({ S: ST.S, fr: ST.fr, to: ST.to, norm: ST.norm, R: ST.R, rp: ST.rp })); }
+  var saved = load('dtf.sl.state', null); if (saved) { ST.S = saved.S || null; ST.fr = saved.fr != null ? saved.fr : ST.fr; ST.to = saved.to != null ? saved.to : ST.to; ST.norm = saved.norm != null ? saved.norm : 0; ST.R = saved.R || null; ST.rp = saved.rp || 'league'; ST.alloc = saved.alloc || 'hist'; }
+  function persist() { ls('dtf.sl.state', JSON.stringify({ S: ST.S, fr: ST.fr, to: ST.to, norm: ST.norm, R: ST.R, rp: ST.rp, alloc: ST.alloc })); }
   function act() { return [0, 1, 2].filter(function (i) { return ST.S[i].p !== 'none'; }); }
   function sync() { var a = act(); if (a.length < 2) { ST.S.forEach(function (x, i) { if (x.p === 'none') { x.p = i === 1 ? 'league' : 'custom'; x.sc = preset(x.p === 'custom' ? 'league' : x.p); } }); a = act(); } if (a.indexOf(ST.fr) < 0) ST.fr = a[0]; if (a.indexOf(ST.to) < 0 || ST.to === ST.fr) ST.to = a.filter(function (i) { return i !== ST.fr; })[0]; if (a.indexOf(ST.norm) < 0) ST.norm = a[0]; ST.A = ST.S[ST.fr].sc; ST.B = ST.S[ST.to].sc; }
   var DEFP = ['sf', 'league', 'league'];
@@ -131,17 +131,25 @@
     for (var k in c.s) { if (!c.s[k]) continue; if (FLEXPOS[k]) o.flex[k] = c.s[k]; else o.dedicated[k] = c.s[k]; }
     return o;
   }
+  // share of each flex slot that managers actually fill with each position, fitted to 2023-2025 lineups (12 teams, regular season):
+  // starters per team averaged QB 1.87, RB 2.36, WR 2.74, TE 1.03 (about 90% of lineups start two quarterbacks)
+  var FSH = { SUPER_FLEX: { QB: .94, RB: .02, WR: .03, TE: .01 }, FLEX: { RB: .34, WR: .65, TE: .01 }, REC_FLEX: { WR: 1 }, WRRB_FLEX: { RB: .4, WR: .6 } };
+  function quota(R, p) { var q = R.dedicated[p] || 0; for (var f in R.flex) q += R.flex[f] * ((FSH[f] || {})[p] || 0); return q; }
   function value(rows, sc) {
     var R = roster(), n = R.n;
     var P = rows.map(function (r) { return { r: r, id: r.id, pos: r.pos, pts: lscore(r.s, sc), taken: null }; }).sort(function (a, b) { return b.pts - a.pts; });
     var byPos = {}; POS.forEach(function (p) { byPos[p] = []; }); P.forEach(function (x) { if (byPos[x.pos]) byPos[x.pos].push(x); });
     var starters = {}, rostered = {}; POS.forEach(function (p) { starters[p] = 0; rostered[p] = 0; });
     var take = function (x, how) { x.taken = how; if (how === 's') starters[x.pos]++; rostered[x.pos]++; };
-    POS.forEach(function (p) { var k = (R.dedicated[p] || 0) * n; byPos[p].slice(0, k).forEach(function (x) { take(x, 's'); }); });
-    ['SUPER_FLEX', 'FLEX', 'WRRB_FLEX', 'REC_FLEX'].forEach(function (f) {
-      var k = (R.flex[f] || 0) * n; if (!k) return;
-      P.filter(function (x) { return !x.taken && FLEXPOS[f].indexOf(x.pos) >= 0; }).slice(0, k).forEach(function (x) { take(x, 's'); });
-    });
+    if (ST.alloc === 'pts') {
+      POS.forEach(function (p) { var k = (R.dedicated[p] || 0) * n; byPos[p].slice(0, k).forEach(function (x) { take(x, 's'); }); });
+      ['SUPER_FLEX', 'FLEX', 'WRRB_FLEX', 'REC_FLEX'].forEach(function (f) {
+        var k = (R.flex[f] || 0) * n; if (!k) return;
+        P.filter(function (x) { return !x.taken && FLEXPOS[f].indexOf(x.pos) >= 0; }).slice(0, k).forEach(function (x) { take(x, 's'); });
+      });
+    } else {   // how many of each position this league really starts: dedicated slots plus each flex slot's historical split
+      POS.forEach(function (p) { var q = quota(R, p) * n; byPos[p].slice(0, Math.round(q)).forEach(function (x) { take(x, 's'); }); });
+    }
     var bk = R.bn * n;   // bench: the best players left, never a kicker or a defense
     P.filter(function (x) { return !x.taken && x.pos !== 'K' && x.pos !== 'DEF'; }).slice(0, bk).forEach(function (x) { take(x, 'b'); });
     var repl = {}, line = {};
@@ -168,7 +176,7 @@
     $('cmp').innerHTML = sel('cn', ST.norm, '<b>Normalize to</b> (= 100)') + sel('cf', ST.fr, 'Detail views compare') + sel('ct', ST.to, '&rarr;');
     var R = ST.R || leagueRoster(), inp = function (k, l) { return '<label class="rl">' + l + '<input type="number" min="0" max="20" step="1" data-ro="' + k + '" value="' + (k === 'n' ? R.n : k === 'bn' ? R.bn : (R.s[k] || 0)) + '"></label>'; };
     var po = Object.keys(RPRE).map(function (k) { return '<option value="' + k + '"' + (ST.rp === k ? ' selected' : '') + '>' + esc(RPRE[k][0]) + '</option>'; }).join('') + (ST.rp === 'custom' ? '<option value="custom" selected>Edited</option>' : '');
-    $('ros').innerHTML = '<details' + (ST.rp !== 'league' ? ' open' : '') + '><summary>Roster &amp; bench: <span class="rsum">' + rosterText(R) + '</span></summary><div class="rgrid"><label class="rl wide">Preset <select id="rpre">' + po + '</select></label>' + inp('n', 'Teams') + RSLOTS.map(function (k) { return inp(k, k === 'SUPER_FLEX' ? 'SUPERFLEX' : k === 'REC_FLEX' ? 'W/T FLEX' : k); }).join('') + inp('bn', 'Bench') + '</div><p class="lede" style="margin:6px 0 0">Both sides use this roster, so every difference is from the scoring alone. Change it to see how roster size shifts replacement level and which positions are scarce.</p></details>';
+    $('ros').innerHTML = '<details' + (ST.rp !== 'league' ? ' open' : '') + '><summary>Roster &amp; bench: <span class="rsum">' + rosterText(R) + '</span></summary><div class="rgrid"><label class="rl wide">Preset <select id="rpre">' + po + '</select></label>' + inp('n', 'Teams') + RSLOTS.map(function (k) { return inp(k, k === 'SUPER_FLEX' ? 'SUPERFLEX' : k === 'REC_FLEX' ? 'W/T FLEX' : k); }).join('') + inp('bn', 'Bench') + '<label class="rl wide">Fill flex slots <select id="alloc"><option value="hist"' + (ST.alloc === 'hist' ? ' selected' : '') + '>Like the league does</option><option value="pts"' + (ST.alloc === 'pts' ? ' selected' : '') + '>Best points available</option></select></label></div><p class="lede" style="margin:6px 0 0">Starters per team: ' + POS.map(function (p) { return '<b>' + p + '</b> ' + f1(quota(roster(), p)); }).join(' &middot; ') + '. &ldquo;Like the league does&rdquo; splits each flex slot the way managers filled it in 2023&ndash;2025 (about 90% of lineups start two QBs in the superflex spots, WRs fill the W/T spots, the FLEX is mostly a WR with some RBs). &ldquo;Best points&rdquo; gives every flex slot to whoever scores most, which over-starts WRs and under-starts QBs.</p><p class="lede" style="margin:6px 0 0">Both sides use this roster, so every difference is from the scoring alone. Change it to see how roster size shifts replacement level and which positions are scarce.</p></details>';
   }
   function rosterText(R) {
     var parts = []; RSLOTS.forEach(function (k) { if (R.s[k]) parts.push('<b>' + R.s[k] + '</b> ' + (k === 'SUPER_FLEX' ? 'SFLEX' : k === 'REC_FLEX' ? 'W/T' : k)); });
@@ -355,6 +363,7 @@
     if (t.id === 'cn') { ST.norm = Number(t.value); persist(); return view(); }
     if (t.id === 'cf') { ST.fr = Number(t.value); sync(); persist(); renderSides(); return view(); }
     if (t.id === 'ct') { ST.to = Number(t.value); sync(); persist(); renderSides(); return view(); }
+    if (t.id === 'alloc') { ST.alloc = t.value; persist(); renderSides(); return view(); }
     if (t.id === 'rpre') {
       var k = t.value; ST.rp = k; var lr = leagueRoster();
       ST.R = k === 'league' ? null : k === 'deep' ? { n: lr.n, s: clone(lr.s), bn: 12 } : clone(RPRE[k][1]);
