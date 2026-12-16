@@ -103,12 +103,14 @@
   /* ---------- state ---------- */
   var D = null, LG = null, ST = { season: '', S: null, fr: 0, to: 2, norm: 0, vm: 'total', ladder: 'QB', pos: '', sort: 'b', shown: 40, met: 'share', R: null, rp: 'league', alloc: 'hist' };
   var NAMES = ['Baseline', 'Current rules', 'Proposed'];
-  var saved = load('dtf.sl.state', null); if (saved) { ST.S = saved.S || null; ST.fr = saved.fr != null ? saved.fr : ST.fr; ST.to = saved.to != null ? saved.to : ST.to; ST.norm = saved.norm != null ? saved.norm : 0; ST.R = saved.R || null; ST.rp = saved.rp || 'league'; ST.alloc = saved.alloc || 'hist'; }
-  function persist() { ls('dtf.sl.state', JSON.stringify({ S: ST.S, fr: ST.fr, to: ST.to, norm: ST.norm, R: ST.R, rp: ST.rp, alloc: ST.alloc })); }
+  var saved = load('dtf.sl.state', null); if (saved) { ST.S = saved.S || null; ST.fr = saved.fr != null ? saved.fr : ST.fr; ST.to = saved.to != null ? saved.to : ST.to; ST.norm = saved.norm != null ? saved.norm : 0; ST.R = saved.R || null; ST.rp = saved.rp || 'league'; ST.alloc = saved.alloc || 'hist'; if (saved.ff != null) ST.ff = saved.ff; if (saved.ft != null) ST.ft = saved.ft; }
+  function persist() { ls('dtf.sl.state', JSON.stringify({ S: ST.S, fr: ST.fr, to: ST.to, norm: ST.norm, R: ST.R, rp: ST.rp, alloc: ST.alloc, ff: ST.ff, ft: ST.ft })); }
   function act() { return [0, 1, 2].filter(function (i) { return ST.S[i].p !== 'none'; }); }
   function sync() { var a = act(); if (a.length < 2) { ST.S.forEach(function (x, i) { if (x.p === 'none') { x.p = i === 1 ? 'league' : 'custom'; x.sc = preset(x.p === 'custom' ? 'league' : x.p); } }); a = act(); } if (a.indexOf(ST.fr) < 0) ST.fr = a[0]; if (a.indexOf(ST.to) < 0 || ST.to === ST.fr) ST.to = a.filter(function (i) { return i !== ST.fr; })[0]; if (a.indexOf(ST.norm) < 0) ST.norm = a[0]; ST.A = ST.S[ST.fr].sc; ST.B = ST.S[ST.to].sc; }
   var DEFP = ['sf', 'league', 'league'];
-  function preset(id) { if (id === 'league') return normSc(clone(LG.sc)); if (id === 'sf') return clone(BASE); return clone(PRESETS[id][1]); }
+  var SAVES = load('dtf.sl.saves', {}); if (!SAVES || typeof SAVES !== 'object') SAVES = {};
+  function putSaves() { ls('dtf.sl.saves', JSON.stringify(SAVES)); }
+  function preset(id) { if (id.indexOf('sv:') === 0) return SAVES[id.slice(3)] ? clone(SAVES[id.slice(3)]) : normSc(clone(LG.sc)); if (id === 'league') return normSc(clone(LG.sc)); if (id === 'sf') return clone(BASE); return clone(PRESETS[id][1]); }
   var PAT = ['pts_allow_0', 'pts_allow_1_6', 'pts_allow_7_13', 'pts_allow_14_20', 'pts_allow_21_27', 'pts_allow_28_34', 'pts_allow_35p'], YAT = ['yds_allow_0_100', 'yds_allow_100_199', 'yds_allow_200_299', 'yds_allow_300_349', 'yds_allow_350_399', 'yds_allow_400_449', 'yds_allow_450_499', 'yds_allow_500_549', 'yds_allow_550p'];
   var RECT = ['rec_0_4', 'rec_5_9', 'rec_10_19', 'rec_20_29', 'rec_30_39', 'rec_40p'];
   // this league pays per reception by distance tier and nothing for a catch that loses yards, so the Lab treats its 'Reception' rule as points per POSITIVE reception (PPPR)
@@ -171,9 +173,10 @@
   function heat(v, mx) { if (!v || !mx) return ''; var a = Math.min(1, Math.abs(v) / mx) * .55; return 'background:' + (v > 0 ? 'rgba(79,209,139,' : 'rgba(255,123,123,') + a.toFixed(2) + ')'; }
 
   function renderSides() {
-    var opts = function (cur) { return '<option value="sf"' + (cur === 'sf' ? ' selected' : '') + '>Superflex PPR (my baseline)</option><option value="league"' + (cur === 'league' ? ' selected' : '') + '>This league (' + esc(D.name || 'Sleeper') + ')</option>' + ['ppr', 'half', 'std'].map(function (k) { return '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + esc(PRESETS[k][0]) + '</option>'; }).join('') + (cur === 'custom' ? '<option value="custom" selected>Edited</option>' : '') + '<option value="none"' + (cur === 'none' ? ' selected' : '') + '>None</option>'; };
+    ST.S.forEach(function (x) { if (x.p.indexOf('sv:') === 0 && !SAVES[x.p.slice(3)]) { x.p = 'league'; x.sc = preset('league'); } });
+    var opts = function (cur) { return '<option value="sf"' + (cur === 'sf' ? ' selected' : '') + '>Superflex PPR (my baseline)</option><option value="league"' + (cur === 'league' ? ' selected' : '') + '>This league (' + esc(D.name || 'Sleeper') + ')</option>' + ['ppr', 'half', 'std'].map(function (k) { return '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + esc(PRESETS[k][0]) + '</option>'; }).join('') + (Object.keys(SAVES).length ? '<optgroup label="Saved">' + Object.keys(SAVES).sort().map(function (n) { return '<option value="sv:' + esc(n) + '"' + (cur === 'sv:' + n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</optgroup>' : '') + (cur === 'custom' ? '<option value="custom" selected>Edited</option>' : '') + '<option value="none"' + (cur === 'none' ? ' selected' : '') + '>None</option>'; };
     $('sets').innerHTML = ST.S.map(function (x, i) {
-      return '<div class="side s' + i + (x.p === 'none' ? ' off' : '') + '"><h3>' + NAMES[i] + '</h3><select data-set="' + i + '">' + opts(x.p) + '</select>' + (x.p === 'none' ? '' : '<div class="mini"><button data-r="' + i + '">Reset</button><button data-sv="' + i + '" title="Make these rules the Superflex PPR baseline everywhere">Save as my SF PPR baseline</button></div>') + '</div>';
+      return '<div class="side s' + i + (x.p === 'none' ? ' off' : '') + '"><h3>' + NAMES[i] + '</h3><select data-set="' + i + '">' + opts(x.p) + '</select>' + (x.p === 'none' ? '' : '<div class="mini"><button data-r="' + i + '">Reset</button><button data-sa="' + i + '" title="Save these rules under a name you can load later">Save as&hellip;</button>' + (x.p.indexOf('sv:') === 0 ? '<button data-del="' + i + '" title="Delete this saved set">Delete &ldquo;' + esc(x.p.slice(3)) + '&rdquo;</button>' : '') + '<button data-sv="' + i + '" title="Make these rules the Superflex PPR baseline everywhere">Save as my SF PPR baseline</button></div>') + '</div>';
     }).join('');
     var ac = act(), nm = function (i) { return '<option value="' + i + '">' + NAMES[i] + '</option>'; };
     var sel = function (id, cur, lbl) { return '<label class="lede" style="margin:0">' + lbl + ' <select id="' + id + '">' + ac.map(function (i) { return '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + NAMES[i] + '</option>'; }).join('') + '</select></label>'; };
@@ -187,6 +190,49 @@
     return '<b>' + R.n + '</b> teams &middot; ' + parts.join(' &middot; ') + ' &middot; <b>' + R.bn + '</b> BN';
   }
 
+  function favorSection(VS) {
+    var F = favSel(), FA = VS[F.fr], FB = VS[F.to], SA = ST.S[F.fr].sc, SB = ST.S[F.to].sc, out = '';
+    var keys = {}; [SA, SB].forEach(function (o) { for (var k in o) if (o[k]) keys[k] = 1; });
+    var fd = Object.keys(keys).sort(function (a, b) { return grpOf(a) - grpOf(b) || (lab(a) < lab(b) ? -1 : 1); }).filter(function (k) { return (SA[k] || 0) !== (SB[k] || 0); });
+    var starterSet = {}; FA.P.concat(FB.P).forEach(function (x) { if (x.taken === 's') starterSet[x.id] = 1; });
+    var mx = 0, tbl = {}, tot = {}, cnt = {};
+    POS.forEach(function (p) { tot[p] = 0; cnt[p] = 0; });
+    var rowsDiff = fd.map(function (k) {
+      var cells = {}; POS.forEach(function (p) { cells[p] = 0; });
+      Object.keys(starterSet).forEach(function (id) { var r = FA.byId[id].r, p = r.pos, v = lscore(r.s, (function () { var o = {}; o[k] = 1; return o; })()); if (cells[p] != null) cells[p] += v * ((SB[k] || 0) - (SA[k] || 0)); });
+      POS.forEach(function (p) { var c = 0; Object.keys(starterSet).forEach(function (id) { if (FA.byId[id].pos === p) c++; }); cells[p] = c ? cells[p] / c : 0; mx = Math.max(mx, Math.abs(cells[p])); });
+      return { k: k, cells: cells };
+    }).filter(function (r) { return POS.some(function (p) { return Math.abs(r.cells[p]) >= 0.05; }); });
+    var ncount = {}; POS.forEach(function (p) { ncount[p] = 0; Object.keys(starterSet).forEach(function (id) { if (FA.byId[id].pos === p) ncount[p]++; }); });
+    var shift = {}, pct = {};
+    POS.forEach(function (p) {
+      var a = 0, b = 0; Object.keys(starterSet).forEach(function (id) { if (FA.byId[id].pos === p) { a += FA.byId[id].pts; b += FB.byId[id].pts; } });
+      shift[p] = ncount[p] ? (b - a) / ncount[p] : 0; pct[p] = a ? (b - a) / a * 100 : 0;
+    });
+    var show = POS.filter(function (p) { return ncount[p] > 0; });
+    var fo = function (id, cur, list) { return '<select id="' + id + '">' + list.map(function (i) { return '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + NAMES[i] + '</option>'; }).join('') + '</select>'; };
+    var ctlh = '<div class="fcmp" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px"><label class="lede" style="margin:0"><b>Compare</b> ' + fo('ff', F.fr, [0, 1].filter(function (i) { return act().indexOf(i) >= 0; })) + '</label><label class="lede" style="margin:0">against ' + fo('ft', F.to, [1, 2].filter(function (i) { return act().indexOf(i) >= 0; })) + '</label><span class="lede" style="margin:0">Only rules that differ are listed.</span></div>';
+    out += '<!--S:favor--><h2>What the change favors</h2><div class="card">' + ctlh;
+    if (!fd.length) out += '<p class="none">' + NAMES[F.fr] + ' and ' + NAMES[F.to] + ' use the same rules. Change a rule below, or pick a different set.</p>';
+    else {
+      var head = show.map(function (p) { var s = shift[p]; return '<div><span class="p' + p + '">' + p + '</span><b class="' + (s > 0.05 ? 'up' : s < -0.05 ? 'dn' : 'z') + '">' + sg(s) + '</b><small>pts per starter &middot; ' + sg(pct[p], 1) + '%</small></div>'; }).join('');
+      var best = show.slice().sort(function (a, b) { return pct[b] - pct[a]; });
+      var sentence = best.length > 1 ? '' + NAMES[F.to] + ' favors <b class="p' + best[0] + '">' + best[0] + '</b> most (' + sg(pct[best[0]], 1) + '%) and <b class="p' + best[best.length - 1] + '">' + best[best.length - 1] + '</b> least (' + sg(pct[best[best.length - 1]], 1) + '%): a position that gains while the others fall gets relatively more valuable.' : '';
+      out += '<p class="lede">Average change in a season&rsquo;s points for a <b>starter-level</b> player at each position, ' + NAMES[F.to] + ' versus ' + NAMES[F.fr] + '. ' + sentence + '</p><div class="take">' + head + '</div>';
+      out += '<div class="tw"><table class="heat"><thead><tr><th class="l">Rule that differs</th><th>' + NAMES[F.fr] + '</th><th>' + NAMES[F.to] + '</th>' + show.map(function (p) { return '<th class="p' + p + '">' + p + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        rowsDiff.map(function (r) { return '<tr><td class="l">' + esc(lab(r.k)) + '</td><td class="z">' + (SA[r.k] || 0) + '</td><td>' + (SB[r.k] || 0) + '</td>' + show.map(function (p) { var v = r.cells[p]; return '<td class="h ' + (Math.abs(v) < 0.05 ? 'z' : '') + '" style="' + heat(v, mx) + '">' + (Math.abs(v) < 0.05 ? '&ndash;' : sg(v)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
+        '<p class="lede" style="margin:6px 0 0">Each cell: how many points per season that rule adds (or removes) for the average starter at that position.</p>';
+    }
+    out += '</div>';
+
+    return out;
+  }
+  function favSel() {
+    var a = act(), lo = [0, 1].filter(function (i) { return a.indexOf(i) >= 0; }), hi = [1, 2].filter(function (i) { return a.indexOf(i) >= 0; });
+    var fr = lo.indexOf(ST.ff) >= 0 ? ST.ff : lo[0], to = hi.indexOf(ST.ft) >= 0 ? ST.ft : hi[hi.length - 1];
+    if (fr === to) { if (hi.length > 1 && to === 1) to = 2; else if (lo.length > 1) fr = 0; }
+    ST.ff = fr; ST.ft = to; return { fr: fr, to: to };
+  }
   function view() {
     var VS = ac_values(), A = VS[ST.fr], B = VS[ST.to];
     var keys = {}; [ST.A, ST.B].forEach(function (o) { for (var k in o) if (o[k]) keys[k] = 1; });
@@ -214,18 +260,7 @@
     var show = POS.filter(function (p) { return ncount[p] > 0; });
     var grandA = 0, grandB = 0; show.forEach(function (p) { grandA += A.P.filter(function (x) { return x.pos === p && x.taken === 's'; }).reduce(function (t, x) { return t + x.vor; }, 0); grandB += B.P.filter(function (x) { return x.pos === p && x.taken === 's'; }).reduce(function (t, x) { return t + x.vor; }, 0); });
 
-    out += '<!--S:favor--><h2>What the change favors</h2><div class="card">';
-    if (!diff.length) out += '<p class="none">' + NAMES[ST.fr] + ' and ' + NAMES[ST.to] + ' use the same rules. Change a rule below, or pick a different set.</p>';
-    else {
-      var head = show.map(function (p) { var s = shift[p]; return '<div><span class="p' + p + '">' + p + '</span><b class="' + (s > 0.05 ? 'up' : s < -0.05 ? 'dn' : 'z') + '">' + sg(s) + '</b><small>pts per starter &middot; ' + sg(pct[p], 1) + '%</small></div>'; }).join('');
-      var best = show.slice().sort(function (a, b) { return pct[b] - pct[a]; });
-      var sentence = best.length > 1 ? '' + NAMES[ST.to] + ' favors <b class="p' + best[0] + '">' + best[0] + '</b> most (' + sg(pct[best[0]], 1) + '%) and <b class="p' + best[best.length - 1] + '">' + best[best.length - 1] + '</b> least (' + sg(pct[best[best.length - 1]], 1) + '%): a position that gains while the others fall gets relatively more valuable.' : '';
-      out += '<p class="lede">Average change in a season&rsquo;s points for a <b>starter-level</b> player at each position, ' + NAMES[ST.to] + ' versus ' + NAMES[ST.fr] + '. ' + sentence + '</p><div class="take">' + head + '</div>';
-      out += '<div class="tw"><table class="heat"><thead><tr><th class="l">Rule that differs</th><th>' + NAMES[ST.fr] + '</th><th>' + NAMES[ST.to] + '</th>' + show.map(function (p) { return '<th class="p' + p + '">' + p + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        rowsDiff.map(function (r) { return '<tr><td class="l">' + esc(lab(r.k)) + '</td><td class="z">' + (ST.A[r.k] || 0) + '</td><td>' + (ST.B[r.k] || 0) + '</td>' + show.map(function (p) { var v = r.cells[p]; return '<td class="h ' + (Math.abs(v) < 0.05 ? 'z' : '') + '" style="' + heat(v, mx) + '">' + (Math.abs(v) < 0.05 ? '&ndash;' : sg(v)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
-        '<p class="lede" style="margin:6px 0 0">Each cell: how many points per season that rule adds (or removes) for the average starter at that position.</p>';
-    }
-    out += '</div>';
+    out += favorSection(VS);
 
     /* positional relative value */
     out += '<!--S:vor--><h2>Positional value over replacement</h2><div class="card"><p class="lede"><b>Replacement level</b> is the best player left at a position after every team fills its starting slots (flex and superflex included, filled by the highest scorers available) and its bench. <b>Value over replacement (VOR)</b> is a player&rsquo;s points minus that player&rsquo;s. Share of VOR shows how much of the league&rsquo;s total starter value each position holds.</p>';
@@ -391,6 +426,8 @@
     if (t.id === 'cn') { ST.norm = Number(t.value); persist(); return view(); }
     if (t.id === 'cf') { ST.fr = Number(t.value); sync(); persist(); renderSides(); return view(); }
     if (t.id === 'ct') { ST.to = Number(t.value); sync(); persist(); renderSides(); return view(); }
+    if (t.id === 'ff') { ST.ff = Number(t.value); if (ST.ft === ST.ff) ST.ft = ST.ff === 1 ? 2 : 1; persist(); return view(); }
+    if (t.id === 'ft') { ST.ft = Number(t.value); if (ST.ff === ST.ft) ST.ff = 0; persist(); return view(); }
     if (t.id === 'alloc') { ST.alloc = t.value; persist(); renderSides(); return view(); }
     if (t.id === 'rpre') {
       var k = t.value; ST.rp = k; var lr = leagueRoster();
@@ -407,6 +444,15 @@
     if (b.dataset.r != null) { var ri = Number(b.dataset.r), rp = ST.S[ri].p === 'custom' ? DEFP[ri] : ST.S[ri].p; return setSet(ri, rp); }
     if (b.dataset.vm) { ST.vm = b.dataset.vm; return view(); }
     if (b.dataset.ladder) { ST.ladder = b.dataset.ladder; return view(); }
+    if (b.dataset.sa != null) {
+      var si = Number(b.dataset.sa), cn = ST.S[si].p.indexOf('sv:') === 0 ? ST.S[si].p.slice(3) : '', nm = prompt('Name for this rule set', cn); if (nm == null) return; nm = nm.trim().slice(0, 60); if (!nm) return;
+      if (SAVES[nm] && nm !== cn && !confirm('Replace the saved set \u201c' + nm + '\u201d?')) return;
+      SAVES[nm] = clone(ST.S[si].sc); putSaves(); return setSet(si, 'sv:' + nm);
+    }
+    if (b.dataset.del != null) {
+      var di = Number(b.dataset.del), dn = ST.S[di].p.slice(3); if (!confirm('Delete the saved set \u201c' + dn + '\u201d?')) return;
+      delete SAVES[dn]; putSaves(); ST.S.forEach(function (x) { if (x.p === 'sv:' + dn) x.p = 'custom'; }); persist(); return renderSides();
+    }
     if (b.dataset.sv != null) { BASE = clone(ST.S[Number(b.dataset.sv)].sc); ls('dtf.sl.base', JSON.stringify(BASE)); b.textContent = 'Saved'; setTimeout(function () { b.textContent = 'Save as my SF PPR baseline'; }, 1400); return; }
     if (b.dataset.pos != null) { ST.pos = b.dataset.pos; ST.shown = 40; return view(); }
     if (b.dataset.met) { ST.met = b.dataset.met; return view(); }
@@ -460,7 +506,7 @@
       sync(); ySlider();
       $('status').textContent = d.rows.length.toLocaleString() + ' players, ' + (ny > 1 ? d.season.replace('-', '\u2013') + ' regular seasons, averaged per season (a player who missed a season is averaged with a zero)' : d.season + ' regular season');
       renderSides(); view();
-    }).catch(function () { $('out').innerHTML = '<p class="none">Couldn&rsquo;t load the season stats. Check your connection and try again.</p>'; });
+    }).catch(function (e) { try { console.error(e); } catch (_) {} $('out').innerHTML = '<p class="none">Couldn&rsquo;t load the season stats. Check your connection and try again.</p>'; });
   }
   loadSeason();
 })();
