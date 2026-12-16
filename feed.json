@@ -167,6 +167,42 @@
     },
     {
      "rank": 5,
+     "title": "C. Olave 33 yd TD catch",
+     "sub": "Ankit vs Haan · Wk 14 · +10.3 pts",
+     "pts": 10.3,
+     "managers": [
+      "Haan",
+      "Ankit"
+     ],
+     "swing": 50,
+     "from": 45,
+     "to": 95,
+     "clip": {
+      "id": "m8RtYyCDr8M",
+      "s": 137,
+      "e": 159.5
+     },
+     "et": "Sun 3:21 PM",
+     "fant": {
+      "m": "Ankit",
+      "o": "Haan",
+      "ms": 198.8,
+      "os": 157.24
+     },
+     "sit": {
+      "team": "NO",
+      "opp": "CAR",
+      "at": "@",
+      "q": 3,
+      "clock": "2:32",
+      "tm": 27,
+      "op": 42
+     },
+     "replay": "/SleeperLiveRumbles/rumbles.html?wp=14.4.8&t=241534",
+     "href": "https://www.youtube.com/watch?v=m8RtYyCDr8M&t=137s"
+    },
+    {
+     "rank": 6,
      "title": "M. Golden 50 yd catch",
      "sub": "Alex vs Christian · Wk 5 · +6.5 pts",
      "pts": 6.5,
@@ -202,7 +238,7 @@
      "href": "https://www.youtube.com/watch?v=o337rx-i8UU&t=161s"
     },
     {
-     "rank": 6,
+     "rank": 7,
      "title": "J. Brissett 9 yd TD pass",
      "sub": "Ben vs Jake · Wk 5 · +4.4 pts",
      "pts": 4.36,
@@ -238,7 +274,7 @@
      "href": "https://www.youtube.com/watch?v=LKl_QyFrA2w&t=784s"
     },
     {
-     "rank": 7,
+     "rank": 8,
      "title": "T. Tucker 44 yd TD catch",
      "sub": "Stephanie vs Haan · Wk 6 · +11.4 pts",
      "pts": 11.4,
@@ -279,7 +315,7 @@
      "href": "https://www.youtube.com/watch?v=1Pun0hMunlM&t=0s"
     },
     {
-     "rank": 8,
+     "rank": 9,
      "title": "M. Stafford 2 yd TD pass",
      "sub": "Aidan vs Ankit · Wk 5 · +4.1 pts",
      "pts": 4.08,
@@ -315,7 +351,7 @@
      "href": "https://www.youtube.com/watch?v=Et-NYKEbp4g&t=602s"
     },
     {
-     "rank": 9,
+     "rank": 10,
      "title": "G. Pickens 21 yd TD catch",
      "sub": "Steven vs Kaitlyn · Wk 7 · +9.1 pts",
      "pts": 9.1,
@@ -356,7 +392,7 @@
      "href": "https://www.youtube.com/watch?v=gKIIUUfnjc8&t=0s"
     },
     {
-     "rank": 10,
+     "rank": 11,
      "title": "C. Williams/L. Burden 23 yd pass",
      "sub": "Alex vs Haan · Wk 8 · +4.9 pts",
      "pts": 4.92,
@@ -392,7 +428,7 @@
      "href": "https://www.youtube.com/watch?v=gN3H90TSDGY&t=100s"
     },
     {
-     "rank": 11,
+     "rank": 12,
      "title": "D. Samuel 70 yd TD run",
      "sub": "Haan vs Aidan · Wk 10 · +13.0 pts",
      "pts": 13,
@@ -433,7 +469,7 @@
      "href": "https://www.youtube.com/watch?v=7QsPR86m9k4&t=0s"
     },
     {
-     "rank": 12,
+     "rank": 13,
      "title": "B. Young 8 yd TD pass",
      "sub": "Stephanie vs Ankit · Wk 3 · +4.3 pts",
      "pts": 4.32,
@@ -469,7 +505,7 @@
      "href": "https://www.youtube.com/watch?v=eNxjRyn-VLc&t=639s"
     },
     {
-     "rank": 13,
+     "rank": 14,
      "title": "KC INT (N. Williams)",
      "sub": "Alex vs Stephanie · Wk 7 · +4.6 pts",
      "pts": 4.6,
@@ -505,7 +541,7 @@
      "href": "https://www.youtube.com/watch?v=Uke6vA-hUxM&t=0s"
     },
     {
-     "rank": 14,
+     "rank": 15,
      "title": "C. Lamb 67 yd TD catch",
      "sub": "Kaitlyn vs Aidan · Wk 13 · +13.7 pts",
      "pts": 13.7,
@@ -517,7 +553,7 @@
      "from": 8,
      "to": 38,
      "clip": {
-      "id": "CdMDNr_Bdxs",
+      "id": "n_ulSCC3_AE",
       "s": 0,
       "e": 15
      },
@@ -543,10 +579,10 @@
       "op": 0
      },
      "replay": "/SleeperLiveRumbles/rumbles.html?wp=13.1.11&t=345866",
-     "href": "https://www.youtube.com/watch?v=CdMDNr_Bdxs&t=0s"
+     "href": "https://www.youtube.com/watch?v=n_ulSCC3_AE&t=0s"
     },
     {
-     "rank": 15,
+     "rank": 16,
      "title": "JAX INT (T. Hunter)",
      "sub": "Alex vs Ryan · Wk 14 · +3.1 pts",
      "pts": 3.12,
@@ -582,7 +618,7 @@
      "href": "https://www.youtube.com/watch?v=AgxJVd1IAmE&t=0s"
     },
     {
-     "rank": 16,
+     "rank": 17,
      "title": "C. McCaffrey 66 yd TD catch",
      "sub": "Stephanie vs Joe · Wk 10 · +13.6 pts",
      "pts": 13.6,
@@ -623,7 +659,7 @@
      "href": "https://www.youtube.com/watch?v=JIS2CjSKZS4&t=0s"
     },
     {
-     "rank": 17,
+     "rank": 18,
      "title": "L. McConkey 11 yd TD catch",
      "sub": "Aidan vs Alex · Wk 11 · +8.1 pts",
      "pts": 8.1,
@@ -659,7 +695,7 @@
      "href": "https://www.youtube.com/watch?v=3A_0hm-ryv8&t=61s"
     },
     {
-     "rank": 18,
+     "rank": 19,
      "title": "J. Gibbs 17 yd TD run",
      "sub": "Ankit vs Stephanie · Wk 3 · +7.7 pts",
      "pts": 7.7,
@@ -695,7 +731,7 @@
      "href": "https://www.youtube.com/watch?v=JL_zHcWkV3o&t=251s"
     },
     {
-     "rank": 19,
+     "rank": 20,
      "title": "D. Adams 49 yd catch",
      "sub": "Ankit vs Stephanie · Wk 3 · +6.4 pts",
      "pts": 6.4,
@@ -731,7 +767,7 @@
      "href": "https://www.youtube.com/watch?v=9OJU2k54QvI&t=168s"
     },
     {
-     "rank": 20,
+     "rank": 21,
      "title": "M. Golden 30 yd TD catch",
      "sub": "Alex vs Ryan · Wk 14 · +10.0 pts",
      "pts": 10,
@@ -767,7 +803,7 @@
      "href": "https://www.youtube.com/watch?v=DwWx5Lv_VFw&t=75s"
     },
     {
-     "rank": 21,
+     "rank": 22,
      "title": "K. Coleman 12 yd TD catch",
      "sub": "Christian vs Ankit · Wk 6 · +8.2 pts",
      "pts": 8.2,
@@ -808,7 +844,7 @@
      "href": "https://www.youtube.com/watch?v=DMF-9Y-aI7o&t=0s"
     },
     {
-     "rank": 22,
+     "rank": 23,
      "title": "I. Likely 24 yd TD catch",
      "sub": "Aidan vs Ryan · Wk 6 · +9.4 pts",
      "pts": 9.4,
@@ -849,7 +885,7 @@
      "href": "https://www.youtube.com/watch?v=KmXVGhNWZ4k&t=0s"
     },
     {
-     "rank": 23,
+     "rank": 24,
      "title": "C. McCaffrey 6 yd TD run",
      "sub": "Stephanie vs Ryan · Wk 11 · +6.6 pts",
      "pts": 6.6,
@@ -885,7 +921,7 @@
      "href": "https://www.youtube.com/watch?v=pf8QLhgAqCg&t=229s"
     },
     {
-     "rank": 24,
+     "rank": 25,
      "title": "J. Coker 51 yd TD catch",
      "sub": "Jake vs Kaitlyn · Wk 1 · +12.1 pts",
      "pts": 12.1,
@@ -926,7 +962,7 @@
      "href": "https://www.youtube.com/watch?v=If1wDuhaB40&t=0s"
     },
     {
-     "rank": 25,
+     "rank": 26,
      "title": "C. Williams 29 yd TD run",
      "sub": "Alex vs Ben · Wk 1 · +8.9 pts",
      "pts": 8.9,
@@ -967,7 +1003,7 @@
      "href": "https://www.youtube.com/watch?v=VNkXxLcw7FM&t=0s"
     },
     {
-     "rank": 26,
+     "rank": 27,
      "title": "C. Lamb 9 yd TD catch",
      "sub": "Kaitlyn vs Steven · Wk 7 · +7.9 pts",
      "pts": 7.9,
@@ -1008,7 +1044,7 @@
      "href": "https://www.youtube.com/watch?v=eCF9NRTyDZY&t=0s"
     },
     {
-     "rank": 27,
+     "rank": 28,
      "title": "J. Burrow 9 yd TD run",
      "sub": "Haan vs Alex · Wk 8 · +6.9 pts",
      "pts": 6.9,
@@ -1044,7 +1080,7 @@
      "href": "https://www.youtube.com/watch?v=rW7AI-S-CcU&t=0s"
     },
     {
-     "rank": 28,
+     "rank": 29,
      "title": "J. McCarthy/I. Likely 66 yd TD pass",
      "sub": "Aidan vs Haan · Wk 10 · +20.2 pts",
      "pts": 20.24,
@@ -1080,7 +1116,7 @@
      "href": "https://www.youtube.com/watch?v=ymxsfIEc-Gw&t=178s"
     },
     {
-     "rank": 29,
+     "rank": 30,
      "title": "C. Watson 81 yd TD catch",
      "sub": "Steven vs Haan · Wk 1 · +15.1 pts",
      "pts": 15.1,
@@ -1121,7 +1157,7 @@
      "href": "https://www.youtube.com/watch?v=AaZff8yGimU&t=0s"
     },
     {
-     "rank": 30,
+     "rank": 31,
      "title": "J. Smith-Njigba 56 yd TD catch",
      "sub": "Ben vs Alex · Wk 12 · +12.6 pts",
      "pts": 12.6,
@@ -1162,7 +1198,7 @@
      "href": "https://www.youtube.com/watch?v=dngG0X2L_80&t=0s"
     },
     {
-     "rank": 31,
+     "rank": 32,
      "title": "A. Jeanty 13 yd TD catch",
      "sub": "Kaitlyn vs Jake · Wk 1 · +8.3 pts",
      "pts": 8.3,
@@ -1198,7 +1234,7 @@
      "href": "https://www.youtube.com/watch?v=oNlvj_XajyU&t=219s"
     },
     {
-     "rank": 32,
+     "rank": 33,
      "title": "D. Samuel 29 yd catch",
      "sub": "Haan vs Ryan · Wk 12 · +4.4 pts",
      "pts": 4.4,
@@ -1234,7 +1270,7 @@
      "href": "https://www.youtube.com/watch?v=59eQ15swel4&t=82s"
     },
     {
-     "rank": 33,
+     "rank": 34,
      "title": "D. Prescott 3 yd TD pass",
      "sub": "Haan vs Ankit · Wk 2 · +4.1 pts",
      "pts": 4.12,
@@ -1270,7 +1306,7 @@
      "href": "https://www.youtube.com/watch?v=zlV7lpwL49A&t=95s"
     },
     {
-     "rank": 34,
+     "rank": 35,
      "title": "C. Ward 59 yd TD pass",
      "sub": "Jake vs Christian · Wk 11 · +6.4 pts",
      "pts": 6.36,
@@ -1311,7 +1347,7 @@
      "href": "https://www.youtube.com/watch?v=gszHeKcJEeQ&t=0s"
     },
     {
-     "rank": 35,
+     "rank": 36,
      "title": "C. McCaffrey 39 yd run",
      "sub": "Stephanie vs Ben · Wk 13 · +4.4 pts",
      "pts": 4.4,
@@ -1347,7 +1383,7 @@
      "href": "https://www.youtube.com/watch?v=rhnz6kSlyT0&t=182s"
     },
     {
-     "rank": 36,
+     "rank": 37,
      "title": "SF 18 yd pick-6 (J. Brown)",
      "sub": "Jake vs Christian · Wk 11 · +8.7 pts",
      "pts": 8.72,
@@ -1383,7 +1419,7 @@
      "href": "https://www.youtube.com/watch?v=3bP1I_OceMw&t=0s"
     },
     {
-     "rank": 37,
+     "rank": 38,
      "title": "C. Lamb 12 yd TD catch",
      "sub": "Kaitlyn vs Alex · Wk 4 · +8.2 pts",
      "pts": 8.2,
@@ -1419,7 +1455,7 @@
      "href": "https://www.youtube.com/watch?v=Au-UBkRQObw&t=365s"
     },
     {
-     "rank": 38,
+     "rank": 39,
      "title": "L. Burden 8 yd TD catch",
      "sub": "Alex vs Ryan · Wk 3 · +7.8 pts",
      "pts": 7.8,
@@ -1460,7 +1496,7 @@
      "href": "https://www.youtube.com/watch?v=GqZ81kf-g_A&t=0s"
     },
     {
-     "rank": 39,
+     "rank": 40,
      "title": "D. Adams 23 yd catch",
      "sub": "Ankit vs Haan · Wk 2 · +3.8 pts",
      "pts": 3.8,
@@ -1494,47 +1530,6 @@
      },
      "replay": "/SleeperLiveRumbles/rumbles.html?wp=2.4.8&t=352639",
      "href": "https://www.youtube.com/watch?v=PTkCmmEi0bw&t=153s"
-    },
-    {
-     "rank": 40,
-     "title": "J. Taylor 24 yd TD run",
-     "sub": "Haan vs Ankit · Wk 2 · +8.4 pts",
-     "pts": 8.4,
-     "managers": [
-      "Haan",
-      "Ankit"
-     ],
-     "swing": 22,
-     "from": 58,
-     "to": 80,
-     "clip": {
-      "id": "TF-KoVf-I24",
-      "s": 0,
-      "e": 13
-     },
-     "alt": {
-      "id": "JJefZ8x6iCg",
-      "s": 195,
-      "e": 215.5
-     },
-     "et": "Sun 9:43 PM",
-     "fant": {
-      "m": "Haan",
-      "o": "Ankit",
-      "ms": 166.54,
-      "os": 169.4
-     },
-     "sit": {
-      "team": "IND",
-      "opp": "KC",
-      "at": "@",
-      "q": 2,
-      "clock": "1:04",
-      "tm": 19,
-      "op": 17
-     },
-     "replay": "/SleeperLiveRumbles/rumbles.html?wp=2.4.8&t=264359",
-     "href": "https://www.youtube.com/watch?v=TF-KoVf-I24&t=0s"
     }
    ]
   },
@@ -2200,5 +2195,5 @@
   "violations": [],
   "blocked": []
  },
- "generatedAt": "2026-12-15T12:54:01Z"
+ "generatedAt": "2026-12-16T06:43:31Z"
 }
