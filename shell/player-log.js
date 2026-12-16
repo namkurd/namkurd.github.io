@@ -490,7 +490,7 @@
           });
           var rows = order.filter(function (x) { return x.pos !== 'FB'; }).map(function (x) { var gp = Number(x.s.gp) || Number(x.s.gms_active) || 0, pts = score(x.s, sc); return { id: x.id, name: x.name || x.id, pos: x.pos, team: x.team, s: x.s, pts: pts, gp: gp, ppg: gp ? pts / gp : 0 }; });
           rows.sort(function (a, b) { return b.pts - a.pts; });
-          return { sc: sc, season: ys.length > 1 ? ys[0] + '-' + ys[ys.length - 1] : ys[0], current: cur, lid: id, rows: rows };
+          return { sc: sc, season: ys.length > 1 ? ys[0] + '-' + ys[ys.length - 1] : ys[0], current: cur, lid: id, rows: rows, rp: lg.roster_positions || [], n: lg.total_rosters || 0, name: lg.name || '' };
         });
       });
     });
@@ -607,5 +607,5 @@
       return weeksOf(String(id), String(season)).then(function (W) { var o = {}; Object.keys(W.weeks).forEach(function (w) { o[w] = score(W.weeks[w].stats || {}, sc); }); return o; });
     });
   }
-  window.DTFLog = { weekPts: weekPts, injEmoji: injEmoji, injView: injView, injCss: injCss, isDtf: isDtf, leagueHistory: leagueHistory, leagueInjuries: leagueInjuries, render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, ownerInfo: ownerInfo, teamOf: teamOf, fitNames: fitNames, lbTable: lbTable, seasonList: seasonList, css: CSS };
+  window.DTFLog = { score: score, weekPts: weekPts, injEmoji: injEmoji, injView: injView, injCss: injCss, isDtf: isDtf, leagueHistory: leagueHistory, leagueInjuries: leagueInjuries, render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, ownerInfo: ownerInfo, teamOf: teamOf, fitNames: fitNames, lbTable: lbTable, seasonList: seasonList, css: CSS };
 })();
