@@ -306,7 +306,7 @@
     var P = pairSel('pf', 'pt'), PA = VS[P.fr], PB = VS[P.to];
     var pcs = function (id, cur) { return '<select id="' + id + '">' + P.list.map(function (i) { return '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + NAMES[i] + '</option>'; }).join('') + '</select>'; };
     var pctl = '<div class="fcmp" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 8px"><label class="lede" style="margin:0"><b>From</b> ' + pcs('plf', P.fr) + '</label><label class="lede" style="margin:0"><b>To</b> ' + pcs('plt', P.to) + '</label></div>';
-    var ids = PA.P.filter(function (x) { return (x.vor > 0 || PB.byId[x.id].vor > 0); });
+    var ids = PA.P.filter(function (x) { return (x.vor > 0 || PB.byId[x.id].vor > 0 || x.pts > 0 || PB.byId[x.id].pts > 0);   // everyone who scored, below-replacement players included (they sort to the bottom) });
     var rows = ids.map(function (x) { var y = PB.byId[x.id]; return { id: x.id, name: x.r.name, pos: x.pos, team: x.r.team, a: x, b: y, d: y.vrk - x.vrk, dpos: x.posrk - y.posrk }; });
     if (ST.pos) rows = rows.filter(function (r) { return r.pos === ST.pos; });
     var sorter = { b: function (a, b) { return a.b.vrk - b.b.vrk; }, up: function (a, b) { return (b.a.vrk - b.b.vrk) - (a.a.vrk - a.b.vrk); }, dn: function (a, b) { return (a.a.vrk - a.b.vrk) - (b.a.vrk - b.b.vrk); }, a: function (a, b) { return a.a.vrk - b.a.vrk; } }[ST.sort];
