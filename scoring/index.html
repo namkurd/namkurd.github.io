@@ -22,7 +22,7 @@
   .side select { width: 100%; box-sizing: border-box; }
   .side .mini { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
   .side .mini button { font-size: .68rem; padding: 3px 8px; }
-  .ros { color: var(--dtf-dim); font-size: .78rem; margin-top: 8px; }
+  .ros { color: var(--dtf-dim); font-size: .78rem; margin-top: 8px; } .ros summary { color: var(--dtf-text); } .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; margin-top: 8px; } .rl { display: flex; flex-direction: column; gap: 2px; font-size: .64rem; text-transform: uppercase; letter-spacing: .05em; color: var(--dtf-dim); } .rl input, .rl select { width: 100%; box-sizing: border-box; text-transform: none; } .rl.wide { grid-column: 1 / -1; }
   .ros b { color: var(--dtf-text); }
   table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
   th { text-align: right; font-size: .64rem; text-transform: uppercase; letter-spacing: .05em; color: var(--dtf-dim); padding: 4px 5px; white-space: nowrap; font-weight: 700; }
@@ -95,17 +95,24 @@
   var GN = ['Passing', 'Rushing', 'Receiving', 'Fumbles & returns', 'Kicking', 'Defense'];
 
   /* ---------- state ---------- */
-  var D = null, LG = null, ST = { season: '', pa: 'league', pb: 'sf', A: null, B: null, pos: '', sort: 'b', shown: 40 };
-  var saved = load('dtf.sl.state', null); if (saved) { ST.pa = saved.pa || ST.pa; ST.pb = saved.pb || ST.pb; ST.A = saved.A || null; ST.B = saved.B || null; }
-  function persist() { ls('dtf.sl.state', JSON.stringify({ pa: ST.pa, pb: ST.pb, A: ST.A, B: ST.B })); }
+  var D = null, LG = null, ST = { season: '', pa: 'league', pb: 'sf', A: null, B: null, pos: '', sort: 'b', shown: 40, R: null, rp: 'league' };
+  var saved = load('dtf.sl.state', null); if (saved) { ST.pa = saved.pa || ST.pa; ST.pb = saved.pb || ST.pb; ST.A = saved.A || null; ST.B = saved.B || null; ST.R = saved.R || null; ST.rp = saved.rp || 'league'; }
+  function persist() { ls('dtf.sl.state', JSON.stringify({ pa: ST.pa, pb: ST.pb, A: ST.A, B: ST.B, R: ST.R, rp: ST.rp })); }
   function preset(id) { if (id === 'league') return clone(LG.sc); if (id === 'sf') return clone(BASE); return clone(PRESETS[id][1]); }
   function clone(o) { var c = JSON.parse(JSON.stringify(o || {})); for (var k in c) if (typeof c[k] === 'number') c[k] = Math.round(c[k] * 10000) / 10000; return c; }
 
   /* ---------- roster composition: who is a starter, who is on a bench, who is replacement ---------- */
-  function roster() {
-    var rp = D.rp || [], c = { n: D.n || 12, dedicated: {}, flex: {}, bn: 0 };
-    rp.forEach(function (s) { if (FLEXPOS[s]) c.flex[s] = (c.flex[s] || 0) + 1; else if (s === 'BN') c.bn++; else if (POS.indexOf(s) >= 0) c.dedicated[s] = (c.dedicated[s] || 0) + 1; });
+  var RSLOTS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'FLEX', 'REC_FLEX', 'SUPER_FLEX'];
+  function leagueRoster() {
+    var rp = D.rp || [], c = { n: D.n || 12, s: {}, bn: 0 };
+    rp.forEach(function (x) { if (x === 'BN') c.bn++; else if (RSLOTS.indexOf(x) >= 0 || x === 'WRRB_FLEX') c.s[x] = (c.s[x] || 0) + 1; });
     return c;
+  }
+  var RPRE = { league: ['This league', null], one: ['1 QB: 1 QB, 2 RB, 2 WR, 1 TE, 1 FLEX, 6 bench', { n: 12, s: { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, K: 1, DEF: 1 }, bn: 6 }], sf: ['Superflex: 1 QB, 2 RB, 2 WR, 1 TE, 1 FLEX, 1 SUPERFLEX, 6 bench', { n: 12, s: { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, SUPER_FLEX: 1, K: 1, DEF: 1 }, bn: 6 }], deep: ['Deep bench: this league with 12 bench spots', null] };
+  function roster() {
+    var c = ST.R || leagueRoster(), o = { n: c.n, dedicated: {}, flex: {}, bn: c.bn };
+    for (var k in c.s) { if (!c.s[k]) continue; if (FLEXPOS[k]) o.flex[k] = c.s[k]; else o.dedicated[k] = c.s[k]; }
+    return o;
   }
   function value(rows, sc) {
     var R = roster(), n = R.n;
@@ -139,10 +146,13 @@
     $('pa').innerHTML = opts(ST.pa); $('pb').innerHTML = opts(ST.pb);
     var mini = function (side) { return '<button data-r="' + side + '">Reset</button>' + (ST['p' + side] === 'sf' || ST['p' + side] === 'custom' || true ? '<button data-sv="' + side + '" title="Make these rules the Superflex PPR baseline everywhere">Save as my SF PPR baseline</button>' : ''); };
     $('ma').innerHTML = mini('a'); $('mb').innerHTML = mini('b');
-    var R = roster(), parts = [];
-    POS.forEach(function (p) { if (R.dedicated[p]) parts.push('<b>' + R.dedicated[p] + '</b> ' + p); });
-    Object.keys(R.flex).forEach(function (f) { parts.push('<b>' + R.flex[f] + '</b> ' + f.replace('SUPER_FLEX', 'SUPERFLEX').replace('_', '-')); });
-    $('ros').innerHTML = '<b>' + R.n + '</b> teams &middot; starting ' + parts.join(' &middot; ') + ' &middot; <b>' + R.bn + '</b> bench. Both sides use this roster, so every difference below is the scoring alone.';
+    var R = ST.R || leagueRoster(), inp = function (k, l) { return '<label class="rl">' + l + '<input type="number" min="0" max="20" step="1" data-ro="' + k + '" value="' + (k === 'n' ? R.n : k === 'bn' ? R.bn : (R.s[k] || 0)) + '"></label>'; };
+    var po = Object.keys(RPRE).map(function (k) { return '<option value="' + k + '"' + (ST.rp === k ? ' selected' : '') + '>' + esc(RPRE[k][0]) + '</option>'; }).join('') + (ST.rp === 'custom' ? '<option value="custom" selected>Edited</option>' : '');
+    $('ros').innerHTML = '<details' + (ST.rp !== 'league' ? ' open' : '') + '><summary>Roster &amp; bench: <span class="rsum">' + rosterText(R) + '</span></summary><div class="rgrid"><label class="rl wide">Preset <select id="rpre">' + po + '</select></label>' + inp('n', 'Teams') + RSLOTS.map(function (k) { return inp(k, k === 'SUPER_FLEX' ? 'SUPERFLEX' : k === 'REC_FLEX' ? 'W/T FLEX' : k); }).join('') + inp('bn', 'Bench') + '</div><p class="lede" style="margin:6px 0 0">Both sides use this roster, so every difference is from the scoring alone. Change it to see how roster size shifts replacement level and which positions are scarce.</p></details>';
+  }
+  function rosterText(R) {
+    var parts = []; RSLOTS.forEach(function (k) { if (R.s[k]) parts.push('<b>' + R.s[k] + '</b> ' + (k === 'SUPER_FLEX' ? 'SFLEX' : k === 'REC_FLEX' ? 'W/T' : k)); });
+    return '<b>' + R.n + '</b> teams &middot; ' + parts.join(' &middot; ') + ' &middot; <b>' + R.bn + '</b> BN';
   }
 
   function view() {
@@ -251,6 +261,12 @@
     var t = e.target;
     if (t.id === 'pa') return setSide('a', t.value);
     if (t.id === 'pb') return setSide('b', t.value);
+    if (t.id === 'rpre') {
+      var k = t.value; ST.rp = k; var lr = leagueRoster();
+      ST.R = k === 'league' ? null : k === 'deep' ? { n: lr.n, s: clone(lr.s), bn: 12 } : clone(RPRE[k][1]);
+      persist(); renderSides(); return view();
+    }
+    if (t.dataset && t.dataset.ro) { var R0 = ST.R || (ST.R = clone(leagueRoster())), v0 = Math.max(0, parseInt(t.value, 10) || 0), kk = t.dataset.ro; if (kk === 'n') R0.n = Math.max(2, v0); else if (kk === 'bn') R0.bn = v0; else R0.s[kk] = v0; ST.rp = 'custom'; persist(); renderSides(); return view(); }
     if (t.id === 'season') { ST.season = t.value; return loadSeason(); }
     if (t.dataset && t.dataset.k) {
       var s = t.dataset.s, k = t.dataset.k, v = parseFloat(t.value); if (isNaN(v)) v = 0;
