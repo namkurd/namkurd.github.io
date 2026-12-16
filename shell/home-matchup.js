@@ -110,7 +110,7 @@
   function build(W) {
     var histP = W.dtf ? get('/SleeperLiveRumbles/rumbles_history.json').catch(function () { return null; }) : Promise.resolve(null), pp = null;
     return Promise.all([get(G + '/league/' + W.lid), get(G + '/league/' + W.lid + '/rosters'), get(G + '/state/nfl').catch(function () { return {}; })]).then(function (a) {
-      var lg = a[0], rosters = a[1], st = a[2], season = lg.season || st.season, wk = Math.max(1, Math.min(18, st.leg || st.week || 1)), my = null;
+      var lg = a[0], rosters = a[1], st = a[2], season = lg.season || st.season, wk = Math.max(1, Math.min(18, W.wk || st.leg || st.week || 1)), my = null;
       rosters.forEach(function (r) { if ((W.uid && r.owner_id === W.uid) || (!W.uid && W.rid && String(r.roster_id) === String(W.rid))) my = r; });
       if (!my) return null;
       return Promise.all([get(G + '/league/' + W.lid + '/matchups/' + wk), get(G + '/league/' + W.lid + '/users'),
@@ -170,10 +170,10 @@
       '<div class="hm-l hm-sm">' + rec(A) + (d.kind === 'past' ? '' : ' · proj <b>' + (d.late ? '–' : A.proj.toFixed(2)) + '</b>') + '</div><span></span><div class="hm-r hm-sm">' + (d.kind === 'past' ? '' : 'proj <b>' + (d.late ? '–' : B.proj.toFixed(2)) + '</b> · ') + rec(B) + '</div>' +
       '<div class="hm-bw">' + (past ? '' : pc(d.pct)) + '<div class="hm-bar"><i></i><span class="hm-dot' + (past ? ' win' : '') + '" style="left:' + pos + '%;--c:' + (lead === A ? 'var(--c)' : 'var(--dtf-bad,#e5484d)') + '" title="' + esc(lead.name) + (past ? ' won' : ' is ahead') + '">' + esc(lead.name.charAt(0).toUpperCase()) + '</span></div>' + (past ? '' : pc(100 - d.pct)) + '</div>';
   }
-  function mount(el, LG) {
+  function mount(el, LG, opts) {
     if (!el) return;
     var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
-    try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
+    try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = opts && opts.week ? null : 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
     function show(d) {
       el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = html(d); el.hidden = false;
       var sig = el.offsetHeight + '|' + (tile && !tile.hidden); if (sig !== lastSig) { lastSig = sig; try { window.dispatchEvent(new Event('dtf:refit')); } catch (e) {} }   // Home re-fits itself to one screen, only when this changed its size
@@ -182,18 +182,18 @@
     try { var snap = sk && JSON.parse(ls(sk) || 'null'); if (snap && snap.d && Date.now() - snap.t < 12 * 3600000) show(snap.d); } catch (e) {}
     function paint() {
       if (busy) { again = 1; return; } busy = 1; var guard = setTimeout(function () { busy = 0; }, 25000);
-      me(LG).then(function (W) { return W ? build(W) : null; }).then(function (d) {
+      me(LG).then(function (W) { if (W && opts && opts.week) { W = Object.assign({}, W, { wk: opts.week() }); } return W ? build(W) : null; }).then(function (d) {
         busy = 0; clearTimeout(guard); if (again) { again = 0; setTimeout(paint, 0); }
         if (d && d.late) d.late.then(function () { setTimeout(paint, 0); }, function () {});
         if (d && d.skip) return;
         if (!d) { el.hidden = true; try { localStorage.removeItem(sk); } catch (e) {} return; }
         show(d);
-        if (!d.late) try { localStorage.setItem(sk, JSON.stringify({ t: Date.now(), d: d }, function (k, v) { return k === 'st' || k === 'late' ? undefined : v; })); } catch (e) {}
+        if (!d.late && sk) try { localStorage.setItem(sk, JSON.stringify({ t: Date.now(), d: d }, function (k, v) { return k === 'st' || k === 'late' ? undefined : v; })); } catch (e) {}
       }).catch(function () { busy = 0; clearTimeout(guard); if (!el.innerHTML) el.hidden = true; });
     }
     function tilePaint() { var n = 0; try { n = JSON.parse(ls('dtf.leagues') || '[]').filter(function (x) { return x && x.id; }).length; } catch (e) {} if (tile) tile.hidden = n < 1; }   // DTF Club plus at least one saved league
     tilePaint(); window.addEventListener('storage', tilePaint);
-    paint(); window.addEventListener('dtf:me', paint);
+    paint(); window.addEventListener('dtf:me', paint); if (opts && opts.week) window.addEventListener('dtf:wk', function () { el.hidden = true; paint(); });
     setInterval(function () { if (!document.hidden) paint(); }, 30000);
   }
   window.DTFHomeMatchup = { mount: mount, me: me };
