@@ -15,10 +15,10 @@
   button { font: inherit; font-size: .78rem; font-weight: 700; color: var(--dtf-text); background: none; border: 1px solid var(--dtf-border); border-radius: 9px; padding: 5px 10px; cursor: pointer; }
   button.on { background: var(--dtf-accent); color: #0f1115; border-color: var(--dtf-accent); }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .sides3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; } .sides3 .side.n h3 { color: #4fd18b; }
   .side { border: 1px solid var(--dtf-border); border-radius: 10px; padding: 8px; min-width: 0; }
   .side h3 { margin: 0 0 6px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
-  .side.a h3 { color: #9aa4d6; } .side.b h3 { color: var(--dtf-accent); }
+  .side.s0 h3 { color: #9aa4d6; } .side.s1 h3 { color: #4fd18b; } .side.s2 h3 { color: var(--dtf-accent); } .side.off { opacity: .65; }
   .side select { width: 100%; box-sizing: border-box; }
   .side .mini { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
   .side .mini button { font-size: .68rem; padding: 3px 8px; }
@@ -45,7 +45,8 @@
   svg text { font-family: inherit; }
   .none { color: var(--dtf-dim); padding: 14px 4px; }
   details > summary { cursor: pointer; font-weight: 700; font-size: .85rem; }
-  @media (max-width: 560px) { .sides { grid-template-columns: 1fr; } .hide-s { display: none; } }
+  @media (max-width: 700px) { .sides3 { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .hide-s { display: none; } }
 </style></head>
 <body class="dtf-page">
 <div class="wrap">
@@ -54,10 +55,8 @@
 
   <div class="card">
     <div class="row"><label>Season <select id="season"></select></label><span class="lede" id="status" style="margin:0"></span></div>
-    <div class="sides">
-      <div class="side a"><h3>A &middot; Compare from</h3><select id="pa"></select><div class="mini" id="ma"></div></div>
-      <div class="side b"><h3>B &middot; Compare to</h3><select id="pb"></select><div class="mini" id="mb"></div></div>
-    </div>
+    <div class="sides3" id="sets"></div>
+    <div class="row" id="cmp" style="margin-top:8px"></div>
     <div class="ros" id="ros"></div>
   </div>
 
@@ -95,9 +94,13 @@
   var GN = ['Passing', 'Rushing', 'Receiving', 'Fumbles & returns', 'Kicking', 'Defense'];
 
   /* ---------- state ---------- */
-  var D = null, LG = null, ST = { season: '', pa: 'league', pb: 'sf', A: null, B: null, pos: '', sort: 'b', shown: 40, met: 'share', R: null, rp: 'league' };
-  var saved = load('dtf.sl.state', null); if (saved) { ST.pa = saved.pa || ST.pa; ST.pb = saved.pb || ST.pb; ST.A = saved.A || null; ST.B = saved.B || null; ST.R = saved.R || null; ST.rp = saved.rp || 'league'; }
-  function persist() { ls('dtf.sl.state', JSON.stringify({ pa: ST.pa, pb: ST.pb, A: ST.A, B: ST.B, R: ST.R, rp: ST.rp })); }
+  var D = null, LG = null, ST = { season: '', S: null, fr: 0, to: 2, norm: 0, vm: 'total', ladder: 'QB', pos: '', sort: 'b', shown: 40, met: 'share', R: null, rp: 'league' };
+  var NAMES = ['Baseline', 'Current rules', 'Proposed'];
+  var saved = load('dtf.sl.state', null); if (saved) { ST.S = saved.S || null; ST.fr = saved.fr != null ? saved.fr : ST.fr; ST.to = saved.to != null ? saved.to : ST.to; ST.norm = saved.norm != null ? saved.norm : 0; ST.R = saved.R || null; ST.rp = saved.rp || 'league'; }
+  function persist() { ls('dtf.sl.state', JSON.stringify({ S: ST.S, fr: ST.fr, to: ST.to, norm: ST.norm, R: ST.R, rp: ST.rp })); }
+  function act() { return [0, 1, 2].filter(function (i) { return ST.S[i].p !== 'none'; }); }
+  function sync() { var a = act(); if (a.length < 2) { ST.S.forEach(function (x, i) { if (x.p === 'none') { x.p = i === 1 ? 'league' : 'custom'; x.sc = preset(x.p === 'custom' ? 'league' : x.p); } }); a = act(); } if (a.indexOf(ST.fr) < 0) ST.fr = a[0]; if (a.indexOf(ST.to) < 0 || ST.to === ST.fr) ST.to = a.filter(function (i) { return i !== ST.fr; })[0]; if (a.indexOf(ST.norm) < 0) ST.norm = a[0]; ST.A = ST.S[ST.fr].sc; ST.B = ST.S[ST.to].sc; }
+  var DEFP = ['sf', 'league', 'league'];
   function preset(id) { if (id === 'league') return normSc(clone(LG.sc)); if (id === 'sf') return clone(BASE); return clone(PRESETS[id][1]); }
   var RECT = ['rec_0_4', 'rec_5_9', 'rec_10_19', 'rec_20_29', 'rec_30_39', 'rec_40p'];
   // this league pays per reception by distance tier and nothing for a catch that loses yards, so the Lab treats its 'Reception' rule as points per POSITIVE reception (PPPR)
@@ -150,10 +153,13 @@
   function heat(v, mx) { if (!v || !mx) return ''; var a = Math.min(1, Math.abs(v) / mx) * .55; return 'background:' + (v > 0 ? 'rgba(79,209,139,' : 'rgba(255,123,123,') + a.toFixed(2) + ')'; }
 
   function renderSides() {
-    var opts = function (cur) { return '<option value="league"' + (cur === 'league' ? ' selected' : '') + '>This league (' + esc(D.name || 'Sleeper') + ')</option>' + Object.keys(PRESETS).map(function (k) { return '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + esc(PRESETS[k][0]) + '</option>'; }).join('') + (cur === 'custom' ? '<option value="custom" selected>Edited</option>' : ''); };
-    $('pa').innerHTML = opts(ST.pa); $('pb').innerHTML = opts(ST.pb);
-    var mini = function (side) { return '<button data-r="' + side + '">Reset</button>' + (ST['p' + side] === 'sf' || ST['p' + side] === 'custom' || true ? '<button data-sv="' + side + '" title="Make these rules the Superflex PPR baseline everywhere">Save as my SF PPR baseline</button>' : ''); };
-    $('ma').innerHTML = mini('a'); $('mb').innerHTML = mini('b');
+    var opts = function (cur) { return '<option value="sf"' + (cur === 'sf' ? ' selected' : '') + '>Superflex PPR (my baseline)</option><option value="league"' + (cur === 'league' ? ' selected' : '') + '>This league (' + esc(D.name || 'Sleeper') + ')</option>' + ['ppr', 'half', 'std'].map(function (k) { return '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + esc(PRESETS[k][0]) + '</option>'; }).join('') + (cur === 'custom' ? '<option value="custom" selected>Edited</option>' : '') + '<option value="none"' + (cur === 'none' ? ' selected' : '') + '>None</option>'; };
+    $('sets').innerHTML = ST.S.map(function (x, i) {
+      return '<div class="side s' + i + (x.p === 'none' ? ' off' : '') + '"><h3>' + NAMES[i] + '</h3><select data-set="' + i + '">' + opts(x.p) + '</select>' + (x.p === 'none' ? '' : '<div class="mini"><button data-r="' + i + '">Reset</button><button data-sv="' + i + '" title="Make these rules the Superflex PPR baseline everywhere">Save as my SF PPR baseline</button></div>') + '</div>';
+    }).join('');
+    var ac = act(), nm = function (i) { return '<option value="' + i + '">' + NAMES[i] + '</option>'; };
+    var sel = function (id, cur, lbl) { return '<label class="lede" style="margin:0">' + lbl + ' <select id="' + id + '">' + ac.map(function (i) { return '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + NAMES[i] + '</option>'; }).join('') + '</select></label>'; };
+    $('cmp').innerHTML = sel('cn', ST.norm, '<b>Normalize to</b> (= 100)') + sel('cf', ST.fr, 'Detail views compare') + sel('ct', ST.to, '&rarr;');
     var R = ST.R || leagueRoster(), inp = function (k, l) { return '<label class="rl">' + l + '<input type="number" min="0" max="20" step="1" data-ro="' + k + '" value="' + (k === 'n' ? R.n : k === 'bn' ? R.bn : (R.s[k] || 0)) + '"></label>'; };
     var po = Object.keys(RPRE).map(function (k) { return '<option value="' + k + '"' + (ST.rp === k ? ' selected' : '') + '>' + esc(RPRE[k][0]) + '</option>'; }).join('') + (ST.rp === 'custom' ? '<option value="custom" selected>Edited</option>' : '');
     $('ros').innerHTML = '<details' + (ST.rp !== 'league' ? ' open' : '') + '><summary>Roster &amp; bench: <span class="rsum">' + rosterText(R) + '</span></summary><div class="rgrid"><label class="rl wide">Preset <select id="rpre">' + po + '</select></label>' + inp('n', 'Teams') + RSLOTS.map(function (k) { return inp(k, k === 'SUPER_FLEX' ? 'SUPERFLEX' : k === 'REC_FLEX' ? 'W/T FLEX' : k); }).join('') + inp('bn', 'Bench') + '</div><p class="lede" style="margin:6px 0 0">Both sides use this roster, so every difference is from the scoring alone. Change it to see how roster size shifts replacement level and which positions are scarce.</p></details>';
@@ -164,11 +170,12 @@
   }
 
   function view() {
-    var A = value(D.rows, ST.A), B = value(D.rows, ST.B);
+    var VS = ac_values(), A = VS[ST.fr], B = VS[ST.to];
     var keys = {}; [ST.A, ST.B].forEach(function (o) { for (var k in o) if (o[k]) keys[k] = 1; });
     var ks = Object.keys(keys).sort(function (a, b) { return grpOf(a) - grpOf(b) || (lab(a) < lab(b) ? -1 : 1); });
     var diff = ks.filter(function (k) { return (ST.A[k] || 0) !== (ST.B[k] || 0); });
     var out = '';
+    out += indexSections(VS);
 
     /* what the change does: average starter-level points per position */
     var starterSet = {}; A.P.concat(B.P).forEach(function (x) { if (x.taken === 's') starterSet[x.id] = 1; });
@@ -190,13 +197,13 @@
     var grandA = 0, grandB = 0; show.forEach(function (p) { grandA += A.P.filter(function (x) { return x.pos === p && x.taken === 's'; }).reduce(function (t, x) { return t + x.vor; }, 0); grandB += B.P.filter(function (x) { return x.pos === p && x.taken === 's'; }).reduce(function (t, x) { return t + x.vor; }, 0); });
 
     out += '<h2>What the change favors</h2><div class="card">';
-    if (!diff.length) out += '<p class="none">A and B use the same rules. Change a rule below, or pick a different preset for B.</p>';
+    if (!diff.length) out += '<p class="none">' + NAMES[ST.fr] + ' and ' + NAMES[ST.to] + ' use the same rules. Change a rule below, or pick a different set.</p>';
     else {
       var head = show.map(function (p) { var s = shift[p]; return '<div><span class="p' + p + '">' + p + '</span><b class="' + (s > 0.05 ? 'up' : s < -0.05 ? 'dn' : 'z') + '">' + sg(s) + '</b><small>pts per starter &middot; ' + sg(pct[p], 1) + '%</small></div>'; }).join('');
       var best = show.slice().sort(function (a, b) { return pct[b] - pct[a]; });
-      var sentence = best.length > 1 ? 'B favors <b class="p' + best[0] + '">' + best[0] + '</b> most (' + sg(pct[best[0]], 1) + '%) and <b class="p' + best[best.length - 1] + '">' + best[best.length - 1] + '</b> least (' + sg(pct[best[best.length - 1]], 1) + '%): a position that gains while the others fall gets relatively more valuable.' : '';
-      out += '<p class="lede">Average change in a season&rsquo;s points for a <b>starter-level</b> player at each position, B versus A. ' + sentence + '</p><div class="take">' + head + '</div>';
-      out += '<div class="tw"><table class="heat"><thead><tr><th class="l">Rule that differs</th><th>A</th><th>B</th>' + show.map(function (p) { return '<th class="p' + p + '">' + p + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      var sentence = best.length > 1 ? '' + NAMES[ST.to] + ' favors <b class="p' + best[0] + '">' + best[0] + '</b> most (' + sg(pct[best[0]], 1) + '%) and <b class="p' + best[best.length - 1] + '">' + best[best.length - 1] + '</b> least (' + sg(pct[best[best.length - 1]], 1) + '%): a position that gains while the others fall gets relatively more valuable.' : '';
+      out += '<p class="lede">Average change in a season&rsquo;s points for a <b>starter-level</b> player at each position, ' + NAMES[ST.to] + ' versus ' + NAMES[ST.fr] + '. ' + sentence + '</p><div class="take">' + head + '</div>';
+      out += '<div class="tw"><table class="heat"><thead><tr><th class="l">Rule that differs</th><th>' + NAMES[ST.fr] + '</th><th>' + NAMES[ST.to] + '</th>' + show.map(function (p) { return '<th class="p' + p + '">' + p + '</th>'; }).join('') + '</tr></thead><tbody>' +
         rowsDiff.map(function (r) { return '<tr><td class="l">' + esc(lab(r.k)) + '</td><td class="z">' + (ST.A[r.k] || 0) + '</td><td>' + (ST.B[r.k] || 0) + '</td>' + show.map(function (p) { var v = r.cells[p]; return '<td class="h ' + (Math.abs(v) < 0.05 ? 'z' : '') + '" style="' + heat(v, mx) + '">' + (Math.abs(v) < 0.05 ? '&ndash;' : sg(v)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
         '<p class="lede" style="margin:6px 0 0">Each cell: how many points per season that rule adds (or removes) for the average starter at that position.</p>';
     }
@@ -204,7 +211,7 @@
 
     /* positional relative value */
     out += '<h2>Positional value over replacement</h2><div class="card"><p class="lede"><b>Replacement level</b> is the best player left at a position after every team fills its starting slots (flex and superflex included, filled by the highest scorers available) and its bench. <b>Value over replacement (VOR)</b> is a player&rsquo;s points minus that player&rsquo;s. Share of VOR shows how much of the league&rsquo;s total starter value each position holds.</p>';
-    out += '<div class="tw"><table><thead><tr><th class="l">Pos</th><th>Starters</th><th>Rostered</th><th>Repl A</th><th>Repl B</th><th>Top-1 VOR A</th><th>Top-1 VOR B</th><th>VOR share A</th><th>VOR share B</th></tr></thead><tbody>' +
+    out += '<div class="tw"><table><thead><tr><th class="l">Pos</th><th>Starters</th><th>Rostered</th><th>Repl ' + NAMES[ST.fr] + '</th><th>Repl ' + NAMES[ST.to] + '</th><th>Top-1 ' + NAMES[ST.fr] + '</th><th>Top-1 ' + NAMES[ST.to] + '</th><th>Share ' + NAMES[ST.fr] + '</th><th>Share ' + NAMES[ST.to] + '</th></tr></thead><tbody>' +
       show.map(function (p) {
         var topA = A.byPos[p][0], topB = B.byPos[p][0];
         var sa = A.P.filter(function (x) { return x.pos === p && x.taken === 's'; }).reduce(function (t, x) { return t + x.vor; }, 0), sb = B.P.filter(function (x) { return x.pos === p && x.taken === 's'; }).reduce(function (t, x) { return t + x.vor; }, 0);
@@ -229,8 +236,8 @@
     isoRows.sort(function (a, b) { return Math.max.apply(null, show.map(function (p) { return Math.abs(b.v[mm][p]); })) - Math.max.apply(null, show.map(function (p) { return Math.abs(a.v[mm][p]); })); });
     var mchips = Object.keys(MET).map(function (k) { return '<button data-met="' + k + '"' + (mm === k ? ' class="on"' : '') + '>' + { share: 'Share of value', repl: 'Replacement level', elite: 'Top-12 value' }[k] + '</button>'; }).join('');
     var cellI = function (v, d) { return Math.abs(v) < .05 ? '<td class="h z">&ndash;</td>' : '<td class="h" style="' + heat(v, mxI) + '">' + sg(v, d) + '</td>'; };
-    out += '<h2>Each rule on its own</h2><div class="card"><p class="lede">Start from A and change <b>one</b> rule to its B value. The cell is how that single rule moves each position on the chosen measure. Rules interact, so rows do not add up exactly to the total at the bottom.</p><div class="chips">' + mchips + '</div><p class="lede" style="margin:0 0 6px"><b>' + MET[mm][0] + '</b></p>' +
-      (isoRows.length ? '<div class="tw"><table class="heat"><thead><tr><th class="l">Rule (A &rarr; B)</th>' + show.map(function (p) { return '<th class="p' + p + '">' + p + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    out += '<h2>Each rule on its own</h2><div class="card"><p class="lede">Start from ' + NAMES[ST.fr] + ' and change <b>one</b> rule to its ' + NAMES[ST.to] + ' value. The cell is how that single rule moves each position on the chosen measure. Rules interact, so rows do not add up exactly to the total at the bottom.</p><div class="chips">' + mchips + '</div><p class="lede" style="margin:0 0 6px"><b>' + MET[mm][0] + '</b></p>' +
+      (isoRows.length ? '<div class="tw"><table class="heat"><thead><tr><th class="l">Rule (' + NAMES[ST.fr] + ' &rarr; ' + NAMES[ST.to] + ')</th>' + show.map(function (p) { return '<th class="p' + p + '">' + p + '</th>'; }).join('') + '</tr></thead><tbody>' +
       isoRows.map(function (o) { return '<tr><td class="l">' + esc(lab(o.k)) + ' <span class="z">' + (ST.A[o.k] || 0) + '&rarr;' + (ST.B[o.k] || 0) + '</span></td>' + show.map(function (p) { return cellI(o.v[mm][p], 1); }).join('') + '</tr>'; }).join('') +
       '<tr><td class="l"><b>All rules together</b></td>' + show.map(function (p) { var v = tot.v[mm][p]; return '<td class="h"><b class="' + (Math.abs(v) < .05 ? 'z' : v > 0 ? 'up' : 'dn') + '">' + (Math.abs(v) < .05 ? '&ndash;' : sg(v, 1)) + '</b></td>'; }).join('') + '</tr></tbody></table></div>' : '<p class="none">No single rule moves positional value by a meaningful amount.</p>') + '</div>';
 
@@ -241,23 +248,23 @@
     var sorter = { b: function (a, b) { return a.b.vrk - b.b.vrk; }, up: function (a, b) { return (b.a.vrk - b.b.vrk) - (a.a.vrk - a.b.vrk); }, dn: function (a, b) { return (a.a.vrk - a.b.vrk) - (b.a.vrk - b.b.vrk); }, a: function (a, b) { return a.a.vrk - b.a.vrk; } }[ST.sort];
     rows.sort(sorter);
     var chips = ['', 'QB', 'RB', 'WR', 'TE', 'K', 'DEF'].filter(function (p) { return !p || show.indexOf(p) >= 0; }).map(function (p) { return '<button data-pos="' + p + '"' + (ST.pos === p ? ' class="on"' : '') + '>' + (p || 'All') + '</button>'; }).join('');
-    var sorts = [['b', 'Best under B'], ['a', 'Best under A'], ['up', 'Biggest risers'], ['dn', 'Biggest fallers']].map(function (s) { return '<button data-sort="' + s[0] + '"' + (ST.sort === s[0] ? ' class="on"' : '') + '>' + s[1] + '</button>'; }).join('');
-    out += '<h2>Players</h2><div class="card"><p class="lede">Ranked by value over replacement, so a position&rsquo;s scarcity is built in. <b>Rank</b> is the overall VOR rank; the arrow is how far a player moves from A to B.</p><div class="chips">' + chips + '</div><div class="chips">' + sorts + '</div>' +
-      '<div class="tw"><table><thead><tr><th class="l">Player</th><th>Pts A</th><th>Pts B</th><th>VOR B</th><th>Rank A</th><th>Rank B</th><th>Move</th><th class="hide-s">Pos rk A&rarr;B</th></tr></thead><tbody>' +
+    var sorts = [['b', 'Best under ' + NAMES[ST.to]], ['a', 'Best under ' + NAMES[ST.fr]], ['up', 'Biggest risers'], ['dn', 'Biggest fallers']].map(function (s) { return '<button data-sort="' + s[0] + '"' + (ST.sort === s[0] ? ' class="on"' : '') + '>' + s[1] + '</button>'; }).join('');
+    out += '<h2>Players</h2><div class="card"><p class="lede">Ranked by value over replacement, so a position&rsquo;s scarcity is built in. <b>Rank</b> is the overall VOR rank; the arrow is how far a player moves from ' + NAMES[ST.fr] + ' to ' + NAMES[ST.to] + '.</p><div class="chips">' + chips + '</div><div class="chips">' + sorts + '</div>' +
+      '<div class="tw"><table><thead><tr><th class="l">Player</th><th>Pts ' + NAMES[ST.fr] + '</th><th>Pts ' + NAMES[ST.to] + '</th><th>VOR ' + NAMES[ST.to] + '</th><th>Rank ' + NAMES[ST.fr] + '</th><th>Rank ' + NAMES[ST.to] + '</th><th>Move</th><th class="hide-s">Pos rank</th></tr></thead><tbody>' +
       rows.slice(0, ST.shown).map(function (r) { return '<tr><td class="l p' + r.pos + '"><b>' + esc(r.name) + '</b> <span class="z">' + r.pos + '</span></td><td class="z">' + f1(r.a.pts) + '</td><td>' + f1(r.b.pts) + '</td><td>' + f1(r.b.vor) + '</td><td class="z">' + r.a.vrk + '</td><td>' + r.b.vrk + '</td><td class="' + (r.d < 0 ? 'up' : r.d > 0 ? 'dn' : 'z') + '">' + (r.d === 0 ? '&ndash;' : (r.d < 0 ? '&#9650;' : '&#9660;') + Math.abs(r.d)) + '</td><td class="hide-s z">' + r.a.posrk + '&rarr;' + r.b.posrk + '</td></tr>'; }).join('') +
       '</tbody></table></div>' + (rows.length > ST.shown ? '<div class="chips" style="margin-top:8px"><button data-more="1">Show more (' + (rows.length - ST.shown) + ')</button></div>' : '') + '</div>';
 
     /* the rules */
-    var all = {}; [ST.A, ST.B, BASE, D.sc].forEach(function (o) { for (var k in o) all[k] = 1; });
-    var ak = Object.keys(all).filter(function (k) { return typeof (ST.A[k] != null ? ST.A[k] : (ST.B[k] != null ? ST.B[k] : 0)) === 'number'; }).sort(function (a, b) { return grpOf(a) - grpOf(b) || (lab(a) < lab(b) ? -1 : 1); });
+    var ac = act(), all = {}; ac.forEach(function (i) { for (var k in ST.S[i].sc) all[k] = 1; }); for (var k0 in BASE) all[k0] = 1;
+    var ak = Object.keys(all).filter(function (k) { return ac.some(function (i) { return typeof ST.S[i].sc[k] === 'number'; }) || typeof BASE[k] === 'number'; }).sort(function (a, b) { return grpOf(a) - grpOf(b) || (lab(a) < lab(b) ? -1 : 1); });
     var g = -1, rr = '';
     ak.forEach(function (k) {
-      if (!(ST.A[k] || ST.B[k] || BASE[k])) return;
-      if (grpOf(k) !== g) { g = grpOf(k); rr += '<tr class="grp"><td colspan="3">' + GN[g] + '</td></tr>'; }
-      var chg = (ST.A[k] || 0) !== (ST.B[k] || 0);
-      rr += '<tr' + (chg ? ' class="chg"' : '') + '><td class="l k" title="' + esc(k) + '">' + esc(lab(k)) + '</td><td><input type="number" step="0.01" data-s="a" data-k="' + esc(k) + '" value="' + (ST.A[k] || 0) + '"></td><td><input type="number" step="0.01" data-s="b" data-k="' + esc(k) + '" value="' + (ST.B[k] || 0) + '"></td></tr>';
+      if (!(ac.some(function (i) { return ST.S[i].sc[k]; }) || BASE[k])) return;
+      if (grpOf(k) !== g) { g = grpOf(k); rr += '<tr class="grp"><td colspan="' + (ac.length + 1) + '">' + GN[g] + '</td></tr>'; }
+      var vals = ac.map(function (i) { return ST.S[i].sc[k] || 0; }), chg = vals.some(function (v) { return v !== vals[0]; });
+      rr += '<tr' + (chg ? ' class="chg"' : '') + '><td class="l k" title="' + esc(k) + '">' + esc(lab(k)) + '</td>' + ac.map(function (i) { return '<td><input type="number" step="0.01" data-i="' + i + '" data-k="' + esc(k) + '" value="' + (ST.S[i].sc[k] || 0) + '"></td>'; }).join('') + '</tr>';
     });
-    out += '<h2>Scoring rules</h2><div class="card"><details><summary>Edit the rules (points per unit)</summary><p class="lede" style="margin-top:8px">Type a new value to try it. Highlighted rows differ between A and B. Edits change the working copy only, and the baseline stays until you press &ldquo;Save as my SF PPR baseline&rdquo; on a side.</p><div class="tw"><table class="rules"><thead><tr><th class="l">Rule</th><th>A</th><th>B</th></tr></thead><tbody>' + rr + '</tbody></table></div></details></div>';
+    out += '<h2>Scoring rules</h2><div class="card"><details><summary>Edit the rules (points per unit)</summary><p class="lede" style="margin-top:8px">Type a new value to try it in any set. Highlighted rows differ between sets. Edits change that set only; the saved baseline stays until you press &ldquo;Save as my SF PPR baseline&rdquo;.</p><div class="tw"><table class="rules"><thead><tr><th class="l">Rule</th>' + ac.map(function (i) { return '<th>' + NAMES[i] + '</th>'; }).join('') + '</tr></thead><tbody>' + rr + '</tbody></table></div></details></div>';
     $('out').innerHTML = out;
   }
 
@@ -266,6 +273,50 @@
     show.forEach(function (p) { sh[p] = V.P.filter(function (x) { return x.pos === p && x.taken === 's'; }).reduce(function (t, x) { return t + x.vor; }, 0); tv += sh[p]; });
     show.forEach(function (p) { var l = V.byPos[p].slice(0, 12); el[p] = l.length ? l.reduce(function (t, x) { return t + x.vor; }, 0) / l.length : 0; repl[p] = V.repl[p]; sh[p] = tv ? sh[p] / tv * 100 : 0; });
     return { share: sh, repl: repl, elite: el };
+  }
+
+  /* ---------- up to three sets, normalized to one of them ---------- */
+  function ac_values() { var VS = {}; act().forEach(function (i) { VS[i] = value(D.rows, ST.S[i].sc); }); return VS; }
+  var VM = { total: ['Total starter value', 'Value over replacement added up across every starter at the position: what the position is worth to a whole league.'], top12: ['Top-12 value', 'Average value over replacement of the best 12 at the position.'], top1: ['Top player', 'Value over replacement of the best player at the position.'], avg: ['Avg starter points', 'Average season points of a starter at the position.'], repl: ['Replacement level', 'Season points of the replacement-level player at the position.'] };
+  function mv(V, p, m) {
+    var st = V.P.filter(function (x) { return x.pos === p && x.taken === 's'; }), l = V.byPos[p];
+    if (m === 'total') return st.reduce(function (t, x) { return t + x.vor; }, 0);
+    if (m === 'avg') return st.length ? st.reduce(function (t, x) { return t + x.pts; }, 0) / st.length : 0;
+    if (m === 'repl') return V.repl[p];
+    if (m === 'top1') return l[0] ? l[0].vor : 0;
+    var t12 = l.slice(0, 12); return t12.length ? t12.reduce(function (t, x) { return t + x.vor; }, 0) / t12.length : 0;
+  }
+  function idxCell(v, base) { if (!base) return '<td class="z">&ndash;</td>'; var i = v / base * 100, d = i - 100, a = Math.min(1, Math.abs(d) / 40) * .5; return '<td class="h" style="' + (Math.abs(d) < .5 ? '' : 'background:' + (d > 0 ? 'rgba(79,209,139,' : 'rgba(255,123,123,') + a.toFixed(2) + ')') + '"><b>' + Math.round(i) + '</b><small class="z" style="display:block;font-size:.62rem">' + f1(v) + '</small></td>'; }
+  function indexSections(VS) {
+    var ac = act(), N = VS[ST.norm], m = ST.vm, show0 = POS.filter(function (p) { return N.starters[p] > 0; }), o = '';
+    var chips = Object.keys(VM).map(function (k) { return '<button data-vm="' + k + '"' + (m === k ? ' class="on"' : '') + '>' + VM[k][0] + '</button>'; }).join('');
+    o += '<h2>Positional value index (' + NAMES[ST.norm] + ' = 100)</h2><div class="card"><p class="lede">Each position&rsquo;s value in <b>' + NAMES[ST.norm] + '</b> is set to <b>100</b>. A <b>120</b> means that position is worth 20% more under that rule set than under ' + NAMES[ST.norm] + '; <b>80</b> means 20% less. The small number is the raw value in points. Change what &ldquo;value&rdquo; means with the chips.</p><div class="chips">' + chips + '</div><p class="lede" style="margin:0 0 6px">' + VM[m][1] + '</p>';
+    o += '<div class="tw"><table class="heat"><thead><tr><th class="l">Pos</th>' + ac.map(function (i) { return '<th>' + NAMES[i] + (i === ST.norm ? ' (100)' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      show0.map(function (p) { var base = mv(N, p, m); return '<tr><td class="l p' + p + '"><b>' + p + '</b></td>' + ac.map(function (i) { return i === ST.norm ? '<td class="h"><b>100</b><small class="z" style="display:block;font-size:.62rem">' + f1(base) + '</small></td>' : idxCell(mv(VS[i], p, m), base); }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>';
+
+    /* relationships between positions */
+    var core = show0.filter(function (p) { return p !== 'K' && p !== 'DEF'; }), pairs = [];
+    for (var a = 0; a < core.length; a++) for (var b = a + 1; b < core.length; b++) pairs.push([core[a], core[b]]);
+    var ratio = function (V, pr) { var d = mv(V, pr[1], m); return d ? mv(V, pr[0], m) / d : null; };
+    o += '<h2>How the positions relate</h2><div class="card"><p class="lede"><b>Ratios.</b> One position&rsquo;s value divided by another&rsquo;s, on the chosen measure. 1.50 for QB:RB means a QB position is worth 1.5 times an RB position. The change under each set is against ' + NAMES[ST.norm] + '.</p>';
+    o += '<div class="tw"><table class="heat"><thead><tr><th class="l">Pair</th>' + ac.map(function (i) { return '<th>' + NAMES[i] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      pairs.map(function (pr) { var nb = ratio(N, pr); return '<tr><td class="l"><b class="p' + pr[0] + '">' + pr[0] + '</b> : <b class="p' + pr[1] + '">' + pr[1] + '</b></td>' + ac.map(function (i) { var r = ratio(VS[i], pr); if (r == null) return '<td class="z">&ndash;</td>'; var ch = nb && i !== ST.norm ? (r / nb - 1) * 100 : null; return '<td class="h"' + (ch != null && Math.abs(ch) >= 2 ? ' style="' + heat(ch, 40) + '"' : '') + '><b>' + r.toFixed(2) + '</b>' + (ch != null ? '<small style="display:block;font-size:.62rem" class="' + (Math.abs(ch) < 2 ? 'z' : ch > 0 ? 'up' : 'dn') + '">' + sg(ch, 0) + '%</small>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+
+    var anchor = core.indexOf(ST.ladder) >= 0 ? ST.ladder : core[0], ranks = [1, 3, 6, 12, 24];
+    var eq = function (V, y, target) { var l = V.byPos[y], best = 0, bd = 1e9; l.forEach(function (x, i) { var d = Math.abs(x.vor - target); if (d < bd) { bd = d; best = i + 1; } }); return best; };
+    var others = core.filter(function (p) { return p !== anchor; });
+    o += '<p class="lede" style="margin-top:14px"><b>Equivalent players.</b> What a top player at one position is worth in the others: the player at each other position with the closest value over replacement. &ldquo;' + anchor + '6 &rarr; RB4&rdquo; means a ' + anchor + '6 and an RB4 are about equally valuable. Green means the anchor is worth more than under ' + NAMES[ST.norm] + ' (it lines up with a better-ranked player elsewhere), red means less.</p>' +
+      '<div class="chips">' + core.map(function (p) { return '<button data-ladder="' + p + '"' + (anchor === p ? ' class="on"' : '') + '>' + p + ' is the anchor</button>'; }).join('') + '</div>';
+    o += '<div class="tw"><table><thead><tr><th class="l">' + anchor + ' rank</th><th class="l">Set</th>' + others.map(function (p) { return '<th class="p' + p + '">Equals ' + p + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      ranks.map(function (r) {
+        var nt = N.byPos[anchor][r - 1]; if (!nt) return '';
+        var nEq = {}; others.forEach(function (y) { nEq[y] = eq(N, y, nt.vor); });
+        return ac.map(function (i, k) {
+          var V = VS[i], t = V.byPos[anchor][r - 1]; if (!t) return '';
+          return '<tr><td class="l">' + (k === 0 ? '<b>' + anchor + r + '</b>' : '') + '</td><td class="l' + (i === ST.norm ? '' : ' z') + '">' + NAMES[i] + '</td>' + others.map(function (y) { var e = eq(V, y, t.vor), d = e - nEq[y]; return '<td class="' + (i === ST.norm || d === 0 ? '' : d < 0 ? 'up' : 'dn') + '">' + y + e + '</td>'; }).join('') + '</tr>';
+        }).join('');
+      }).join('') + '</tbody></table></div></div>';
+    return o;
   }
   function curves(A, B, show) {
     var W = 640, H = 230, L = 36, Rr = 10, T = 12, Bm = 26, N = 40, mxv = 0;
@@ -284,17 +335,19 @@
       });
     });
     var leg = show.map(function (p) { return '<span class="p' + p + '"><b>' + p + '</b></span>'; }).join(' &nbsp; ');
-    return '<h2 style="margin-top:16px">Value curves</h2><p class="lede">Value over replacement for the best 40 at each position, by their rank at the position. <b>Solid = B, dashed = A.</b> A steeper, taller curve means the top of that position is scarcer and worth more. Where a curve crosses zero is the replacement line. ' + leg + '</p><svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="Value over replacement by position rank">' + g + '<text x="' + (W / 2) + '" y="' + (H - 0) + '" text-anchor="middle" font-size="8" fill="var(--dtf-dim)"></text></svg>';
+    return '<h2 style="margin-top:16px">Value curves</h2><p class="lede">Value over replacement for the best 40 at each position, by their rank at the position. <b>Solid = ' + NAMES[ST.to] + ', dashed = ' + NAMES[ST.fr] + '.</b> A steeper, taller curve means the top of that position is scarcer and worth more. Where a curve crosses zero is the replacement line. ' + leg + '</p><svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="Value over replacement by position rank">' + g + '<text x="' + (W / 2) + '" y="' + (H - 0) + '" text-anchor="middle" font-size="8" fill="var(--dtf-dim)"></text></svg>';
   }
 
   /* ---------- wiring ---------- */
-  function setSide(side, id) {
-    ST['p' + side] = id; ST[side.toUpperCase()] = preset(id); persist(); renderSides(); view();
+  function setSet(i, id) {
+    ST.S[i].p = id; ST.S[i].sc = id === 'none' ? {} : id === 'custom' ? ST.S[i].sc : preset(id); sync(); persist(); renderSides(); view();
   }
   document.addEventListener('change', function (e) {
     var t = e.target;
-    if (t.id === 'pa') return setSide('a', t.value);
-    if (t.id === 'pb') return setSide('b', t.value);
+    if (t.dataset && t.dataset.set != null) return setSet(Number(t.dataset.set), t.value);
+    if (t.id === 'cn') { ST.norm = Number(t.value); persist(); return view(); }
+    if (t.id === 'cf') { ST.fr = Number(t.value); sync(); persist(); renderSides(); return view(); }
+    if (t.id === 'ct') { ST.to = Number(t.value); sync(); persist(); renderSides(); return view(); }
     if (t.id === 'rpre') {
       var k = t.value; ST.rp = k; var lr = leagueRoster();
       ST.R = k === 'league' ? null : k === 'deep' ? { n: lr.n, s: clone(lr.s), bn: 12 } : clone(RPRE[k][1]);
@@ -302,16 +355,18 @@
     }
     if (t.dataset && t.dataset.ro) { var R0 = ST.R || (ST.R = clone(leagueRoster())), v0 = Math.max(0, parseInt(t.value, 10) || 0), kk = t.dataset.ro; if (kk === 'n') R0.n = Math.max(2, v0); else if (kk === 'bn') R0.bn = v0; else R0.s[kk] = v0; ST.rp = 'custom'; persist(); renderSides(); return view(); }
     if (t.id === 'season') { ST.season = t.value; return loadSeason(); }
-    if (t.dataset && t.dataset.k) {
-      var s = t.dataset.s, k = t.dataset.k, v = parseFloat(t.value); if (isNaN(v)) v = 0;
-      ST[s.toUpperCase()][k] = v; if (ST['p' + s] !== 'custom') { ST['p' + s] = 'custom'; renderSides(); }
-      persist(); view();
+    if (t.dataset && t.dataset.k && t.dataset.i != null) {
+      var si = Number(t.dataset.i), k = t.dataset.k, v = parseFloat(t.value); if (isNaN(v)) v = 0;
+      ST.S[si].sc[k] = v; if (ST.S[si].p !== 'custom') { ST.S[si].p = 'custom'; renderSides(); }
+      sync(); persist(); view();
     }
   });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.r) return setSide(b.dataset.r, ST['p' + b.dataset.r] === 'custom' ? 'league' : ST['p' + b.dataset.r]);
-    if (b.dataset.sv) { BASE = clone(ST[b.dataset.sv.toUpperCase()]); ls('dtf.sl.base', JSON.stringify(BASE)); b.textContent = 'Saved'; setTimeout(function () { b.textContent = 'Save as my SF PPR baseline'; }, 1400); return; }
+    if (b.dataset.r != null) { var ri = Number(b.dataset.r), rp = ST.S[ri].p === 'custom' ? DEFP[ri] : ST.S[ri].p; return setSet(ri, rp); }
+    if (b.dataset.vm) { ST.vm = b.dataset.vm; return view(); }
+    if (b.dataset.ladder) { ST.ladder = b.dataset.ladder; return view(); }
+    if (b.dataset.sv != null) { BASE = clone(ST.S[Number(b.dataset.sv)].sc); ls('dtf.sl.base', JSON.stringify(BASE)); b.textContent = 'Saved'; setTimeout(function () { b.textContent = 'Save as my SF PPR baseline'; }, 1400); return; }
     if (b.dataset.pos != null) { ST.pos = b.dataset.pos; ST.shown = 40; return view(); }
     if (b.dataset.met) { ST.met = b.dataset.met; return view(); }
     if (b.dataset.sort) { ST.sort = b.dataset.sort; return view(); }
@@ -323,14 +378,14 @@
     window.DTFLog.leaderboard(null, ST.season || undefined).then(function (d) {
       D = d; LG = { sc: d.sc }; D.name = d.name;
       D.rows.forEach(function (r) { var t = 0, saw = false; RECT.forEach(function (k) { if (typeof r.s[k] === 'number') { t += r.s[k]; saw = true; } }); r.s.rec_pos = saw ? t : (r.s.rec || 0); });
-      if (ST.A) normSc(ST.A); if (ST.B) normSc(ST.B);
+      if (ST.S) ST.S.forEach(function (x) { normSc(x.sc); });
       if (!ST.season) {
         ST.season = d.current; var ys = []; for (var y = 2021; y <= Number(d.current); y++) ys.push(y);
         $('season').innerHTML = ys.reverse().map(function (y) { return '<option' + (String(y) === ST.season ? ' selected' : '') + '>' + y + '</option>'; }).join('');
       }
-      if (!ST.A || !ST.B) { ST.A = preset(ST.pa === 'custom' ? 'league' : ST.pa); ST.B = preset(ST.pb === 'custom' ? 'sf' : ST.pb); }
-      else if (ST.pa === 'league' && !saved) ST.A = preset('league');
-      if (ST.pa === 'league' && saved) ST.A = preset('league');
+      if (!ST.S || ST.S.length !== 3) ST.S = [{ p: 'sf', sc: preset('sf') }, { p: 'league', sc: preset('league') }, { p: 'custom', sc: preset('league') }];
+      else ST.S.forEach(function (x) { if (x.p === 'league') x.sc = preset('league'); else if (x.p === 'sf') x.sc = preset('sf'); });
+      sync();
       $('status').textContent = d.rows.length.toLocaleString() + ' players, ' + d.season + ' regular season';
       renderSides(); view();
     }).catch(function () { $('out').innerHTML = '<p class="none">Couldn&rsquo;t load the season stats. Check your connection and try again.</p>'; });
