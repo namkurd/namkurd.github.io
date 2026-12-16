@@ -303,7 +303,7 @@
       '<tr><td class="l"><b>All rules together</b></td>' + show.map(function (p) { var v = tot.v[mm][p]; return '<td class="h"><b class="' + (Math.abs(v) < .05 ? 'z' : v > 0 ? 'up' : 'dn') + '">' + (Math.abs(v) < .05 ? '&ndash;' : sg(v, 1)) + '</b></td>'; }).join('') + '</tr></tbody></table></div>' : '<p class="none">No single rule moves positional value by a meaningful amount.</p>') + '</div>';
 
     /* players */
-    var ids = A.P.filter(function (x) { return (x.vor > 0 || B.byId[x.id].vor > 0); });
+    var ids = A.P.filter(function (x) { return (x.vor > 0 || B.byId[x.id].vor > 0 || x.pts > 0 || B.byId[x.id].pts > 0); });   // everyone who scored, below-replacement players included (they sort to the bottom)
     var rows = ids.map(function (x) { var y = B.byId[x.id]; return { id: x.id, name: x.r.name, pos: x.pos, team: x.r.team, a: x, b: y, d: y.vrk - x.vrk, dpos: x.posrk - y.posrk }; });
     if (ST.pos) rows = rows.filter(function (r) { return r.pos === ST.pos; });
     var sorter = { b: function (a, b) { return a.b.vrk - b.b.vrk; }, up: function (a, b) { return (b.a.vrk - b.b.vrk) - (a.a.vrk - a.b.vrk); }, dn: function (a, b) { return (a.a.vrk - a.b.vrk) - (b.a.vrk - b.b.vrk); }, a: function (a, b) { return a.a.vrk - b.a.vrk; } }[ST.sort];
