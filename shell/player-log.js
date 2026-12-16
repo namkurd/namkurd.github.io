@@ -61,6 +61,7 @@
   ];
   // the grouped header over the columns, like Sleeper's FANTASY / RECEIVING bands
   function groupOf(c, pos) {
+    if (c[5]) return c[5];
     var l = c[0]; if (pos === 'ALL') pos = c[4].length === 1 ? c[4][0] : (c[4].indexOf('QB') >= 0 && c[4].length === 1 ? 'QB' : 'RB');
     if (pos === 'DEF') return l === 'EPA' ? 'MISC' : ['PA', 'YA'].indexOf(l) >= 0 ? 'ALLOWED' : ['STTD', '2PT'].indexOf(l) >= 0 ? 'SPECIAL TEAMS' : 'DEFENSE';
     if (pos === 'K') return 'KICKING';
@@ -158,17 +159,37 @@
     var good = sign > 0 ? v >= hi : v <= lo, bad = sign > 0 ? v <= lo : v >= hi;
     return good ? ' g' : bad ? ' r' : ' y';
   }
+  var ADVTOK = 0, ADVREG = {};
+  // a player card's game log, with an Advanced toggle (workload + Next Gen per game) when the season has that data
   function table(weeks, byeWk, last, pos, team, sc, season, yr, sch, posRk, th, dv, __id) {
-    var cols = columns(pos, sc), rows = [];
+    var args = [].slice.call(arguments); while (args.length < 13) args.push(undefined);
+    var html = tableCore.apply(null, args), P = pos === 'FB' ? 'RB' : pos;
+    if (!P || P === 'K' || P === 'DEF' || Number(season) < 2021 || !__id) return html;
+    var tok = ++ADVTOK; ADVREG[tok] = { args: args, id: String(__id), season: String(season) };
+    return '<div class="advw" data-tok="' + tok + '"><div class="advt"><button type="button" data-adv="0" aria-pressed="true">Standard</button><button type="button" data-adv="1" aria-pressed="false" title="Workload and Next Gen Stats for each game">Advanced</button></div><div class="advb">' + html + '</div></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.advt button'); if (!b) return;
+    var w = b.closest('.advw'), reg = w && ADVREG[w.getAttribute('data-tok')]; if (!reg) return;
+    var on = b.getAttribute('data-adv') === '1', body = w.querySelector('.advb');
+    [].forEach.call(w.querySelectorAll('.advt button'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    if (!on) { body.innerHTML = tableCore.apply(null, reg.args); return; }
+    body.style.opacity = '.5';
+    advWeeks(reg.season).then(function (d) { body.style.opacity = ''; if (w.querySelector('.advt button[aria-pressed="true"]') !== b) return; body.innerHTML = tableCore.apply(null, reg.args.concat([(d && d.p && d.p[reg.id]) || {}])); });
+  });
+  function tableCore(weeks, byeWk, last, pos, team, sc, season, yr, sch, posRk, th, dv, __id, advW) {
+    var cols = advW ? advCols(pos) : columns(pos, sc), rows = [];
     // Sleeper's receiving block ends with yards per target and per catch (shown as YPT / YPC; the leaderboard calls them Y/T, Y/R)
     var ri = -1; cols.forEach(function (c, j) { if (c[0] === 'YD' && groupOf(c, pos === 'FB' ? 'RB' : pos) === 'RECEIVING') ri = j; });
-    if (ri >= 0) { var ex = EXTRA.filter(function (c) { return c[0] === 'Y/T' || c[0] === 'Y/R'; }); cols = cols.slice(0, ri + 1).concat(ex, cols.slice(ri + 1)); }
+    if (!advW && ri >= 0) { var ex = EXTRA.filter(function (c) { return c[0] === 'Y/T' || c[0] === 'Y/R'; }); cols = cols.slice(0, ri + 1).concat(ex, cols.slice(ri + 1)); }
     var nw = Number(season) < 2021 ? 17 : 18;   // 17-game seasons before 2021
     var wk = []; for (var w = 1; w <= nw; w++) wk.push(w);
     var lines = wk.map(function (w) { return weeks[w] || null; });
     var fp = lines.map(function (e) { return e ? score(e.stats || {}, sc) : null; });
     var snp = lines.map(function (e) { var s = e && e.stats || {}; return e && s.off_snp && s.tm_off_snp ? Math.round(100 * s.off_snp / s.tm_off_snp) : null; });
-    var cv = cols.map(function (c) { return lines.map(function (e) { return e ? cell(c, e.stats || {}) : null; }); });
+    var aug = function (e, w) { var o = {}, q = advW && advW[w] || {}; for (var k in (e.stats || {})) o[k] = e.stats[k]; for (var k2 in q) o['a_' + k2] = q[k2]; return o; };
+    var lst = advW ? lines.map(function (e, i) { return e ? aug(e, wk[i]) : null; }) : lines.map(function (e) { return e ? e.stats || {} : null; });
+    var cv = cols.map(function (c) { return lst.map(function (q) { return q ? cell(c, q) : null; }); });
     var showSnp = pos !== 'K' && pos !== 'DEF' && snp.some(function (x) { return x != null; });
     var dvPos = (dv && dv.d && dv.d[pos === 'FB' ? 'RB' : pos]) || null, wkRk = dv && dv.r && dv.r[__id] ? String(dv.r[__id]).split(',').map(Number) : null, showRk = false;   // weekly position-finish column removed by request (data still in data/dvp)
     var oppCol = function (o) {   // opponent text: green = soft matchup for this position, deeper red = tougher (rank 1 = fewest points allowed to the position)
@@ -191,7 +212,7 @@
       h += '<tr><td class="s1">' + w + '</td><td class="s2' + (bye ? ' bye' : '') + (up ? ' up' : '') + (oc && !dvPos ? ' o' + oc : '') + '"' + (dvPos && oppCol(opp) ? ' style="' + oppCol(opp) + '"' : '') + '>' + esc(opp) + '</td>';
       if (bye) { h += '<td class="n s3 bye"></td>' + (showSnp ? '<td class="n bye"></td>' : '') + (showRk ? '<td class="n bye"></td>' : '') + cols.map(function (c, j) { return '<td class="n bye' + (gb[j] ? ' gb' : '') + '"></td>'; }).join('') + '</tr>'; return; }
       h += '<td class="n s3 ' + (e ? 'fp' + (bars ? fpTier(fp[i]) : shade(fp, i, 1)) : 'd') + '">' + (fp[i] == null ? '-' : fp[i].toFixed(2)) + '</td>' + (showSnp ? '<td class="n' + (e ? (th ? tier('SNP%', P0, snp[i]) : shade(snp, i, 1)) : ' d') + '">' + (snp[i] == null ? '-' : snp[i]) + '</td>' : '') + (showRk ? (function () { var rv = e && wkRk ? wkRk[w - 1] : 0; return '<td class="n' + (rv ? rkTier(rv) : ' d') + '">' + (rv ? rv : '-') + '</td>'; })() : '');
-      cols.forEach(function (c, j) { h += '<td class="n' + (gb[j] ? ' gb' : '') + (e ? (th ? tier(c[0], P0, cv[j][i]) : shade(cv[j], i, colSign(c, sc))) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
+      cols.forEach(function (c, j) { h += '<td class="n' + (gb[j] ? ' gb' : '') + (e ? (th && !c[5] ? tier(c[0], P0, cv[j][i]) : shade(cv[j], i, colSign(c, sc), !!c[6])) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
       h += '</tr>';
     });
     // season subtotal under the last week
@@ -207,7 +228,7 @@
         if (r[0] === 'N') return v >= 0.4 ? ' r' : v >= 0.2 ? ' y' : '';
         return tier(label, P0, v);
       };
-      h += '<tr class="tot"><td class="s1">TOT</td><td class="s2' + (posRk && bars ? ' rk' + (posRk <= Math.ceil(bars.B / 2) ? ' g' : posRk <= bars.S ? ' y' : ' r') : '') + '" title="Finish among ' + esc(pos) + 's in fantasy points">' + (posRk ? esc(pos) + posRk : '') + '</td><td class="n s3' + (pg ? fpTier(avgT(fp)) : '') + '">' + tsum(fp).toFixed(2) + '</td>' + (showSnp ? '<td class="n' + (pg ? tier('SNP%', P0, st ? Math.round(100 * so / st) : null) : '') + '">' + (st ? Math.round(100 * so / st) : '-') + '</td>' : '') + (showRk ? (function () { var rs = (wkRk || []).filter(function (x, k) { return x && lines[k]; }); if (!rs.length) return '<td class="n"></td>'; var av = Math.round(rs.reduce(function (t, x) { return t + x; }, 0) / rs.length); return '<td class="n' + (pg ? rkTier(av) : '') + '" title="Average weekly finish">' + av + '</td>'; })() : '') + cols.map(function (c, j) { return '<td class="n' + (gb[j] ? ' gb' : '') + (c[0] === 'Y/T' || c[0] === 'Y/R' ? '' : tc(c[0], avgT(cv[j]))) + '">' + (c[0] === 'Y/T' || c[0] === 'Y/R' ? (function () { var n = c[0] === 'Y/T' ? 'rec_tgt' : 'rec', a = 0, b = 0; lines.forEach(function (e) { var q = e && e.stats || {}; a += q.rec_yd || 0; b += q[n] || 0; }); return b ? (Math.round(10 * a / b) / 10).toString() : '-'; })() : fmt(tsum(cv[j]))) + '</td>'; }).join('') + '</tr>';
+      h += '<tr class="tot"><td class="s1">TOT</td><td class="s2' + (posRk && bars ? ' rk' + (posRk <= Math.ceil(bars.B / 2) ? ' g' : posRk <= bars.S ? ' y' : ' r') : '') + '" title="Finish among ' + esc(pos) + 's in fantasy points">' + (posRk ? esc(pos) + posRk : '') + '</td><td class="n s3' + (pg ? fpTier(avgT(fp)) : '') + '">' + tsum(fp).toFixed(2) + '</td>' + (showSnp ? '<td class="n' + (pg ? tier('SNP%', P0, st ? Math.round(100 * so / st) : null) : '') + '">' + (st ? Math.round(100 * so / st) : '-') + '</td>' : '') + (showRk ? (function () { var rs = (wkRk || []).filter(function (x, k) { return x && lines[k]; }); if (!rs.length) return '<td class="n"></td>'; var av = Math.round(rs.reduce(function (t, x) { return t + x; }, 0) / rs.length); return '<td class="n' + (pg ? rkTier(av) : '') + '" title="Average weekly finish">' + av + '</td>'; })() : '') + cols.map(function (c, j) { return '<td class="n' + (gb[j] ? ' gb' : '') + (c[5] || c[0] === 'Y/T' || c[0] === 'Y/R' ? '' : tc(c[0], avgT(cv[j]))) + '">' + (c[0] === 'Y/T' || c[0] === 'Y/R' ? (function () { var n = c[0] === 'Y/T' ? 'rec_tgt' : 'rec', a = 0, b = 0; lines.forEach(function (e) { var q = e && e.stats || {}; a += q.rec_yd || 0; b += q[n] || 0; }); return b ? (Math.round(10 * a / b) / 10).toString() : '-'; })() : (c[5] ? fmt(cell(c, (function () { var o = {}; lst.forEach(function (q) { if (q) for (var k in q) if (typeof q[k] === 'number') o[k] = (o[k] || 0) + q[k]; }); return o; })())) : fmt(tsum(cv[j])))) + '</td>'; }).join('') + '</tr>';
     }
     return h + '</tbody></table></div>' + (yr && th ? fnote(pos, th) : '');
   }
@@ -472,19 +493,20 @@
   function columnsAll(sc) { return COLS.filter(function (c) { return c[3].indexOf('*') >= 0 || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); }); }
   function applies(c, pos) { var P = pos === 'FB' ? 'RB' : pos; return c[4].indexOf(P) >= 0; }
   // season: '2025', or a range '2022-2025' whose stats are added together (a player's snaps, games and EPA included)
-  function leaderboard(lid, season) {
+  function leaderboard(lid, season, withAdv) {
     return leagueId(lid).then(function (id) {
       return league(id).then(function (lg) {
         var sc = lg.scoring_settings || {}, cur = String(lg.season || new Date().getFullYear()), key = String(season || cur), m = key.split('-'), y0 = Number(m[0]), y1 = Number(m[m.length - 1]), ys = [];
         for (var y = y0; y <= y1; y++) ys.push(String(y));
-        return Promise.all(ys.map(function (y) { return Promise.all([seasonAll(y), once('ps' + y, function () { return get('/data/pstats/' + y + '.json').catch(function () { return null; }); }, 6 * 3600 * 1000)]); })).then(function (pa) {
+        return Promise.all(ys.map(function (y) { return Promise.all([seasonAll(y), once('ps' + y, function () { return get('/data/pstats/' + y + '.json').catch(function () { return null; }); }, 6 * 3600 * 1000), withAdv ? advSeason(y) : null]); })).then(function (pa) {
           var byId = {}, order = [];
           pa.forEach(function (r) {   // oldest first: the newest season's position and team win
-            var ps = (r[1] && r[1].p) || {};
+            var ps = (r[1] && r[1].p) || {}, av = (r[2] && r[2].p) || {};
             r[0].forEach(function (x) {
               var t = byId[x.id]; if (!t) { t = byId[x.id] = { id: x.id, s: {} }; order.push(t); }
               t.pos = x.pos; t.team = x.team || t.team; t.name = x.name || t.name;
               Object.keys(x.s).forEach(function (k) { if (typeof x.s[k] === 'number' && !/^(pos_)?rank|^pos_rank/.test(k)) t.s[k] = (t.s[k] || 0) + x.s[k]; });
+              var ad = av[x.id]; if (ad) Object.keys(ad).forEach(function (k) { t.s['a_' + k] = (t.s['a_' + k] || 0) + ad[k]; });
               var q = ps[x.id]; if (q) { t.s.x_epa = (t.s.x_epa || 0) + q[0]; t.s.x_dpi = (t.s.x_dpi || 0) + q[1]; t.s.x_dpiy = (t.s.x_dpiy || 0) + q[2]; }
             });
           });
@@ -528,6 +550,38 @@
     ['DPI', 'Defensive pass interference penalties drawn (accepted)', function (s) { return s.x_dpi || 0; }, ['*'], ['WR', 'TE', 'RB']], ['DPIY', 'Yards gained from the pass interference penalties he drew', function (s) { return s.x_dpiy || 0; }, ['*'], ['WR', 'TE', 'RB']],
     ['TKL', 'Tackles (skill players: on turnovers and special teams)', function (s) { return val(s, 'tkl') || val(s, 'idp_tkl') || (val(s, 'idp_tkl_solo') + val(s, 'idp_tkl_ast')) || 0; }, ['*'], SK.concat('QB')]
   ];
+  // ---- advanced stats (nflverse workload + Next Gen): data/adv/<season>.json holds season sums, data/advw/<season>.json the same per game.
+  // Every column is a ratio of two sums (merged into the stat line as a_<key>), so any range of seasons just adds up. [label, tip, fn, ['*'], positions, group, lower-is-better]
+  var rd = function (v, n) { var m = Math.pow(10, n); return Math.round(v * m) / m; }, AV = function (s, k) { return typeof s['a_' + k] === 'number' ? s['a_' + k] : 0; };
+  var ratio = function (n, d, mul, dec) { return function (s) { var b = AV(s, d); return b ? rd(AV(s, n) / b * mul, dec) : null; }; };
+  var ADV = [
+    ['AY/A', 'Air yards per pass attempt', ratio('pay', 'pa', 1, 1), ['*'], ['QB'], 'PASSING'], ['EPA/A', 'Passing EPA per attempt', ratio('pe', 'pa', 1, 2), ['*'], ['QB'], 'PASSING'],
+    ['CPOE', 'Completion percentage over expected (nflverse)', ratio('pcp', 'pa', 1, 1), ['*'], ['QB'], 'PASSING'], ['PACR', 'Passing air conversion ratio: passing yards per air yard', ratio('pyd', 'pay', 1, 2), ['*'], ['QB'], 'PASSING'],
+    ['SK%', 'Sack rate: sacks per dropback (lower is better)', function (s) { var d = AV(s, 'pa') + AV(s, 'sk'); return d ? rd(100 * AV(s, 'sk') / d, 1) : null; }, ['*'], ['QB'], 'PASSING', true],
+    ['TTT', 'Average time to throw, seconds (Next Gen Stats)', ratio('nttt', 'nq', 1, 2), ['*'], ['QB'], 'NEXT GEN'], ['CAY', 'Average completed air yards (Next Gen Stats)', ratio('ncay', 'nq', 1, 1), ['*'], ['QB'], 'NEXT GEN'],
+    ['IAY', 'Average intended air yards (Next Gen Stats)', ratio('niay', 'nq', 1, 1), ['*'], ['QB'], 'NEXT GEN'], ['AGG', 'Aggressiveness: share of throws into tight coverage (Next Gen Stats)', ratio('nagg', 'nq', 1, 1), ['*'], ['QB'], 'NEXT GEN'],
+    ['xCMP%', 'Expected completion percentage (Next Gen Stats)', ratio('nxc', 'nq', 1, 1), ['*'], ['QB'], 'NEXT GEN'],
+    ['CAR%', 'Share of his team\u2019s carries', ratio('ca', 'tca', 100, 1), ['*'], ['RB'], 'WORKLOAD'], ['TGT%', 'Share of his team\u2019s targets', ratio('tg', 'ttg', 100, 1), ['*'], SK, 'WORKLOAD'],
+    ['AY%', 'Share of his team\u2019s air yards', ratio('ay', 'tay', 100, 1), ['*'], ['WR', 'TE'], 'WORKLOAD'],
+    ['WOPR', 'Weighted opportunity rating: 1.5 x target share + 0.7 x air-yards share', function (s) { var t = AV(s, 'ttg'), y = AV(s, 'tay'); return t && y ? rd(1.5 * AV(s, 'tg') / t + 0.7 * AV(s, 'ay') / y, 2) : null; }, ['*'], ['WR', 'TE'], 'WORKLOAD'],
+    ['EPA/C', 'Rushing EPA per carry', ratio('rep', 'ca', 1, 2), ['*'], ['RB'], 'EFFICIENCY'], ['RACR', 'Receiver air conversion ratio: receiving yards per air yard', ratio('ryd', 'ay', 1, 2), ['*'], ['WR', 'TE'], 'EFFICIENCY'],
+    ['EPA/T', 'Receiving EPA per target', ratio('re', 'tg', 1, 2), ['*'], SK, 'EFFICIENCY'], ['YAC/R', 'Yards after the catch per reception', function (s) { var r = val(s, 'rec'); return r ? rd(AV(s, 'yac') / r, 1) : null; }, ['*'], SK, 'EFFICIENCY'],
+    ['RYOE', 'Rush yards over expected (Next Gen Stats)', function (s) { return AV(s, 'nr') ? rd(AV(s, 'nryoe'), 1) : null; }, ['*'], ['RB'], 'NEXT GEN'], ['RYOE/A', 'Rush yards over expected per carry (Next Gen Stats)', ratio('nryoe', 'nr', 1, 2), ['*'], ['RB'], 'NEXT GEN'],
+    ['EFF', 'Rushing efficiency (Next Gen Stats): yards traveled per yard gained, lower is better', ratio('neff', 'nr', 1, 2), ['*'], ['RB'], 'NEXT GEN', true], ['8+%', 'Share of carries into a stacked box of eight or more defenders (Next Gen Stats)', ratio('nstk', 'nr', 1, 1), ['*'], ['RB'], 'NEXT GEN'],
+    ['SEP', 'Average separation from the nearest defender at the catch, yards (Next Gen Stats)', ratio('nsep', 'nt', 1, 1), ['*'], SK, 'NEXT GEN'], ['CUSH', 'Average cushion at the snap, yards (Next Gen Stats)', ratio('ncush', 'nt', 1, 1), ['*'], ['WR', 'TE'], 'NEXT GEN'],
+    ['IAY', 'Average intended air yards per target (Next Gen Stats)', ratio('niayr', 'nt', 1, 1), ['*'], ['WR', 'TE'], 'NEXT GEN'], ['YAC+', 'Yards after the catch above expected, per reception (Next Gen Stats)', ratio('nyoe', 'nrc', 1, 2), ['*'], SK, 'NEXT GEN']
+  ];
+  var ADVORD = {
+    QB: ['AY/A', 'EPA/A', 'CPOE', 'PACR', 'SK%', 'TTT', 'CAY', 'IAY', 'AGG', 'xCMP%'], RB: ['CAR%', 'TGT%', 'EPA/C', 'EPA/T', 'YAC/R', 'RYOE', 'RYOE/A', 'EFF', '8+%', 'SEP', 'YAC+'],
+    WR: ['TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'], TE: ['TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'],
+    '': ['CAR%', 'TGT%', 'WOPR', 'EPA/A', 'CPOE', 'RYOE', 'SEP']
+  };
+  function advCols(pos) {
+    var P = pos === 'FB' ? 'RB' : pos, o = ADVORD[P || ''] || [];
+    return o.map(function (l) { return ADV.filter(function (c) { return c[0] === l && (!P || c[4].indexOf(P) >= 0); })[0]; }).filter(Boolean);
+  }
+  function advSeason(y) { return once('adv' + y, function () { return get('/data/adv/' + y + '.json').catch(function () { return null; }); }, 6 * 3600 * 1000); }
+  function advWeeks(y) { return once('advw' + y, function () { return get('/data/advw/' + y + '.json').catch(function () { return null; }); }, 6 * 3600 * 1000); }
   // names that get cut off: the common nickname (same list Rumble Central's cards use) or just the last name
   var NICK = { 'amon-ra st brown': 'ARSB', 'jaxson smith-njigba': 'JSN', 'jaxon smith-njigba': 'JSN', 'marvin harrison': 'MHJ', 'christian mccaffrey': 'CMC', 'brian thomas': 'BTJ' };
   function shortName(name) {
@@ -546,11 +600,12 @@
   }
   // the table: rank, name (+ manager), games, FPTS, PPG, (snap share), then the stat columns. pos '' = all positions.
   // sort = { k: 'pts' | 'ppg' | 'gp' | 'snp' | 'name' | a column label, d: 1 | -1 }
-  function lbTable(lbd, pos, own, q, limit, sort) {
+  function lbTable(lbd, pos, own, q, limit, sort, adv) {
     var flex = pos === 'FLEX', sflex = pos === 'SFLEX', inPos = function (r) { return !pos || (sflex ? r.pos === 'QB' || r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : flex ? r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : r.pos === pos); }, rkPts = {}, rkN = 0;
     lbd.rows.forEach(function (r) { if (inPos(r)) rkPts[r.id] = ++rkN; });   // the # column is the finish in fantasy points (lbd.rows is already in that order), whatever the table is sorted by or searched for
     var rows = lbd.rows.filter(function (r) { return inPos(r) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
-    var total = rows.length, cols = lbColumns(flex ? 'WR' : sflex ? '' : pos, lbd.sc).filter(function (c) { return !(flex && c[0] === 'EPA'); }), P = flex ? 'WR' : (sflex ? 'ALL' : (pos || 'ALL')), snp = pos === 'RB' || pos === 'WR' || pos === 'TE' || flex;
+    adv = adv && pos !== 'K' && pos !== 'DEF';
+    var total = rows.length, cols = adv ? advCols(flex ? 'WR' : sflex ? '' : pos) : lbColumns(flex ? 'WR' : sflex ? '' : pos, lbd.sc).filter(function (c) { return !(flex && c[0] === 'EPA'); }), P = flex ? 'WR' : (sflex ? 'ALL' : (pos || 'ALL')), snp = pos === 'RB' || pos === 'WR' || pos === 'TE' || flex;
     rows.forEach(function (r) { r._snp = r.s.off_snp && r.s.tm_off_snp ? Math.round(100 * r.s.off_snp / r.s.tm_off_snp) : null; });
     var k = sort && sort.k || 'pts', d = sort && sort.d || -1, ci = -1;
     cols.forEach(function (c, j) { if (c[0] === k) ci = j; });
@@ -572,7 +627,7 @@
       var mo = own && own[r.id], mg = mo && (mo.m || mo), mav = mo && mo.av;
       h += '<tr data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" data-pos="' + esc(r.pos) + '" data-team="' + esc(r.team) + '"><td class="s1">' + (rkPts[r.id] || i + 1) + '</td><td class="s2 pl' + (mav ? ' lg' : '') + '"' + (mav ? ' style="--lg:url(\'' + esc(mav) + '\')" title="' + esc(mg) + '"' : '') + '><span class="pn" data-s="' + esc(rip(r.id) + shortName(r.name)) + '" style="color:' + (PCOL[r.pos] || '#e8eaf6') + '">' + esc(rip(r.id) + r.name) + '</span>' + (mg && !mav ? '<small>' + esc(mg) + '</small>' : '') + '</td>' +
         '<td class="n f gp">' + r.gp + '</td><td class="n' + shade(ptv, i, 1) + '">' + fmtP(r.pts) + '</td><td class="n' + shade(ppgv, i, 1) + '">' + fmtP(r.ppg) + '</td>' + (snp ? (sv[i] == null ? '<td class="n d"></td>' : '<td class="n' + shade(sv, i, 1) + '">' + sv[i] + '</td>') : '');
-      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shade(cv[j], i, colSign(c, lbd.sc), c[0] === 'FL') + '">' + fmt(v) + '</td>'; });
+      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shade(cv[j], i, colSign(c, lbd.sc), c[0] === 'FL' || !!c[6]) + '">' + fmt(v) + '</td>'; });
       h += '</tr>';
     });
     return { html: h + '</tbody></table></div>', total: total, shown: rows.length, sort: { k: k, d: d } };
@@ -582,7 +637,8 @@
   function fitNames(root) { [].forEach.call(root.querySelectorAll('.gl.lb .pn[data-s]'), function (n) { if (n.scrollWidth > n.clientWidth + 1) n.textContent = n.getAttribute('data-s'); }); }
   function seasonList(cur) { var out = [], y = Number(cur); for (; y >= 2021; y--) out.push(String(y)); return out; }
   (function () { try { if (!document.getElementById('dtf-mont')) { var l = document.createElement('link'); l.id = 'dtf-mont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Outfit:wght@500;600;700&display=swap'; document.head.appendChild(l); } } catch (e) {} })();
-  var CSS = '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 6px 2px 4px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:2px 2px;font-size:.7rem;font-weight:600;font-variant-numeric:tabular-nums;min-width:100%;font-family:Outfit,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}' +
+  var CSS = '.advt{display:flex;justify-content:flex-end;margin:0 0 5px}.advt button{font:inherit;font-size:.66rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:3px 9px;border:1px solid #333b50;background:#11152b;color:#95a2c6;cursor:pointer}.advt button:first-child{border-radius:7px 0 0 7px}.advt button:last-child{border-radius:0 7px 7px 0;border-left:0}.advt button[aria-pressed=true]{background:#ea8a3b;border-color:#ea8a3b;color:#11152b}' +
+    '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 6px 2px 4px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:2px 2px;font-size:.7rem;font-weight:600;font-variant-numeric:tabular-nums;min-width:100%;font-family:Outfit,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}' +
     '.gl th{font-size:.72rem;font-weight:700;letter-spacing:.02em;color:#fff;text-align:center;padding:4px 2px;white-space:nowrap;background:#11152b;text-transform:uppercase}' +
     '.gl tr.gg th{font-size:.82rem;font-weight:700;letter-spacing:.02em;color:#fff;padding:6px 2px 4px;border-bottom:0}' +
     '.gl td{padding:0 1px;box-sizing:border-box;width:38px;min-width:38px;height:20px;line-height:20px;text-align:center;border-radius:3px;font-weight:600;font-size:.7rem;letter-spacing:0;background:#333b50;color:#8a93aa;white-space:nowrap}.gl td.n{color:#454850}.gl td.n.f{background:#cdd0d8}' +
