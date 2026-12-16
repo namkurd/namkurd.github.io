@@ -208,6 +208,21 @@
       "label": "Players"
     },
     {
+      "id": "scoring",
+      "leagues": true,
+      "name": "Scoring Lab",
+      "short": "Scoring",
+      "color": "#f0914a",
+      "color2": "#4f8cff",
+      "logo": "/shell/icons/tools/scoring.svg",
+      "tagline": "Compare scoring systems and positional value",
+      "tab": "league",
+      "path": "/scoring/",
+      "description": "Re-score a season under any scoring, see what it favors and value over replacement by position",
+      "sq": true,
+      "label": "Scoring"
+    },
+    {
       "id": "mine",
       "menuOnly": true,
       "name": "My Matchups",
