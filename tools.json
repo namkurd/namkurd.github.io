@@ -211,7 +211,7 @@
       "id": "scoring",
       "leagues": true,
       "name": "Scoring Lab",
-      "short": "Scoring",
+      "short": "Scoring Lab",
       "color": "#f0914a",
       "color2": "#4f8cff",
       "logo": "/shell/icons/tools/scoring.svg",
