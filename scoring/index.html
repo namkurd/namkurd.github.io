@@ -47,6 +47,11 @@
   details > summary { cursor: pointer; font-weight: 700; font-size: .85rem; }
   @media (max-width: 700px) { .sides3 { grid-template-columns: 1fr; } }
   @media (max-width: 560px) { .hide-s { display: none; } }
+  .lrc { padding: 0 6px; } .lrlab { position: relative; height: 13px; margin: 0 8px; } .lrdot2 { position: absolute; transform: translateX(-50%); font-size: .64rem; font-weight: 700; line-height: 13px; color: var(--dtf-dim); cursor: pointer; padding: 0 3px; } .lrdot2.in { color: var(--dtf-text); }
+  .lrg { position: relative; height: 20px; margin: 0 8px; } .lrtrack, .lrfill { position: absolute; top: 8px; height: 4px; border-radius: 2px; } .lrtrack { left: 0; right: 0; background: var(--dtf-border); } .lrfill { background: #f0914a; }
+  .lrdot { position: absolute; top: 6px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--dtf-panel); border: 2px solid var(--dtf-border); cursor: pointer; } .lrdot::after { content: ""; position: absolute; inset: -8px -6px; } .lrdot.on { border-color: #f0914a; background: #f0914a; }
+  .lrg input { position: absolute; left: -8px; width: calc(100% + 16px); top: 0; height: 20px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; } .lrg input::-webkit-slider-runnable-track { background: transparent; height: 20px; } .lrg input::-moz-range-track { background: transparent; height: 20px; }
+  .lrg input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; background: #fff; border: 3px solid #f0914a; cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,.35); } .lrg input::-moz-range-thumb { pointer-events: auto; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 3px solid #f0914a; cursor: grab; }
 </style></head>
 <body class="dtf-page">
 <div class="wrap">
@@ -54,7 +59,7 @@
   <p class="sub">Re-score a real season under any scoring system, side by side. See which stats and positions each rule favors, and how that moves each position's value over a replacement-level player, using your league's real roster slots and bench.</p>
 
   <div class="card">
-    <div class="row"><label>Season <select id="season"></select></label><span class="lede" id="status" style="margin:0"></span></div>
+    <div class="row"><b>Seasons</b><span class="lede" id="status" style="margin:0"></span></div><div id="lbr" style="margin:2px 0 6px"></div>
     <div class="sides3" id="sets"></div>
     <div class="row" id="cmp" style="margin-top:8px"></div>
     <div class="ros" id="ros"></div>
@@ -83,15 +88,16 @@
   function load(k, d) { try { var v = JSON.parse(ls(k)); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } }
   var BASE = load('dtf.sl.base', BASE_DEFAULT);
 
-  var LABEL = { pass_yd: 'Passing yard', pass_td: 'Passing TD', pass_int: 'Interception thrown', pass_2pt: '2-pt pass', pass_att: 'Pass attempt', pass_cmp: 'Completion', pass_inc: 'Incompletion', pass_sack: 'Sacked', pass_fd: 'Passing first down', rush_yd: 'Rushing yard', rush_td: 'Rushing TD', rush_att: 'Carry', rush_fd: 'Rushing first down', rush_2pt: '2-pt rush', rec: 'Reception (positive yards)', rec_yd: 'Receiving yard', rec_td: 'Receiving TD', rec_fd: 'Receiving first down', rec_2pt: '2-pt catch', rec_tgt: 'Target', fum: 'Fumble', fum_lost: 'Fumble lost', bonus_rec_te: 'TE reception bonus', bonus_rec_rb: 'RB reception bonus', bonus_rec_wr: 'WR reception bonus', bonus_pass_yd_300: '300+ pass yd bonus', bonus_pass_yd_400: '400+ pass yd bonus', bonus_rush_yd_100: '100+ rush yd bonus', bonus_rush_yd_200: '200+ rush yd bonus', bonus_rec_yd_100: '100+ rec yd bonus', bonus_rec_yd_200: '200+ rec yd bonus', bonus_fd_qb: 'QB first-down bonus', bonus_fd_rb: 'RB first-down bonus', bonus_fd_wr: 'WR first-down bonus', bonus_fd_te: 'TE first-down bonus', xpm: 'Extra point', fgmiss: 'Missed FG', fgm_0_19: 'FG 0-19', fgm_20_29: 'FG 20-29', fgm_30_39: 'FG 30-39', fgm_40_49: 'FG 40-49', fgm_50p: 'FG 50+', sack: 'D sack', int: 'D interception', fum_rec: 'D fumble recovery', def_td: 'Defensive TD', safe: 'Safety', blk_kick: 'Blocked kick', def_st_td: 'Special teams TD', kr_td: 'Kick return TD', pr_td: 'Punt return TD', kr_yd: 'Kick return yard', pr_yd: 'Punt return yard', pts_allow_0: 'Pts allowed 0', pts_allow_1_6: 'Pts allowed 1-6', pts_allow_7_13: 'Pts allowed 7-13', pts_allow_14_20: 'Pts allowed 14-20', pts_allow_21_27: 'Pts allowed 21-27', pts_allow_28_34: 'Pts allowed 28-34', pts_allow_35p: 'Pts allowed 35+' };
+  var IDPK = ['x_dpi', 'x_dpiy', 'idp_tkl', 'idp_sack', 'idp_int', 'idp_int_ret_yd', 'idp_ff', 'idp_fum_rec', 'idp_pass_def'];
+  var LABEL = { x_dpi: 'Pass interference drawn (DPI)', x_dpiy: 'Pass interference yard drawn (DPIY)', idp_tkl: 'Tackle', idp_sack: 'Sack', idp_int: 'Interception', idp_int_ret_yd: 'Interception return yard', idp_ff: 'Forced fumble', idp_fum_rec: 'Fumble recovery', idp_pass_def: 'Pass defended', pass_yd: 'Passing yard', pass_td: 'Passing TD', pass_int: 'Interception thrown', pass_2pt: '2-pt pass', pass_att: 'Pass attempt', pass_cmp: 'Completion', pass_inc: 'Incompletion', pass_sack: 'Sacked', pass_fd: 'Passing first down', rush_yd: 'Rushing yard', rush_td: 'Rushing TD', rush_att: 'Carry', rush_fd: 'Rushing first down', rush_2pt: '2-pt rush', rec: 'Reception (positive yards)', rec_yd: 'Receiving yard', rec_td: 'Receiving TD', rec_fd: 'Receiving first down', rec_2pt: '2-pt catch', rec_tgt: 'Target', fum: 'Fumble', fum_lost: 'Fumble lost', bonus_rec_te: 'TE reception bonus', bonus_rec_rb: 'RB reception bonus', bonus_rec_wr: 'WR reception bonus', bonus_pass_yd_300: '300+ pass yd bonus', bonus_pass_yd_400: '400+ pass yd bonus', bonus_rush_yd_100: '100+ rush yd bonus', bonus_rush_yd_200: '200+ rush yd bonus', bonus_rec_yd_100: '100+ rec yd bonus', bonus_rec_yd_200: '200+ rec yd bonus', bonus_fd_qb: 'QB first-down bonus', bonus_fd_rb: 'RB first-down bonus', bonus_fd_wr: 'WR first-down bonus', bonus_fd_te: 'TE first-down bonus', xpm: 'Extra point', fgmiss: 'Missed FG', fgm_0_19: 'FG 0-19', fgm_20_29: 'FG 20-29', fgm_30_39: 'FG 30-39', fgm_40_49: 'FG 40-49', fgm_50p: 'FG 50+', sack: 'D sack', int: 'D interception', fum_rec: 'D fumble recovery', def_td: 'Defensive TD', safe: 'Safety', blk_kick: 'Blocked kick', def_st_td: 'Special teams TD', kr_td: 'Kick return TD', pr_td: 'Punt return TD', kr_yd: 'Kick return yard', pr_yd: 'Punt return yard', pts_allow_0: 'Pts allowed 0', pts_allow_1_6: 'Pts allowed 1-6', pts_allow_7_13: 'Pts allowed 7-13', pts_allow_14_20: 'Pts allowed 14-20', pts_allow_21_27: 'Pts allowed 21-27', pts_allow_28_34: 'Pts allowed 28-34', pts_allow_35p: 'Pts allowed 35+' };
   function lab(k) {
     if (LABEL[k]) return LABEL[k];
     var m = /^(rec|rush|pass)_(\d+)_(\d+)$/.exec(k) || /^(rec|rush|pass)_(\d+)p$/.exec(k);
     if (m) { var nm = { rec: 'Reception', rush: 'Rush', pass: 'Completion' }[m[1]]; return nm + ', ' + (m[3] ? m[2] + '\u2013' + m[3] : m[2] + '+') + ' yd'; }
     return k.replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
   }
-  function grpOf(k) { return /^pass|^bonus_pass|^bonus_fd_qb/.test(k) ? 0 : /^rush|^bonus_rush|^bonus_fd_rb/.test(k) ? 1 : /^rec|^bonus_rec|^bonus_fd_(wr|te)/.test(k) ? 2 : /^fum|^kr_|^pr_|^bonus_fd/.test(k) ? 3 : /^(xpm|fg)/.test(k) ? 4 : 5; }
-  var GN = ['Passing', 'Rushing', 'Receiving', 'Fumbles & returns', 'Kicking', 'Defense'];
+  function grpOf(k) { return /^idp|^x_/.test(k) ? 6 : /^pass|^bonus_pass|^bonus_fd_qb/.test(k) ? 0 : /^rush|^bonus_rush|^bonus_fd_rb/.test(k) ? 1 : /^rec|^bonus_rec|^bonus_fd_(wr|te)/.test(k) ? 2 : /^fum|^kr_|^pr_|^bonus_fd/.test(k) ? 3 : /^(xpm|fg)/.test(k) ? 4 : 5; }
+  var GN = ['Passing', 'Rushing', 'Receiving', 'Fumbles & returns', 'Kicking', 'Defense', 'Defense by skill players (dual-eligible, like Travis Hunter)'];
 
   /* ---------- state ---------- */
   var D = null, LG = null, ST = { season: '', S: null, fr: 0, to: 2, norm: 0, vm: 'total', ladder: 'QB', pos: '', sort: 'b', shown: 40, met: 'share', R: null, rp: 'league' };
@@ -256,10 +262,11 @@
 
     /* the rules */
     var ac = act(), all = {}; ac.forEach(function (i) { for (var k in ST.S[i].sc) all[k] = 1; }); for (var k0 in BASE) all[k0] = 1;
-    var ak = Object.keys(all).filter(function (k) { return ac.some(function (i) { return typeof ST.S[i].sc[k] === 'number'; }) || typeof BASE[k] === 'number'; }).sort(function (a, b) { return grpOf(a) - grpOf(b) || (lab(a) < lab(b) ? -1 : 1); });
+    IDPK.forEach(function (k) { all[k] = 1; });
+    var ak = Object.keys(all).filter(function (k) { return IDPK.indexOf(k) >= 0 || ac.some(function (i) { return typeof ST.S[i].sc[k] === 'number'; }) || typeof BASE[k] === 'number'; }).sort(function (a, b) { return grpOf(a) - grpOf(b) || (lab(a) < lab(b) ? -1 : 1); });
     var g = -1, rr = '';
     ak.forEach(function (k) {
-      if (!(ac.some(function (i) { return ST.S[i].sc[k]; }) || BASE[k])) return;
+      if (IDPK.indexOf(k) < 0 && !(ac.some(function (i) { return ST.S[i].sc[k]; }) || BASE[k])) return;
       if (grpOf(k) !== g) { g = grpOf(k); rr += '<tr class="grp"><td colspan="' + (ac.length + 1) + '">' + GN[g] + '</td></tr>'; }
       var vals = ac.map(function (i) { return ST.S[i].sc[k] || 0; }), chg = vals.some(function (v) { return v !== vals[0]; });
       rr += '<tr' + (chg ? ' class="chg"' : '') + '><td class="l k" title="' + esc(k) + '">' + esc(lab(k)) + '</td>' + ac.map(function (i) { return '<td><input type="number" step="0.01" data-i="' + i + '" data-k="' + esc(k) + '" value="' + (ST.S[i].sc[k] || 0) + '"></td>'; }).join('') + '</tr>';
@@ -354,7 +361,6 @@
       persist(); renderSides(); return view();
     }
     if (t.dataset && t.dataset.ro) { var R0 = ST.R || (ST.R = clone(leagueRoster())), v0 = Math.max(0, parseInt(t.value, 10) || 0), kk = t.dataset.ro; if (kk === 'n') R0.n = Math.max(2, v0); else if (kk === 'bn') R0.bn = v0; else R0.s[kk] = v0; ST.rp = 'custom'; persist(); renderSides(); return view(); }
-    if (t.id === 'season') { ST.season = t.value; return loadSeason(); }
     if (t.dataset && t.dataset.k && t.dataset.i != null) {
       var si = Number(t.dataset.i), k = t.dataset.k, v = parseFloat(t.value); if (isNaN(v)) v = 0;
       ST.S[si].sc[k] = v; if (ST.S[si].p !== 'custom') { ST.S[si].p = 'custom'; renderSides(); }
@@ -373,20 +379,50 @@
     if (b.dataset.more) { ST.shown += 40; return view(); }
   });
 
+  /* ---------- season slider: one year, or a range whose stats are averaged per season ---------- */
+  var YRS = [];
+  function yIdx() { var m = String(ST.season || '').split('-'), a = Math.max(0, YRS.indexOf(m[0])), b = Math.max(a, YRS.indexOf(m[m.length - 1])); return [a, b]; }
+  function yKey(a, b) { return a === b ? YRS[a] : YRS[a] + '-' + YRS[b]; }
+  function yPaint(a, b) {
+    var el = $('lbr'), n = YRS.length, pc = function (i) { return n > 1 ? i / (n - 1) * 100 : 0; };
+    el.querySelector('#lrfill').style.cssText = 'left:' + pc(a) + '%;width:' + (pc(b) - pc(a)) + '%';
+    [].forEach.call(el.querySelectorAll('.lrdot'), function (x) { x.classList.toggle('on', +x.dataset.i >= a && +x.dataset.i <= b); });
+    [].forEach.call(el.querySelectorAll('.lrdot2'), function (x) { x.classList.toggle('in', +x.dataset.i >= a && +x.dataset.i <= b); });
+    el.querySelector('#lr0').value = a; el.querySelector('#lr1').value = b;
+  }
+  function ySlider() {
+    var el = $('lbr'), n = YRS.length; if (n < 2) { el.innerHTML = ''; return; }
+    if (!el.firstChild) {
+      var pc = function (i) { return i / (n - 1) * 100; };
+      el.innerHTML = '<div class="lrc"><div class="lrlab">' + YRS.map(function (y, i) { return '<span class="lrdot2" data-i="' + i + '" style="left:' + pc(i) + '%">\u2019' + y.slice(2) + '</span>'; }).join('') + '</div>' +
+        '<div class="lrg"><div class="lrtrack"></div><div class="lrfill" id="lrfill"></div>' + YRS.map(function (y, i) { return '<div class="lrdot" data-i="' + i + '" title="' + y + '" style="left:' + pc(i) + '%"></div>'; }).join('') +
+        '<input type="range" id="lr0" min="0" max="' + (n - 1) + '" step="1" aria-label="From season"><input type="range" id="lr1" min="0" max="' + (n - 1) + '" step="1" aria-label="To season"></div></div>';
+      var go = function (a, b) { var k = yKey(a, b); if (k !== ST.season) { ST.season = k; ls('dtf.sl.yrs', k); loadSeason(); } };
+      el.addEventListener('input', function (e) { var a = +el.querySelector('#lr0').value, b = +el.querySelector('#lr1').value; if (e.target.id === 'lr0') a = Math.min(a, b); else b = Math.max(a, b); yPaint(a, b); el._v = [a, b]; });
+      el.addEventListener('change', function (e) { if (e.target.id === 'lr0' || e.target.id === 'lr1') { var v = el._v || yIdx(); go(v[0], v[1]); } });
+      el.addEventListener('click', function (e) { var t = e.target.closest('.lrdot, .lrdot2'); if (t) go(+t.dataset.i, +t.dataset.i); });
+    }
+    var ix = yIdx(); yPaint(ix[0], ix[1]);
+  }
   function loadSeason() {
     $('out').innerHTML = '<p class="none">Loading ' + esc(ST.season || 'the season') + '&hellip;</p>';
     window.DTFLog.leaderboard(null, ST.season || undefined).then(function (d) {
       D = d; LG = { sc: d.sc }; D.name = d.name;
+      if (!YRS.length) {
+        for (var y = 2021; y <= Number(d.current); y++) YRS.push(String(y));
+        var sv = ls('dtf.sl.yrs'), m = sv ? sv.split('-') : []; 
+        if (!ST.season && sv && YRS.indexOf(m[0]) >= 0 && YRS.indexOf(m[m.length - 1]) >= 0) { ST.season = sv; return loadSeason(); }
+        if (!ST.season) ST.season = d.current;
+      }
+      var span = d.season.split('-'), ny = span.length > 1 ? Number(span[1]) - Number(span[0]) + 1 : 1;
+      if (ny > 1) D.rows.forEach(function (r) { for (var k in r.s) if (typeof r.s[k] === 'number') r.s[k] /= ny; });   // average per season
+      D.ny = ny;
       D.rows.forEach(function (r) { var t = 0, saw = false; RECT.forEach(function (k) { if (typeof r.s[k] === 'number') { t += r.s[k]; saw = true; } }); r.s.rec_pos = saw ? t : (r.s.rec || 0); });
       if (ST.S) ST.S.forEach(function (x) { normSc(x.sc); });
-      if (!ST.season) {
-        ST.season = d.current; var ys = []; for (var y = 2021; y <= Number(d.current); y++) ys.push(y);
-        $('season').innerHTML = ys.reverse().map(function (y) { return '<option' + (String(y) === ST.season ? ' selected' : '') + '>' + y + '</option>'; }).join('');
-      }
       if (!ST.S || ST.S.length !== 3) ST.S = [{ p: 'sf', sc: preset('sf') }, { p: 'league', sc: preset('league') }, { p: 'custom', sc: preset('league') }];
       else ST.S.forEach(function (x) { if (x.p === 'league') x.sc = preset('league'); else if (x.p === 'sf') x.sc = preset('sf'); });
-      sync();
-      $('status').textContent = d.rows.length.toLocaleString() + ' players, ' + d.season + ' regular season';
+      sync(); ySlider();
+      $('status').textContent = d.rows.length.toLocaleString() + ' players, ' + (ny > 1 ? d.season.replace('-', '\u2013') + ' regular seasons, averaged per season (a player who missed a season is averaged with a zero)' : d.season + ' regular season');
       renderSides(); view();
     }).catch(function () { $('out').innerHTML = '<p class="none">Couldn&rsquo;t load the season stats. Check your connection and try again.</p>'; });
   }
