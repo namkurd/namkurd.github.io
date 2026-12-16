@@ -29,7 +29,7 @@
   function loadDB(ids) {
     if (dbP) return dbP;
     return (dbP = fetch('/data/players_slim.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { return {}; }).then(function (s) {
-      return ids.every(function (i) { return s[i]; }) ? s : fetch(API + '/players/nfl').then(function (r) { return r.json(); }).catch(function () { return s; });
+      return ids.every(function (i) { return s[i]; }) ? s : fetch(API + '/players/nfl').then(function (r) { return r.json(); }).then(function (db) { var o = ['QB', 'RB', 'WR', 'TE']; Object.keys(db).forEach(function (id) { var p = db[id]; if (p && p.position && o.indexOf(p.position) < 0 && ['K', 'DEF', 'FB'].indexOf(p.position) < 0) { var f = (p.fantasy_positions || []).filter(function (x) { return o.indexOf(x) >= 0; })[0]; if (f) p.position = f; } }); return db; }).catch(function () { return s; });
     }));
   }
   function label(db, pid) {

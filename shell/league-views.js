@@ -45,7 +45,10 @@
     });
   }
   // player names, positions and teams, kept on the phone: pid -> [name, pos, team]
-  function loadDB() { return once('db', function () { return fetch(API + '/players/nfl').then(function (r) { return r.json(); }); }); }
+  function offDB(db) {   // a defender also eligible on offense (Travis Hunter: DB/WR) is listed at his offensive position
+    var o = ['QB', 'RB', 'WR', 'TE']; Object.keys(db || {}).forEach(function (id) { var p = db[id]; if (p && p.position && o.indexOf(p.position) < 0 && p.position !== 'K' && p.position !== 'DEF' && p.position !== 'FB') { var f = (p.fantasy_positions || []).filter(function (x) { return o.indexOf(x) >= 0; })[0]; if (f) p.position = f; } }); return db;
+  }
+  function loadDB() { return once('db', function () { return fetch(API + '/players/nfl').then(function (r) { return r.json(); }).then(offDB); }); }
   // slim copy (built hourly, ~120KB) answers name lookups; the full 2.5MB list is fetched only if it lacks one of the ids or fails to load
   function slim() { return once('dbslim', function () { return fetch('/data/players_slim.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }); }); }
   function loadDBFor(ids) {
