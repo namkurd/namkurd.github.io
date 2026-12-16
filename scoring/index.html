@@ -33,6 +33,8 @@
   .up { color: #4fd18b; } .dn { color: #ff7b7b; } .z { color: var(--dtf-dim); }
   .pQB { color: #f87171; } .pRB { color: #34d399; } .pWR { color: #60a5fa; } .pTE { color: #fbbf24; } .pK { color: #c084fc; } .pDEF { color: #a8a29e; }
   .rules td input { width: 62px; text-align: right; padding: 3px 5px; }
+  .rules input.ed { background: color-mix(in srgb, var(--dtf-accent) 38%, transparent); border-color: var(--dtf-accent); font-weight: 700; }
+  #out { overflow-anchor: none; }
   .rules tr.chg td { background: color-mix(in srgb, var(--dtf-accent) 9%, transparent); }
   .rules td.k { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
   .rules .grp td { font-size: .64rem; text-transform: uppercase; letter-spacing: .06em; color: var(--dtf-dim); border-top: 0; padding-top: 10px; }
@@ -321,18 +323,19 @@
     IDPK.forEach(function (k) { all[k] = 1; });
     var ak = Object.keys(all).filter(function (k) { return IDPK.indexOf(k) >= 0 || ac.some(function (i) { return typeof ST.S[i].sc[k] === 'number'; }) || typeof BASE[k] === 'number'; }).sort(function (a, b) { return grpOf(a) - grpOf(b) || (lab(a) < lab(b) ? -1 : 1); });
     var g = -1, rr = '';
+    var orig = {}; ac.forEach(function (i) { var o = ST.S[i].p === 'custom' ? (ST.S[i].o || DEFP[i]) : null; orig[i] = o ? preset(o) : null; });
     ak.forEach(function (k) {
       if (IDPK.indexOf(k) < 0 && !(ac.some(function (i) { return ST.S[i].sc[k]; }) || BASE[k])) return;
       if (grpOf(k) !== g) { g = grpOf(k); rr += '<tr class="grp"><td colspan="' + (ac.length + 1) + '">' + GN[g] + '</td></tr>'; }
       var vals = ac.map(function (i) { return ST.S[i].sc[k] || 0; }), chg = vals.some(function (v) { return v !== vals[0]; });
-      rr += '<tr' + (chg ? ' class="chg"' : '') + '><td class="l k" title="' + esc(k) + '">' + esc(lab(k)) + '</td>' + ac.map(function (i) { return '<td><input type="number" step="0.01" data-i="' + i + '" data-k="' + esc(k) + '" value="' + (ST.S[i].sc[k] || 0) + '"></td>'; }).join('') + '</tr>';
+      rr += '<tr' + (chg ? ' class="chg"' : '') + '><td class="l k" title="' + esc(k) + '">' + esc(lab(k)) + '</td>' + ac.map(function (i) { return '<td><input type="number" step="0.01"' + (orig[i] && (ST.S[i].sc[k] || 0) !== (orig[i][k] || 0) ? ' class="ed" title="Changed (was ' + (orig[i][k] || 0) + ')"' : '') + ' data-i="' + i + '" data-k="' + esc(k) + '" value="' + (ST.S[i].sc[k] || 0) + '"></td>'; }).join('') + '</tr>';
     });
     out += '<!--S:rules--><h2>Scoring rules</h2><div class="card"><details id="edr"' + (ST.edOpen ? ' open' : '') + '><summary>Edit the rules (points per unit)</summary><p class="lede" style="margin-top:8px">Type a new value to try it in any set. Highlighted rows differ between sets. Edits change that set only; the saved baseline stays until you press &ldquo;Save as my SF PPR baseline&rdquo;.</p><div class="tw"><table class="rules"><thead><tr><th class="l">Rule</th>' + ac.map(function (i) { return '<th>' + NAMES[i] + '</th>'; }).join('') + '</tr></thead><tbody>' + rr + '</tbody></table></div></details></div>';
     var secs = {}; out.split('<!--S:').slice(1).forEach(function (c) { var i = c.indexOf('-->'); secs[c.slice(0, i)] = c.slice(i + 3); });
-    var fe = document.activeElement, fk = fe && fe.dataset && fe.dataset.k ? [fe.dataset.i, fe.dataset.k, fe.selectionStart] : null, sy = window.scrollY;
-    $('out').innerHTML = ['index', 'vor', 'favor', 'iso', 'relate', 'players', 'rules'].map(function (k) { return secs[k] || ''; }).join('');
+    var fe = document.activeElement, fk = fe && fe.dataset && fe.dataset.k ? [fe.dataset.i, fe.dataset.k, fe.selectionStart] : null, sy = window.scrollY, at = fk ? fe.getBoundingClientRect().top : null;
+    $('out').innerHTML = ['index', 'vor', 'favor', 'iso', 'players', 'rules'].map(function (k) { return secs[k] || ''; }).join('');
     window.scrollTo(window.scrollX, sy);
-    if (fk) { var nf = document.querySelector('input[data-i="' + fk[0] + '"][data-k="' + fk[1] + '"]'); if (nf) { nf.focus(); try { nf.setSelectionRange(fk[2], fk[2]); } catch (e) {} } }
+    if (fk) { var nf = document.querySelector('input[data-i="' + fk[0] + '"][data-k="' + fk[1] + '"]'); if (nf) { nf.focus({ preventScroll: true }); try { nf.setSelectionRange(fk[2], fk[2]); } catch (e) {} window.scrollBy(0, nf.getBoundingClientRect().top - at); } }
   }
   document.addEventListener('toggle', function (e) { if (e.target && e.target.id === 'edr') ST.edOpen = e.target.open; }, true);
   var edT = 0;   // rule values apply as you type (after a short pause), no need to press Enter or leave the box
@@ -342,7 +345,7 @@
   });
   function applyRule(t, v) {
     var si = Number(t.dataset.i), k = t.dataset.k; ST.S[si].sc[k] = v;
-    if (ST.S[si].p !== 'custom') { ST.S[si].p = 'custom'; renderSides(); }
+    if (ST.S[si].p !== 'custom') { ST.S[si].o = ST.S[si].p; ST.S[si].p = 'custom'; renderSides(); }
     sync(); persist(); view();
   }
 
@@ -372,28 +375,6 @@
     o += '<div class="tw"><table class="heat"><thead><tr><th class="l">Pos</th>' + ac.map(function (i) { return '<th>' + NAMES[i] + (i === ST.norm ? ' (100)' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       show0.map(function (p) { var base = mv(N, p, m); return '<tr><td class="l p' + p + '"><b>' + p + '</b></td>' + ac.map(function (i) { return i === ST.norm ? '<td class="h"><b>100</b><small class="z" style="display:block;font-size:.62rem">' + f1(base) + '</small></td>' : idxCell(mv(VS[i], p, m), base); }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>';
 
-    /* relationships between positions */
-    var core = show0.filter(function (p) { return p !== 'K' && p !== 'DEF'; }), pairs = [];
-    for (var a = 0; a < core.length; a++) for (var b = a + 1; b < core.length; b++) pairs.push([core[a], core[b]]);
-    var ratio = function (V, pr) { var d = mv(V, pr[1], m); return d ? mv(V, pr[0], m) / d : null; };
-    o += '<!--S:relate--><h2>How the positions relate</h2><div class="card"><p class="lede"><b>Ratios.</b> One position&rsquo;s value divided by another&rsquo;s, on the chosen measure. 1.50 for QB:RB means a QB position is worth 1.5 times an RB position. The change under each set is against ' + NAMES[ST.norm] + '.</p>';
-    o += '<div class="tw"><table class="heat"><thead><tr><th class="l">Pair</th>' + ac.map(function (i) { return '<th>' + NAMES[i] + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      pairs.map(function (pr) { var nb = ratio(N, pr); return '<tr><td class="l"><b class="p' + pr[0] + '">' + pr[0] + '</b> : <b class="p' + pr[1] + '">' + pr[1] + '</b></td>' + ac.map(function (i) { var r = ratio(VS[i], pr); if (r == null) return '<td class="z">&ndash;</td>'; var ch = nb && i !== ST.norm ? (r / nb - 1) * 100 : null; return '<td class="h"' + (ch != null && Math.abs(ch) >= 2 ? ' style="' + heat(ch, 40) + '"' : '') + '><b>' + r.toFixed(2) + '</b>' + (ch != null ? '<small style="display:block;font-size:.62rem" class="' + (Math.abs(ch) < 2 ? 'z' : ch > 0 ? 'up' : 'dn') + '">' + sg(ch, 0) + '%</small>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
-
-    var anchor = core.indexOf(ST.ladder) >= 0 ? ST.ladder : core[0], ranks = [1, 3, 6, 12, 24];
-    var eq = function (V, y, target) { var l = V.byPos[y], best = 0, bd = 1e9; l.forEach(function (x, i) { var d = Math.abs(x.vor - target); if (d < bd) { bd = d; best = i + 1; } }); return best; };
-    var others = core.filter(function (p) { return p !== anchor; });
-    o += '<p class="lede" style="margin-top:14px"><b>Equivalent players.</b> What a top player at one position is worth in the others: the player at each other position with the closest value over replacement. &ldquo;' + anchor + '6 &rarr; RB4&rdquo; means a ' + anchor + '6 and an RB4 are about equally valuable. Green means the anchor is worth more than under ' + NAMES[ST.norm] + ' (it lines up with a better-ranked player elsewhere), red means less.</p>' +
-      '<div class="chips">' + core.map(function (p) { return '<button data-ladder="' + p + '"' + (anchor === p ? ' class="on"' : '') + '>' + p + ' is the anchor</button>'; }).join('') + '</div>';
-    o += '<div class="tw"><table><thead><tr><th class="l">' + anchor + ' rank</th><th class="l">Set</th>' + others.map(function (p) { return '<th class="p' + p + '">Equals ' + p + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      ranks.map(function (r) {
-        var nt = N.byPos[anchor][r - 1]; if (!nt) return '';
-        var nEq = {}; others.forEach(function (y) { nEq[y] = eq(N, y, nt.vor); });
-        return ac.map(function (i, k) {
-          var V = VS[i], t = V.byPos[anchor][r - 1]; if (!t) return '';
-          return '<tr><td class="l">' + (k === 0 ? '<b>' + anchor + r + '</b>' : '') + '</td><td class="l' + (i === ST.norm ? '' : ' z') + '">' + NAMES[i] + '</td>' + others.map(function (y) { var e = eq(V, y, t.vor), d = e - nEq[y]; return '<td class="' + (i === ST.norm || d === 0 ? '' : d < 0 ? 'up' : 'dn') + '">' + y + e + '</td>'; }).join('') + '</tr>';
-        }).join('');
-      }).join('') + '</tbody></table></div></div>';
     return o;
   }
   function cvSel(VS) {
@@ -429,7 +410,7 @@
 
   /* ---------- wiring ---------- */
   function setSet(i, id) {
-    ST.S[i].p = id; ST.S[i].sc = id === 'none' ? {} : id === 'custom' ? ST.S[i].sc : preset(id); sync(); persist(); renderSides(); view();
+    ST.S[i].p = id; if (id !== 'custom') delete ST.S[i].o; ST.S[i].sc = id === 'none' ? {} : id === 'custom' ? ST.S[i].sc : preset(id); sync(); persist(); renderSides(); view();
   }
   document.addEventListener('change', function (e) {
     var t = e.target;
@@ -454,9 +435,8 @@
   });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.r != null) { var ri = Number(b.dataset.r), rp = ST.S[ri].p === 'custom' ? DEFP[ri] : ST.S[ri].p; return setSet(ri, rp); }
+    if (b.dataset.r != null) { var ri = Number(b.dataset.r), rp = ST.S[ri].p === 'custom' ? (ST.S[ri].o || DEFP[ri]) : ST.S[ri].p; return setSet(ri, rp); }
     if (b.dataset.vm) { ST.vm = b.dataset.vm; return view(); }
-    if (b.dataset.ladder) { ST.ladder = b.dataset.ladder; return view(); }
     if (b.dataset.sa != null) {
       var si = Number(b.dataset.sa), cn = ST.S[si].p.indexOf('sv:') === 0 ? ST.S[si].p.slice(3) : '', nm = prompt('Name for this rule set', cn); if (nm == null) return; nm = nm.trim().slice(0, 60); if (!nm) return;
       if (SAVES[nm] && nm !== cn && !confirm('Replace the saved set \u201c' + nm + '\u201d?')) return;
