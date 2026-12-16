@@ -105,8 +105,8 @@
   /* ---------- state ---------- */
   var D = null, LG = null, ST = { season: '', S: null, fr: 0, to: 2, norm: 0, vm: 'total', ladder: 'QB', pos: '', sort: 'b', shown: 40, met: 'share', R: null, rp: 'league', alloc: 'hist' };
   var NAMES = ['Baseline', 'Current rules', 'Proposed'];
-  var saved = load('dtf.sl.state', null); if (saved) { ST.S = saved.S || null; ST.fr = saved.fr != null ? saved.fr : ST.fr; ST.to = saved.to != null ? saved.to : ST.to; ST.norm = saved.norm != null ? saved.norm : 0; ST.R = saved.R || null; ST.rp = saved.rp || 'league'; ST.alloc = saved.alloc || 'hist'; if (saved.pf != null) ST.pf = saved.pf; if (saved.pt != null) ST.pt = saved.pt; if (saved.cf != null) ST.cf = saved.cf; if (saved.ct != null) ST.ct = saved.ct; if (saved.cvp) ST.cvp = saved.cvp; if (saved.ff != null) ST.ff = saved.ff; if (saved.ft != null) ST.ft = saved.ft; }
-  function persist() { ls('dtf.sl.state', JSON.stringify({ S: ST.S, fr: ST.fr, to: ST.to, norm: ST.norm, R: ST.R, rp: ST.rp, alloc: ST.alloc, ff: ST.ff, ft: ST.ft, cf: ST.cf, ct: ST.ct, pf: ST.pf, pt: ST.pt, cvp: ST.cvp })); }
+  var saved = load('dtf.sl.state', null); if (saved) { ST.S = saved.S || null; ST.fr = saved.fr != null ? saved.fr : ST.fr; ST.to = saved.to != null ? saved.to : ST.to; ST.norm = saved.norm != null ? saved.norm : 0; ST.R = saved.R || null; ST.rp = saved.rp || 'league'; ST.alloc = saved.alloc || 'hist'; if (saved.pf != null) ST.pf = saved.pf; if (saved.pt != null) ST.pt = saved.pt; if (saved.pcf != null) ST.pcf = saved.pcf; if (saved.pct != null) ST.pct = saved.pct; if (saved.pcp) ST.pcp = saved.pcp; if (saved.cf != null) ST.cf = saved.cf; if (saved.ct != null) ST.ct = saved.ct; if (saved.cvp) ST.cvp = saved.cvp; if (saved.ff != null) ST.ff = saved.ff; if (saved.ft != null) ST.ft = saved.ft; }
+  function persist() { ls('dtf.sl.state', JSON.stringify({ S: ST.S, fr: ST.fr, to: ST.to, norm: ST.norm, R: ST.R, rp: ST.rp, alloc: ST.alloc, ff: ST.ff, ft: ST.ft, cf: ST.cf, ct: ST.ct, pcf: ST.pcf, pct: ST.pct, pcp: ST.pcp, pf: ST.pf, pt: ST.pt, cvp: ST.cvp })); }
   function act() { return [0, 1, 2].filter(function (i) { return ST.S[i].p !== 'none'; }); }
   function sync() { var a = act(); if (a.length < 2) { ST.S.forEach(function (x, i) { if (x.p === 'none') { x.p = i === 1 ? 'league' : 'custom'; x.sc = preset(x.p === 'custom' ? 'league' : x.p); } }); a = act(); } if (a.indexOf(ST.fr) < 0) ST.fr = a[0]; if (a.indexOf(ST.to) < 0 || ST.to === ST.fr) ST.to = a.filter(function (i) { return i !== ST.fr; })[0]; if (a.indexOf(ST.norm) < 0) ST.norm = a[0]; ST.A = ST.S[ST.fr].sc; ST.B = ST.S[ST.to].sc; }
   var DEFP = ['sf', 'league', 'league'];
@@ -280,7 +280,7 @@
           acs.map(function (i) { var V = VS[i]; return '<td' + (i === acs[0] ? ' class="z"' : '') + '>' + f2(V.starters[p] ? shr(V, p) / V.starters[p] : 0) + '%</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>' +
       '<p class="lede" style="margin:6px 0 0"><b>How to read it.</b> <b>Starters</b> is how many players across the whole league start at that position (every team&rsquo;s slots, flex and superflex included). <b>Rostered</b> adds the bench. Numbers joined by an arrow (14&rarr;12) mean the count changed from one set to the next: the scoring changed which players are best, so flex and bench spots move between positions. <b>Repl</b> and <b>Top-1</b> are season points; the top player&rsquo;s value over replacement is Top-1. <b>Share</b> is the position&rsquo;s part of the league&rsquo;s total starter value. <b>Per starter</b> divides that share by the number of starters, so a position with one slot per team (TE, K, DEF) can be compared fairly with one that fills many (WR).</p>';
-    out += curves(VS, show) + '</div>';
+    out += curves(VS, show) + curves(VS, show, true) + '</div>';
 
     /* each rule on its own: change only that rule from A to B and see what it does to positional value */
     var MET = { share: ['Share of total value (percentage points)', 1], repl: ['Replacement level (points)', 1], elite: ['Top-12 average value over replacement (points)', 1] };
@@ -306,7 +306,7 @@
     var P = pairSel('pf', 'pt'), PA = VS[P.fr], PB = VS[P.to];
     var pcs = function (id, cur) { return '<select id="' + id + '">' + P.list.map(function (i) { return '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + NAMES[i] + '</option>'; }).join('') + '</select>'; };
     var pctl = '<div class="fcmp" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 8px"><label class="lede" style="margin:0"><b>From</b> ' + pcs('plf', P.fr) + '</label><label class="lede" style="margin:0"><b>To</b> ' + pcs('plt', P.to) + '</label></div>';
-    var ids = PA.P.filter(function (x) { return (x.vor > 0 || PB.byId[x.id].vor > 0 || x.pts > 0 || PB.byId[x.id].pts > 0);   // everyone who scored, below-replacement players included (they sort to the bottom) });
+    var ids = PA.P.filter(function (x) { return (x.vor > 0 || PB.byId[x.id].vor > 0 || x.pts > 0 || PB.byId[x.id].pts > 0); });   // everyone who scored, below-replacement players included (they sort to the bottom)
     var rows = ids.map(function (x) { var y = PB.byId[x.id]; return { id: x.id, name: x.r.name, pos: x.pos, team: x.r.team, a: x, b: y, d: y.vrk - x.vrk, dpos: x.posrk - y.posrk }; });
     if (ST.pos) rows = rows.filter(function (r) { return r.pos === ST.pos; });
     var sorter = { b: function (a, b) { return a.b.vrk - b.b.vrk; }, up: function (a, b) { return (b.a.vrk - b.b.vrk) - (a.a.vrk - a.b.vrk); }, dn: function (a, b) { return (a.a.vrk - a.b.vrk) - (b.a.vrk - b.b.vrk); }, a: function (a, b) { return a.a.vrk - b.a.vrk; } }[ST.sort];
@@ -385,22 +385,22 @@
     var to = a.indexOf(ST.pt) >= 0 && ST.pt !== fr ? ST.pt : (ST.to !== fr && a.indexOf(ST.to) >= 0 ? ST.to : a.filter(function (i) { return i !== fr; })[0]);
     ST.pf = fr; ST.pt = to; return { fr: fr, to: to, list: a };
   }
-  function cvSel(VS) {
-    var a = act(), lo = a.filter(function (i) { return i < 2; }), hi = a;
-    var fr = a.indexOf(ST.cf) >= 0 ? ST.cf : (a.indexOf(ST.fr) >= 0 ? ST.fr : a[0]), to = a.indexOf(ST.ct) >= 0 && ST.ct !== fr ? ST.ct : (ST.to !== fr ? ST.to : a.filter(function (i) { return i !== fr; })[0]);
+  function cvSel(VS, K) {
+    var a = act(), kf = K ? 'pcf' : 'cf', kt = K ? 'pct' : 'ct';
+    var fr = a.indexOf(ST[kf]) >= 0 ? ST[kf] : (a.indexOf(ST.fr) >= 0 ? ST.fr : a[0]), to = a.indexOf(ST[kt]) >= 0 && ST[kt] !== fr ? ST[kt] : (ST.to !== fr ? ST.to : a.filter(function (i) { return i !== fr; })[0]);
     if (to == null || to === fr) to = a.filter(function (i) { return i !== fr; })[0];
-    ST.cf = fr; ST.ct = to; return { fr: fr, to: to, list: a };
+    ST[kf] = fr; ST[kt] = to; return { fr: fr, to: to, list: a };
   }
-  function curves(VS, show0) {
-    var C = cvSel(VS), A = VS[C.fr], B = VS[C.to], show = show0.slice();
+  function curves(VS, show0, K) {   // K: points scored instead of value over replacement
+    var C = cvSel(VS, K), pre = K ? 'pc' : 'cv', val = K ? 'pts' : 'vor', A = VS[C.fr], B = VS[C.to], show = show0.slice();
     var W = 640, H = 230, L = 36, Rr = 10, T = 12, Bm = 26, N = 40, mxv = 0;
-    var cur = function (V, p) { return V.byPos[p].slice(0, N).map(function (x) { return x.vor; }); };
-    var on = ST.cvp || { QB: 1, RB: 1, WR: 1, TE: 1 }, allPos = show;
+    var cur = function (V, p) { return V.byPos[p].slice(0, N).map(function (x) { return x[val]; }); };
+    var on = ST[pre + 'p'] || { QB: 1, RB: 1, WR: 1, TE: 1 }, allPos = show;
     show = show.filter(function (p) { return on[p]; });
     var cs = function (id, cur) { return '<select id="' + id + '">' + C.list.map(function (i) { return '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + NAMES[i] + '</option>'; }).join('') + '</select>'; };
-    var ctl = '<div class="fcmp" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 8px"><label class="lede" style="margin:0"><b>Baseline</b> (dashed) ' + cs('cvf', C.fr) + '</label><label class="lede" style="margin:0"><b>Compare</b> (solid) ' + cs('cvt', C.to) + '</label></div><div class="chips" style="margin:0 0 8px">' + allPos.map(function (p) { return '<button data-cvp="' + p + '"' + (on[p] ? ' class="on"' : '') + '>' + p + '</button>'; }).join('') + '</div>';
+    var ctl = '<div class="fcmp" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 8px"><label class="lede" style="margin:0"><b>Baseline</b> (dashed) ' + cs(pre + 'f', C.fr) + '</label><label class="lede" style="margin:0"><b>Compare</b> (solid) ' + cs(pre + 't', C.to) + '</label></div><div class="chips" style="margin:0 0 8px">' + allPos.map(function (p) { return '<button data-cvp="' + pre + p + '"' + (on[p] ? ' class="on"' : '') + '>' + p + '</button>'; }).join('') + '</div>';
     show.forEach(function (p) { [A, B].forEach(function (V) { var c = cur(V, p); if (c.length) mxv = Math.max(mxv, c[0]); }); });
-    var head = function (inner) { return '<h2 style="margin-top:16px">Value curves</h2>' + ctl + inner; };
+    var head = function (inner) { return '<h2 style="margin-top:16px">' + (K ? 'Points curves' : 'Value curves') + '</h2>' + ctl + inner; };
     if (!mxv) return head('<p class="none">Pick at least one position.</p>');
     var X = function (i) { return L + i / (N - 1) * (W - L - Rr); }, Y = function (v) { return T + (1 - Math.max(0, v) / mxv) * (H - T - Bm); };
     var g = '';
@@ -413,7 +413,7 @@
       });
     });
     var leg = show.map(function (p) { return '<span class="p' + p + '"><b>' + p + '</b></span>'; }).join(' &nbsp; ');
-    return head('<p class="lede">Value over replacement for the best 40 at each position, by their rank at the position. <b>Solid = ' + NAMES[C.to] + ', dashed = ' + NAMES[C.fr] + '.</b> A steeper, taller curve means the top of that position is scarcer and worth more. Where a curve crosses zero is the replacement line. ' + leg + '</p><svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="Value over replacement by position rank">' + g + '<text x="' + (W / 2) + '" y="' + (H - 0) + '" text-anchor="middle" font-size="8" fill="var(--dtf-dim)"></text></svg>');
+    return head('<p class="lede">' + (K ? 'Season points scored' : 'Value over replacement') + ' for the best 40 at each position, by their rank at the position. <b>Solid = ' + NAMES[C.to] + ', dashed = ' + NAMES[C.fr] + '.</b> ' + (K ? 'Shows how each scoring set stretches or flattens the scoring at each position, before replacement level is considered.' : 'A steeper, taller curve means the top of that position is scarcer and worth more. Where a curve crosses zero is the replacement line.') + ' ' + leg + '</p><svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="' + (K ? 'Points scored' : 'Value over replacement') + ' by position rank">' + g + '<text x="' + (W / 2) + '" y="' + (H - 0) + '" text-anchor="middle" font-size="8" fill="var(--dtf-dim)"></text></svg>');
   }
 
   /* ---------- wiring ---------- */
@@ -432,6 +432,8 @@
     if (t.id === 'cvt') { ST.ct = Number(t.value); if (ST.cf === ST.ct) ST.cf = null; persist(); return view(); }
     if (t.id === 'plf') { ST.pf = Number(t.value); if (ST.pt === ST.pf) ST.pt = null; ST.shown = 40; persist(); return view(); }
     if (t.id === 'plt') { ST.pt = Number(t.value); if (ST.pf === ST.pt) ST.pf = null; ST.shown = 40; persist(); return view(); }
+    if (t.id === 'pcf') { ST.pcf = Number(t.value); if (ST.pct === ST.pcf) ST.pct = null; persist(); return view(); }
+    if (t.id === 'pct') { ST.pct = Number(t.value); if (ST.pcf === ST.pct) ST.pcf = null; persist(); return view(); }
     if (t.id === 'alloc') { ST.alloc = t.value; persist(); renderSides(); return view(); }
     if (t.id === 'rpre') {
       var k = t.value; ST.rp = k; var lr = leagueRoster();
@@ -458,7 +460,7 @@
     }
     if (b.dataset.sv != null) { BASE = clone(ST.S[Number(b.dataset.sv)].sc); ls('dtf.sl.base', JSON.stringify(BASE)); b.textContent = 'Saved'; setTimeout(function () { b.textContent = 'Save as my SF PPR baseline'; }, 1400); return; }
     if (b.dataset.pos != null) { ST.pos = b.dataset.pos; ST.shown = 40; return view(); }
-    if (b.dataset.cvp) { var cp = ST.cvp || { QB: 1, RB: 1, WR: 1, TE: 1 }; cp = Object.assign({}, cp); if (cp[b.dataset.cvp]) delete cp[b.dataset.cvp]; else cp[b.dataset.cvp] = 1; ST.cvp = cp; persist(); return view(); }
+    if (b.dataset.cvp) { var pk = b.dataset.cvp.slice(0, 2) + 'p', ps = b.dataset.cvp.slice(2), cp = Object.assign({}, ST[pk] || { QB: 1, RB: 1, WR: 1, TE: 1 }); if (cp[ps]) delete cp[ps]; else cp[ps] = 1; ST[pk] = cp; persist(); return view(); }
     if (b.dataset.met) { ST.met = b.dataset.met; return view(); }
     if (b.dataset.sort) { ST.sort = b.dataset.sort; return view(); }
     if (b.dataset.more) { ST.shown += 40; return view(); }
