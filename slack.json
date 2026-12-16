@@ -27,20 +27,36 @@
    "href": "https://dtf-club.slack.com/archives/CCFN6K3EX/p1796913679879469"
   },
   {
-   "title": "Week 13 Standings *Sent using* Claude",
+   "title": "Week 14 Standings *Sent using* Claude",
    "needs_summary": true,
    "channel": "standings",
-   "messages": 14,
+   "messages": 21,
    "people": 5,
-   "href": "https://dtf-club.slack.com/archives/C048A37TBA5/p1796730039147609"
+   "href": "https://dtf-club.slack.com/archives/C048A37TBA5/p1797334910929309"
   },
   {
-   "title": "Gave a handicap and he still couldn't get it done",
+   "title": "Questions for the pod?!? Right now our people are hard at…",
    "needs_summary": true,
-   "channel": "gameday",
-   "messages": 12,
-   "people": 6,
-   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1796728287085539"
+   "channel": "podcast",
+   "messages": 17,
+   "people": 5,
+   "href": "https://dtf-club.slack.com/archives/CCFGS58UQ/p1797354013425609"
+  },
+  {
+   "title": "Since the current rules establish that extreme outlier…",
+   "needs_summary": true,
+   "channel": "league-suggestions",
+   "messages": 19,
+   "people": 4,
+   "href": "https://dtf-club.slack.com/archives/CCG47441Z/p1797370184650729"
+  },
+  {
+   "title": "We got year end stats with first downs and some interesting…",
+   "needs_summary": true,
+   "channel": "stats",
+   "messages": 20,
+   "people": 2,
+   "href": "https://dtf-club.slack.com/archives/CCP19EKST/p1797346581907859"
   },
   {
    "title": "Sleeper style matchups page is live (with QBs on top), live…",
@@ -51,5 +67,5 @@
    "href": "https://dtf-club.slack.com/archives/C06ARECPAN4/p1796829855621179"
   }
  ],
- "generatedAt": "2026-12-15T08:54:32Z"
+ "generatedAt": "2026-12-16T05:11:55Z"
 }
