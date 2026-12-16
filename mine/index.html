@@ -89,7 +89,8 @@
   function startLabel(ms) { if (!ms) return ''; var d = new Date(ms); return d.toLocaleDateString([], { weekday: 'short' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s*([AP])M$/i, '$1').toLowerCase(); }
   function loadStats(D, w) { D.stats = D.stats || {}; return D.stats[w] || (D.stats[w] = U.jg('/stats/nfl/regular/' + (D.lg.season || D.L.season) + '/' + w).catch(function () { return {}; })); }
   function myRoster(D) {   // the roster id that is you in this league, from what is saved (or the Hub / Rumble Central picks)
-    var uid = mineMap()[D.L.id], i, r;
+    var uid = mineMap()[D.L.id], i, r, as = /[?&]as=([^&]*)/.exec(location.search);
+    if (as && D.L.dtf) { var an = decodeURIComponent(as[1]).toLowerCase(); DTFMGR.forEach(function (m) { if (String(m.name).toLowerCase() === an) uid = m.sleeper_user_id; }); if (uid) for (i = 0; i < D.rosters.length; i++) if (D.rosters[i].owner_id === uid) return D.rosters[i].roster_id; }
     if (!uid && D.L.dtf) { var nm = (function () { try { return JSON.parse(LS.get('dtf.me') || 'null'); } catch (e) { return null; } })(); if (nm && nm.name) DTFMGR.forEach(function (m) { if (String(m.name).toLowerCase() === String(nm.name).toLowerCase()) uid = m.sleeper_user_id; }); }
     if (!uid && !D.L.dtf) {
       var rid = LS.get('rumbles.me.' + D.L.id), nm2 = LS.get('rumbles.me.' + D.L.id + '.name');
