@@ -25,7 +25,7 @@
   table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; table-layout: auto; }
   th { background: var(--dtf-panel); text-align: right; font-size: .62rem; text-transform: uppercase; letter-spacing: .03em; color: var(--dtf-dim); font-weight: 700; padding: 6px 5px; border-bottom: 1px solid var(--dtf-border); }
   td { text-align: right; padding: 3px 5px; height: 42px; border-bottom: 1px solid color-mix(in srgb, var(--dtf-border) 60%, transparent); line-height: 1.25; vertical-align: middle; }
-  th.l, td.l { text-align: left; }
+  th.l, td.l { text-align: left; } th.c, td.c { text-align: center; } td.c .a { font-weight: 700; } td.c .fx { margin-top: 1px; } td.c .tier { font-size: .68rem; line-height: 1.2; width: 30px; padding: 1px 0; } td.c .rk { display: inline-block; width: 26px; text-align: left; margin-left: 4px; }
   td .a { display: block; font-weight: 700; } td .b { display: block; font-size: .68rem; color: var(--dtf-dim); font-weight: 500; }
   tr.bn td { opacity: .92; }
   tr.sec td { height: 22px; padding: 0 8px; background: color-mix(in srgb, var(--dtf-bg) 75%, var(--dtf-panel)); color: var(--dtf-dim); font-size: .62rem; letter-spacing: .07em; text-transform: uppercase; text-align: left; font-weight: 700; }
@@ -157,12 +157,14 @@
     return o;
   }
   function abbr(n) { if (n.length <= 14) return n; var m = n.match(/^(\S)\S*\s+(.+)$/); return m ? m[1] + '. ' + m[2] : n; }
+  var FN = 0;
+  function flxN() { if (!FN) Object.keys(D.my && D.my.t || {}).forEach(function (k) { FN = Math.max(FN, D.my.t[k][3] || 0); }); return FN || 12; }
   function row(pid, o) {
     o = o || {};
     var x = info(pid, o.hist), g = x.g, t = dvpT(x.pos, g && g[0]), C = D.cur;
     var spread = g && g[2] != null ? (g[2] === 0 ? 'PK' : (g[2] > 0 ? '+' : '\u2212') + Math.abs(g[2])) : '';
     var impCol = g && g[4] != null ? ramp((g[4] - 16) / 12) : null;
-    var tier = x.t ? '<span class="a"><span class="tier" style="background:' + tierCol(x.t[0], x.t[2]) + '" title="Boris Chen tier ' + x.t[0] + ' of ' + x.t[2] + ' at ' + x.pos + '">T' + x.t[0] + '</span> #' + x.t[1] + '</span>' + (x.t[4] ? '<span class="b" title="Boris Chen flex ranking (FLX PPR): tier ' + x.t[3] + ', rank ' + x.t[4] + '">FLX T' + x.t[3] + ' #' + x.t[4] + '</span>' : '') : '<span class="b">&ndash;</span>';
+    var tier = x.t ? '<span class="a"><span class="tier" style="background:' + tierCol(x.t[0], x.t[2]) + '" title="Boris Chen tier ' + x.t[0] + ' of ' + x.t[2] + ' at ' + x.pos + '">T' + x.t[0] + '</span><span class="rk">#' + x.t[1] + '</span></span>' + (x.t[4] ? '<span class="a fx" title="Boris Chen flex ranking (FLX PPR): tier ' + x.t[3] + ', rank ' + x.t[4] + '"><span class="tier" style="background:' + tierCol(x.t[3], flxN()) + '">T' + x.t[3] + '</span><span class="rk">#' + x.t[4] + '</span></span>' : '') : '<span class="a">&ndash;</span>';
     var inj = x.inj ? '<span class="inj ' + x.inj + '" title="' + esc(x.injs) + '">' + (x.inj === 'O' ? 'OUT' : x.inj) + '</span>' : '';
     var l3c = x.l3 == null ? '' : (x.ppg != null && x.l3 > x.ppg + 1.5 ? 'up' : x.ppg != null && x.l3 < x.ppg - 1.5 ? 'dn' : '');
     var pp = (o.pp || C.pp)[pid], show = o.live != null ? o.live : C.live, hasPts = show && pp != null;
@@ -170,12 +172,12 @@
     return '<tr class="' + (o.cls || '') + '"><td class="l" style="padding-left:9px"><span class="a nm" style="color:' + (PC[x.pos] || 'inherit') + '" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(abbr(x.name)) + '</span><span class="b">' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span> \u00b7 ' : '') + esc(kick || (x.bye ? 'bye' : '')) + inj + '</span></td>' +
       '<td class="l">' + (g ? '<span class="a" style="color:' + (t == null ? 'inherit' : ramp(t)) + '">' + esc(oppText(g)) + wxIcons(g) + '</span><span class="b">' + spread + (g[3] != null ? ' \u00b7 ' + g[3] : '') + '</span>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
       '<td>' + '<span class="a">' + (hasPts ? Number(pp).toFixed(1) : f1(x.proj)) + '</span><span class="b" title="' + (hasPts ? 'Projection, then ' : '') + 'Implied team score (market total and spread)">' + (hasPts ? f1(x.proj) + (g && g[4] != null ? ' \u00b7 ' : '') : '') + (g && g[4] != null ? '<span style="color:' + impCol + '">' + f1(g[4]) + '</span>' : '') + '</span></td>' +
-      '<td>' + tier + '</td>' +
+      '<td class="c">' + tier + '</td>' +
       '<td><span class="a ' + l3c + '" title="' + (x.last.length ? 'Last ' + x.last.length + ': ' + x.last.map(f1).join(', ') : '') + '">' + (x.l3 == null ? '\u2013' : f1(x.l3)) + '</span><span class="b">' + [x.rank ? esc(x.pos) + x.rank : '', x.ppg != null ? f1(x.ppg) : ''].filter(Boolean).join(' \u00b7 ') + '</span></td>' +
       '<td class="l wide" style="min-width:172px">' + (x.team ? nextOpps(x.team, x.pos) : '') + '</td></tr>';
   }
   function thead(show) {
-    return '<thead><tr><th class="l">Player</th><th class="l" title="Opponent (colored by how soft the defense is for the position), point spread and over/under">Opp \u00b7 Line</th><th title="' + (show ? 'Points so far, then projection and the team\'s implied score' : 'Sleeper projection (league scoring), then the team\'s implied score from the betting market') + '">' + (show ? 'Pts' : 'Proj') + '</th><th title="Boris Chen tier (T1 best) and rank at the position">Boris</th><th title="Average of the last three games, then position rank and points per game this season">Form</th><th class="l wide">Next 4</th></tr></thead>';
+    return '<thead><tr><th class="l">Player</th><th class="l" title="Opponent (colored by how soft the defense is for the position), point spread and over/under">Opp \u00b7 Line</th><th title="' + (show ? 'Points so far, then projection and the team\'s implied score' : 'Sleeper projection (league scoring), then the team\'s implied score from the betting market') + '">' + (show ? 'Pts' : 'Proj') + '</th><th class="c" title="Boris Chen tier (T1 best) and rank at the position, with the flex tier and rank beneath for RB/WR/TE">Boris</th><th title="Average of the last three games, then position rank and points per game this season">Form</th><th class="l wide">Next 4</th></tr></thead>';
   }
   function table(body, show, cols) { return '<div class="tw"><table>' + thead(show) + '<tbody>' + body + '</tbody></table></div>'; }
 
@@ -219,7 +221,7 @@
     var tok = ST.tok, v = ST.tab === 'opp' ? oppView() : ST.tab === 'wire' ? wireView() : lineupView();
     Promise.resolve(v).then(function (h) {
       if (tok !== ST.tok) return;
-      $('out').innerHTML = h + '<p class="leg"><b>Opp</b> is colored by how soft that defense is for the position (green soft, red tough), with the spread (minus = favorite) and over/under underneath; &#128168; wind 15+ mph, &#10052;&#65039; freezing, &#127967; dome. <b>Proj</b> is Sleeper\'s projection in your scoring, with the team\'s implied score (from the spread and total) underneath, colored; live games show points, then projection and implied. <b>Boris</b> is the Boris Chen tier (T1 best) and position rank, with the flex (FLX) tier and rank beneath for RB/WR/TE. <b>Form</b> is the last-three average (green or red when 1.5+ off the season rate), then position rank and season PPG. Lines and weather: nflverse (' + ago() + '); tiers: borischen.co; kickoffs Eastern.</p>';
+      $('out').innerHTML = h + '<p class="leg"><b>Opp</b> is colored by how soft that defense is for the position (green soft, red tough), with the spread (minus = favorite) and over/under underneath; &#128168; wind 15+ mph, &#10052;&#65039; freezing, &#127967; dome. <b>Proj</b> is Sleeper\'s projection in your scoring, with the team\'s implied score (from the spread and total) underneath, colored; live games show points, then projection and implied. <b>Boris</b> is the Boris Chen tier (T1 best) and position rank, with the flex (FLX PPR) tier and rank stacked beneath for RB/WR/TE. <b>Form</b> is the last-three average (green or red when 1.5+ off the season rate), then position rank and season PPG. Lines and weather: nflverse (' + ago() + '); tiers: borischen.co; kickoffs Eastern.</p>';
     });
   }
   /* ---------- news: the same full-screen My News as Home (shell/my-news.js), opened over this page ---------- */
