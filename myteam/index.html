@@ -47,6 +47,8 @@
   .hm-bar { position: relative; flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) 0 50%, #e5484d 50% 100%); } .hm-bar i { position: absolute; left: 50%; top: -3px; width: 1px; height: 10px; background: var(--dtf-dim); }
   .hm-dot { position: absolute; top: 50%; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border-radius: 50%; background: var(--c); color: #fff; font-size: .55rem; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--dtf-panel); } .hm-dot.win { box-shadow: 0 0 0 2px var(--dtf-panel), 0 0 8px 2px rgba(255,200,60,.7); }
   #hmw { margin: 0 0 8px; } #hmw .hm { display: grid; flex: none; } #hmw .hm[hidden] { display: none; }
+  th:first-child { padding-left: 9px !important; }
+  @media (max-width: 759px) { table { table-layout: fixed; } th:nth-child(1) { width: 38%; } th:nth-child(2) { width: 30%; } th:nth-child(3) { width: 13%; } th:nth-child(4) { width: 19%; } td.l .a, td.l .b { overflow: hidden; text-overflow: ellipsis; } td:nth-child(3) .a { font-size: .92rem; } }
   @media (max-width: 430px) { th, td { padding-left: 3px; padding-right: 3px; } td { font-size: .8rem; } td td, td .b { font-size: .66rem; } td.c .tier { width: 27px; } td.c .rk { width: 24px; margin-left: 3px; } }
 </style>
 </head>
@@ -182,12 +184,12 @@
     var kick = g ? dayName(g[5]) + ' ' + clock(g[6]) : '';
     return '<tr class="' + (o.cls || '') + '"><td class="l" style="padding-left:9px"><span class="a nm" style="color:' + (PC[x.pos] || 'inherit') + '" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(abbr(x.name)) + '</span><span class="b">' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span> \u00b7 ' : '') + esc(kick || (x.bye ? 'bye' : '')) + inj + '</span></td>' +
       '<td class="l">' + (g ? '<span class="a" style="color:' + (t == null ? 'inherit' : ramp(t)) + '">' + esc(oppText(g)) + wxIcons(g) + '</span><span class="b">' + spread + (g[4] != null ? ' \u00b7 <span title="Implied team score (market total and spread)" style="color:' + impCol + '">' + f1(g[4]) + '</span>' : '') + '</span>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
-      '<td><span class="a">' + (hasPts ? Number(pp).toFixed(1) : f1(x.proj)) + '</span>' + (hasPts ? '<span class="b">proj ' + f1(x.proj) + '</span>' : '') + '</td>' +
+      '<td class="c"><span class="a">' + (hasPts ? Number(pp).toFixed(1) : f1(x.proj)) + '</span>' + (hasPts ? '<span class="b">proj ' + f1(x.proj) + '</span>' : '') + '</td>' +
       '<td class="c">' + tier + '</td>' +
       '<td class="l wide" style="min-width:172px">' + (x.team ? nextOpps(x.team, x.pos) : '') + '</td></tr>';
   }
   function thead(show) {
-    return '<thead><tr><th class="l">Player</th><th class="l" title="Opponent (colored by how soft the defense is for the position), point spread and the team\'s implied score">Opp \u00b7 Line</th><th title="' + (show ? 'Points so far, then projection' : 'Sleeper projection (league scoring)') + '">' + (show ? 'Pts' : 'Proj') + '</th><th class="c" title="Boris Chen tier (T1 best) and rank at the position, with the flex tier and rank beneath for RB/WR/TE">Boris</th><th class="l wide">Next 4</th></tr></thead>';
+    return '<thead><tr><th class="l">Player</th><th class="l" title="Opponent (colored by how soft the defense is for the position), point spread and the team\'s implied score">Opp \u00b7 Line</th><th class="c" title="' + (show ? 'Points so far, then projection' : 'Sleeper projection (league scoring)') + '">' + (show ? 'Pts' : 'Proj') + '</th><th class="c" title="Boris Chen tier (T1 best) and rank at the position, with the flex tier and rank beneath for RB/WR/TE">Boris</th><th class="l wide">Next 4</th></tr></thead>';
   }
   function table(body, show, cols) { return '<div class="tw"><table>' + thead(show) + '<tbody>' + body + '</tbody></table></div>'; }
 
