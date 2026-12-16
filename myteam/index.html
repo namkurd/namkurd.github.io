@@ -19,16 +19,6 @@
   .seg select { border: 0; border-radius: 0; background: none; font-weight: 600; font-size: .8rem; padding: 6px 6px; }
   .none { color: var(--dtf-dim); font-size: .85rem; padding: 14px 2px; }
   .up { color: #4fd18b; } .dn { color: #ff7b7b; } .z { color: var(--dtf-dim); }
-  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-  @media (max-width: 700px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .tile { background: var(--dtf-panel); border: 1px solid var(--dtf-border); border-radius: 12px; padding: 8px 12px; min-width: 0; }
-  .tile .k { font-size: .62rem; letter-spacing: .07em; text-transform: uppercase; color: var(--dtf-dim); font-weight: 700; }
-  .tile .n { font-size: 1.35rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; } .tile .n small { font-size: .72rem; font-weight: 600; color: var(--dtf-dim); margin-left: 4px; }
-  .tile .d { font-size: .74rem; color: var(--dtf-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .flags { border: 1px solid color-mix(in srgb, var(--dtf-accent) 55%, var(--dtf-border)); border-radius: 12px; padding: 4px 12px; margin-bottom: 10px; background: color-mix(in srgb, var(--dtf-accent) 7%, var(--dtf-panel)); }
-  .flags h3 { margin: 6px 0 2px; font-size: .66rem; letter-spacing: .07em; text-transform: uppercase; color: var(--dtf-accent); }
-  .flag { padding: 6px 0; font-size: .83rem; line-height: 1.45; } .flag + .flag { border-top: 1px solid color-mix(in srgb, var(--dtf-border) 70%, transparent); }
-  .flag .why { color: var(--dtf-dim); font-size: .75rem; }
   .tw { overflow: auto; border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); max-height: calc(100dvh - 210px); overscroll-behavior: contain; }
   table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
   th { position: sticky; top: 0; z-index: 2; background: var(--dtf-panel); text-align: right; font-size: .66rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dtf-dim); font-weight: 700; padding: 7px 8px; border-bottom: 1px solid var(--dtf-border); }
@@ -56,7 +46,7 @@
     <div class="seg" id="tabs"><button data-t="lineup" aria-pressed="true">Lineup</button><button data-t="opp" aria-pressed="false">Opponent</button><button data-t="wire" aria-pressed="false">Waiver</button></div>
     <div class="seg"><button id="pv" aria-label="Previous week">&lsaquo;</button><select id="ws" aria-label="Week"></select><button id="nx" aria-label="Next week">&rsaquo;</button></div></div>
   <p class="sub" id="sub"></p>
-  <div id="out"><div class="tiles"><div class="tile"><span class="sk t w40"></span><span class="sk t"></span></div><div class="tile"><span class="sk t w40"></span><span class="sk t"></span></div><div class="tile"><span class="sk t w40"></span><span class="sk t"></span></div><div class="tile"><span class="sk t w40"></span><span class="sk t"></span></div></div><div class="sk-box"><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div>
+  <div id="out"><div class="sk-box"><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div>
 </div>
 <script src="/shell/player-log.js?v=99"></script>
 <script>
@@ -190,47 +180,11 @@
 
   /* ---------- lineup math ---------- */
   function slots() { var C = D.cur; return C.starters.map(function (pid, i) { return { pid: pid, slot: D.rp[i] || (D.slim[pid] || {}).position }; }).filter(function (s) { return s.pid && s.pid !== '0'; }); }
-  function suggestions(sl) {
-    var C = D.cur, out = [], bench = C.bench.map(function (p) { return info(p); });
-    sl.forEach(function (s) {
-      var st = info(s.pid), ok = ELIG[s.slot] || [];
-      var cands = bench.filter(function (b) { return ok.indexOf(b.pos) >= 0 && b.inj !== 'O' && b.g; });
-      var stOut = st.inj === 'O' || (!st.g && D.my && D.my.g && D.my.g[C.w]);
-      var best = null;
-      cands.forEach(function (b) {
-        var bt = b.t, stt = st.t, tiers = bt && stt ? (b.pos === st.pos ? [bt[0], stt[0]] : (bt[3] && stt[3] ? [bt[3], stt[3]] : null)) : null;
-        var dp = b.proj != null && st.proj != null ? b.proj - st.proj : null, better = tiers && tiers[0] < tiers[1], projBetter = dp != null && dp >= 1.5, why = [];
-        if (stOut) why.push(st.inj === 'O' ? esc(st.name) + ' is ' + esc(st.injs || 'out') : esc(st.name) + ' is on a bye');
-        if (better) why.push('Boris tier ' + tiers[0] + ' vs ' + tiers[1]);
-        if (projBetter) why.push('proj ' + f1(b.proj) + ' vs ' + f1(st.proj) + ' (+' + f1(dp) + ')');
-        if (stOut || (better && (dp == null || dp > -1)) || (projBetter && (!tiers || tiers[0] <= tiers[1]))) { var sc = (stOut ? 100 : 0) + (better ? (tiers[1] - tiers[0]) * 5 : 0) + (dp || 0); if (!best || sc > best.sc) best = { b: b, st: st, why: why, sc: sc, s: s }; }
-      });
-      if (best) out.push(best);
-    });
-    var used = {}; out.sort(function (a, b) { return b.sc - a.sc; });
-    return out.filter(function (o) { if (used[o.b.id] || used['s' + o.st.id]) return false; used[o.b.id] = 1; used['s' + o.st.id] = 1; return true; });
-  }
-  function health(sl) {
-    var bad = [];
-    sl.forEach(function (s) { var x = info(s.pid); if (x.inj === 'O') bad.push(x.name + ' (out)'); else if (x.inj === 'Q' || x.inj === 'D') bad.push(x.name + ' (' + x.inj + ')'); else if (!x.g && D.my && D.my.g && D.my.g[D.cur.w] && x.team) bad.push(x.name + ' (bye)'); });
-    return bad;
-  }
   function sorted(sl) { return sl.slice().sort(function (a, b) { return POS.indexOf(info(a.pid).pos) - POS.indexOf(info(b.pid).pos); }); }
 
   /* ---------- views ---------- */
-  function tiles(sl) {
-    var C = D.cur, mtot = C.starters.reduce(function (t, p) { return t + (C.proj[p] || 0); }, 0), otot = C.opp ? (C.opp.starters || []).reduce(function (t, p) { return t + (C.proj[p] || 0); }, 0) : null;
-    var live = C.live, mp = C.mine.points || 0, op = C.opp ? (C.opp.points || 0) : 0, hl = C.w < D.nowWeek ? [] : health(sl);
-    var edge = otot == null ? null : mtot - otot;
-    return '<div class="tiles">' +
-      '<div class="tile"><div class="k">Projected</div><div class="n">' + f1(mtot) + (live ? '<small>' + mp.toFixed(2) + (C.w < D.nowWeek ? ' final' : ' so far') + '</small>' : '') + '</div><div class="d">your starters this week</div></div>' +
-      '<div class="tile"><div class="k">' + (C.opp ? 'vs ' + esc(mgrName(C.opp.roster_id)) : 'Opponent') + '</div><div class="n">' + (otot == null ? '–' : f1(otot) + (live ? '<small>' + op.toFixed(2) + (C.w < D.nowWeek ? ' final' : ' so far') + '</small>' : '')) + '</div><div class="d">' + (C.opp ? 'their projected total' : 'bye or not in the playoffs') + '</div></div>' +
-      '<div class="tile"><div class="k">Edge</div><div class="n ' + (edge == null ? 'z' : edge >= 0 ? 'up' : 'dn') + '">' + (edge == null ? '–' : (edge >= 0 ? '+' : '−') + f1(Math.abs(edge))) + '</div><div class="d">' + (edge == null ? '' : edge >= 0 ? 'projected lead' : 'projected deficit') + '</div></div>' +
-      '<div class="tile"><div class="k">Lineup health</div><div class="n ' + (hl.length ? 'dn' : 'up') + '">' + (hl.length ? hl.length + ' to check' : C.w < D.nowWeek ? 'Played' : 'Clean') + '</div><div class="d" title="' + esc(hl.join(', ')) + '">' + (hl.length ? esc(hl.join(', ')) : C.w < D.nowWeek ? 'week is over' : 'no injuries or byes') + '</div></div></div>';
-  }
   function lineupView() {
-    var C = D.cur, sl = slots(), h = tiles(sl), sg = C.w < D.nowWeek ? [] : suggestions(sl);
-    if (sg.length) h += '<div class="flags"><h3>Sit / start flags</h3>' + sg.map(function (o) { return '<div class="flag"><b>Consider ' + esc(o.b.name) + '</b> <span class="z">' + esc(o.b.pos) + ' ' + esc(oppText(o.b.g)) + '</span> over <b>' + esc(o.st.name) + '</b> <span class="z">in the ' + esc(SLN[o.s.slot] || o.s.slot) + ' spot</span><div class="why">' + o.why.join(' · ') + '</div></div>'; }).join('') + '</div>';
+    var C = D.cur, sl = slots(), h = '';
     var body = sorted(sl).map(function (s) { return row(s.pid); }).join('');
     var cols = C.live ? 14 : 13;
     if (C.bench.length) body += '<tr class="sec"><td class="pl" colspan="' + cols + '">Bench</td></tr>' + C.bench.map(function (p) { return row(p, { cls: 'bn' }); }).join('');
@@ -238,14 +192,14 @@
     return h + table(body, C.live);
   }
   function oppView() {
-    var C = D.cur; if (!C.opp) return tiles(slots()) + '<p class="none">No opponent this week.</p>';
+    var C = D.cur; if (!C.opp) return '<p class="none">No opponent this week.</p>';
     var starters = (C.opp.starters || []).filter(function (p) { return p && p !== '0'; }), bench = (C.opp.players || []).filter(function (p) { return starters.indexOf(p) < 0; });
     return Promise.all(starters.concat(bench).map(hist)).then(function (wp) {
       var H = {}; starters.concat(bench).forEach(function (p, i) { H[p] = wp[i]; });
       var o = { hist: H, pp: C.opp_pp };
       starters = starters.slice().sort(function (a, b) { return POS.indexOf(info(a, H).pos) - POS.indexOf(info(b, H).pos); });
       var body = starters.map(function (p) { return row(p, o); }).join('');
-      return tiles(slots()) + '<p class="sub" style="margin:0 0 6px"><b style="color:var(--dtf-text)">' + esc(mgrName(C.opp.roster_id)) + '</b>&rsquo;s starters this week</p>' + table(body, C.live);
+      return '<p class="sub" style="margin:0 0 6px"><b style="color:var(--dtf-text)">' + esc(mgrName(C.opp.roster_id)) + '</b>&rsquo;s starters this week</p>' + table(body, C.live);
     });
   }
   function wireView() {
@@ -257,7 +211,7 @@
       var H = {}; pick.forEach(function (p, i) { H[p] = wp[i]; });
       var body = '', last = '';
       pick.forEach(function (pid) { var pos = info(pid, H).pos; if (pos !== last) { body += '<tr class="sec"><td class="pl" colspan="13">' + pos + '</td></tr>'; last = pos; } body += row(pid, { hist: H, live: false }); });
-      return tiles(slots()) + '<p class="sub" style="margin:0 0 6px">Best available by Boris Chen rank, players nobody in the league has rostered.</p>' + table(body, false);
+      return '<p class="sub" style="margin:0 0 6px">Best available by Boris Chen rank, players nobody in the league has rostered.</p>' + table(body, false);
     });
   }
   function paint() {
