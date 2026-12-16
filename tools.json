@@ -201,7 +201,7 @@
       "short": "My Team",
       "color": "#4fd18b",
       "color2": "#4f8cff",
-      "logo": "/shell/icons/tools/myteam.png",
+      "logo": "/shell/icons/tools/myteam.svg",
       "tagline": "Your lineup with sit / start info",
       "tab": "league",
       "path": "/myteam/",
