@@ -96,7 +96,7 @@
     if (m) { var nm = { rec: 'Reception', rush: 'Rush', pass: 'Completion' }[m[1]]; return nm + ', ' + (m[3] ? m[2] + '\u2013' + m[3] : m[2] + '+') + ' yd'; }
     return k.replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
   }
-  function grpOf(k) { return /^idp|^x_/.test(k) ? 6 : /^pass|^bonus_pass|^bonus_fd_qb/.test(k) ? 0 : /^rush|^bonus_rush|^bonus_fd_rb/.test(k) ? 1 : /^rec|^bonus_rec|^bonus_fd_(wr|te)/.test(k) ? 2 : /^fum|^kr_|^pr_|^bonus_fd/.test(k) ? 3 : /^(xpm|fg)/.test(k) ? 4 : 5; }
+  function grpOf(k) { return /^x_dpi/.test(k) ? 2 : /^idp/.test(k) ? 6 : /^pass|^bonus_pass|^bonus_fd_qb/.test(k) ? 0 : /^rush|^bonus_rush|^bonus_fd_rb/.test(k) ? 1 : /^rec|^bonus_rec|^bonus_fd_(wr|te)/.test(k) ? 2 : /^fum|^kr_|^pr_|^bonus_fd/.test(k) ? 3 : /^(xpm|fg)/.test(k) ? 4 : 5; }
   var GN = ['Passing', 'Rushing', 'Receiving', 'Fumbles & returns', 'Kicking', 'Defense', 'Defense by skill players (dual-eligible, like Travis Hunter)'];
 
   /* ---------- state ---------- */
