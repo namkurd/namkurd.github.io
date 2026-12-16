@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lifetime &amp; H2H</title>
+<link rel="stylesheet" href="/shell/tokens.css">
+<style>
+  html, body { height: 100%; } body { overflow: hidden; }
+  .shell { box-sizing: border-box; height: calc(100dvh - var(--dtf-top-pad, 0px) - var(--dtf-nav-h, 0px)); display: flex; flex-direction: column; }
+  .bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+  .bar h1 { margin: 0; font-size: 1.25rem; }
+  .seg { display: inline-flex; border: 1px solid var(--dtf-border); border-radius: 10px; overflow: hidden; background: var(--dtf-panel); }
+  .seg button { font: inherit; font-size: .78rem; font-weight: 600; color: var(--dtf-dim); background: none; border: 0; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+  .seg button + button { border-left: 1px solid var(--dtf-border); } .seg button[aria-pressed=true] { background: var(--dtf-accent); color: #0f1115; }
+  iframe { flex: 1; width: 100%; border: 0; min-height: 0; background: var(--dtf-bg); }
+</style>
+<script>if (/[?&]embed=1\b/.test(location.search)) document.write('<style>.bar{display:none}</style>');</script>
+</head>
+<body class="dtf-page">
+<div class="shell">
+  <div class="bar"><h1>Lifetime &amp; H2H</h1><div class="seg" id="tabs"><button data-p="/sleepersheet/" data-k="lifetime" aria-pressed="true">Lifetime</button><button data-p="/Sleeper-Head-to-Head/" data-k="h2h" aria-pressed="false">Head-to-Head</button></div></div>
+  <iframe id="f" title="Lifetime and Head-to-Head"></iframe>
+</div>
+<script>
+(function () {
+  var f = document.getElementById('f'), bs = [].slice.call(document.querySelectorAll('#tabs button'));
+  function pick(k) {
+    var b = bs.filter(function (x) { return x.dataset.k === k; })[0] || bs[0];
+    bs.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    var u = b.dataset.p + '?embed=1'; if (f.getAttribute('src') !== u) f.setAttribute('src', u);
+    try { localStorage.setItem('dtf.lt.tab', b.dataset.k); history.replaceState(null, '', '#' + b.dataset.k); } catch (e) {}
+  }
+  document.getElementById('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pick(b.dataset.k); });
+  var h = (location.hash || '').slice(1), sv = null; try { sv = localStorage.getItem('dtf.lt.tab'); } catch (e) {}
+  pick(h || sv || 'lifetime');
+})();
+</script>
+<script src="/shell/nav.js" defer></script>
+</body></html>
