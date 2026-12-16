@@ -208,6 +208,21 @@
       "label": "Players"
     },
     {
+      "id": "myteam",
+      "leagues": true,
+      "name": "My Team",
+      "short": "My Team",
+      "color": "#4fd18b",
+      "color2": "#4f8cff",
+      "logo": "/shell/icons/tools/myteam.svg",
+      "tagline": "Your lineup with sit / start info",
+      "tab": "league",
+      "path": "/myteam/",
+      "description": "Your roster with each player's opponent, Vegas line and total, Boris Chen tier, projection, rank and form",
+      "sq": true,
+      "label": "My Team"
+    },
+    {
       "id": "scoring",
       "leagues": true,
       "name": "Scoring Lab",
