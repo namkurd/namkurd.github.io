@@ -21,11 +21,14 @@
   .up { color: #4fd18b; } .dn { color: #ff7b7b; } .z { color: var(--dtf-dim); }
   .tabs { display: flex; width: 100%; margin-bottom: 8px; } .tabs button { flex: 1; padding: 7px 4px; }
   .sub { display: none; }
-  .tw { overflow-x: auto; border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); overscroll-behavior: contain; }
+  #bgl { position: fixed; z-index: 0; left: 0; right: 0; top: var(--dtf-top-pad, 0px); bottom: var(--dtf-nav-h, 0px); background: center 45% / contain no-repeat; opacity: .12; pointer-events: none; }
+  .wrap { position: relative; z-index: 1; }
+  .tw { overflow-x: auto; border: 1px solid var(--dtf-border); border-radius: 12px; background: color-mix(in srgb, var(--dtf-panel) 84%, transparent); overscroll-behavior: contain; }
   .tw table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; table-layout: auto; }
   .tw th { background: var(--dtf-panel); text-align: right; font-size: .62rem; text-transform: uppercase; letter-spacing: .03em; color: var(--dtf-dim); font-weight: 700; padding: 6px 5px; border-bottom: 1px solid var(--dtf-border); }
   .tw td { text-align: right; padding: 3px 5px; height: 42px; border-bottom: 1px solid color-mix(in srgb, var(--dtf-border) 60%, transparent); line-height: 1.25; vertical-align: middle; }
   .tw th.l, .tw td.l { text-align: left; } .tw th.c, .tw td.c { text-align: center; } .tw td.c .a { font-weight: 700; } .tw td.c .fx { margin-top: 1px; } .tw td.c .tier { font-size: .68rem; line-height: 1.2; width: 30px; padding: 1px 0; } .tw td.c .rk { display: inline-block; width: 26px; text-align: left; margin-left: 4px; }
+  .tw td .ln { font-size: .72rem; font-weight: 800; margin-left: 5px; }
   .tw td .nk { display: block; font-size: .58rem; line-height: 1.05; margin-top: 1px; color: var(--dtf-dim); font-style: italic; font-weight: 500; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
   .tw td .a { display: block; font-weight: 700; } .tw td .b { display: block; font-size: .68rem; color: var(--dtf-dim); font-weight: 500; }
   .tw tr.bn td { opacity: .92; }
@@ -54,6 +57,7 @@
 </style>
 </head>
 <body class="dtf-page">
+<div id="bgl"></div>
 <div class="wrap">
   <div class="head"><h1 id="ttl">My Team</h1><span class="sp"></span><div class="seg" id="wkc"><button id="pv" aria-label="Previous week">&lsaquo;</button><select id="ws" aria-label="Week"></select><button id="nx" aria-label="Next week">&rsaquo;</button></div></div>
   <div class="seg tabs" id="tabs"><button data-t="lineup" aria-pressed="true">Lineup</button><button data-t="opp" aria-pressed="false">Opponent</button><button data-t="wire" aria-pressed="false">Waiver</button><button data-t="mu" aria-pressed="false">Matchups</button><button data-t="news" aria-pressed="false">News</button></div>
@@ -61,7 +65,7 @@
   <p class="sub" id="sub"></p>
   <div id="out"><div class="sk-box"><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div>
 </div>
-<script src="/shell/player-log.js?v=101"></script>
+<script src="/shell/player-log.js?v=102"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -86,11 +90,11 @@
   function me() {
     var nm = null; try { var v = JSON.parse(localStorage.getItem('dtf.me') || 'null'); nm = v && v.name; } catch (e) {}
     return Promise.all([jget('/league.json'), jget('/managers.json')]).then(function (a) {
-      return jget(SL + '/league/' + a[0].league_id + '/users').catch(function () { return []; }).then(function (us) { var tn = {}; (us || []).forEach(function (u) { var n = ((u.metadata || {}).team_name || '').trim(); if (n) tn[u.user_id] = n; }); return [a[0], a[1], tn]; });
+      return jget(SL + '/league/' + a[0].league_id + '/users').catch(function () { return []; }).then(function (us) { var tn = {}, av = {}; (us || []).forEach(function (u) { var n = ((u.metadata || {}).team_name || '').trim(); if (n) tn[u.user_id] = n; var l = (u.metadata || {}).avatar || (u.avatar ? 'https://sleepercdn.com/avatars/' + u.avatar : ''); if (l) av[u.user_id] = l; }); return [a[0], a[1], tn, av]; });
     }).then(function (a) {
       var f = function (n) { return (a[1].managers || []).filter(function (x) { return n && String(x.name).toLowerCase() === String(n).toLowerCase(); })[0]; };
       var mine = f(nm), vm = ST.view ? f(ST.view) : null;
-      return { lg: a[0], m: vm || mine || null, me: mine || null, all: a[1].managers || [], name: nm, tn: a[2] };
+      return { lg: a[0], m: vm || mine || null, me: mine || null, all: a[1].managers || [], name: nm, tn: a[2], av: a[3] };
     });
   }
   function projections(season, w, sc) {
@@ -167,6 +171,11 @@
     }
     return out;
   }
+  function lineCol(v) {   // spread: negative = favored. Green for a favorite, red for an underdog; the bigger the number the deeper the color
+    if (v == null || v === 0) return 'var(--dtf-dim)';
+    var t = Math.min(1, Math.abs(v) / 14), a = [138, 147, 170], b = v < 0 ? [63, 191, 120] : [229, 72, 77], k = .3 + .7 * t;
+    return 'rgb(' + [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * k); }).join(',') + ')';
+  }
   function wxIcons(g) {
     if (!g) return '';
     var o = '';
@@ -187,7 +196,7 @@
     var pp = (o.pp || C.pp)[pid], show = o.live != null ? o.live : C.live, hasPts = show && pp != null;
     var kick = g ? dayName(g[5]) + ' ' + clock(g[6]) : '';
     return '<tr class="' + (o.cls || '') + '"><td class="l" style="padding-left:9px"><span class="a nm" style="color:' + (PC[x.pos] || 'inherit') + '" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(abbr(x.name)) + '</span><span class="b">' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span> \u00b7 ' : '') + esc(kick || (x.bye ? 'bye' : '')) + inj + '</span>' + (D.nick[pid] ? '<span class="nk" title="' + esc(D.nick[pid]) + '">\u201c' + esc(D.nick[pid]) + '\u201d</span>' : '') + '</td>' +
-      '<td class="l">' + (g ? '<span class="a" style="color:' + (t == null ? 'inherit' : ramp(t)) + '">' + esc(oppText(g)) + wxIcons(g) + '</span><span class="b">' + spread + (g[4] != null ? ' \u00b7 <span title="Implied team score (market total and spread)" style="color:' + impCol + '">' + f1(g[4]) + '</span>' : '') + '</span>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
+      '<td class="l">' + (g ? '<span class="a" style="color:' + (t == null ? 'inherit' : ramp(t)) + '">' + esc(oppText(g)) + (spread ? '<span class="ln" title="Point spread: green when the team is favored, red when it is the underdog; deeper means a bigger number" style="color:' + lineCol(g[2]) + '">' + spread + '</span>' : '') + '</span><span class="b">' + (g[4] != null ? '<span title="Implied team score (market total and spread)" style="color:' + impCol + '">' + f1(g[4]) + '</span>' : '') + wxIcons(g) + '</span>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
       '<td class="c"><span class="a">' + (hasPts ? Number(pp).toFixed(1) : f1(x.proj)) + '</span>' + (hasPts ? '<span class="b">proj ' + f1(x.proj) + '</span>' : '') + '</td>' +
       '<td class="c">' + tier + '</td>' +
       '<td class="l wide" style="min-width:172px">' + (x.team ? nextOpps(x.team, x.pos) : '') + '</td></tr>';
@@ -199,15 +208,18 @@
 
   /* ---------- lineup math ---------- */
   function slots() { var C = D.cur; return C.starters.map(function (pid, i) { return { pid: pid, slot: D.rp[i] || (D.slim[pid] || {}).position }; }).filter(function (s) { return s.pid && s.pid !== '0'; }); }
-  function sorted(sl) { return sl.slice().sort(function (a, b) { return POS.indexOf(info(a.pid).pos) - POS.indexOf(info(b.pid).pos); }); }
+  // by position, then by Boris Chen tier and rank at the position (no ranking last, then by projection)
+  function ordCmp(H) { return function (a, b) { var x = info(a, H), y = info(b, H), d = POS.indexOf(x.pos) - POS.indexOf(y.pos); if (d) return d; var ta = x.t ? x.t[0] : 99, tb = y.t ? y.t[0] : 99; if (ta !== tb) return ta - tb; var ra = x.t ? x.t[1] : 999, rb = y.t ? y.t[1] : 999; if (ra !== rb) return ra - rb; return (y.proj || 0) - (x.proj || 0); }; }
+  function ordP(list, H) { return list.slice().sort(ordCmp(H)); }
+  function sorted(sl) { var c = ordCmp(); return sl.slice().sort(function (a, b) { return c(a.pid, b.pid); }); }
 
   /* ---------- views ---------- */
   function lineupView() {
     var C = D.cur, sl = slots(), h = '';
     var body = sorted(sl).map(function (s) { return row(s.pid); }).join('');
     var cols = C.live ? 14 : 13;
-    if (C.bench.length) body += '<tr class="sec"><td colspan="5">Bench</td></tr>' + C.bench.map(function (p) { return row(p, { cls: 'bn' }); }).join('');
-    if (C.res.length) body += '<tr class="sec"><td colspan="5">Injured reserve</td></tr>' + C.res.map(function (p) { return row(p, { cls: 'bn' }); }).join('');
+    if (C.bench.length) body += '<tr class="sec"><td colspan="5">Bench</td></tr>' + ordP(C.bench).map(function (p) { return row(p, { cls: 'bn' }); }).join('');
+    if (C.res.length) body += '<tr class="sec"><td colspan="5">Injured reserve</td></tr>' + ordP(C.res).map(function (p) { return row(p, { cls: 'bn' }); }).join('');
     return h + table(body, C.live);
   }
   function oppView() {
@@ -216,7 +228,7 @@
     return Promise.all(starters.concat(bench).map(hist)).then(function (wp) {
       var H = {}; starters.concat(bench).forEach(function (p, i) { H[p] = wp[i]; });
       var o = { hist: H, pp: C.opp_pp };
-      starters = starters.slice().sort(function (a, b) { return POS.indexOf(info(a, H).pos) - POS.indexOf(info(b, H).pos); });
+      starters = ordP(starters, H);
       var body = starters.map(function (p) { return row(p, o); }).join('');
       return '<p class="sub" style="margin:0 0 6px"><b style="color:var(--dtf-text)">' + esc(mgrName(C.opp.roster_id)) + '</b>&rsquo;s starters this week</p>' + table(body, C.live);
     });
@@ -263,6 +275,7 @@
   function picker(I) {
     if (!I.me) return;
     var h = '<select id="mgs" class="mgs" aria-label="Whose team"><option value="">' + esc(I.tn[I.me.sleeper_user_id] || 'My Team') + '</option>' + I.all.filter(function (x) { return x !== I.me && x.roster_id; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(I.tn[x.sleeper_user_id] || (x.name + '\u2019s Team')) + '</option>'; }).join('') + '</select>';
+    var lg = I.m && I.av[I.m.sleeper_user_id], bg = $('bgl'); if (bg) { if (lg) { bg.style.backgroundImage = 'url("' + lg + '")'; bg.style.opacity = ''; } else bg.style.backgroundImage = 'none'; }   // the selected team's logo, faded behind the page
     if (!$('mgs')) $('ttl').innerHTML = h; $('mgs').value = ST.view && I.m && I.m !== I.me ? I.m.name : ''; fitSel();
   }
   function fitSel() {   // the title-sized select is as wide as its chosen name, so the week picker stays on the same line
