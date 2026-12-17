@@ -47,7 +47,7 @@
     }).catch(function () { slimP = null; });
   }
   // Team tab: the player's NFL team depth chart (offense), from the hourly slim player file; tapping a player opens his card
-  var DC = [['QB', ['QB']], ['RB', ['RB']], ['WR1', ['RWR']], ['WR2', ['LWR']], ['WR3', ['SWR']], ['TE', ['TE']], ['K', ['K']]];
+  var DC = [['QB', ['QB']], ['RB', ['RB']], ['WR-L', ['LWR']], ['WR-R', ['RWR']], ['Slot', ['SWR']], ['TE', ['TE']], ['K', ['K']]];
   function teamTab(p, box, host) {
     box.innerHTML = '<div class="sk-tbl"><span class="sk h w40"></span><span class="sk t w100"></span><span class="sk t w100"></span><span class="sk t w100"></span></div>';
     if (!slimP) slimP = fetch('/data/players_slim.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
@@ -63,7 +63,7 @@
         var cells = ''; mx = Math.max(mx, list.length); for (var i = 0; i < list.length && i < 8; i++) { var c = list[i];
           var x = c.x, nm = x.full_name || ((x.first_name || '') + ' ' + (x.last_name || '')).trim(), parts = nm.split(' '), first = parts.shift(), tag = INJ_TAG[String(x.injury_status || '').toLowerCase()];
           cells += '<td><button type="button" class="pl2' + (c.id === String(p.id) ? ' me' : '') + '" data-id="' + esc(c.id) + '" data-n="' + esc(nm) + '" data-pos="' + esc(x.position || '') + '"><small>' + esc(first) + '</small><b>' + esc(parts.join(' ') || first) + (tag ? '<i class="' + (tag[1] === 'o' ? 'o' : '') + '">' + tag[0] + '</i>' : '') + '</b></button></td>'; }
-        return '<tr><td class="ps pos-' + esc(r[0].replace(/\d/, '')) + '">' + r[0] + '</td>' + cells + '</tr>';
+        return '<tr><td class="ps pos-' + (/^(WR|Slot)/.test(r[0]) ? 'WR' : esc(r[0])) + '">' + r[0] + '</td>' + cells + '</tr>';
       }).join('');
       rows = rows.replace(/<tr>(.*?)<\/tr>/g, function (m, inner) { var n = (inner.match(/<td/g) || []).length - 1; return '<tr>' + inner + new Array(Math.max(0, mx - n) + 1).join('<td></td>') + '</tr>'; });
       var hdr = ''; for (var h = 0; h < mx; h++) hdr += '<th>' + (h ? (h === 1 ? '2nd' : h === 2 ? '3rd' : (h + 1) + 'th') : 'Starter') + '</th>';
