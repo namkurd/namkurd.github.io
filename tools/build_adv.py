@@ -56,6 +56,13 @@ SLP = {'LA': 'LAR'}   # nflverse team abbreviation -> Sleeper's (the defense "pl
 def tm(x): return SLP.get(x, x)
 
 
+_pbp = {}
+KEEP = ('season_type', 'week', 'defteam', 'rush', 'pass', 'qb_spike', 'qb_kneel', 'epa', 'success', 'yards_gained', 'sack', 'qb_hit', 'cpoe', 'third_down_converted', 'third_down_failed', 'passer_player_id', 'rusher_player_id', 'receiver_player_id')
+def pbp(season):   # the season's plays, trimmed to the columns used, read once
+    if season not in _pbp: _pbp[season] = [{k: r.get(k) for k in KEEP} for r in rows(NV + 'pbp/play_by_play_%d.csv.gz' % season, gz=True)]
+    return _pbp[season]
+
+
 def build_defense(season):
     """Team defense units, keyed by the Sleeper defense id (team abbreviation): id -> week -> component.
     pbp: EPA / success / explosive plays / third downs / sacks / hits / CPOE allowed; PFR: pressures, missed tackles and passer rating allowed;
@@ -64,7 +71,7 @@ def build_defense(season):
     opp = {}
     for r in rows(NV + 'stats_team/stats_team_week_%d.csv' % season):
         if r.get('season_type') in (None, '', 'REG'): opp[(r['team'], int(num(r['week'])))] = r['opponent_team']
-    for r in rows(NV + 'pbp/play_by_play_%d.csv.gz' % season, gz=True):
+    for r in pbp(season):
         if r.get('season_type') != 'REG' or not r.get('defteam') or r['defteam'] == 'NA': continue
         rush, pas = r.get('rush') == '1.0' or r.get('rush') == '1', r.get('pass') == '1.0' or r.get('pass') == '1'
         if not (rush or pas) or r.get('qb_spike') in ('1', '1.0') or r.get('qb_kneel') in ('1', '1.0') or r.get('epa') in (None, '', 'NA'): continue
@@ -128,6 +135,13 @@ def build(season):
         c['pcp'] += num(r.get('passing_cpoe')) * att; c['sk'] += num(r.get('sacks_suffered'))
         if num(r.get('targets')) or num(r.get('carries')) or att:
             c['ttg'] = team[k]['tg']; c['tay'] = team[k]['ay']; c['tca'] = team[k]['ca']
+    # success rate: every play a player was the passer, runner or target on (sn plays, sc successful)
+    for r in pbp(season):
+        if r.get('season_type') != 'REG' or r.get('success') in (None, '', 'NA') or r.get('qb_spike') in ('1', '1.0') or r.get('qb_kneel') in ('1', '1.0'): continue
+        for col in ('passer_player_id', 'rusher_player_id', 'receiver_player_id'):
+            pid = g2s.get(r.get(col) or '')
+            if pid:
+                c = W[pid][int(num(r['week']))]; c['sn'] += 1; c['sc'] += num(r['success'])
     for kind in ('passing', 'rushing', 'receiving'):
         for r in ngs(kind):
             if r.get('season') != str(season) or r.get('season_type') != 'REG' or r.get('week') in (None, '', '0'): continue
