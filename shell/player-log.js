@@ -81,7 +81,9 @@
     return COLS.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { var c = x.c; if (c[0] === 'CAR' && (P === 'WR' || P === 'TE') && !(typeof sc.rush_att === 'number' && sc.rush_att !== 0)) return false; return c[4].indexOf(P) >= 0 && (c[3].indexOf('*') >= 0 || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; })); })
       .sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
   }
-  function colSign(c, sc) { if (c[0] === 'FL') return -1;  var t = 0; c[3].forEach(function (k) { if (typeof sc[k] === 'number') t += sc[k]; }); return t < 0 ? -1 : 1; }   // (TAR has no weight: counts as a plain more-is-better stat)
+  var LOWER = { 'SK%': 1, TTT: 1, AGG: 1, '8+%': 1, EFF: 1 };
+  var DLOW = { 'EPA/D': 1, CPOE: 1, RTG: 1, 'EPA/R': 1, 'MTK%': 1, 'SR%': 1, 'XPL%': 1, '3D%': 1, SEP: 1, 'YAC+': 1, 'RYOE/A': 1 };
+  function colSign(c, sc) { if (c[0] === 'FL' || (c[4].indexOf('DEF') >= 0 ? DLOW[c[0]] : LOWER[c[0]])) return -1;  var t = 0; c[3].forEach(function (k) { if (typeof sc[k] === 'number') t += sc[k]; }); return t < 0 ? -1 : 1; }   // (TAR has no weight: counts as a plain more-is-better stat)
   function fmtP(v) { return v == null ? '-' : Number(v).toFixed(2); }
   function fmt(v) { if (v == null) return '-'; var r = Math.round(v * 100) / 100; return String(r % 1 ? r.toFixed(Math.abs(r * 10 - Math.round(r * 10)) < 1e-9 ? 1 : 2) : r); }
 
@@ -121,10 +123,11 @@
     DEF: { SCK: [1, 3], INT: ONE, 'D Ret Y': ['G', 25, 60], FR: ONE, FF: ONE, TD: ONE, STY: ONE, BLK: ONE, TFL: [4, 8], '3&O': ['G', 2, 4], '4DS': ['G', 1, 2], '2PT': ONE, STTD: ONE, PA: ['rev', 10, 27], YA: ['rev', 300, 400] }
   };
   // the same green / yellow / red bars for the advanced columns (per game: below the first number red, at the second green)
-  RULES.QB['xFP'] = [12, 19]; RULES.QB['+/-'] = [-3, 3]; RULES.QB['AY/A'] = [6, 8]; RULES.QB['EPA/A'] = [0, .2]; RULES.QB['CPOE'] = [-3, 3]; RULES.QB['PACR'] = [.8, 1.05]; RULES.QB['SK%'] = ['N', 6, 10]; RULES.QB['CAY'] = [5, 7]; RULES.QB['xCMP%'] = [60, 67];
-  RULES.RB['xFP'] = [5, 11]; RULES.RB['+/-'] = [-2, 2]; RULES.RB['CAR%'] = [40, 65]; RULES.RB['TGT%'] = [8, 15]; RULES.RB['EPA/C'] = [-.05, .1]; RULES.RB['EPA/T'] = [0, .3]; RULES.RB['YAC/R'] = [5, 8]; RULES.RB['RYOE'] = [-5, 15]; RULES.RB['RYOE/A'] = [-.2, .6]; RULES.RB['EFF'] = ['rev', 3.6, 4.3]; RULES.RB['SEP'] = [2.5, 3.5]; RULES.RB['YAC+'] = [-.3, .5];
-  RULES.WR['xFP'] = [7, 13]; RULES.WR['+/-'] = [-3, 3]; RULES.WR['TGT%'] = [18, 26]; RULES.WR['AY%'] = [20, 35]; RULES.WR['WOPR'] = [.5, .75]; RULES.WR['RACR'] = [.7, 1.1]; RULES.WR['EPA/T'] = [0, .35]; RULES.WR['YAC/R'] = [3.5, 6]; RULES.WR['SEP'] = [2.6, 3.4]; RULES.WR['YAC+'] = [-.3, .6];
-  RULES.TE['xFP'] = [4, 9]; RULES.TE['+/-'] = [-2.5, 2.5]; RULES.TE['TGT%'] = [12, 20]; RULES.TE['AY%'] = [10, 22]; RULES.TE['WOPR'] = [.35, .6]; RULES.TE['RACR'] = [.6, 1]; RULES.TE['EPA/T'] = [-.05, .3]; RULES.TE['YAC/R'] = [3, 5.5]; RULES.TE['SEP'] = [2.2, 3]; RULES.TE['YAC+'] = [-.3, .5];
+  RULES.QB['xFP'] = [12, 19]; RULES.QB['+/-'] = [-3, 3]; RULES.QB['AY/A'] = [6, 8]; RULES.QB['EPA/A'] = [0, .2]; RULES.QB['CPOE'] = [-3, 3]; RULES.QB['PACR'] = [.8, 1.05]; RULES.QB['SK%'] = ['rev', 6, 10]; RULES.QB['TTT'] = ['rev', 2.5, 2.9]; RULES.QB['IAY'] = [7, 9]; RULES.QB['AGG'] = ['rev', 14, 20]; RULES.QB['CAY'] = [5, 7]; RULES.QB['xCMP%'] = [60, 67];
+  RULES.RB['xFP'] = [5, 11]; RULES.RB['+/-'] = [-2, 2]; RULES.RB['CAR%'] = [40, 65]; RULES.RB['TGT%'] = [8, 15]; RULES.RB['EPA/C'] = [-.05, .1]; RULES.RB['EPA/T'] = [0, .3]; RULES.RB['YAC/R'] = [5, 8]; RULES.RB['RYOE'] = [-5, 15]; RULES.RB['RYOE/A'] = [-.2, .6]; RULES.RB['EFF'] = ['rev', 3.6, 4.3]; RULES.RB['8+%'] = ['rev', 15, 28]; RULES.RB['SEP'] = [2.5, 3.5]; RULES.RB['YAC+'] = [-.3, .5];
+  RULES.WR['xFP'] = [7, 13]; RULES.WR['+/-'] = [-3, 3]; RULES.WR['TGT%'] = [18, 26]; RULES.WR['AY%'] = [20, 35]; RULES.WR['WOPR'] = [.5, .75]; RULES.WR['RACR'] = [.7, 1.1]; RULES.WR['EPA/T'] = [0, .35]; RULES.WR['YAC/R'] = [3.5, 6]; RULES.WR['SEP'] = [2.6, 3.4]; RULES.WR['CUSH'] = [5, 7]; RULES.WR['IAY'] = [8, 11]; RULES.WR['YAC+'] = [-.3, .6];
+  RULES.TE['xFP'] = [4, 9]; RULES.TE['+/-'] = [-2.5, 2.5]; RULES.TE['TGT%'] = [12, 20]; RULES.TE['AY%'] = [10, 22]; RULES.TE['WOPR'] = [.35, .6]; RULES.TE['RACR'] = [.6, 1]; RULES.TE['EPA/T'] = [-.05, .3]; RULES.TE['YAC/R'] = [3, 5.5]; RULES.TE['SEP'] = [2.2, 3]; RULES.TE['CUSH'] = [5.5, 7]; RULES.TE['IAY'] = [6, 8.5]; RULES.TE['YAC+'] = [-.3, .5];
+  RULES.DEF['EPA/D'] = ['rev', -.05, .1]; RULES.DEF['CPOE'] = ['rev', -2, 2]; RULES.DEF['RTG'] = ['rev', 80, 100]; RULES.DEF['SK%'] = [5, 8]; RULES.DEF['QBH%'] = [8, 14]; RULES.DEF['PRS%'] = [18, 27]; RULES.DEF['EPA/R'] = ['rev', -.12, 0]; RULES.DEF['MTK%'] = ['rev', 8, 12]; RULES.DEF['SR%'] = ['rev', 38, 46]; RULES.DEF['XPL%'] = ['rev', 6, 10]; RULES.DEF['3D%'] = ['rev', 33, 45]; RULES.DEF['TTT'] = [2.6, 2.8]; RULES.DEF['SEP'] = ['rev', 2.8, 3.2]; RULES.DEF['YAC+'] = ['rev', -.2, .2]; RULES.DEF['RYOE/A'] = ['rev', -.15, .15]; RULES.DEF['EFF'] = [3.8, 4.2];
   function tier(label, pos, v) {
     var r = (RULES[pos === 'FB' ? 'RB' : pos] || {})[label]; if (!r || v == null) return '';
     if (r[0] === 'rev') return v <= r[1] ? ' g' : v >= r[2] ? ' r' : ' y';
@@ -169,7 +172,7 @@
   function table(weeks, byeWk, last, pos, team, sc, season, yr, sch, posRk, th, dv, __id) {
     var args = [].slice.call(arguments); while (args.length < 13) args.push(undefined);
     var html = tableCore.apply(null, args), P = pos === 'FB' ? 'RB' : pos;
-    if (!P || P === 'K' || P === 'DEF' || Number(season) < 2021 || !__id) return html;
+    if (!P || P === 'K' || Number(season) < 2021 || !__id) return html;
     var tok = ++ADVTOK; ADVREG[tok] = { args: args, id: String(__id), season: String(season) };
     return '<div class="advw" data-tok="' + tok + '"><div class="advt"><button type="button" data-adv="0" aria-pressed="true">Standard</button><button type="button" data-adv="1" aria-pressed="false" title="Workload and Next Gen Stats for each game">Advanced</button></div><div class="advb">' + html + '</div></div>';
   }
@@ -220,7 +223,7 @@
       h += '<tr><td class="s1">' + w + '</td><td class="s2' + (bye ? ' bye' : '') + (up ? ' up' : '') + (oc && !dvPos ? ' o' + oc : '') + '"' + (dvPos && oppCol(opp) ? ' style="' + oppCol(opp) + '"' : '') + '>' + esc(opp) + '</td>';
       if (bye) { h += '<td class="n s3 bye"></td>' + (showSnp ? '<td class="n bye"></td>' : '') + (showRk ? '<td class="n bye"></td>' : '') + cols.map(function (c, j) { return '<td class="n bye' + (gb[j] ? ' gb' : '') + '"></td>'; }).join('') + '</tr>'; return; }
       h += '<td class="n s3 ' + (e ? 'fp' + (bars ? fpTier(fp[i]) : shade(fp, i, 1)) : 'd') + '">' + (fp[i] == null ? '-' : fp[i].toFixed(2)) + '</td>' + (showSnp ? '<td class="n' + (e ? (th ? tier('SNP%', P0, snp[i]) : shade(snp, i, 1)) : ' d') + '">' + (snp[i] == null ? '-' : snp[i]) + '</td>' : '') + (showRk ? (function () { var rv = e && wkRk ? wkRk[w - 1] : 0; return '<td class="n' + (rv ? rkTier(rv) : ' d') + '">' + (rv ? rv : '-') + '</td>'; })() : '');
-      cols.forEach(function (c, j) { h += '<td class="n' + (gb[j] ? ' gb' : '') + (e ? (th ? tier(c[0], P0, cv[j][i]) : shade(cv[j], i, colSign(c, sc), !!c[6])) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
+      cols.forEach(function (c, j) { h += '<td class="n' + (gb[j] ? ' gb' : '') + (e ? (th ? tier(c[0], P0, cv[j][i]) : shade(cv[j], i, colSign(c, sc), !!c[6] && !LOWER[c[0]])) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
       h += '</tr>';
     });
     // season subtotal under the last week
@@ -584,6 +587,17 @@
     ['AY/A', 'Air yards per pass attempt', ratio('pay', 'pa', 1, 1), ['*'], ['QB'], 'PASSING'], ['EPA/A', 'Passing EPA per attempt', ratio('pe', 'pa', 1, 2), ['*'], ['QB'], 'PASSING'],
     ['CPOE', 'Completion percentage over expected (nflverse)', ratio('pcp', 'pa', 1, 1), ['*'], ['QB'], 'PASSING'], ['PACR', 'Passing air conversion ratio: passing yards per air yard', ratio('pyd', 'pay', 1, 2), ['*'], ['QB'], 'PASSING'],
     ['SK%', 'Sack rate: sacks per dropback (lower is better)', function (s) { var d = AV(s, 'pa') + AV(s, 'sk'); return d ? rd(100 * AV(s, 'sk') / d, 1) : null; }, ['*'], ['QB'], 'PASSING', true],
+    // team defense units: what the offense did against this defense (nflverse play by play, PFR, and Next Gen Stats measured on the opposing passers, runners and receivers)
+    ['EPA/D', 'EPA per dropback allowed (nflverse): lower is better', ratio('dpe', 'dp', 1, 2), ['*'], ['DEF'], 'PASS D'], ['CPOE', 'Completion percentage over expected allowed to opposing passers (nflverse): lower is better', ratio('dcp', 'dcn', 1, 1), ['*'], ['DEF'], 'PASS D'],
+    ['RTG', 'Passer rating allowed on throws at its defenders (Pro Football Reference): lower is better', function (s) { var a = AV(s, 'pft'); if (!a) return null; var c = AV(s, 'pfc'), cl = function (x) { return Math.max(0, Math.min(2.375, x)); }; return rd((cl((c / a - .3) * 5) + cl((AV(s, 'pfy') / a - 3) * .25) + cl(AV(s, 'pftd') / a * 20) + cl(2.375 - AV(s, 'pfi') / a * 25)) / 6 * 100, 1); }, ['*'], ['DEF'], 'PASS D'],
+    ['SK%', 'Sacks per opposing dropback: higher is better', function (s) { var d = AV(s, 'dp'); return d ? rd(100 * AV(s, 'dsk') / d, 1) : null; }, ['*'], ['DEF'], 'PASS RUSH'], ['QBH%', 'QB hits per opposing dropback: higher is better', function (s) { var d = AV(s, 'dp'); return d ? rd(100 * AV(s, 'dqh') / d, 1) : null; }, ['*'], ['DEF'], 'PASS RUSH'],
+    ['PRS%', 'Pressures per opposing dropback (Pro Football Reference credits): higher is better', function (s) { var d = AV(s, 'dp'); return d ? rd(100 * AV(s, 'ppr') / d, 1) : null; }, ['*'], ['DEF'], 'PASS RUSH'],
+    ['EPA/R', 'EPA per rush allowed (nflverse): lower is better', ratio('dre', 'dr', 1, 2), ['*'], ['DEF'], 'RUN D'], ['MTK%', 'Missed tackles per tackle attempt (Pro Football Reference): lower is better', function (s) { var d = AV(s, 'dtk') + AV(s, 'dmt'); return d ? rd(100 * AV(s, 'dmt') / d, 1) : null; }, ['*'], ['DEF'], 'RUN D'],
+    ['SR%', 'Success rate allowed on all plays (nflverse): lower is better', function (s) { var d = AV(s, 'dn'); return d ? rd(100 * AV(s, 'dsu') / d, 1) : null; }, ['*'], ['DEF'], 'ALL PLAYS'], ['XPL%', 'Explosive plays allowed (20+ yard passes, 10+ yard runs) per play: lower is better', function (s) { var d = AV(s, 'dn'); return d ? rd(100 * (AV(s, 'dxp') + AV(s, 'dxr')) / d, 1) : null; }, ['*'], ['DEF'], 'ALL PLAYS'],
+    ['3D%', 'Third-down conversion rate allowed: lower is better', function (s) { var d = AV(s, 'd3a'); return d ? rd(100 * AV(s, 'd3c') / d, 1) : null; }, ['*'], ['DEF'], 'ALL PLAYS'],
+    ['TTT', 'Average time to throw of the passers it faced, seconds (Next Gen Stats): higher is better', ratio('uttt', 'uq', 1, 2), ['*'], ['DEF'], 'NEXT GEN'], ['SEP', 'Average separation its coverage allowed at the catch, yards (Next Gen Stats): lower is better', ratio('usep', 'ut', 1, 1), ['*'], ['DEF'], 'NEXT GEN'],
+    ['YAC+', 'Yards after the catch above expected allowed per reception (Next Gen Stats): lower is better', ratio('uyoe', 'urc', 1, 2), ['*'], ['DEF'], 'NEXT GEN'], ['RYOE/A', 'Rush yards over expected allowed per carry (Next Gen Stats): lower is better', ratio('uryoe', 'ur', 1, 2), ['*'], ['DEF'], 'NEXT GEN'],
+    ['EFF', 'Opposing rushing efficiency, yards traveled per yard gained (Next Gen Stats): higher is better for the defense', ratio('ueff', 'ur', 1, 2), ['*'], ['DEF'], 'NEXT GEN'], ['8+%', 'Share of opposing carries run against a stacked box of eight or more (Next Gen Stats)', ratio('ustk', 'ur', 1, 1), ['*'], ['DEF'], 'NEXT GEN'],
     ['TTT', 'Average time to throw, seconds (Next Gen Stats)', ratio('nttt', 'nq', 1, 2), ['*'], ['QB'], 'NEXT GEN'], ['CAY', 'Average completed air yards (Next Gen Stats)', ratio('ncay', 'nq', 1, 1), ['*'], ['QB'], 'NEXT GEN'],
     ['IAY', 'Average intended air yards (Next Gen Stats)', ratio('niay', 'nq', 1, 1), ['*'], ['QB'], 'NEXT GEN'], ['AGG', 'Aggressiveness: share of throws into tight coverage (Next Gen Stats)', ratio('nagg', 'nq', 1, 1), ['*'], ['QB'], 'NEXT GEN'],
     ['xCMP%', 'Expected completion percentage (Next Gen Stats)', ratio('nxc', 'nq', 1, 1), ['*'], ['QB'], 'NEXT GEN'],
@@ -600,6 +614,7 @@
   var ADVORD = {
     QB: ['xFP', '+/-', 'AY/A', 'EPA/A', 'CPOE', 'PACR', 'SK%', 'TTT', 'CAY', 'IAY', 'AGG', 'xCMP%'], RB: ['xFP', '+/-', 'CAR%', 'TGT%', 'EPA/C', 'EPA/T', 'YAC/R', 'RYOE', 'RYOE/A', 'EFF', '8+%', 'SEP', 'YAC+'],
     WR: ['xFP', '+/-', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'], TE: ['xFP', '+/-', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'],
+    DEF: ['EPA/D', 'CPOE', 'RTG', 'SK%', 'QBH%', 'PRS%', 'EPA/R', 'MTK%', 'SR%', 'XPL%', '3D%', 'TTT', 'SEP', 'YAC+', 'RYOE/A', 'EFF', '8+%'],
     '': ['xFP', '+/-', 'CAR%', 'TGT%', 'WOPR', 'EPA/A', 'CPOE', 'RYOE', 'SEP']
   };
   function advCols(pos) {
@@ -630,7 +645,7 @@
     var flex = pos === 'FLEX', sflex = pos === 'SFLEX', inPos = function (r) { return !pos || (sflex ? r.pos === 'QB' || r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : flex ? r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : r.pos === pos); }, rkPts = {}, rkN = 0;
     lbd.rows.forEach(function (r) { if (inPos(r)) rkPts[r.id] = ++rkN; });   // the # column is the finish in fantasy points (lbd.rows is already in that order), whatever the table is sorted by or searched for
     var rows = lbd.rows.filter(function (r) { return inPos(r) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
-    adv = adv && pos !== 'K' && pos !== 'DEF';
+    adv = adv && pos !== 'K';
     var total = rows.length, cols = adv ? advCols(flex ? 'WR' : sflex ? '' : pos) : lbColumns(flex ? 'WR' : sflex ? '' : pos, lbd.sc).filter(function (c) { return !(flex && c[0] === 'EPA'); }), P = flex ? 'WR' : (sflex ? 'ALL' : (pos || 'ALL')), snp = pos === 'RB' || pos === 'WR' || pos === 'TE' || flex;
     rows.forEach(function (r) { r._snp = r.s.off_snp && r.s.tm_off_snp ? Math.round(100 * r.s.off_snp / r.s.tm_off_snp) : null; });
     var k = sort && sort.k || 'pts', d = sort && sort.d || -1, ci = -1;
@@ -653,7 +668,7 @@
       var mo = own && own[r.id], mg = mo && (mo.m || mo), mav = mo && mo.av;
       h += '<tr data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" data-pos="' + esc(r.pos) + '" data-team="' + esc(r.team) + '"><td class="s1">' + (rkPts[r.id] || i + 1) + '</td><td class="s2 pl' + (mav ? ' lg' : '') + '"' + (mav ? ' style="--lg:url(\'' + esc(mav) + '\')" title="' + esc(mg) + '"' : '') + '><span class="pn" data-s="' + esc(rip(r.id) + shortName(r.name)) + '" style="color:' + (PCOL[r.pos] || '#e8eaf6') + '">' + esc(rip(r.id) + r.name) + '</span>' + (mg && !mav ? '<small>' + esc(mg) + '</small>' : '') + '</td>' +
         '<td class="n f gp">' + r.gp + '</td><td class="n' + shade(ptv, i, 1) + '">' + fmtP(r.pts) + '</td><td class="n' + shade(ppgv, i, 1) + '">' + fmtP(r.ppg) + '</td>' + (snp ? (sv[i] == null ? '<td class="n d"></td>' : '<td class="n' + shade(sv, i, 1) + '">' + sv[i] + '</td>') : '');
-      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shade(cv[j], i, colSign(c, lbd.sc), c[0] === 'FL' || !!c[6]) + '">' + fmt(v) + '</td>'; });
+      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shade(cv[j], i, colSign(c, lbd.sc), c[0] === 'FL' || (!!c[6] && !LOWER[c[0]])) + '">' + fmt(v) + '</td>'; });
       h += '</tr>';
     });
     return { html: h + '</tbody></table></div>', total: total, shown: rows.length, sort: { k: k, d: d } };
