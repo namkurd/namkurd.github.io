@@ -81,7 +81,8 @@
     return COLS.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { var c = x.c; if (c[0] === 'CAR' && (P === 'WR' || P === 'TE') && !(typeof sc.rush_att === 'number' && sc.rush_att !== 0)) return false; return c[4].indexOf(P) >= 0 && (c[3].indexOf('*') >= 0 || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; })); })
       .sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (x) { return x.c; });
   }
-  function colSign(c, sc) { if (c[0] === 'FL') return -1;  var t = 0; c[3].forEach(function (k) { if (typeof sc[k] === 'number') t += sc[k]; }); return t < 0 ? -1 : 1; }   // (TAR has no weight: counts as a plain more-is-better stat)
+  var LOWER = { 'SK%': 1, TTT: 1, AGG: 1, '8+%': 1, EFF: 1 };
+  function colSign(c, sc) { if (c[0] === 'FL' || LOWER[c[0]]) return -1;  var t = 0; c[3].forEach(function (k) { if (typeof sc[k] === 'number') t += sc[k]; }); return t < 0 ? -1 : 1; }   // (TAR has no weight: counts as a plain more-is-better stat)
   function fmtP(v) { return v == null ? '-' : Number(v).toFixed(2); }
   function fmt(v) { if (v == null) return '-'; var r = Math.round(v * 100) / 100; return String(r % 1 ? r.toFixed(Math.abs(r * 10 - Math.round(r * 10)) < 1e-9 ? 1 : 2) : r); }
 
@@ -121,10 +122,10 @@
     DEF: { SCK: [1, 3], INT: ONE, 'D Ret Y': ['G', 25, 60], FR: ONE, FF: ONE, TD: ONE, STY: ONE, BLK: ONE, TFL: [4, 8], '3&O': ['G', 2, 4], '4DS': ['G', 1, 2], '2PT': ONE, STTD: ONE, PA: ['rev', 10, 27], YA: ['rev', 300, 400] }
   };
   // the same green / yellow / red bars for the advanced columns (per game: below the first number red, at the second green)
-  RULES.QB['xFP'] = [12, 19]; RULES.QB['+/-'] = [-3, 3]; RULES.QB['AY/A'] = [6, 8]; RULES.QB['EPA/A'] = [0, .2]; RULES.QB['CPOE'] = [-3, 3]; RULES.QB['PACR'] = [.8, 1.05]; RULES.QB['SK%'] = ['N', 6, 10]; RULES.QB['CAY'] = [5, 7]; RULES.QB['xCMP%'] = [60, 67];
-  RULES.RB['xFP'] = [5, 11]; RULES.RB['+/-'] = [-2, 2]; RULES.RB['CAR%'] = [40, 65]; RULES.RB['TGT%'] = [8, 15]; RULES.RB['EPA/C'] = [-.05, .1]; RULES.RB['EPA/T'] = [0, .3]; RULES.RB['YAC/R'] = [5, 8]; RULES.RB['RYOE'] = [-5, 15]; RULES.RB['RYOE/A'] = [-.2, .6]; RULES.RB['EFF'] = ['rev', 3.6, 4.3]; RULES.RB['SEP'] = [2.5, 3.5]; RULES.RB['YAC+'] = [-.3, .5];
-  RULES.WR['xFP'] = [7, 13]; RULES.WR['+/-'] = [-3, 3]; RULES.WR['TGT%'] = [18, 26]; RULES.WR['AY%'] = [20, 35]; RULES.WR['WOPR'] = [.5, .75]; RULES.WR['RACR'] = [.7, 1.1]; RULES.WR['EPA/T'] = [0, .35]; RULES.WR['YAC/R'] = [3.5, 6]; RULES.WR['SEP'] = [2.6, 3.4]; RULES.WR['YAC+'] = [-.3, .6];
-  RULES.TE['xFP'] = [4, 9]; RULES.TE['+/-'] = [-2.5, 2.5]; RULES.TE['TGT%'] = [12, 20]; RULES.TE['AY%'] = [10, 22]; RULES.TE['WOPR'] = [.35, .6]; RULES.TE['RACR'] = [.6, 1]; RULES.TE['EPA/T'] = [-.05, .3]; RULES.TE['YAC/R'] = [3, 5.5]; RULES.TE['SEP'] = [2.2, 3]; RULES.TE['YAC+'] = [-.3, .5];
+  RULES.QB['xFP'] = [12, 19]; RULES.QB['+/-'] = [-3, 3]; RULES.QB['AY/A'] = [6, 8]; RULES.QB['EPA/A'] = [0, .2]; RULES.QB['CPOE'] = [-3, 3]; RULES.QB['PACR'] = [.8, 1.05]; RULES.QB['SK%'] = ['rev', 6, 10]; RULES.QB['TTT'] = ['rev', 2.5, 2.9]; RULES.QB['IAY'] = [7, 9]; RULES.QB['AGG'] = ['rev', 14, 20]; RULES.QB['CAY'] = [5, 7]; RULES.QB['xCMP%'] = [60, 67];
+  RULES.RB['xFP'] = [5, 11]; RULES.RB['+/-'] = [-2, 2]; RULES.RB['CAR%'] = [40, 65]; RULES.RB['TGT%'] = [8, 15]; RULES.RB['EPA/C'] = [-.05, .1]; RULES.RB['EPA/T'] = [0, .3]; RULES.RB['YAC/R'] = [5, 8]; RULES.RB['RYOE'] = [-5, 15]; RULES.RB['RYOE/A'] = [-.2, .6]; RULES.RB['EFF'] = ['rev', 3.6, 4.3]; RULES.RB['8+%'] = ['rev', 15, 28]; RULES.RB['SEP'] = [2.5, 3.5]; RULES.RB['YAC+'] = [-.3, .5];
+  RULES.WR['xFP'] = [7, 13]; RULES.WR['+/-'] = [-3, 3]; RULES.WR['TGT%'] = [18, 26]; RULES.WR['AY%'] = [20, 35]; RULES.WR['WOPR'] = [.5, .75]; RULES.WR['RACR'] = [.7, 1.1]; RULES.WR['EPA/T'] = [0, .35]; RULES.WR['YAC/R'] = [3.5, 6]; RULES.WR['SEP'] = [2.6, 3.4]; RULES.WR['CUSH'] = [5, 7]; RULES.WR['IAY'] = [8, 11]; RULES.WR['YAC+'] = [-.3, .6];
+  RULES.TE['xFP'] = [4, 9]; RULES.TE['+/-'] = [-2.5, 2.5]; RULES.TE['TGT%'] = [12, 20]; RULES.TE['AY%'] = [10, 22]; RULES.TE['WOPR'] = [.35, .6]; RULES.TE['RACR'] = [.6, 1]; RULES.TE['EPA/T'] = [-.05, .3]; RULES.TE['YAC/R'] = [3, 5.5]; RULES.TE['SEP'] = [2.2, 3]; RULES.TE['CUSH'] = [5.5, 7]; RULES.TE['IAY'] = [6, 8.5]; RULES.TE['YAC+'] = [-.3, .5];
   function tier(label, pos, v) {
     var r = (RULES[pos === 'FB' ? 'RB' : pos] || {})[label]; if (!r || v == null) return '';
     if (r[0] === 'rev') return v <= r[1] ? ' g' : v >= r[2] ? ' r' : ' y';
@@ -220,7 +221,7 @@
       h += '<tr><td class="s1">' + w + '</td><td class="s2' + (bye ? ' bye' : '') + (up ? ' up' : '') + (oc && !dvPos ? ' o' + oc : '') + '"' + (dvPos && oppCol(opp) ? ' style="' + oppCol(opp) + '"' : '') + '>' + esc(opp) + '</td>';
       if (bye) { h += '<td class="n s3 bye"></td>' + (showSnp ? '<td class="n bye"></td>' : '') + (showRk ? '<td class="n bye"></td>' : '') + cols.map(function (c, j) { return '<td class="n bye' + (gb[j] ? ' gb' : '') + '"></td>'; }).join('') + '</tr>'; return; }
       h += '<td class="n s3 ' + (e ? 'fp' + (bars ? fpTier(fp[i]) : shade(fp, i, 1)) : 'd') + '">' + (fp[i] == null ? '-' : fp[i].toFixed(2)) + '</td>' + (showSnp ? '<td class="n' + (e ? (th ? tier('SNP%', P0, snp[i]) : shade(snp, i, 1)) : ' d') + '">' + (snp[i] == null ? '-' : snp[i]) + '</td>' : '') + (showRk ? (function () { var rv = e && wkRk ? wkRk[w - 1] : 0; return '<td class="n' + (rv ? rkTier(rv) : ' d') + '">' + (rv ? rv : '-') + '</td>'; })() : '');
-      cols.forEach(function (c, j) { h += '<td class="n' + (gb[j] ? ' gb' : '') + (e ? (th ? tier(c[0], P0, cv[j][i]) : shade(cv[j], i, colSign(c, sc), !!c[6])) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
+      cols.forEach(function (c, j) { h += '<td class="n' + (gb[j] ? ' gb' : '') + (e ? (th ? tier(c[0], P0, cv[j][i]) : shade(cv[j], i, colSign(c, sc), !!c[6] && !LOWER[c[0]])) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
       h += '</tr>';
     });
     // season subtotal under the last week
@@ -653,7 +654,7 @@
       var mo = own && own[r.id], mg = mo && (mo.m || mo), mav = mo && mo.av;
       h += '<tr data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" data-pos="' + esc(r.pos) + '" data-team="' + esc(r.team) + '"><td class="s1">' + (rkPts[r.id] || i + 1) + '</td><td class="s2 pl' + (mav ? ' lg' : '') + '"' + (mav ? ' style="--lg:url(\'' + esc(mav) + '\')" title="' + esc(mg) + '"' : '') + '><span class="pn" data-s="' + esc(rip(r.id) + shortName(r.name)) + '" style="color:' + (PCOL[r.pos] || '#e8eaf6') + '">' + esc(rip(r.id) + r.name) + '</span>' + (mg && !mav ? '<small>' + esc(mg) + '</small>' : '') + '</td>' +
         '<td class="n f gp">' + r.gp + '</td><td class="n' + shade(ptv, i, 1) + '">' + fmtP(r.pts) + '</td><td class="n' + shade(ppgv, i, 1) + '">' + fmtP(r.ppg) + '</td>' + (snp ? (sv[i] == null ? '<td class="n d"></td>' : '<td class="n' + shade(sv, i, 1) + '">' + sv[i] + '</td>') : '');
-      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shade(cv[j], i, colSign(c, lbd.sc), c[0] === 'FL' || !!c[6]) + '">' + fmt(v) + '</td>'; });
+      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shade(cv[j], i, colSign(c, lbd.sc), c[0] === 'FL' || (!!c[6] && !LOWER[c[0]])) + '">' + fmt(v) + '</td>'; });
       h += '</tr>';
     });
     return { html: h + '</tbody></table></div>', total: total, shown: rows.length, sort: { k: k, d: d } };

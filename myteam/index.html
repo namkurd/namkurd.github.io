@@ -21,11 +21,11 @@
   .up { color: #4fd18b; } .dn { color: #ff7b7b; } .z { color: var(--dtf-dim); }
   .tabs { display: flex; width: 100%; margin-bottom: 8px; } .tabs button { flex: 1; padding: 7px 4px; }
   .sub { display: none; }
-  #bgl { position: fixed; z-index: 0; left: 0; right: 0; top: var(--dtf-top-pad, 0px); bottom: var(--dtf-nav-h, 0px); background: center 45% / contain no-repeat; opacity: .12; pointer-events: none; }
+  #bgl { position: fixed; z-index: 0; left: 0; right: 0; top: var(--dtf-top-pad, 0px); bottom: var(--dtf-nav-h, 0px); background: center 45% / contain no-repeat; opacity: .2; pointer-events: none; }
   .wrap { position: relative; z-index: 1; }
-  .tw { overflow-x: auto; border: 1px solid var(--dtf-border); border-radius: 12px; background: color-mix(in srgb, var(--dtf-panel) 84%, transparent); overscroll-behavior: contain; }
+  .tw { overflow-x: auto; border: 1px solid var(--dtf-border); border-radius: 12px; background: color-mix(in srgb, var(--dtf-panel) 50%, transparent); overscroll-behavior: contain; }
   .tw table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; table-layout: auto; }
-  .tw th { background: var(--dtf-panel); text-align: right; font-size: .62rem; text-transform: uppercase; letter-spacing: .03em; color: var(--dtf-dim); font-weight: 700; padding: 6px 5px; border-bottom: 1px solid var(--dtf-border); }
+  .tw th { background: color-mix(in srgb, var(--dtf-panel) 60%, transparent); text-align: right; font-size: .62rem; text-transform: uppercase; letter-spacing: .03em; color: var(--dtf-dim); font-weight: 700; padding: 6px 5px; border-bottom: 1px solid var(--dtf-border); }
   .tw td { text-align: right; padding: 3px 5px; height: 42px; border-bottom: 1px solid color-mix(in srgb, var(--dtf-border) 60%, transparent); line-height: 1.25; vertical-align: middle; }
   .tw th.l, .tw td.l { text-align: left; } .tw th.c, .tw td.c { text-align: center; } .tw td.c .a { font-weight: 700; } .tw td.c .fx { margin-top: 1px; } .tw td.c .tier { font-size: .68rem; line-height: 1.2; width: 30px; padding: 1px 0; } .tw td.c .rk { display: inline-block; width: 26px; text-align: left; margin-left: 4px; }
   .tw td .ln { font-size: .72rem; font-weight: 800; margin-left: 5px; }
@@ -65,7 +65,7 @@
   <p class="sub" id="sub"></p>
   <div id="out"><div class="sk-box"><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div>
 </div>
-<script src="/shell/player-log.js?v=102"></script>
+<script src="/shell/player-log.js?v=103"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
