@@ -106,7 +106,22 @@
     navigator.serviceWorker.getRegistrations().then(function (rs) {
       rs.forEach(function (r) { if (/\/SleeperLiveRumbles\/$/.test(r.scope)) r.unregister(); });
     }).catch(function () {});
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+    var had = !!navigator.serviceWorker.controller, pend = false;
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function (reg) {
+      // an installed app can stay open for days on an old copy: look for a new version whenever it comes back to the foreground
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) { if (pend) location.reload(); return; }
+        if (pend) return location.reload();
+        try { reg.update(); } catch (e) {}
+      });
+      try { reg.update(); } catch (e) {}
+    }).catch(function () {});
+    // a new version took over: reload it in the background (never while you are looking at the page and might be mid-edit)
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!had) { had = true; return; }
+      try { if (sessionStorage.getItem('dtf.swr') === String(Date.now() / 6e4 | 0)) return; sessionStorage.setItem('dtf.swr', String(Date.now() / 6e4 | 0)); } catch (e) {}
+      if (document.hidden) location.reload(); else pend = true;
+    });
   }
 
   function loadRegistry() {
