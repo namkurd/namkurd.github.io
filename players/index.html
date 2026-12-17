@@ -254,7 +254,7 @@
   }
   function paint() {
     document.body.classList.toggle('lb', ST.g === 'lb'); $('lbs').hidden = true; $('lbr').hidden = ST.g !== 'lb'; $('lt').hidden = ST.g === 'lb'; $('lbh').hidden = ST.g !== 'lb';
-    $('advt').hidden = !(ST.g === 'lb' && ST.pos !== 'K' && ST.pos !== 'DEF'); [].forEach.call($('advt').children, function (x) { x.setAttribute('aria-pressed', (x.dataset.a === '1') === ST.adv); });
+    $('advt').hidden = !(ST.g === 'lb' && ST.pos !== 'K'); [].forEach.call($('advt').children, function (x) { x.setAttribute('aria-pressed', (x.dataset.a === '1') === ST.adv); });
     if (ST.g === 'lb') return paintLb();
     $('lt').classList.toggle('hl', ST.g === 'health'); if (ST.g === 'health' && !IC.state) loadIc();
     var rows = view(), cols = GROUPS[ST.g], s = ST.sort || { k: DEFSORT[ST.g], d: DEFDIR[ST.g] || -1 };
@@ -292,7 +292,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=103'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=104'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbt'); $('cnt').textContent = ''; lbrSync();
     if (!LB.data || LB.key !== ST.lbs) {

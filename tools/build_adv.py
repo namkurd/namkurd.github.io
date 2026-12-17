@@ -52,6 +52,60 @@ def ngs(kind):
     return _ngs[kind]
 
 
+SLP = {'LA': 'LAR'}   # nflverse team abbreviation -> Sleeper's (the defense "player" id)
+def tm(x): return SLP.get(x, x)
+
+
+def build_defense(season):
+    """Team defense units, keyed by the Sleeper defense id (team abbreviation): id -> week -> component.
+    pbp: EPA / success / explosive plays / third downs / sacks / hits / CPOE allowed; PFR: pressures, missed tackles and passer rating allowed;
+    Next Gen: what the opposing passers, runners and receivers measured against this defense that week (u* keys)."""
+    D = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(float)))
+    opp = {}
+    for r in rows(NV + 'stats_team/stats_team_week_%d.csv' % season):
+        if r.get('season_type') in (None, '', 'REG'): opp[(r['team'], int(num(r['week'])))] = r['opponent_team']
+    for r in rows(NV + 'pbp/play_by_play_%d.csv.gz' % season, gz=True):
+        if r.get('season_type') != 'REG' or not r.get('defteam') or r['defteam'] == 'NA': continue
+        rush, pas = r.get('rush') == '1.0' or r.get('rush') == '1', r.get('pass') == '1.0' or r.get('pass') == '1'
+        if not (rush or pas) or r.get('qb_spike') in ('1', '1.0') or r.get('qb_kneel') in ('1', '1.0') or r.get('epa') in (None, '', 'NA'): continue
+        c = D[tm(r['defteam'])][int(num(r['week']))]; e = num(r['epa']); y = num(r.get('yards_gained'))
+        c['dn'] += 1; c['dsu'] += num(r.get('success'))
+        if pas:
+            c['dp'] += 1; c['dpe'] += e; c['dsk'] += num(r.get('sack')); c['dqh'] += num(r.get('qb_hit'))
+            if r.get('sack') not in ('1', '1.0') and y >= 20: c['dxp'] += 1
+            if r.get('cpoe') not in (None, '', 'NA'): c['dcp'] += num(r['cpoe']); c['dcn'] += 1
+        else:
+            c['dr'] += 1; c['dre'] += e
+            if y >= 10: c['dxr'] += 1
+        if num(r.get('third_down_converted')) or num(r.get('third_down_failed')):
+            c['d3a'] += 1; c['d3c'] += num(r.get('third_down_converted'))
+    try:
+        for r in rows(NV + 'pfr_advstats/advstats_week_def_%d.csv' % season):
+            if r.get('game_type') != 'REG': continue
+            c = D[tm(r['team'])][int(num(r['week']))]
+            c['ppr'] += num(r.get('def_pressures')); c['dmt'] += num(r.get('def_missed_tackles')); c['dtk'] += num(r.get('def_tackles_combined'))
+            c['pft'] += num(r.get('def_targets')); c['pfc'] += num(r.get('def_completions_allowed')); c['pfy'] += num(r.get('def_yards_allowed'))
+            c['pftd'] += num(r.get('def_receiving_td_allowed')); c['pfi'] += num(r.get('def_ints'))
+    except Exception as ex: print('pfr def failed', ex)
+    for kind in ('passing', 'rushing', 'receiving'):
+        for r in ngs(kind):
+            if r.get('season') != str(season) or r.get('season_type') != 'REG' or r.get('week') in (None, '', '0'): continue
+            w = int(num(r['week'])); o = opp.get((r.get('team_abbr'), w))
+            if not o: continue
+            c = D[tm(o)][w]
+            if kind == 'passing':
+                n = num(r.get('attempts')); c['uq'] += n
+                for key, col in (('uttt', 'avg_time_to_throw'), ('ucay', 'avg_completed_air_yards'), ('uiay', 'avg_intended_air_yards'), ('uagg', 'aggressiveness')): c[key] += num(r.get(col)) * n
+            elif kind == 'rushing':
+                n = num(r.get('rush_attempts')); c['ur'] += n; c['uryoe'] += num(r.get('rush_yards_over_expected'))
+                for key, col in (('ueff', 'efficiency'), ('ustk', 'percent_attempts_gte_eight_defenders')): c[key] += num(r.get(col)) * n
+            else:
+                t, rc = num(r.get('targets')), num(r.get('receptions')); c['ut'] += t; c['urc'] += rc
+                for key, col in (('usep', 'avg_separation'), ('ucush', 'avg_cushion')): c[key] += num(r.get(col)) * t
+                c['uyoe'] += num(r.get('avg_yac_above_expectation')) * rc
+    return D
+
+
 def build(season):
     g2s = {}
     for r in rows(NV + 'rosters/roster_%d.csv' % season):
@@ -93,6 +147,11 @@ def build(season):
                 for key, col in (('nsep', 'avg_separation'), ('ncush', 'avg_cushion'), ('niayr', 'avg_intended_air_yards')):
                     c[key] += num(r.get(col)) * t
                 c['nyoe'] += num(r.get('avg_yac_above_expectation')) * rc
+    try:
+        for pid, weeks in build_defense(season).items():
+            for w, c in weeks.items():
+                for k, v in c.items(): W[pid][w][k] += v
+    except Exception as ex: print('defense units failed', season, ex)
     season_p, week_p = {}, {}
     for pid, weeks in W.items():
         tot, wout = collections.defaultdict(float), {}
