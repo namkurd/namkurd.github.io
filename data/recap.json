@@ -2758,14 +2758,14 @@
     {
      "label": "Playoffs begin",
      "when": "Thu Dec 17",
-     "days": 1,
+     "days": 0,
      "kind": "playoffs"
     },
     {
      "label": "Mount Rushmore vote closes",
      "sub": "Episode 56: Christmas Songs",
      "when": "Sat Dec 19, 5:23 PM ET",
-     "days": 3,
+     "days": 2,
      "kind": "vote"
     }
    ],
@@ -2773,5 +2773,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=14",
- "generatedAt": "2026-12-16T18:11:40Z"
+ "generatedAt": "2026-12-17T00:23:20Z"
 }
