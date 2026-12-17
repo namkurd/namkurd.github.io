@@ -15,10 +15,12 @@
       var wk = []; for (var i = 1; i <= 18; i++) wk.push(i);
       return Promise.all([get('/league/' + w.id), get('/league/' + w.id + '/users'), get('/league/' + w.id + '/rosters'),
         pool(wk, function (r) { return get('/league/' + w.id + '/transactions/' + r).catch(function () { return []; }); }, 6),
-        fetch('/data/players_slim.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })]).then(function (a) {
+        fetch('/data/players_slim.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }),
+        fetch('/managers.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })]).then(function (a) {
+        var dn = {}; ((a[5] && a[5].managers) || []).forEach(function (m) { dn[m.sleeper_user_id] = m.name; });
         var lg = a[0], users = {}, mg = {}, pl = a[4];
         a[1].forEach(function (u) { users[u.user_id] = u; });
-        a[2].forEach(function (r) { var u = users[r.owner_id] || {}; mg[r.roster_id] = { rid: r.roster_id, uid: r.owner_id, name: (u.metadata && u.metadata.team_name) || u.display_name || ('Team ' + r.roster_id), user: u.display_name || '', av: u.avatar ? 'https://sleepercdn.com/avatars/thumbs/' + u.avatar : '' }; });
+        a[2].forEach(function (r) { var u = users[r.owner_id] || {}; mg[r.roster_id] = { rid: r.roster_id, uid: r.owner_id, name: (u.metadata && u.metadata.team_name) || u.display_name || ('Team ' + r.roster_id), user: u.display_name || '', dm: dn[r.owner_id] || u.display_name || '', av: u.avatar ? 'https://sleepercdn.com/avatars/thumbs/' + u.avatar : '' }; });
         var all = [].concat.apply([], a[3]), bids = {}, list = [];
         all.forEach(function (t) {   // every claim on a player in a processing run, won or lost
           if (t.type !== 'waiver') return;
@@ -36,7 +38,7 @@
   var PN = { QB: '#f87171', RB: '#34d399', WR: '#60a5fa', TE: '#fbbf24', K: '#c084fc', DEF: '#d6a06b' };
   function ply(id, sign) {
     var p = pinfo(id);
-    return '<span class="pr ' + (sign === '+' ? 'ad' : 'dr') + '" data-p="' + esc(id) + '"><i class="sg">' + (sign === '+' ? '+' : '&minus;') + '</i><b style="color:' + (PN[p.pos] || 'inherit') + '">' + esc(p.name) + '</b><small>' + esc(p.team || 'FA') + '</small></span>';
+    return '<span class="pr ' + (sign === '+' ? 'pa' : 'pd') + '" data-p="' + esc(id) + '"><i class="sg">' + (sign === '+' ? '+' : '&minus;') + '</i><b style="color:' + (PN[p.pos] || 'inherit') + '">' + esc(p.name) + '</b><small>' + esc(p.team || 'FA') + '</small></span>';
   }
   function mgr(rid) { return D.mg[rid] || { name: 'Team ' + rid, user: '', av: '' }; }
   function who(rid) { var m = mgr(rid); return (m.av ? '<img class="av" src="' + esc(m.av) + '" alt="" loading="lazy">' : '<span class="av"></span>') + '<span class="mn">' + esc(m.name) + '</span>'; }
@@ -44,8 +46,15 @@
   function money(n) { return '$' + (n || 0); }
   function kind(t) { return t.type === 'trade' ? 'trade' : t.type === 'waiver' ? 'waiver' : 'add'; }
   function pickTxt(k) { return k.season + ' rd ' + k.round + (k.roster_id !== k.owner_id ? ' (' + esc(mgr(k.roster_id).name) + ')' : ''); }
+  // a card opens the tool that knows more: a trade -> Trade Network on that trade, a claim or add -> FAB & Sit/Start on that pickup
+  function link(t, k) {
+    var y = D.lg.season || new Date().getFullYear();
+    if (k === 'trade') return '/SleeperTradeNodes/?season=' + y + '&trade=' + encodeURIComponent(t.transaction_id);
+    var m = mgr((t.roster_ids || [])[0]).dm || '', add = Object.keys(t.adds || {})[0];
+    return '/FAB-Management/?season=' + y + (add ? '&pickup=' + [y, t.leg, add, m].join('.') : '') + (m ? '&manager=' + encodeURIComponent(m) : '');
+  }
   function card(t, i) {
-    var k = kind(t), ts = t.status_updated || t.created, h = '<div class="lc ' + k + '" data-i="' + i + '">';
+    var k = kind(t), ts = t.status_updated || t.created, h = '<div class="lc ' + k + '" data-i="' + i + '" data-go="' + esc(link(t, k)) + '">';
     if (k === 'trade') {
       var rs = t.roster_ids || [];
       h += '<div class="ch"><span class="who"><b class="tl">Trade</b></span><span class="dt">' + esc(when(ts)) + '</span></div><div class="trd">' + rs.map(function (rid) {
@@ -74,11 +83,11 @@
     '#lmv .sg2{flex:1;display:flex;border:1px solid var(--dtf-border,#262b36);border-radius:10px;overflow:hidden;background:var(--dtf-panel,#171a21)}#lmv .sg2 button{flex:1;font:inherit;font-size:.74rem;font-weight:700;color:var(--dtf-dim,#9aa1b0);background:none;border:0;padding:7px 4px;cursor:pointer;white-space:nowrap}#lmv .sg2 button[aria-pressed=true]{background:var(--dtf-accent,#ea8a3b);color:#0f1115}' +
     '#lmv select{flex:none;max-width:42%;font:inherit;font-size:.76rem;font-weight:700;color:var(--dtf-text,#e8eaf0);background:var(--dtf-panel,#171a21);border:1px solid var(--dtf-border,#262b36);border-radius:10px;padding:6px 8px}' +
     '#lmv .ls{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 10px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px}#lmv .em{padding:40px 10px;text-align:center;color:var(--dtf-dim,#9aa1b0)}' +
-    '#lmv .lc{--c:#9aa1b0;flex:none;border:1px solid color-mix(in srgb,var(--c) 45%,var(--dtf-border,#262b36));border-radius:10px;background:color-mix(in srgb,var(--c) 13%,var(--dtf-panel,#171a21));padding:5px 9px}#lmv .lc.waiver{--c:#4ade80}#lmv .lc.trade{--c:#a78bfa}#lmv .lc.add{--c:#60a5fa}' +
+    '#lmv .lc{--c:#9aa1b0;flex:none;cursor:pointer;border:1px solid color-mix(in srgb,var(--c) 45%,var(--dtf-border,#262b36));border-radius:10px;background:color-mix(in srgb,var(--c) 13%,var(--dtf-panel,#171a21));padding:5px 9px}#lmv .lc.waiver{--c:#4ade80}#lmv .lc.trade{--c:#a78bfa}#lmv .lc.add{--c:#60a5fa}' +
     '#lmv .ch{display:flex;justify-content:space-between;align-items:center;gap:8px}#lmv .dt{flex:none;font-size:.64rem;font-weight:600;color:var(--dtf-dim,#9aa1b0);white-space:nowrap}' +
     '#lmv .who{display:flex;align-items:center;gap:6px;font-weight:800;font-size:.8rem;min-width:0}#lmv .tl{font-size:.8rem;color:var(--c)}#lmv .av{flex:none;width:18px;height:18px;border-radius:50%;background:var(--dtf-border,#262b36);object-fit:cover}#lmv .mn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '#lmv .mv{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 12px;margin-top:2px}' +
-    '#lmv .pr{display:inline-flex;align-items:baseline;gap:4px;cursor:pointer;min-width:0}#lmv .pr.pk{cursor:default}#lmv .pr b{font-size:.84rem;font-weight:700;white-space:nowrap}#lmv .pr small{font-size:.6rem;color:var(--dtf-dim,#9aa1b0);font-weight:600}#lmv .sg{font-style:normal;font-weight:900;font-size:.8rem}#lmv .ad .sg{color:#4ade80}#lmv .dr .sg{color:#f87171}#lmv .dr b{opacity:.8}' +
+    '#lmv .pr{display:inline-flex;align-items:baseline;gap:4px;cursor:pointer;min-width:0}#lmv .pr.pk{cursor:default}#lmv .pr b{font-size:.84rem;font-weight:700;white-space:nowrap}#lmv .pr small{font-size:.6rem;color:var(--dtf-dim,#9aa1b0);font-weight:600}#lmv .sg{font-style:normal;font-weight:900;font-size:.8rem}#lmv .pa .sg{color:#4ade80}#lmv .pd .sg{color:#f87171}#lmv .pd b{opacity:.8}' +
     '#lmv .trd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:3px}#lmv .sd{min-width:0}#lmv .sd .who{font-size:.74rem;margin-bottom:1px}' +
     '#lmv .pc{margin-left:auto;display:inline-flex;align-items:center;gap:6px}#lmv .bd{font-size:.9rem;font-weight:800;color:#4ade80}#lmv .bb{font:inherit;font-size:.64rem;font-weight:700;color:var(--dtf-text,#e8eaf0);background:rgba(255,255,255,.06);border:1px solid color-mix(in srgb,var(--c) 50%,transparent);border-radius:8px;padding:2px 7px;cursor:pointer}#lmv .bb i{font-style:normal;font-size:.5rem}' +
     '#lmv .bl{margin-top:3px;border-top:1px solid color-mix(in srgb,var(--c) 30%,transparent);padding-top:2px}#lmv .bi{display:flex;align-items:center;gap:8px;padding:2px 0;font-size:.74rem;color:var(--dtf-dim,#9aa1b0)}#lmv .bi .bw{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-weight:700;color:var(--dtf-text,#e8eaf0)}#lmv .bi .bn{font-size:.58rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em}#lmv .bi.w .bn{color:#4ade80}#lmv .bi b{color:var(--dtf-text,#e8eaf0);min-width:30px;text-align:right}' +
@@ -124,6 +133,7 @@
       var m = e.target.closest && e.target.closest('.mo'); if (m) { ST.shown += 40; paint(); return; }
       var b = e.target.closest && e.target.closest('.bb'); if (b) { var k = b.getAttribute('data-t'); ST.open[k] = !ST.open[k]; paint(); return; }
       var p = e.target.closest && e.target.closest('.pr[data-p]'); if (p && D) openCard(p.getAttribute('data-p'));
+      else { var c = e.target.closest && e.target.closest('.lc[data-go]'); if (c) location.href = c.getAttribute('data-go'); }
     });
   }
   btn.addEventListener('click', open);
