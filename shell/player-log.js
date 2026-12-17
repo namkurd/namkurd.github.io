@@ -244,7 +244,7 @@
       // every season total gets the same colors, judged per game played (a season's totals against the weekly bars); once-a-game stats (TD, fumbles) stay plain
       var pg = th, avgT = function (arr) { return tsum(arr) / played; }, tc = function (label, v) {
         if (!pg) return ''; var r = (RULES[P0] || {})[label]; if (!r) return '';
-        if (r[0] === 'R') return rtier(RS, label, v);
+        if (r[0] === 'R') return rtier(RS, label, v * played);   // v is per game played here; returns are graded on the season total
         // once-a-game stats judged by how often they happen: scoring (TD) green at a TD every other game, yellow every third or fourth; rare plays yellow on any; fumbles and giveaways red when frequent
         if (r[0] === 'G') return /^(2PT|STTD|BON)$/.test(label) ? (v > 0 ? ' y' : '') : v >= 0.6 ? ' g' : v >= 0.3 ? ' y' : '';
         if (r[0] === 'N') return v >= 0.4 ? ' r' : v >= 0.2 ? ' y' : '';
