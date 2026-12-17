@@ -21,7 +21,7 @@
   .up { color: #4fd18b; } .dn { color: #ff7b7b; } .z { color: var(--dtf-dim); }
   .tabs { display: flex; width: 100%; margin-bottom: 8px; } .tabs button { flex: 1; padding: 7px 4px; }
   .sub { display: none; }
-  #bgl { position: fixed; z-index: 0; left: 0; right: 0; top: var(--dtf-top-pad, 0px); bottom: var(--dtf-nav-h, 0px); background: center 45% / contain no-repeat; opacity: .2; pointer-events: none; }
+  #bgl { position: fixed; z-index: 0; left: 50%; width: min(100%, 1250px); transform: translateX(-50%); top: var(--dtf-top-pad, 0px); bottom: var(--dtf-nav-h, 0px); background: center / cover no-repeat; opacity: .07; pointer-events: none; }
   .wrap { position: relative; z-index: 1; }
   .tw { overflow-x: auto; border: 1px solid var(--dtf-border); border-radius: 12px; background: color-mix(in srgb, var(--dtf-panel) 50%, transparent); overscroll-behavior: contain; }
   .tw table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; table-layout: auto; }
@@ -65,7 +65,7 @@
   <p class="sub" id="sub"></p>
   <div id="out"><div class="sk-box"><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div>
 </div>
-<script src="/shell/player-log.js?v=105"></script>
+<script src="/shell/player-log.js?v=106"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };

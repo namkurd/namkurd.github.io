@@ -129,8 +129,14 @@
   RULES.TE['xFP'] = [4, 9]; RULES.TE['+/-'] = [-2.5, 2.5]; RULES.TE['TGT%'] = [12, 20]; RULES.TE['AY%'] = [10, 22]; RULES.TE['WOPR'] = [.35, .6]; RULES.TE['RACR'] = [.6, 1]; RULES.TE['EPA/T'] = [-.05, .3]; RULES.TE['YAC/R'] = [3, 5.5]; RULES.TE['SEP'] = [2.2, 3]; RULES.TE['CUSH'] = [5.5, 7]; RULES.TE['IAY'] = [6, 8.5]; RULES.TE['YAC+'] = [-.3, .5];
   RULES.QB['SR%'] = [40, 50]; RULES.RB['SR%'] = [35, 47]; RULES.WR['SR%'] = [40, 55]; RULES.TE['SR%'] = [40, 55];
   RULES.DEF['EPA/D'] = ['rev', -.05, .1]; RULES.DEF['CPOE'] = ['rev', -2, 2]; RULES.DEF['RTG'] = ['rev', 80, 100]; RULES.DEF['SK%'] = [5, 8]; RULES.DEF['QBH%'] = [8, 14]; RULES.DEF['PRS%'] = [18, 27]; RULES.DEF['EPA/R'] = ['rev', -.12, 0]; RULES.DEF['MTK%'] = ['rev', 8, 12]; RULES.DEF['SR%'] = ['rev', 38, 46]; RULES.DEF['XPL%'] = ['rev', 6, 10]; RULES.DEF['3D%'] = ['rev', 33, 45]; RULES.DEF['TTT'] = [2.6, 2.8]; RULES.DEF['SEP'] = ['rev', 2.8, 3.2]; RULES.DEF['YAC+'] = ['rev', -.2, .2]; RULES.DEF['RYOE/A'] = ['rev', -.15, .15]; RULES.DEF['EFF'] = [3.8, 4.2];
+  // yards per target / per catch, and returns: kick and punt return yards are graded only among players who had any (zero stays grey): thirds of every player-game (RW) and player-season (RS) with return yards, 2021-25
+  var RW = { KR: [27, 55], PR: [11, 22] }, RS = { KR: [46, 207], PR: [41, 149] };
+  ['RB', 'WR', 'TE'].forEach(function (P) { RULES[P].KR = ['R']; RULES[P].PR = ['R']; });
+  RULES.RB['Y/T'] = [4.5, 7.5]; RULES.RB['Y/R'] = [6, 9]; RULES.WR['Y/T'] = [6.5, 9.5]; RULES.WR['Y/R'] = [10.5, 14]; RULES.TE['Y/T'] = [5.5, 8.5]; RULES.TE['Y/R'] = [9, 12.5];
+  var rtier = function (T, label, v) { var t = T[label]; return v > 0 ? (v >= t[1] ? ' g' : v >= t[0] ? ' y' : ' r') : ''; };
   function tier(label, pos, v) {
     var r = (RULES[pos === 'FB' ? 'RB' : pos] || {})[label]; if (!r || v == null) return '';
+    if (r[0] === 'R') return rtier(RW, label, v);
     if (r[0] === 'rev') return v <= r[1] ? ' g' : v >= r[2] ? ' r' : ' y';
     if (r[0] === 'G') return v >= r[2] ? ' g' : v >= r[1] ? ' y' : '';
     if (r[0] === 'N') return v >= r[2] ? ' r' : v >= r[1] ? ' y' : '';
@@ -168,6 +174,7 @@
     var good = sign > 0 ? v >= hi : v <= lo, bad = sign > 0 ? v <= lo : v >= hi;
     return good ? ' g' : bad ? ' r' : ' y';
   }
+  function shadeR(c, vals, i, sign, cost) { if (c[0] === 'KR' || c[0] === 'PR') return vals[i] > 0 ? shade(vals.map(function (x) { return x > 0 ? x : null; }), i, 1, false) : ''; return shade(vals, i, sign, cost); }
   var ADVTOK = 0, ADVREG = {};
   // a player card's game log, with an Advanced toggle (workload + Next Gen per game) when the season has that data
   function table(weeks, byeWk, last, pos, team, sc, season, yr, sch, posRk, th, dv, __id) {
@@ -190,6 +197,7 @@
     var cols = advW ? advCols(pos) : columns(pos, sc), rows = [];
     // Sleeper's receiving block ends with yards per target and per catch (shown as YPT / YPC; the leaderboard calls them Y/T, Y/R)
     var ri = -1; cols.forEach(function (c, j) { if (c[0] === 'YD' && groupOf(c, pos === 'FB' ? 'RB' : pos) === 'RECEIVING') ri = j; });
+    var rt2 = -1; cols.forEach(function (c, j) { if (c[0] === 'TD' && groupOf(c, pos === 'FB' ? 'RB' : pos) === 'RECEIVING') rt2 = j; }); if (rt2 >= 0) ri = rt2;   // receiving TD stays right after yards; YPT / YPC follow it
     if (!advW && ri >= 0) { var ex = EXTRA.filter(function (c) { return c[0] === 'Y/T' || c[0] === 'Y/R'; }); cols = cols.slice(0, ri + 1).concat(ex, cols.slice(ri + 1)); }
     // flex-eligible players also get DPI drawn, its yards and tackles at the end of the misc stats
     if (!advW && (pos === 'RB' || pos === 'WR' || pos === 'TE' || pos === 'FB')) cols = cols.concat(EXTRA.filter(function (c) { return c[0] === 'DPI' || c[0] === 'DPIY' || c[0] === 'TKL'; }).filter(function (c) { return !cols.some(function (x) { return x[0] === c[0]; }); }));
@@ -224,7 +232,7 @@
       h += '<tr><td class="s1">' + w + '</td><td class="s2' + (bye ? ' bye' : '') + (up ? ' up' : '') + (oc && !dvPos ? ' o' + oc : '') + '"' + (dvPos && oppCol(opp) ? ' style="' + oppCol(opp) + '"' : '') + '>' + esc(opp) + '</td>';
       if (bye) { h += '<td class="n s3 bye"></td>' + (showSnp ? '<td class="n bye"></td>' : '') + (showRk ? '<td class="n bye"></td>' : '') + cols.map(function (c, j) { return '<td class="n bye' + (gb[j] ? ' gb' : '') + '"></td>'; }).join('') + '</tr>'; return; }
       h += '<td class="n s3 ' + (e ? 'fp' + (bars ? fpTier(fp[i]) : shade(fp, i, 1)) : 'd') + '">' + (fp[i] == null ? '-' : fp[i].toFixed(2)) + '</td>' + (showSnp ? '<td class="n' + (e ? (th ? tier('SNP%', P0, snp[i]) : shade(snp, i, 1)) : ' d') + '">' + (snp[i] == null ? '-' : snp[i]) + '</td>' : '') + (showRk ? (function () { var rv = e && wkRk ? wkRk[w - 1] : 0; return '<td class="n' + (rv ? rkTier(rv) : ' d') + '">' + (rv ? rv : '-') + '</td>'; })() : '');
-      cols.forEach(function (c, j) { h += '<td class="n' + (gb[j] ? ' gb' : '') + (e ? (th ? tier(c[0], P0, cv[j][i]) : shade(cv[j], i, colSign(c, sc), !!c[6] && !LOWER[c[0]])) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
+      cols.forEach(function (c, j) { h += '<td class="n' + (gb[j] ? ' gb' : '') + (e ? (th ? tier(c[0], P0, cv[j][i]) : shadeR(c, cv[j], i, colSign(c, sc), !!c[6] && !LOWER[c[0]])) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
       h += '</tr>';
     });
     // season subtotal under the last week
@@ -236,6 +244,7 @@
       // every season total gets the same colors, judged per game played (a season's totals against the weekly bars); once-a-game stats (TD, fumbles) stay plain
       var pg = th, avgT = function (arr) { return tsum(arr) / played; }, tc = function (label, v) {
         if (!pg) return ''; var r = (RULES[P0] || {})[label]; if (!r) return '';
+        if (r[0] === 'R') return rtier(RS, label, v);
         // once-a-game stats judged by how often they happen: scoring (TD) green at a TD every other game, yellow every third or fourth; rare plays yellow on any; fumbles and giveaways red when frequent
         if (r[0] === 'G') return /^(2PT|STTD|BON)$/.test(label) ? (v > 0 ? ' y' : '') : v >= 0.6 ? ' g' : v >= 0.3 ? ' y' : '';
         if (r[0] === 'N') return v >= 0.4 ? ' r' : v >= 0.2 ? ' y' : '';
@@ -670,7 +679,7 @@
       var mo = own && own[r.id], mg = mo && (mo.m || mo), mav = mo && mo.av;
       h += '<tr data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" data-pos="' + esc(r.pos) + '" data-team="' + esc(r.team) + '"><td class="s1">' + (rkPts[r.id] || i + 1) + '</td><td class="s2 pl' + (mav ? ' lg' : '') + '"' + (mav ? ' style="--lg:url(\'' + esc(mav) + '\')" title="' + esc(mg) + '"' : '') + '><span class="pn" data-s="' + esc(rip(r.id) + shortName(r.name)) + '" style="color:' + (PCOL[r.pos] || '#e8eaf6') + '">' + esc(rip(r.id) + r.name) + '</span>' + (mg && !mav ? '<small>' + esc(mg) + '</small>' : '') + '</td>' +
         '<td class="n f gp">' + r.gp + '</td><td class="n' + shade(ptv, i, 1) + '">' + fmtP(r.pts) + '</td><td class="n' + shade(ppgv, i, 1) + '">' + fmtP(r.ppg) + '</td>' + (snp ? (sv[i] == null ? '<td class="n d"></td>' : '<td class="n' + shade(sv, i, 1) + '">' + sv[i] + '</td>') : '');
-      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shade(cv[j], i, colSign(c, lbd.sc), c[0] === 'FL' || (!!c[6] && !LOWER[c[0]])) + '">' + fmt(v) + '</td>'; });
+      cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shadeR(c, cv[j], i, colSign(c, lbd.sc), c[0] === 'FL' || (!!c[6] && !LOWER[c[0]])) + '">' + fmt(v) + '</td>'; });
       h += '</tr>';
     });
     return { html: h + '</tbody></table></div>', total: total, shown: rows.length, sort: { k: k, d: d } };
