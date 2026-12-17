@@ -8,6 +8,8 @@ Source is nflverse (github.com/nflverse/nflverse-data):
              target is read from the play text ("pass incomplete deep right to 5-J.Palmer") and matched to the offense's roster by team + jersey number + last name
   DPI yards  the penalty's yards, as enforced
 
+Also writes data/pstatsw/<season>.json = { sleeper_id: { week: [DPI drawn, DPI yards] } } for the weekly game log on the player card.
+
     python3 tools/build_pstats.py --from 2021 --to 2026   # backfill
     python3 tools/build_pstats.py --refresh 1              # the hourly feed job: rebuild the current season when its file is older than that many hours
 """
@@ -15,6 +17,7 @@ import csv, datetime, gzip, io, json, os, re, sys, time, urllib.request, collect
 
 HUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(HUB, 'data', 'pstats')
+OUTW = os.path.join(HUB, 'data', 'pstatsw')
 NV = 'https://github.com/nflverse/nflverse-data/releases/download/'
 HDR = {'User-Agent': 'rumble-hub'}
 FIX = {'LA': 'LAR'}
@@ -57,7 +60,7 @@ def build(season):
             slot(pid)[0] += e
     except Exception as ex:
         print('epa unavailable:', ex, file=sys.stderr)
-    miss = hit = 0
+    miss = hit = 0; wkly = {}
     try:
         for r in rows(NV + 'pbp/play_by_play_%d.csv.gz' % season, gz=True):
             if r.get('season_type', 'REG') != 'REG': continue
@@ -73,15 +76,16 @@ def build(season):
             pid = next((s for l, s in cands if l and (l.startswith(last) or last.startswith(l))), None)
             if not pid: miss += 1; continue
             hit += 1; s = slot(pid); s[1] += 1; s[2] += int(yd)
+            wk = str(int(num(r.get('week')))); a = wkly.setdefault(pid, {}).setdefault(wk, [0, 0]); a[0] += 1; a[1] += int(yd)
     except Exception as ex:
         print('pbp unavailable:', ex, file=sys.stderr)
     print(season, 'players', len(out), 'DPI matched', hit, 'unmatched', miss)
-    return {'season': season, 'p': {k: [round(v[0], 1), v[1], v[2]] for k, v in out.items() if v[0] or v[1]}}
+    return {'season': season, 'p': {k: [round(v[0], 1), v[1], v[2]] for k, v in out.items() if v[0] or v[1]}}, {'season': season, 'p': wkly}
 
 
 def main():
     a = sys.argv[1:]; t = datetime.date.today(); cur = t.year if t.month > 7 else t.year - 1
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(OUT, exist_ok=True); os.makedirs(OUTW, exist_ok=True)
     if '--refresh' in a:
         i = a.index('--refresh'); hrs = float(a[i + 1]) if i + 1 < len(a) and not a[i + 1].startswith('-') else 20
         f = os.path.join(OUT, '%d.json' % cur)
@@ -90,8 +94,9 @@ def main():
     else:
         seasons = list(range(int(a[a.index('--from') + 1]) if '--from' in a else 2021, (int(a[a.index('--to') + 1]) if '--to' in a else cur) + 1))
     for y in seasons:
-        d = build(y)
+        d, dw = build(y)
         if d['p']: json.dump(d, open(os.path.join(OUT, '%d.json' % y), 'w'), separators=(',', ':'))
+        if dw['p']: json.dump(dw, open(os.path.join(OUTW, '%d.json' % y), 'w'), separators=(',', ':'))
 
 
 if __name__ == '__main__': main()

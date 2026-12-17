@@ -187,13 +187,16 @@
     // Sleeper's receiving block ends with yards per target and per catch (shown as YPT / YPC; the leaderboard calls them Y/T, Y/R)
     var ri = -1; cols.forEach(function (c, j) { if (c[0] === 'YD' && groupOf(c, pos === 'FB' ? 'RB' : pos) === 'RECEIVING') ri = j; });
     if (!advW && ri >= 0) { var ex = EXTRA.filter(function (c) { return c[0] === 'Y/T' || c[0] === 'Y/R'; }); cols = cols.slice(0, ri + 1).concat(ex, cols.slice(ri + 1)); }
+    // flex-eligible players also get DPI drawn, its yards and tackles at the end of the misc stats
+    if (!advW && (pos === 'RB' || pos === 'WR' || pos === 'TE' || pos === 'FB')) cols = cols.concat(EXTRA.filter(function (c) { return c[0] === 'DPI' || c[0] === 'DPIY' || c[0] === 'TKL'; }).filter(function (c) { return !cols.some(function (x) { return x[0] === c[0]; }); }));
     var nw = Number(season) < 2021 ? 17 : 18;   // 17-game seasons before 2021
     var wk = []; for (var w = 1; w <= nw; w++) wk.push(w);
     var lines = wk.map(function (w) { return weeks[w] || null; });
     var fp = lines.map(function (e) { return e ? score(e.stats || {}, sc) : null; });
     var snp = lines.map(function (e) { var s = e && e.stats || {}; return e && s.off_snp && s.tm_off_snp ? Math.round(100 * s.off_snp / s.tm_off_snp) : null; });
     var aug = function (e, w) { var o = {}, q = advW && advW[w] || {}; for (var k in (e.stats || {})) o[k] = e.stats[k]; for (var k2 in q) o['a_' + k2] = q[k2]; o._xr = XR[season]; o._xp = pos === 'FB' ? 'RB' : pos; return o; };
-    var lst = advW ? lines.map(function (e, i) { return e ? aug(e, wk[i]) : null; }) : lines.map(function (e) { return e ? e.stats || {} : null; });
+    var pw = (PSW[season] || {})[String(__id)] || {};
+    var lst = advW ? lines.map(function (e, i) { return e ? aug(e, wk[i]) : null; }) : lines.map(function (e, i) { if (!e) return null; var o = {}, q = e.stats || {}; for (var k in q) o[k] = q[k]; var d = pw[wk[i]]; if (d) { o.x_dpi = d[0]; o.x_dpiy = d[1]; } return o; });
     var cv = cols.map(function (c) { return lst.map(function (q) { return q ? cell(c, q) : null; }); });
     var showSnp = pos !== 'K' && pos !== 'DEF' && snp.some(function (x) { return x != null; });
     var dvPos = (dv && dv.d && dv.d[pos === 'FB' ? 'RB' : pos]) || null, wkRk = dv && dv.r && dv.r[__id] ? String(dv.r[__id]).split(',').map(Number) : null, showRk = false;   // weekly position-finish column removed by request (data still in data/dvp)
@@ -245,8 +248,10 @@
         .then(function (r) { return r.json(); }).then(function (j) { return (j && j.data && j.data.get_player) || {}; });
     }, 24 * 3600 * 1000);
   }
+  var PSW = {};   // weekly DPI drawn per player (data/pstatsw): season -> { id: { week: [DPI, DPI yards] } }
   function weeksOf(id, season) {
-    return once('wk' + season + id, function () { return get(S + '/player/' + encodeURIComponent(id) + '?season_type=regular&season=' + season + '&grouping=week'); }).then(function (raw) {
+    var pw = PSW[season] ? Promise.resolve() : once('psw' + season, function () { return get('/data/pstatsw/' + season + '.json').then(function (d) { PSW[season] = (d && d.p) || {}; }).catch(function () { PSW[season] = {}; }); }, 6 * 3600 * 1000);
+    return pw.then(function () { return once('wk' + season + id, function () { return get(S + '/player/' + encodeURIComponent(id) + '?season_type=regular&season=' + season + '&grouping=week'); }); }).then(function (raw) {
       var weeks = {}, last = 0; Object.keys(raw || {}).forEach(function (k) { var w = Number(k); if (w >= 1 && raw[k] && raw[k].stats) { weeks[w] = raw[k]; last = Math.max(last, w); } });
       return { weeks: weeks, last: last };
     });
