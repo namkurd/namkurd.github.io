@@ -22,17 +22,18 @@
   .tabs { display: flex; width: 100%; margin-bottom: 8px; } .tabs button { flex: 1; padding: 7px 4px; }
   .sub { display: none; }
   .tw { overflow-x: auto; border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); overscroll-behavior: contain; }
-  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; table-layout: auto; }
-  th { background: var(--dtf-panel); text-align: right; font-size: .62rem; text-transform: uppercase; letter-spacing: .03em; color: var(--dtf-dim); font-weight: 700; padding: 6px 5px; border-bottom: 1px solid var(--dtf-border); }
-  td { text-align: right; padding: 3px 5px; height: 42px; border-bottom: 1px solid color-mix(in srgb, var(--dtf-border) 60%, transparent); line-height: 1.25; vertical-align: middle; }
-  th.l, td.l { text-align: left; } th.c, td.c { text-align: center; } td.c .a { font-weight: 700; } td.c .fx { margin-top: 1px; } td.c .tier { font-size: .68rem; line-height: 1.2; width: 30px; padding: 1px 0; } td.c .rk { display: inline-block; width: 26px; text-align: left; margin-left: 4px; }
-  td .a { display: block; font-weight: 700; } td .b { display: block; font-size: .68rem; color: var(--dtf-dim); font-weight: 500; }
-  tr.bn td { opacity: .92; }
-  tr.sec td { height: 22px; padding: 0 8px; background: color-mix(in srgb, var(--dtf-bg) 75%, var(--dtf-panel)); color: var(--dtf-dim); font-size: .62rem; letter-spacing: .07em; text-transform: uppercase; text-align: left; font-weight: 700; }
-  tbody tr:hover td { background: color-mix(in srgb, var(--dtf-accent) 7%, var(--dtf-panel)); }
+  .tw table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; table-layout: auto; }
+  .tw th { background: var(--dtf-panel); text-align: right; font-size: .62rem; text-transform: uppercase; letter-spacing: .03em; color: var(--dtf-dim); font-weight: 700; padding: 6px 5px; border-bottom: 1px solid var(--dtf-border); }
+  .tw td { text-align: right; padding: 3px 5px; height: 42px; border-bottom: 1px solid color-mix(in srgb, var(--dtf-border) 60%, transparent); line-height: 1.25; vertical-align: middle; }
+  .tw th.l, .tw td.l { text-align: left; } .tw th.c, .tw td.c { text-align: center; } .tw td.c .a { font-weight: 700; } .tw td.c .fx { margin-top: 1px; } .tw td.c .tier { font-size: .68rem; line-height: 1.2; width: 30px; padding: 1px 0; } .tw td.c .rk { display: inline-block; width: 26px; text-align: left; margin-left: 4px; }
+  .tw td .nk { display: block; font-size: .58rem; line-height: 1.05; margin-top: 1px; color: var(--dtf-dim); font-style: italic; font-weight: 500; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+  .tw td .a { display: block; font-weight: 700; } .tw td .b { display: block; font-size: .68rem; color: var(--dtf-dim); font-weight: 500; }
+  .tw tr.bn td { opacity: .92; }
+  .tw tr.sec td { height: 22px; padding: 0 8px; background: color-mix(in srgb, var(--dtf-bg) 75%, var(--dtf-panel)); color: var(--dtf-dim); font-size: .62rem; letter-spacing: .07em; text-transform: uppercase; text-align: left; font-weight: 700; }
+  .tw tbody tr:hover td { background: color-mix(in srgb, var(--dtf-accent) 7%, var(--dtf-panel)); }
   .nm { font-weight: 700; cursor: pointer; } .tm { color: var(--dtf-dim); }
   .inj { display: inline-block; font-size: .56rem; font-weight: 800; border-radius: 4px; padding: 1px 4px; margin-left: 4px; color: #0f1115; vertical-align: 0; } .inj.Q { background: #f0c24b; } .inj.D { background: #f08a4b; } .inj.O { background: #e5584f; color: #fff; }
-  .wide { display: none; } @media (min-width: 760px) { .wide { display: table-cell; } td { padding: 3px 10px; } }
+  .wide { display: none; } @media (min-width: 760px) { .wide { display: table-cell; } .tw td { padding: 3px 10px; } }
   .chip { display: inline-block; min-width: 36px; text-align: center; font-size: .64rem; font-weight: 700; border-radius: 5px; padding: 1px 4px; margin-left: 3px; color: #0f1115; }
   .tier { display: inline-block; min-width: 26px; text-align: center; font-size: .72rem; font-weight: 800; border-radius: 6px; padding: 1px 5px; color: #0f1115; }
   .opp { font-weight: 700; } .bye { color: var(--dtf-dim); font-weight: 600; } .wx { font-size: .75rem; margin-left: 3px; }
@@ -47,9 +48,9 @@
   .hm-bar { position: relative; flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) 0 50%, #e5484d 50% 100%); } .hm-bar i { position: absolute; left: 50%; top: -3px; width: 1px; height: 10px; background: var(--dtf-dim); }
   .hm-dot { position: absolute; top: 50%; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border-radius: 50%; background: var(--c); color: #fff; font-size: .55rem; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--dtf-panel); } .hm-dot.win { box-shadow: 0 0 0 2px var(--dtf-panel), 0 0 8px 2px rgba(255,200,60,.7); }
   #hmw { margin: 0 0 8px; } #hmw .hm { display: grid; flex: none; } #hmw .hm[hidden] { display: none; }
-  th:first-child { padding-left: 9px !important; }
-  @media (max-width: 759px) { table { table-layout: fixed; } th:nth-child(1) { width: 38%; } th:nth-child(2) { width: 30%; } th:nth-child(3) { width: 13%; } th:nth-child(4) { width: 19%; } td.l .a, td.l .b { overflow: hidden; text-overflow: ellipsis; } td:nth-child(3) .a { font-size: .92rem; } }
-  @media (max-width: 430px) { th, td { padding-left: 3px; padding-right: 3px; } td { font-size: .8rem; } td td, td .b { font-size: .66rem; } td.c .tier { width: 27px; } td.c .rk { width: 24px; margin-left: 3px; } }
+  .tw th:first-child { padding-left: 9px !important; }
+  @media (max-width: 759px) { .tw table { table-layout: fixed; } .tw th:nth-child(1) { width: 34%; } .tw th:nth-child(2) { width: 26%; } .tw th:nth-child(3) { width: 16%; } .tw th:nth-child(4) { width: 24%; } .tw td.l .a, .tw td.l .b { overflow: hidden; text-overflow: ellipsis; } .tw td:nth-child(3) .a { font-size: .92rem; } }
+  @media (max-width: 430px) { .tw th, .tw td { padding-left: 3px; padding-right: 3px; } .tw td { font-size: .8rem; } .tw td td, .tw td .b { font-size: .66rem; } .tw td.c .tier { width: 27px; } .tw td.c .rk { width: 24px; margin-left: 3px; } }
 </style>
 </head>
 <body class="dtf-page">
@@ -85,9 +86,11 @@
   function me() {
     var nm = null; try { var v = JSON.parse(localStorage.getItem('dtf.me') || 'null'); nm = v && v.name; } catch (e) {}
     return Promise.all([jget('/league.json'), jget('/managers.json')]).then(function (a) {
+      return jget(SL + '/league/' + a[0].league_id + '/users').catch(function () { return []; }).then(function (us) { var tn = {}; (us || []).forEach(function (u) { var n = ((u.metadata || {}).team_name || '').trim(); if (n) tn[u.user_id] = n; }); return [a[0], a[1], tn]; });
+    }).then(function (a) {
       var f = function (n) { return (a[1].managers || []).filter(function (x) { return n && String(x.name).toLowerCase() === String(n).toLowerCase(); })[0]; };
       var mine = f(nm), vm = ST.view ? f(ST.view) : null;
-      return { lg: a[0], m: vm || mine || null, me: mine || null, all: a[1].managers || [], name: nm };
+      return { lg: a[0], m: vm || mine || null, me: mine || null, all: a[1].managers || [], name: nm, tn: a[2] };
     });
   }
   function projections(season, w, sc) {
@@ -114,7 +117,7 @@
         Object.keys(by).forEach(function (p) { by[p].filter(function (r) { return r.gp >= Math.max(3, gmax * .4); }).sort(function (x, y) { return y.ppg - x.ppg; }).forEach(function (r, i) { D.rank[r.id] = i + 1; }); });
         D.lbById = {}; ((D.lb && D.lb.rows) || []).forEach(function (r) { D.lbById[r.id] = r; });
         D.mr = D.rosters.filter(function (r) { return r.roster_id === I.m.roster_id; })[0];
-        D.owned = {}; D.rosters.forEach(function (r) { (r.players || []).forEach(function (p) { D.owned[p] = r.roster_id; }); });
+        D.owned = {}; D.nick = {}; D.rosters.forEach(function (r) { (r.players || []).forEach(function (p) { D.owned[p] = r.roster_id; var nk = (r.metadata || {})['p_nick_' + p]; if (nk) D.nick[p] = nk; }); });
         var cur = D.state.season_type === 'regular' ? D.state.week : (D.my && D.my.g ? Object.keys(D.my.g).length : 1); var wk0 = Math.max(1, Math.min(18, cur || 1)); D.nowWeek = wk0; ST.week = keepWeek && ST.week ? ST.week : wk0;
         $('ws').innerHTML = Array.apply(null, Array(18)).map(function (_, i) { return '<option value="' + (i + 1) + '">Week ' + (i + 1) + (i + 1 === D.nowWeek ? ' (now)' : '') + '</option>'; }).join('');
         $('sub').textContent = (I.m.name || 'Your') + ' · ' + (a[1].name || 'DTF Club') + ' · ' + season;
@@ -183,7 +186,7 @@
     var inj = x.inj ? '<span class="inj ' + x.inj + '" title="' + esc(x.injs) + '">' + (x.inj === 'O' ? 'OUT' : x.inj) + '</span>' : '';
     var pp = (o.pp || C.pp)[pid], show = o.live != null ? o.live : C.live, hasPts = show && pp != null;
     var kick = g ? dayName(g[5]) + ' ' + clock(g[6]) : '';
-    return '<tr class="' + (o.cls || '') + '"><td class="l" style="padding-left:9px"><span class="a nm" style="color:' + (PC[x.pos] || 'inherit') + '" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(abbr(x.name)) + '</span><span class="b">' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span> \u00b7 ' : '') + esc(kick || (x.bye ? 'bye' : '')) + inj + '</span></td>' +
+    return '<tr class="' + (o.cls || '') + '"><td class="l" style="padding-left:9px"><span class="a nm" style="color:' + (PC[x.pos] || 'inherit') + '" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(abbr(x.name)) + '</span><span class="b">' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span> \u00b7 ' : '') + esc(kick || (x.bye ? 'bye' : '')) + inj + '</span>' + (D.nick[pid] ? '<span class="nk" title="' + esc(D.nick[pid]) + '">\u201c' + esc(D.nick[pid]) + '\u201d</span>' : '') + '</td>' +
       '<td class="l">' + (g ? '<span class="a" style="color:' + (t == null ? 'inherit' : ramp(t)) + '">' + esc(oppText(g)) + wxIcons(g) + '</span><span class="b">' + spread + (g[4] != null ? ' \u00b7 <span title="Implied team score (market total and spread)" style="color:' + impCol + '">' + f1(g[4]) + '</span>' : '') + '</span>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
       '<td class="c"><span class="a">' + (hasPts ? Number(pp).toFixed(1) : f1(x.proj)) + '</span>' + (hasPts ? '<span class="b">proj ' + f1(x.proj) + '</span>' : '') + '</td>' +
       '<td class="c">' + tier + '</td>' +
@@ -259,12 +262,14 @@
   /* ---------- look at any manager's team (their lineup, opponent, matchup card, matchups and news) ---------- */
   function picker(I) {
     if (!I.me) return;
-    var h = '<select id="mgs" class="mgs" aria-label="Whose team"><option value="">My Team</option>' + I.all.filter(function (x) { return x !== I.me && x.roster_id; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(x.name) + '&rsquo;s Team</option>'; }).join('') + '</select>';
+    var h = '<select id="mgs" class="mgs" aria-label="Whose team"><option value="">' + esc(I.tn[I.me.sleeper_user_id] || 'My Team') + '</option>' + I.all.filter(function (x) { return x !== I.me && x.roster_id; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(I.tn[x.sleeper_user_id] || (x.name + '\u2019s Team')) + '</option>'; }).join('') + '</select>';
     if (!$('mgs')) $('ttl').innerHTML = h; $('mgs').value = ST.view && I.m && I.m !== I.me ? I.m.name : ''; fitSel();
   }
   function fitSel() {   // the title-sized select is as wide as its chosen name, so the week picker stays on the same line
     var sel = $('mgs'); if (!sel) return; var t = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : 'My Team', c = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(sel);
-    c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; sel.style.width = Math.ceil(c.measureText(t).width) + 24 + 'px';
+    sel.style.fontSize = ''; var base = parseFloat(getComputedStyle(sel).fontSize); c.font = cs.fontWeight + ' ' + base + 'px ' + cs.fontFamily; var tw = c.measureText(t).width, hd = sel.closest('.head'), wk = $('wkc'), avail = hd ? hd.clientWidth - (wk && wk.offsetWidth ? wk.offsetWidth + 20 : 0) - 34 : 9999;
+    if (tw > avail && avail > 80) { var fs = Math.max(13, base * avail / tw); sel.style.fontSize = fs + 'px'; tw = tw * fs / base; }   // a long team name shrinks to leave the week picker on the same line
+    sel.style.width = Math.ceil(tw) + 26 + 'px'; sel.style.maxWidth = '100%';
   }
   function setView(name) {
     ST.view = name || null; window.DTFViewAs = name ? { name: name } : null;
