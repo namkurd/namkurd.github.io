@@ -2,7 +2,7 @@
  "schema": 1,
  "season": 2026,
  "week": 14,
- "seconds": 142,
+ "seconds": 140,
  "segments": [
   {
    "type": "intro",
@@ -2752,20 +2752,14 @@
   },
   {
    "type": "coming",
-   "dur": 7,
+   "dur": 5,
    "title": "Coming up",
    "items": [
-    {
-     "label": "Playoffs begin",
-     "when": "Thu Dec 17",
-     "days": 0,
-     "kind": "playoffs"
-    },
     {
      "label": "Mount Rushmore vote closes",
      "sub": "Episode 56: Christmas Songs",
      "when": "Sat Dec 19, 5:23 PM ET",
-     "days": 2,
+     "days": 1,
      "kind": "vote"
     }
    ],
@@ -2773,5 +2767,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=14",
- "generatedAt": "2026-12-17T22:56:38Z"
+ "generatedAt": "2026-12-18T02:32:27Z"
 }
