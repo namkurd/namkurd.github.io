@@ -55,8 +55,16 @@
   @media (prefers-reduced-motion: reduce) { .seg .in, .side .sc.bump, .side .dl.go { animation: none !important; } .side .dl.go { opacity: 1; } }
   .vid { position: relative; aspect-ratio: 16 / 9; background: #000; border: 3px solid var(--gold); box-shadow: 0 8px 22px #0009, 0 0 0 2px var(--red2); display: none; }
   .vid.on { display: block; }
-  .vid .yt, .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .vid .yt { visibility: hidden; } .vid .yt.show { visibility: visible; }
+  /* YouTube's own overlays (the title bar, the big play button, the pause screen's "More videos") never show: the player is taller than the
+     frame, so the video sits in the middle and the bars above and below it, where the title bar draws, are cropped off; it stays hidden
+     until the clip is really playing and is hidden again before it is paused; and it takes no taps (a tap moves on, it never pauses YouTube) */
+  .vid { overflow: hidden; }
+  .vid .yt { position: absolute; left: 0; right: 0; top: -30%; bottom: -30%; visibility: hidden; opacity: 0; transition: opacity .18s ease; }
+  .vid .yt.show { visibility: visible; opacity: 1; }
+  .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  .vid::after { content: "\275A\275A  Paused"; position: absolute; inset: 0; z-index: 2; display: none; align-items: center; justify-content: center; background: #000; color: var(--gold); font-weight: 900; font-size: 1.4rem; letter-spacing: .14em; text-transform: uppercase; }
+  .vid.held::after { display: flex; }
+  .vid .src { z-index: 3; }
   .vid .src { position: absolute; left: 0; bottom: 0; background: #000000b0; color: var(--cream); font-size: .8rem; padding: 2px 8px; letter-spacing: .04em; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
   .card { background: var(--ink); border-bottom: 3px solid var(--gold); box-shadow: 0 8px 22px -10px #000; display: grid; grid-template-columns: 8px 110px minmax(0, 1fr); min-height: 130px; }
   .vid.on ~ #cards .card { grid-template-columns: 8px 80px minmax(0, 1fr); min-height: 96px; } .vid.on ~ #cards .card .hs { width: 80px; min-height: 96px; }
@@ -496,7 +504,7 @@
   }
   function go(i) {
     clearTimers();
-    ['ytA', 'ytB'].forEach(function (k) { var r = pool[k]; if (r && r.playing) { try { r.p.pauseVideo(); } catch (e) { /* gone */ } r.playing = false; r.onState = null; r.onFail = null; release(k); } });
+    ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); var r = pool[k]; if (r && r.playing) { try { r.p.pauseVideo(); } catch (e) { /* gone */ } r.playing = false; r.onState = null; r.onFail = null; release(k); } });
     if (i >= seq.length) return finish();
     if (i < 0) i = 0;
     var s = seq[i], m = s.m;
@@ -583,18 +591,18 @@
   function asCard(i) { var s = seq[i], d = cardDur(s.m) + Math.min(1, 0.25 * Math.max(0, smallLines(s.m.before.ev) - 1)); s.dur = d; if (!paused) timer = setTimeout(function () { go(i + 1); }, d * 1000); }
   function playClip(i, rec) {
     var c = rec.c, len = Math.min(CLIPMAX, Math.max(3, ((c.e || 15) - (c.s || 0)) * CLIPCUT));
-    $('vid').classList.add('on'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.toggle('show', k === rec.slot); });
+    $('vid').classList.add('on'); $('vid').classList.remove('held'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); });   // shown once it is really playing (below)
     $('vsrc').textContent = c.c || '';
-    rec.playing = true; var began = false;
+    rec.playing = true; rec.stopAt = (c.s || 0) + len; var began = false;
     rec.onFail = function () { if (idx === i) { $('vid').classList.remove('on'); asCard(i); } };
     rec.onState = function (st) {
       if (idx !== i) return;
-      if (st === 1 && !began) { began = true; clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) go(i + 1); }, (len + 0.6) * 1000); }
+      if (st === 1 && !began) { began = true; setTimeout(function () { if (idx === i && rec.playing) $(rec.slot).classList.add('show'); }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) go(i + 1); }, (len + 0.6) * 1000); }
       if (st === 0) { clearTimeout(clipWatch); if (!paused) go(i + 1); }
     };
     try { rec.p.mute(); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return asCard(i); }
     // a clip that has not started in a few seconds is skipped (and its card shows) so nothing can stall the recap
-    clipWatch = setTimeout(function () { if (idx === i && !began && !paused) { try { rec.p.pauseVideo(); } catch (e) { /* gone */ } $('vid').classList.remove('on'); asCard(i); } }, START_WAIT * 1000);
+    clipWatch = setTimeout(function () { if (idx === i && !began && !paused) { $(rec.slot).classList.remove('show'); try { rec.p.pauseVideo(); } catch (e) { /* gone */ } $('vid').classList.remove('on'); asCard(i); } }, START_WAIT * 1000);
   }
   function finish() {
     ended = true; musicStop(); cursor(mainN);
@@ -618,8 +626,13 @@
   function toggle() {
     if (!started) return begin();
     paused = !paused; ppIcon(); musicPause(); var r = current();
-    if (paused) { clearTimers(); if (r) try { r.p.pauseVideo(); } catch (e) { /* gone */ } }
-    else if (r) { try { r.p.playVideo(); } catch (e) { go(idx + 1); } }
+    if (paused) { clearTimers(); if (r) { $('vid').classList.add('held'); try { r.p.pauseVideo(); } catch (e) { /* gone */ } } }   // our own "Paused" covers YouTube's pause screen
+    else if (r) {
+      try { r.p.playVideo(); } catch (e) { go(idx + 1); }
+      // the clip still stops at its shorter cut: only what was left of it plays
+      var at = idx, left = 2; try { left = Math.max(0.5, r.stopAt - r.p.getCurrentTime()); } catch (e) { /* not ready */ }
+      clipWatch = setTimeout(function () { if (idx === at && !paused) go(at + 1); }, (left + 0.4) * 1000);
+      setTimeout(function () { if (!paused) $('vid').classList.remove('held'); }, 350); }
     else go(idx + 1);
   }
 
