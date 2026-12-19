@@ -127,7 +127,7 @@
   RULES.RB['xFP'] = [5, 11]; RULES.RB['+/-'] = [-2, 2]; RULES.RB['CAR%'] = [40, 65]; RULES.RB['TGT%'] = [8, 15]; RULES.RB['EPA/C'] = [-.05, .1]; RULES.RB['EPA/T'] = [0, .3]; RULES.RB['YAC/R'] = [5, 8]; RULES.RB['RYOE'] = [-5, 15]; RULES.RB['RYOE/A'] = [-.2, .6]; RULES.RB['EFF'] = ['rev', 3.6, 4.3]; RULES.RB['8+%'] = ['rev', 15, 28]; RULES.RB['SEP'] = [2.5, 3.5]; RULES.RB['YAC+'] = [-.3, .5];
   RULES.WR['xFP'] = [7, 13]; RULES.WR['+/-'] = [-3, 3]; RULES.WR['TGT%'] = [18, 26]; RULES.WR['AY%'] = [20, 35]; RULES.WR['WOPR'] = [.5, .75]; RULES.WR['RACR'] = [.7, 1.1]; RULES.WR['EPA/T'] = [0, .35]; RULES.WR['YAC/R'] = [3.5, 6]; RULES.WR['SEP'] = [2.6, 3.4]; RULES.WR['CUSH'] = [5, 7]; RULES.WR['IAY'] = [8, 11]; RULES.WR['YAC+'] = [-.3, .6];
   RULES.TE['xFP'] = [4, 9]; RULES.TE['+/-'] = [-2.5, 2.5]; RULES.TE['TGT%'] = [12, 20]; RULES.TE['AY%'] = [10, 22]; RULES.TE['WOPR'] = [.35, .6]; RULES.TE['RACR'] = [.6, 1]; RULES.TE['EPA/T'] = [-.05, .3]; RULES.TE['YAC/R'] = [3, 5.5]; RULES.TE['SEP'] = [2.2, 3]; RULES.TE['CUSH'] = [5.5, 7]; RULES.TE['IAY'] = [6, 8.5]; RULES.TE['YAC+'] = [-.3, .5];
-  RULES.QB['SR%'] = [40, 50]; RULES.RB['SR%'] = [35, 47]; RULES.WR['SR%'] = [40, 55]; RULES.TE['SR%'] = [40, 55];
+  RULES.QB['SP'] = [14, 19]; RULES.RB['SP'] = [4, 7]; RULES.WR['SP'] = [3, 5]; RULES.TE['SP'] = [3, 4];   // terciles of every 2021-25 player-game with 5+ plays RULES.QB['SR%'] = [40, 50]; RULES.RB['SR%'] = [35, 47]; RULES.WR['SR%'] = [40, 55]; RULES.TE['SR%'] = [40, 55];
   RULES.DEF['EPA/D'] = ['rev', -.05, .1]; RULES.DEF['CPOE'] = ['rev', -2, 2]; RULES.DEF['RTG'] = ['rev', 80, 100]; RULES.DEF['SK%'] = [5, 8]; RULES.DEF['QBH%'] = [8, 14]; RULES.DEF['PRS%'] = [18, 27]; RULES.DEF['EPA/R'] = ['rev', -.12, 0]; RULES.DEF['MTK%'] = ['rev', 8, 12]; RULES.DEF['SR%'] = ['rev', 38, 46]; RULES.DEF['XPL%'] = ['rev', 6, 10]; RULES.DEF['3D%'] = ['rev', 33, 45]; RULES.DEF['TTT'] = [2.6, 2.8]; RULES.DEF['SEP'] = ['rev', 2.8, 3.2]; RULES.DEF['YAC+'] = ['rev', -.2, .2]; RULES.DEF['RYOE/A'] = ['rev', -.15, .15]; RULES.DEF['EFF'] = [3.8, 4.2];
   // yards per target / per catch, and returns: kick and punt return yards are graded only among players who had any (zero stays grey): thirds of every player-game (RW) and player-season (RS) with return yards, 2021-25
   var RW = { KR: [27, 55], PR: [11, 22] }, RS = { KR: [46, 207], PR: [41, 149] };
@@ -594,6 +594,7 @@
   var ADV = [
     ['xFP', 'Expected fantasy points from his volume: attempts, carries and targets at the league-average value of each for his position', function (s) { var v = xfp(s); return v == null ? null : rd(v, 1); }, ['*'], ['QB', 'RB', 'WR', 'TE'], 'EXPECTED'],
     ['+/-', 'Fantasy points from passing, rushing and receiving above (+) or below (-) expected for his volume', function (s) { var v = xfp(s); if (v == null) return null; var x = s._xr; return rd(score(s, x.g.P) + score(s, x.g.R) + score(s, x.g.C) - v, 1); }, ['*'], ['QB', 'RB', 'WR', 'TE'], 'EXPECTED'],
+    ['SP', 'Successful plays: plays he was the passer, runner or target on that gained enough for the down (nflverse). SR% is this divided by all of his plays', function (s) { return AV(s, 'sn') ? AV(s, 'sc') : null; }, ['*'], ['QB', 'RB', 'WR', 'TE'], 'EFFICIENCY'],
     ['SR%', 'Success rate: share of the plays he was the passer, runner or target on that gained enough for the down (nflverse)', function (s) { var d = AV(s, 'sn'); return d ? rd(100 * AV(s, 'sc') / d, 1) : null; }, ['*'], ['QB', 'RB', 'WR', 'TE'], 'EFFICIENCY'],
     ['AY/A', 'Air yards per pass attempt', ratio('pay', 'pa', 1, 1), ['*'], ['QB'], 'PASSING'], ['EPA/A', 'Passing EPA per attempt', ratio('pe', 'pa', 1, 2), ['*'], ['QB'], 'PASSING'],
     ['CPOE', 'Completion percentage over expected (nflverse)', ratio('pcp', 'pa', 1, 1), ['*'], ['QB'], 'PASSING'], ['PACR', 'Passing air conversion ratio: passing yards per air yard', ratio('pyd', 'pay', 1, 2), ['*'], ['QB'], 'PASSING'],
@@ -623,10 +624,10 @@
     ['IAY', 'Average intended air yards per target (Next Gen Stats)', ratio('niayr', 'nt', 1, 1), ['*'], ['WR', 'TE'], 'NEXT GEN'], ['YAC+', 'Yards after the catch above expected, per reception (Next Gen Stats)', ratio('nyoe', 'nrc', 1, 2), ['*'], SK, 'NEXT GEN']
   ];
   var ADVORD = {
-    QB: ['xFP', '+/-', 'SR%', 'AY/A', 'EPA/A', 'CPOE', 'PACR', 'SK%', 'TTT', 'CAY', 'IAY', 'AGG', 'xCMP%'], RB: ['xFP', '+/-', 'SR%', 'CAR%', 'TGT%', 'EPA/C', 'EPA/T', 'YAC/R', 'RYOE', 'RYOE/A', 'EFF', '8+%', 'SEP', 'YAC+'],
-    WR: ['xFP', '+/-', 'SR%', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'], TE: ['xFP', '+/-', 'SR%', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'],
+    QB: ['xFP', 'SP', '+/-', 'SR%', 'AY/A', 'EPA/A', 'CPOE', 'PACR', 'SK%', 'TTT', 'CAY', 'IAY', 'AGG', 'xCMP%'], RB: ['xFP', 'SP', '+/-', 'SR%', 'CAR%', 'TGT%', 'EPA/C', 'EPA/T', 'YAC/R', 'RYOE', 'RYOE/A', 'EFF', '8+%', 'SEP', 'YAC+'],
+    WR: ['xFP', 'SP', '+/-', 'SR%', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'], TE: ['xFP', 'SP', '+/-', 'SR%', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'],
     DEF: ['EPA/D', 'CPOE', 'RTG', 'SK%', 'QBH%', 'PRS%', 'EPA/R', 'MTK%', 'SR%', 'XPL%', '3D%', 'TTT', 'SEP', 'YAC+', 'RYOE/A', 'EFF', '8+%'],
-    '': ['xFP', '+/-', 'SR%', 'CAR%', 'TGT%', 'WOPR', 'EPA/A', 'CPOE', 'RYOE', 'SEP']
+    '': ['xFP', 'SP', '+/-', 'SR%', 'CAR%', 'TGT%', 'WOPR', 'EPA/A', 'CPOE', 'RYOE', 'SEP']
   };
   function advCols(pos) {
     var P = pos === 'FB' ? 'RB' : pos, o = ADVORD[P || ''] || [];
