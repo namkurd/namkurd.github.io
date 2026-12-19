@@ -237,7 +237,8 @@
       h += '</tr>';
     });
     // season subtotal under the last week
-    var played = lines.filter(Boolean).length;
+    // games actually played: a week with a stat line that is all zeros (an inactive or protocol week) is not a game, so it does not dilute the per-game colors
+    var played = lines.filter(function (e) { if (!e) return false; var q = e.stats || {}; if (q.gp > 0 || q.off_snp > 0) return true; return Object.keys(q).some(function (k) { return typeof q[k] === 'number' && q[k] !== 0 && !/^(gp|gms_active|gs|tm_.*)$/.test(k); }); }).length;
     if (played) {
       var tcell = function (c) { var o = { _xr: XR[season], _xp: P0 }; lst.forEach(function (q) { if (q) for (var k in q) if (typeof q[k] === 'number') o[k] = (o[k] || 0) + q[k]; }); return cell(c, o); };
       var tsum = function (arr) { var t = 0; arr.forEach(function (x) { if (x != null) t += x; }); return t; }, so = 0, st = 0;
