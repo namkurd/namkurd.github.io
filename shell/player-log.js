@@ -255,7 +255,7 @@
         if (r[0] === 'R') return rtier(RS, label, v * played);   // v is per game played here; returns are graded on the season total
         // once-a-game stats judged by how often they happen: scoring (TD) green at a TD every other game, yellow every third or fourth; rare plays yellow on any; fumbles and giveaways red when frequent
         if (r[0] === 'G' && r[2] > 1) return tier(label, P0, /^(DPIY|TKL)$/.test(label) || ((P0 === 'WR' || P0 === 'TE') && /^(CAR|RYD)$/.test(label)) ? v * 4 : v);   // yardage / volume stats keep their weekly bars; occasional ones (a draw, a tackle, a WR carry) are judged as one such game in four
-        if (r[0] === 'G') return /^(2PT|STTD|BON)$/.test(label) ? (v > 0 ? ' y' : '') : v >= 0.6 ? ' g' : v >= 0.3 ? ' y' : '';
+        if (r[0] === 'G') return /^(2PT|STTD|BON)$/.test(label) ? (v > 0 ? ' y' : '') : (/^R?TD$/.test(label) ? (v >= 0.4 ? ' g' : v >= 0.2 ? ' y' : label === 'TD' && P0 !== 'DEF' ? ' r' : '') : (v >= 0.6 ? ' g' : v >= 0.3 ? ' y' : ''));   // touchdowns: green at about one every 2.5 games, yellow one in five
         if (r[0] === 'N') return v >= 0.4 ? ' r' : v >= 0.2 ? ' y' : '';
         return tier(label, P0, v);
       };
