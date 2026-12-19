@@ -81,7 +81,14 @@
   .card + .card { margin-top: -4px; }
   .td { display: inline-block; background: var(--red); color: #fff; font-size: .9rem; font-weight: 900; padding: 0 6px; margin-left: 6px; vertical-align: 3px; letter-spacing: .06em; }
   .film { align-self: flex-start; color: var(--cream); font-size: .9rem; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; border: 1px solid #f6e7b966; padding: 2px 8px; margin-top: 4px; }
-  .meanwhile { text-align: center; color: #fff9; font-size: .95rem; letter-spacing: .06em; text-transform: uppercase; min-height: 1.2em; }
+  .meanwhile { display: flex; flex-direction: column; gap: 1px; background: #00000066; border-left: 0; min-height: 0; }
+  .meanwhile:empty { display: none; }
+  .meanwhile .smh { color: #f6e7b9aa; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; padding: 4px 10px 2px; }
+  .meanwhile .sm { display: grid; grid-template-columns: 4px auto minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 2px 10px 2px 0; font-size: 1rem; line-height: 1.2; }
+  .meanwhile .sm i { align-self: stretch; background: var(--a); } .meanwhile .sm.B i { background: var(--b); } .meanwhile .sm.more i { background: #ffffff33; }
+  .meanwhile .sm b { font-weight: 800; white-space: nowrap; }
+  .meanwhile .sm span { color: var(--cream); font-size: .92rem; min-width: 0; }
+  .meanwhile .sm em { font-style: normal; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; } .meanwhile .sm em.neg { color: #ff6b6b; }
   /* the margin worm: left side above the line, right side below */
   .worm { flex: none; height: 74px; margin: 0 10px; position: relative; background: #00000055; border-top: 2px solid #f2c14e55; cursor: pointer; }
   .worm svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -268,19 +275,19 @@
   function build() {
     // every event of either lineup, in order; plays at the same moment of the same game become one "moment" (a TD pass and its catch)
     var ev = (TL.ev || []).filter(function (e) { return A.ids[e[1]] || B.ids[e[1]]; }).slice().sort(function (x, y) { return x[0] - y[0]; });
-    var run = { A: 0, B: 0 }, moments = [], pend = { A: 0, B: 0, n: 0 }, cum = {};
+    var run = { A: 0, B: 0 }, moments = [], pend = { A: 0, B: 0, n: 0, ev: [] }, cum = {};
     A.line = [[0, 0]];
     ev.forEach(function (e) {
       var side = A.ids[e[1]] ? 'A' : 'B', pts = e[2], lab = e[3] || '';
       run[side] += pts; A.line.push([e[0], run.A - run.B]); cum[e[1]] = (cum[e[1]] || 0) + pts;   // the player's own points so far this week
       var c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
       var worthy = !NOT_A_PLAY.test(lab) && (Math.abs(pts) >= (mode === 'big' ? 4 : 2) || BIG.test(lab) && Math.abs(pts) >= 1);
-      if (!worthy && !(clips.length && Math.abs(pts) >= 1.5)) { pend[side] += pts; pend.n++; return; }
+      if (!worthy && !(clips.length && Math.abs(pts) >= 1.5)) { pend[side] += pts; pend.n++; pend.ev.push(e); return; }
       var g = gameOf(e[1]), last = moments[moments.length - 1];
       var play = { sid: e[1], side: side, pts: pts, label: lab, clips: clips, film: film(c), cum: cum[e[1]], sec: e[0], clk: clockAt(g.game, e[0]) };
       if (last && last.sec === e[0] && last.game === g.game) { last.plays.push(play); if (!last.clips.length && clips.length) last.clips = clips; if (!last.film) last.film = play.film; }
-      else moments.push({ sec: e[0], game: g.game, plays: [play], clips: clips, film: play.film, before: { A: pend.A, B: pend.B, n: pend.n } });
-      var mm = moments[moments.length - 1]; mm.score = { A: run.A, B: run.B }; pend = { A: 0, B: 0, n: 0 };
+      else moments.push({ sec: e[0], game: g.game, plays: [play], clips: clips, film: play.film, before: { A: pend.A, B: pend.B, n: pend.n, ev: pend.ev } });
+      var mm = moments[moments.length - 1]; mm.score = { A: run.A, B: run.B }; pend = { A: 0, B: 0, n: 0, ev: [] };
     });
     // reconcile to Sleeper's official finals (stat corrections, commissioner overrides)
     var fA = A.final != null ? A.final : run.A, fB = B.final != null ? B.final : run.B;
@@ -292,7 +299,7 @@
       var last = merged[merged.length - 1], who = m.plays.map(function (p) { return p.sid; }).sort().join(',');
       if (last && !m.clips.length && !last.clips.length && last.who === who && m.plays.length === 1 && last.plays.length === last.n && last.n < 5) {
         last.plays.push(m.plays[0]); last.n++; last.sec = m.sec; last.score = m.score; last.game = m.game;
-        last.before = { A: last.before.A + m.before.A, B: last.before.B + m.before.B, n: last.before.n + m.before.n }; last.film = null;
+        last.before = { A: last.before.A + m.before.A, B: last.before.B + m.before.B, n: last.before.n + m.before.n, ev: last.before.ev.concat(m.before.ev) }; last.film = null;
       } else { m.who = who; m.n = m.plays.length === 1 ? 1 : -1; merged.push(m); }
     });
     seq = merged.map(function (m) { m.group = m.n > 1; return { m: m, dur: m.clips.length ? CLIPMAX : cardDur(m) }; });
@@ -453,7 +460,7 @@
     $('wday').textContent = dayAt(m.sec); $('wgame').textContent = (g ? g.replace('@', ' @ ') : '') + (clk ? ' \u00b7 ' + clk : '');
     $('cards').innerHTML = (m.group ? groupCard(m) : m.plays.map(card).join('')) + (m.film && !m.clips.length ? '<a class="film" href="' + esc(m.film) + '" target="_blank" rel="noopener">\u25B6 Film of this play on YouTube</a>' : '');
     fitNames();
-    $('mw').textContent = m.before.n ? '+ ' + m.before.n + ' smaller play' + (m.before.n === 1 ? '' : 's') + ' since the last one' : '';
+    $('mw').innerHTML = smallHtml(m.before.ev);
     $('clock').textContent = (i + 1) + '/' + seq.length;
     $('vid').classList.remove('on');
     // warm the next clip in the other player
@@ -467,11 +474,48 @@
       });
     } else { asCard(i); if (nx && seq.indexOf(nx) - i <= 3) prepare(nx); }
   }
+  // ---- the smaller plays since the last screen: one line per player, what kind of plays and how much they added
+  var SMALL_MAX = 5;
+  function kindOf(lab) {
+    var m = /^(-?\d+) yd (run|catch|pass|field goal)\b/i.exec(lab || '');
+    if (m) return { k: m[2].toLowerCase(), y: +m[1] };
+    if (/allowed/i.test(lab)) return { k: 'allowed' };
+    if (/scoring adjustment|stat correction/i.test(lab)) return { k: 'adjust' };
+    return { k: (lab || 'play').replace(/\s*\(.*?\)/g, '').replace(/\d+/g, '').replace(/\s+/g, ' ').trim().toLowerCase() || 'play' };
+  }
+  var KW = { run: ['run', 'runs'], catch: ['catch', 'catches'], pass: ['completion', 'completions'], 'field goal': ['FG', 'FGs'] };
+  function smallRows(ev) {
+    var by = {}, order = [];
+    (ev || []).forEach(function (e) {
+      var r = by[e[1]]; if (!r) { r = by[e[1]] = { sid: e[1], side: A.ids[e[1]] ? 'A' : 'B', pts: 0, k: {}, ks: [] }; order.push(r); }
+      r.pts += e[2]; var k = kindOf(e[3]); var x = r.k[k.k]; if (!x) { x = r.k[k.k] = { n: 0, y: 0, has: k.y != null }; r.ks.push(k.k); } x.n++; if (k.y != null) x.y += k.y;
+    });
+    return order.filter(function (r) { return Math.abs(r.pts) >= 0.05; }).sort(function (a, b) { return Math.abs(b.pts) - Math.abs(a.pts); });
+  }
+  function smallLines(ev) { var n = smallRows(ev).length; return Math.min(n, SMALL_MAX + (n > SMALL_MAX ? 1 : 0)); }
+  function kp(k) { var i = ['pass', 'run', 'catch', 'field goal'].indexOf(k); return i < 0 ? 9 : i; }
+  function smallHtml(ev) {
+    var rows = smallRows(ev); if (!rows.length) return '';
+    function part(k, x) {
+      if (k === 'allowed') return 'points/yards allowed'; if (k === 'adjust') return 'stat correction';
+      if (KW[k]) return x.n + ' ' + KW[k][x.n === 1 ? 0 : 1] + (x.has && k !== 'field goal' ? ', ' + x.y + ' yds' : '');
+      return (x.n > 1 ? x.n + '\u00d7 ' : '') + k;
+    }
+    var shown = rows.slice(0, SMALL_MAX), rest = rows.slice(SMALL_MAX);
+    var h = '<div class="smh">Since the last play</div>' + shown.map(function (r) {
+      return '<div class="sm ' + r.side + '"><i></i><b>' + esc(nameOf(r.sid)) + '</b><span>' + esc(r.ks.slice().sort(function (x, y) { return kp(x) - kp(y); }).map(function (k) { return part(k, r.k[k]); }).join(' \u00b7 ')) + '</span><em class="' + (r.pts < 0 ? 'neg' : '') + '">' + sgn(r.pts) + '</em></div>';
+    }).join('');
+    if (rest.length) {
+      var ra = rest.filter(function (r) { return r.side === 'A'; }).reduce(function (a, r) { return a + r.pts; }, 0), rb = rest.filter(function (r) { return r.side === 'B'; }).reduce(function (a, r) { return a + r.pts; }, 0);
+      h += '<div class="sm more"><i></i><b>' + rest.length + ' more</b><span>' + (Math.abs(ra) >= .05 ? esc(A.name) + ' ' + sgn(ra) : '') + (Math.abs(ra) >= .05 && Math.abs(rb) >= .05 ? ' \u00b7 ' : '') + (Math.abs(rb) >= .05 ? esc(B.name) + ' ' + sgn(rb) : '') + '</span><em></em></div>';
+    }
+    return h;
+  }
   function cardDur(m) {
     if (m.group) return Math.min(GROUPMAX, CARD + PERPLAY * (m.plays.length - 1) + (m.plays.some(function (p) { return BIG.test(p.label); }) ? 0.5 : 0));
     return m.plays.some(function (p) { return BIG.test(p.label) || Math.abs(p.pts) >= 6; }) ? BIGCARD : CARD;
   }
-  function asCard(i) { var s = seq[i], d = cardDur(s.m); s.dur = d; if (!paused) timer = setTimeout(function () { go(i + 1); }, d * 1000); }
+  function asCard(i) { var s = seq[i], d = cardDur(s.m) + Math.min(1, 0.25 * Math.max(0, smallLines(s.m.before.ev) - 1)); s.dur = d; if (!paused) timer = setTimeout(function () { go(i + 1); }, d * 1000); }
   function playClip(i, rec) {
     var c = rec.c, len = Math.min(CLIPMAX, Math.max(4, (c.e || 15) - (c.s || 0)));
     $('vid').classList.add('on'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.toggle('show', k === rec.slot); });
