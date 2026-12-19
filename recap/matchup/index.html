@@ -139,6 +139,40 @@
   .end .links { display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .end .links a { color: var(--cream); font-size: 1rem; letter-spacing: .04em; }
   .note { color: #fff9; font-size: .9rem; text-align: center; letter-spacing: .02em; }
+  /* desktop: a wide studio. The two teams side by side as a TV score bug, the clip or card large on the left, the smaller plays beside it,
+     a taller margin chart. Phones and narrow windows keep the single column above. */
+  @media (min-width: 900px) and (min-height: 600px) {
+    .stage { width: min(96vw, 1200px); height: min(94dvh, 820px); }
+    .top { font-size: 1rem; padding: 10px 16px 8px 18px; }
+    .board { flex-direction: row; flex-wrap: wrap; gap: 6px; padding: 0 16px; }
+    .side { flex: 1 1 0; min-width: 0; grid-template-columns: 8px 46px minmax(0, 1fr) auto; }
+    .side img { width: 46px; height: 46px; margin: 6px 0; }
+    .side .nm b { font-size: 1.8rem; } .side .nm small { font-size: 1rem; }
+    .side .sc { min-width: 120px; font-size: 2.6rem; }
+    .side.B { grid-template-columns: auto minmax(0, 1fr) 46px 8px; } .side.B .bar { order: 4; } .side.B img { order: 3; } .side.B .nm { order: 2; text-align: right; } .side.B .sc { order: 1; }
+    .side.B .dl { right: auto; left: 100%; margin: 0 0 0 6px; }
+    .when { flex-basis: 100%; font-size: 1.1rem; padding: 4px 14px; }
+    .seg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); grid-template-rows: minmax(0, 1fr) auto; column-gap: 18px; row-gap: 10px; padding: 12px 16px 10px; overflow: hidden; }
+    .vid { grid-column: 1; grid-row: 1; height: 100%; width: auto; max-width: 100%; min-height: 0; justify-self: center; box-sizing: border-box; }
+    #cards { grid-column: 1; grid-row: 2; width: 100%; max-width: 720px; justify-self: center; }
+    .vid:not(.on) ~ #cards { grid-row: 1 / span 2; align-self: center; }
+    .meanwhile { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+    .meanwhile:empty { display: block; visibility: hidden; }
+    .card { grid-template-columns: 10px 170px minmax(0, 1fr); min-height: 190px; } .card .hs { width: 170px; min-height: 190px; }
+    .card .tx { padding: 12px 18px; gap: 4px; } .card .who { font-size: 1.05rem; } .card .pl { font-size: 2.6rem; } .card .wt { font-size: 1.7rem; }
+    .card .pts { font-size: 1.5rem; padding: 2px 12px; } .card .cum { font-size: 1.35rem; } .td { font-size: 1.05rem; }
+    .card.grp { grid-template-columns: 10px 130px minmax(0, 1fr); } .card.grp .hs { width: 130px; } .card.grp .pl { font-size: 2.1rem; } .card.grp li { font-size: 1.35rem; } .card.grp li small { font-size: 1rem; }
+    .vid.on ~ #cards .card { grid-template-columns: 10px 96px minmax(0, 1fr); min-height: 100px; } .vid.on ~ #cards .card .hs { width: 96px; min-height: 100px; }
+    .vid.on ~ #cards .card .pl { font-size: 1.9rem; } .vid.on ~ #cards .card .wt { font-size: 1.3rem; }
+    .meanwhile .smh { font-size: .9rem; }
+    .meanwhile .sm { grid-template-columns: 4px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 0; font-size: 1.15rem; padding: 4px 12px 4px 0; }
+    .meanwhile .sm i { grid-row: 1 / span 2; } .meanwhile .sm b { grid-column: 2; grid-row: 1; overflow: hidden; text-overflow: ellipsis; } .meanwhile .sm em { grid-column: 3; grid-row: 1; }
+    .meanwhile .sm span { grid-column: 2 / span 2; grid-row: 2; font-size: 1rem; color: #f6e7b9cc; }
+    .worm { height: 110px; margin: 0 16px; }
+    .cover .body, .end .body { width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box; }
+    .cover .hd, .end .hd { padding-left: 24px; } .cover .hd b, .end .hd b { font-size: 2.6rem; }
+    .sheet { left: 50%; right: auto; transform: translateX(-50%); width: 560px; }
+  }
 </style></head><body class="dtf-page">
 <div class="app"><div class="stage" id="stage">
   <div class="top"><a href="/recap/" id="back" aria-label="Back to the weekly recap">&larr; Recap</a><button class="ttl" id="ttl" aria-label="Pick a week and matchup">Matchup recap</button><span id="clock"></span></div>
@@ -186,7 +220,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var SLR = '/SleeperLiveRumbles/', API = 'https://api.sleeper.app/v1';
-  var CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 16, START_WAIT = 4;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip, how long a clip may take to start
+  var CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 8, CLIPCUT = 0.5, START_WAIT = 4;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
   var NOT_A_PLAY = /scoring adjustment|stat correction|allowed/i;
   var BIG = /\bTD\b|touchdown|interception|fumble|safety|blocked|-pt (pass|run|catch)/i;
   // shared with /recap and Rumble Central: clip id -> 1 plays here / 0 refused embedding
@@ -313,7 +347,7 @@
       var a = teamOf(m.a.roster_id), b = teamOf(m.b.roster_id), pa = m.a.custom_points != null ? m.a.custom_points : m.a.points, pb = m.b.custom_points != null ? m.b.custom_points : m.b.points;
       return '<button data-id="' + m.id + '"' + (m.id === mid ? ' class="on"' : '') + '><span' + (pa > pb ? ' class="w"' : '') + '>' + esc(a.name) + '</span><small>' + f2(pa) + ' \u2013 ' + f2(pb) + '</small><span' + (pb > pa ? ' class="w"' : '') + '>' + esc(b.name) + '</span></button>';
     }).join('');
-    var nv = seq.filter(function (s) { return s.m.clips.length; }).length, secs = seq.reduce(function (t, s) { return t + (s.m.clips.length ? 12 : s.dur); }, 0);
+    var nv = seq.filter(function (s) { return s.m.clips.length; }).length, secs = seq.reduce(function (t, s) { return t + (s.m.clips.length ? 6 : s.dur); }, 0);
     $('cst').textContent = seq.length + ' plays \u00b7 ' + nv + ' with video \u00b7 about ' + Math.max(1, Math.round(secs / 60)) + ' min';
     $('go').disabled = !seq.length;
     [].forEach.call($('modes').children, function (b) { b.classList.toggle('on', b.getAttribute('data-m') === mode); });
@@ -517,7 +551,7 @@
   }
   function asCard(i) { var s = seq[i], d = cardDur(s.m) + Math.min(1, 0.25 * Math.max(0, smallLines(s.m.before.ev) - 1)); s.dur = d; if (!paused) timer = setTimeout(function () { go(i + 1); }, d * 1000); }
   function playClip(i, rec) {
-    var c = rec.c, len = Math.min(CLIPMAX, Math.max(4, (c.e || 15) - (c.s || 0)));
+    var c = rec.c, len = Math.min(CLIPMAX, Math.max(3, ((c.e || 15) - (c.s || 0)) * CLIPCUT));
     $('vid').classList.add('on'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.toggle('show', k === rec.slot); });
     $('vsrc').textContent = c.c || '';
     rec.playing = true; var began = false;
