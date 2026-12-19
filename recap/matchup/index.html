@@ -60,7 +60,9 @@
   .vid .src { position: absolute; left: 0; bottom: 0; background: #000000b0; color: var(--cream); font-size: .8rem; padding: 2px 8px; letter-spacing: .04em; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
   .card { background: var(--ink); border-bottom: 3px solid var(--gold); box-shadow: 0 8px 22px -10px #000; display: grid; grid-template-columns: 8px 110px minmax(0, 1fr); min-height: 130px; }
   .vid.on ~ #cards .card { grid-template-columns: 8px 80px minmax(0, 1fr); min-height: 96px; } .vid.on ~ #cards .card .hs { width: 80px; min-height: 96px; }
-  .card .bar { background: var(--a); } .card.B .bar { background: var(--b); }
+  .card .bar { background: var(--a); } .card.B .bar { background: var(--b); } .card.L .bar { background: var(--gold); }
+  .tph { align-self: stretch; background: linear-gradient(180deg, var(--red), var(--red2)); border-bottom: 3px solid var(--gold); padding: 5px 12px; font-size: 1.25rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+  .tph b { background: var(--ink); color: var(--gold); padding: 0 10px; font-size: 1.5rem; }
   .card .hs { width: 110px; height: 100%; min-height: 130px; background: #2a1a0e center bottom / cover no-repeat; position: relative; }
   .card .hs.def { background-size: 76%; background-position: center; }
   .card .tx { padding: 8px 12px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
@@ -172,6 +174,7 @@
     .cover .body, .end .body { width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box; }
     .cover .hd, .end .hd { padding-left: 24px; } .cover .hd b, .end .hd b { font-size: 2.6rem; }
     .sheet { left: 50%; right: auto; transform: translateX(-50%); width: 560px; }
+    .seg.lg { grid-template-columns: minmax(0, 1fr); } .seg.lg .meanwhile { display: none; } .seg.lg #cards { max-width: 820px; }
   }
 </style></head><body class="dtf-page">
 <div class="app"><div class="stage" id="stage">
@@ -233,7 +236,7 @@
 
   var league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = q('mode') === 'all' ? 'all' : 'big';
   var TL = null, CL = {}, NM = {}, users = {}, rosters = {};
-  var A = null, B = null, seq = [], idx = -1, paused = false, started = false, ended = false, timer = 0, clipWatch = 0;
+  var TOPN = 10, mainN = 0, A = null, B = null, seq = [], idx = -1, paused = false, started = false, ended = false, timer = 0, clipWatch = 0;
 
   // ------------------------------------------------------------------ data
   function boot() {
@@ -336,7 +339,18 @@
         last.before = { A: last.before.A + m.before.A, B: last.before.B + m.before.B, n: last.before.n + m.before.n, ev: last.before.ev.concat(m.before.ev) }; last.film = null;
       } else { m.who = who; m.n = m.plays.length === 1 ? 1 : -1; merged.push(m); }
     });
-    seq = merged.map(function (m) { m.group = m.n > 1; return { m: m, dur: m.clips.length ? CLIPMAX : cardDur(m) }; });
+    seq = merged.map(function (m) { m.group = m.n > 1; m.uid = 'm' + m.sec + ':' + m.who; return { m: m, dur: m.clips.length ? CLIPMAX : cardDur(m) }; });
+    mainN = seq.length;
+    // then the league's 10 biggest plays of the week, every lineup, counted down from #10 to #1
+    var owner = {};
+    matchups.forEach(function (x) { [x.a, x.b].forEach(function (r) { var t = teamOf(r.roster_id); (r.starters || []).forEach(function (pid) { owner[pid] = { name: t.name, side: r.roster_id === A.rid ? 'A' : r.roster_id === B.rid ? 'B' : 'L' }; }); }); });
+    var top = (TL.ev || []).filter(function (e) { return owner[e[1]] && !NOT_A_PLAY.test(e[3] || '') && e[2] > 0; }).slice().sort(function (x, y) { return y[2] - x[2]; }).slice(0, TOPN);
+    top.reverse().forEach(function (e, k) {
+      var o = owner[e[1]], g = gameOf(e[1]), c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
+      var play = { sid: e[1], side: o.side, owner: o.name, pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: null, sec: e[0], clk: clockAt(g.game, e[0]) };
+      var m = { uid: 't' + e[1] + ':' + e[0], sec: e[0], game: g.game, plays: [play], clips: clips, film: play.film, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 };
+      seq.push({ m: m, top: top.length - k, dur: clips.length ? CLIPMAX : BIGCARD });
+    });
     A.fin = fA; B.fin = fB;
   }
 
@@ -347,8 +361,8 @@
       var a = teamOf(m.a.roster_id), b = teamOf(m.b.roster_id), pa = m.a.custom_points != null ? m.a.custom_points : m.a.points, pb = m.b.custom_points != null ? m.b.custom_points : m.b.points;
       return '<button data-id="' + m.id + '"' + (m.id === mid ? ' class="on"' : '') + '><span' + (pa > pb ? ' class="w"' : '') + '>' + esc(a.name) + '</span><small>' + f2(pa) + ' \u2013 ' + f2(pb) + '</small><span' + (pb > pa ? ' class="w"' : '') + '>' + esc(b.name) + '</span></button>';
     }).join('');
-    var nv = seq.filter(function (s) { return s.m.clips.length; }).length, secs = seq.reduce(function (t, s) { return t + (s.m.clips.length ? 6 : s.dur); }, 0);
-    $('cst').textContent = seq.length + ' plays \u00b7 ' + nv + ' with video \u00b7 about ' + Math.max(1, Math.round(secs / 60)) + ' min';
+    var main = seq.slice(0, mainN), nv = main.filter(function (s) { return s.m.clips.length; }).length, secs = seq.reduce(function (t, s) { return t + (s.m.clips.length ? 6 : s.dur); }, 0);
+    $('cst').textContent = mainN + ' plays \u00b7 ' + nv + ' with video \u00b7 then the league\u2019s top ' + (seq.length - mainN) + ' \u00b7 about ' + Math.max(1, Math.round(secs / 60)) + ' min';
     $('go').disabled = !seq.length;
     [].forEach.call($('modes').children, function (b) { b.classList.toggle('on', b.getAttribute('data-m') === mode); });
     // warm up the first clips so the first cut is quick
@@ -379,7 +393,7 @@
     span.X = X;
     var d = 'M' + L.map(function (p) { return X(p[0]).toFixed(1) + ',' + wy(p[1]).toFixed(1); }).join('L');
     $('wl').setAttribute('d', d); $('wa').textContent = A.name; $('wb').textContent = B.name;
-    $('dots').innerHTML = seq.map(function (s, i) {
+    $('dots').innerHTML = seq.slice(0, mainN).map(function (s, i) {
       var y = wy(s.m.score.A - s.m.score.B);
       return '<i data-i="' + i + '" class="' + (s.m.clips.length ? 'v' : '') + '" style="left:' + (X(s.m.sec) / 10) + '%;top:' + y + '%"></i>';
     }).join('');
@@ -389,7 +403,7 @@
     var L = A.line, lo = 0; for (var i = 0; i < L.length; i++) if (L[i][0] <= sec) lo = i; return span.map[L[lo][0]] + Math.min(sec - L[lo][0], 900);
   }
   function cursor(i) {
-    var x = i < 0 ? 0 : i >= seq.length ? 1000 : span.X(seq[i].m.sec);
+    var x = i < 0 ? 0 : i >= mainN ? 1000 : span.X(seq[i].m.sec);
     $('wc').setAttribute('x1', x); $('wc').setAttribute('x2', x);
     [].forEach.call($('dots').children, function (d, k) { d.classList.toggle('done', k <= i); });
   }
@@ -398,11 +412,11 @@
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitNames(); });   // the condensed font can arrive after the first card
   function card(p) {
-    var t = p.side === 'A' ? A : B, def = isDef(p.sid), td = /\bTD\b|touchdown/i.test(p.label);
+    var t = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, def = isDef(p.sid), td = /\bTD\b|touchdown/i.test(p.label);
     var lab = p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim();
     return '<div class="card in ' + p.side + '"><i class="bar"></i><div class="hs' + (def ? ' def' : '') + '" style="background-image:url(\'' + shot(p.sid) + '\')"></div>' +
       '<div class="tx"><div class="who">' + esc(t.name) + (def ? ' \u00b7 D/ST' : '') + '</div><div class="pl">' + esc(nameOf(p.sid)) + '</div>' +
-      '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div><div class="ptr"><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span><span class="cum">' + f2(p.cum) + ' total</span></div></div></div>';
+      '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div><div class="ptr"><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span>' + (p.cum != null ? '<span class="cum">' + f2(p.cum) + ' total</span>' : '') + '</div></div></div>';
   }
   function short(l) { return l.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim(); }
   function groupCard(m) {   // one player's run of plays: each play with its points, then what the run added and the player's total
@@ -441,9 +455,9 @@
   // to the segment's next clip, then to none (the play shows as a card).
   function prepare(s, avoid) {
     if (!s || !s.m.clips.length) return Promise.resolve(null);
-    var have = prepared[s.m.sec]; if (have) return have.p;
+    var have = prepared[s.m.uid]; if (have) return have.p;
     var slot = pickSlot(avoid); release(slot);
-    var rec = { sec: s.m.sec, slot: slot, playing: false }; pool[slot] = rec;
+    var rec = { sec: s.m.uid, slot: slot, playing: false }; pool[slot] = rec;
     var entry = { slot: slot };
     entry.p = api().then(function (Y) {
       return new Promise(function (resolve) {
@@ -470,7 +484,7 @@
         })();
       });
     }, function () { s.m.clips = []; return null; });
-    prepared[s.m.sec] = entry; return entry.p;
+    prepared[s.m.uid] = entry; return entry.p;
   }
 
   // ------------------------------------------------------------------ playback
@@ -485,8 +499,11 @@
     ['ytA', 'ytB'].forEach(function (k) { var r = pool[k]; if (r && r.playing) { try { r.p.pauseVideo(); } catch (e) { /* gone */ } r.playing = false; r.onState = null; r.onFail = null; release(k); } });
     if (i >= seq.length) return finish();
     if (i < 0) i = 0;
-    var s = seq[i], m = s.m, before = i > 0 ? seq[i - 1].m.score : { A: 0, B: 0 };
-    idx = i; cursor(i);
+    var s = seq[i], m = s.m;
+    idx = i;
+    if (s.top) return goTop(i, s);
+    var before = i > 0 ? seq[i - 1].m.score : { A: 0, B: 0 };
+    $('seg').classList.remove('lg'); cursor(i);
     // the score jumps by the smaller plays since the last card, then by this play
     var dA = m.score.A - before.A, dB = m.score.B - before.B;
     drawBoard(m.score.A, m.score.B, Math.abs(dA) > 0.004 ? dA : 0, Math.abs(dB) > 0.004 ? dB : 0);
@@ -495,7 +512,21 @@
     $('cards').innerHTML = (m.group ? groupCard(m) : m.plays.map(card).join('')) + (m.film && !m.clips.length ? '<a class="film" href="' + esc(m.film) + '" target="_blank" rel="noopener">\u25B6 Film of this play on YouTube</a>' : '');
     fitNames();
     $('mw').innerHTML = smallHtml(m.before.ev);
-    $('clock').textContent = (i + 1) + '/' + seq.length;
+    $('clock').textContent = (i + 1) + '/' + mainN;
+    playOrCard(i, s);
+  }
+  function goTop(i, s) {   // a league top-10 screen: the matchup's final stays on the board
+    var m = s.m, p = m.plays[0], last = mainN ? seq[mainN - 1].m.score : { A: 0, B: 0 };
+    cursor(mainN);
+    if (i === mainN) drawBoard(A.fin, B.fin, Math.abs(A.fin - last.A) > 0.004 ? A.fin - last.A : 0, Math.abs(B.fin - last.B) > 0.004 ? B.fin - last.B : 0); else drawBoard(A.fin, B.fin);
+    $('wday').textContent = 'Around the league'; $('seg').classList.add('lg'); $('wgame').textContent = (m.game ? m.game.replace('@', ' @ ') : '') + (p.clk ? ' \u00b7 ' + p.clk : '');
+    $('cards').innerHTML = '<div class="tph in">League top ' + TOPN + ' <b>#' + s.top + '</b></div>' + card(p) + (m.film && !m.clips.length ? '<a class="film" href="' + esc(m.film) + '" target="_blank" rel="noopener">\u25B6 Film of this play on YouTube</a>' : '');
+    fitNames(); $('mw').innerHTML = '';
+    $('clock').textContent = '#' + s.top;
+    playOrCard(i, s);
+  }
+  function playOrCard(i, s) {
+    var m = s.m;
     $('vid').classList.remove('on');
     // warm the next clip in the other player
     var nx = seq.slice(i + 1).filter(function (x) { return x.m.clips.length; })[0];
@@ -566,14 +597,15 @@
     clipWatch = setTimeout(function () { if (idx === i && !began && !paused) { try { rec.p.pauseVideo(); } catch (e) { /* gone */ } $('vid').classList.remove('on'); asCard(i); } }, START_WAIT * 1000);
   }
   function finish() {
-    ended = true; musicStop(); cursor(seq.length); drawBoard(A.fin, B.fin, A.fin - (seq.length ? seq[seq.length - 1].m.score.A : 0), B.fin - (seq.length ? seq[seq.length - 1].m.score.B : 0));
+    ended = true; musicStop(); cursor(mainN);
+    if (seq.length === mainN) drawBoard(A.fin, B.fin, A.fin - (mainN ? seq[mainN - 1].m.score.A : 0), B.fin - (mainN ? seq[mainN - 1].m.score.B : 0));
     setTimeout(function () { if (ended) showEnd(); }, 1500);
   }
   function showEnd() {
     var aw = A.fin > B.fin, bw = B.fin > A.fin;
     $('ewk').textContent = 'Week ' + week;
     $('efin').innerHTML = '<div class="' + (aw ? 'w' : '') + '"><b>' + esc(A.name) + '</b><big>' + f2(A.fin) + '</big></div><em>vs</em><div class="' + (bw ? 'w' : '') + '"><b>' + esc(B.name) + '</b><big>' + f2(B.fin) + '</big></div>';
-    var all = []; seq.forEach(function (s) { s.m.plays.forEach(function (p) { all.push(p); }); });
+    var all = []; seq.slice(0, mainN).forEach(function (s) { s.m.plays.forEach(function (p) { all.push(p); }); });
     all.sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); });
     $('etop').innerHTML = '<h3>Biggest plays</h3>' + all.slice(0, 5).map(function (p) { return '<p><span>' + esc(nameOf(p.sid)) + ' \u00b7 ' + esc(p.label) + ' <span style="color:var(--' + p.side.toLowerCase() + ')">(' + esc((p.side === 'A' ? A : B).name) + ')</span></span><small>' + sgn(p.pts) + '</small></p>'; }).join('');
     $('rcl').href = '/SleeperLiveRumbles/rumbles.html?season=' + (league.season || '') + '&wp=' + week + '.' + A.rid + '.' + B.rid;
@@ -615,7 +647,7 @@
   $('seg').addEventListener('click', function (e) { if (started && !e.target.closest('a')) go(idx + 1); });
   $('worm').addEventListener('click', function (e) {
     if (!seq.length) return; var r = this.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000, best = 0, bd = 1e9;
-    seq.forEach(function (s, i) { var d = Math.abs(span.X(s.m.sec) - x); if (d < bd) { bd = d; best = i; } });
+    seq.slice(0, mainN).forEach(function (s, i) { var d = Math.abs(span.X(s.m.sec) - x); if (d < bd) { bd = d; best = i; } });
     if (!started) { $('cover').hidden = true; started = true; paused = false; ppIcon(); musicStart(); }
     go(best);
   });
@@ -623,7 +655,7 @@
     if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowRight' && started) go(idx + 1); else if (e.key === 'ArrowLeft' && started) go(Math.max(0, idx - 1)); else if (e.key === 'Escape') $('sheet').hidden = true;
   });
   // for tests: the built sequence of the current matchup
-  window.__dtfMatchupRecap = function () { return { week: week, matchup: mid, A: A && A.name, B: B && B.name, final: [A && A.fin, B && B.fin], plays: seq.map(function (s) { return { sec: s.m.sec, game: s.m.game, video: s.m.clips.length ? s.m.clips[0].id : null, score: s.m.score, plays: s.m.plays.map(function (p) { return [p.side, nameOf(p.sid), p.label, p.pts]; }) }; }) }; };
+  window.__dtfMatchupRecap = function () { return { week: week, matchup: mid, A: A && A.name, B: B && B.name, final: [A && A.fin, B && B.fin], plays: seq.map(function (s) { return { top: s.top || null, sec: s.m.sec, game: s.m.game, video: s.m.clips.length ? s.m.clips[0].id : null, score: s.m.score, plays: s.m.plays.map(function (p) { return [p.side, nameOf(p.sid), p.label, p.pts]; }) }; }) }; };
   // ---- the soundtrack, the same as the weekly recap's: 17 tracks cut from one mix (/audio/recap/t01.mp3 ...). Track 1 loops under the start
   // card; Watch crossfades to a random other track, and another random one follows each time a track ends, until the recap is over.
   // YouTube clips are muted, so this is the only sound; the speaker button mutes it.
