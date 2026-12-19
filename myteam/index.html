@@ -65,7 +65,7 @@
   <p class="sub" id="sub"></p>
   <div id="out"><div class="sk-box"><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div>
 </div>
-<script src="/shell/player-log.js?v=117"></script>
+<script src="/shell/player-log.js?v=118"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -74,15 +74,12 @@
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   var SL = 'https://api.sleeper.app/v1', POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'], PC = { QB: '#f87171', RB: '#34d399', WR: '#60a5fa', TE: '#fbbf24', K: '#c084fc', DEF: '#c08457' };
   function f1(n) { return n == null || isNaN(n) ? '–' : Number(n).toFixed(1); }
-  var ELIG = { QB: ['QB'], RB: ['RB'], WR: ['WR'], TE: ['TE'], K: ['K'], DEF: ['DEF'], FLEX: ['RB', 'WR', 'TE'], REC_FLEX: ['WR', 'TE'], SUPER_FLEX: ['QB', 'RB', 'WR', 'TE'], WRRB_FLEX: ['RB', 'WR'] };
-  var SLN = { REC_FLEX: 'W/T flex', SUPER_FLEX: 'superflex', FLEX: 'flex', WRRB_FLEX: 'W/R flex' };
   var D = {}, ST = { week: 0, tab: ls('dtf.mt.tab') || 'lineup' }, CACHE = {};
 
   /* ---------- colors ---------- */
   var SCALE = [[207, 54, 54], [232, 112, 58], [233, 160, 60], [140, 190, 70], [79, 174, 67]];
   function ramp(t) { t = Math.max(0, Math.min(1, t)); var x = t * 4, i = Math.min(3, Math.floor(x)), f = x - i, a = SCALE[i], b = SCALE[i + 1]; return 'rgb(' + [0, 1, 2].map(function (k) { return Math.round(a[k] + (b[k] - a[k]) * f); }).join(',') + ')'; }
   function dvpT(pos, opp) { var d = D.dvp && D.dvp.d && D.dvp.d[pos === 'FB' ? 'RB' : pos], r = d && d[opp]; return r ? (r[0] - 1) / Math.max(1, Object.keys(d).length - 1) : null; }   // 0 = toughest, 1 = softest
-  function tierCol(t, n) { return ramp(1 - (t - 1) / Math.max(1, n - 1) * 1.15); }
   function dayName(d) { try { return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(d + 'T12:00:00').getDay()]; } catch (e) { return ''; } }
   function clock(t) { var m = /^(\d+):(\d+)/.exec(t || ''); if (!m) return ''; var h = +m[1], ap = h >= 12 ? 'p' : 'a'; h = h % 12 || 12; return h + (m[2] === '00' ? '' : ':' + m[2]) + ap; }   // nflverse gametimes are Eastern
 
@@ -192,8 +189,7 @@
     return o;
   }
   function abbr(n) { if (n.length <= 14) return n; var m = n.match(/^(\S)\S*\s+(.+)$/); return m ? m[1] + '. ' + m[2] : n; }
-  var FXC = '#e5e7eb', FXB = '#2e323a', FN = 0;
-  function flxN() { if (!FN) Object.keys(D.my && D.my.t || {}).forEach(function (k) { FN = Math.max(FN, D.my.t[k][3] || 0); }); return FN || 12; }
+  var FXC = '#e5e7eb', FXB = '#2e323a';
   function row(pid, o) {
     o = o || {};
     var x = info(pid, o.hist), g = x.g, t = dvpT(x.pos, g && g[0]), C = D.cur;
@@ -245,7 +241,6 @@
     var C = D.cur, byPos = {};
     Object.keys(D.my && D.my.t || {}).forEach(function (pid) { if (D.owned[pid]) return; var p = D.slim[pid]; if (!p) return; var t = D.my.t[pid], pos = p.position === 'DEF' || /^[A-Z]{2,3}$/.test(pid) ? 'DEF' : p.position; (byPos[pos] = byPos[pos] || []).push({ pid: pid, t: t }); });
     var pick = []; ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].forEach(function (p) { (byPos[p] || []).sort(function (a, b) { return a.t[1] - b.t[1]; }).slice(0, 4).forEach(function (x) { pick.push(x.pid); }); });
-    var mineOn = function (p) { return info(p); };
     return Promise.all(pick.map(hist)).then(function (wp) {
       var H = {}; pick.forEach(function (p, i) { H[p] = wp[i]; });
       var body = '', last = '';

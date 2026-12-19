@@ -16,7 +16,7 @@ a season listed under "seasons" was served in full). Shotguns before 2025 carrie
 Each Shotgun carries `done` from it; the Home screen does not show it yet.
 If the cache can't be read the previous shotguns.json is kept.
 """
-import argparse, datetime as dt, json, os, re, sys, urllib.request
+import argparse, datetime as dt, json, os, sys, urllib.request
 
 HUB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RB_RAW = 'https://raw.githubusercontent.com/namkurd/Recordbook/%s/data/cache/%s'

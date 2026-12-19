@@ -163,7 +163,6 @@ def main():
             P[pid] = {'own': collections.defaultdict(lambda: ['-'] * 18), 'mgr': collections.defaultdict(lambda: [0, 0, 0.0, 0.0, 0, 0]), 'tx': [], 'dr': [], 'ch': [], 'fn': [], 'tp': [], 'sg': [], 'sk': [], 'games': [],
                       'adds': 0, 'drops': 0, 'trades': 0, 'fab': 0, 'inj': collections.Counter(), 'injtypes': collections.Counter(), 'sp_ok': [], 'sp_q': [], 'owners': set(), 'starters': set()}
         return P[pid]
-    names_seen = {}
     for y in seasons:
         for w, ros in sorted(MU.get(y, {}).items()):
             if w > final_week.get(y, 17):   # the league stops at its championship week; Sleeper still scores the NFL's last week

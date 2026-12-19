@@ -97,23 +97,13 @@
     S.T.forEach(function (ts) { ts.forEach(function (t) { Object.keys(t.adds || {}).forEach(function (p) { o[p] = 1; }); }); });
     return Object.keys(o);
   }
-  function entry(S, w, rid) { var ms = S.M[w - 1] || []; for (var i = 0; i < ms.length; i++) if (ms[i].roster_id === rid) return ms[i]; return null; }
 
   // ---- shared UI bits
-  function seasonPick(ls, cur) {
-    if (ls.length < 2) return '';
-    if (ls.length > 7) return '<select class="vsel" data-k="season" aria-label="Season">' + ls.map(function (l) { return '<option value="' + l.league_id + '"' + (l.league_id === cur ? ' selected' : '') + '>' + esc(l.season) + '</option>'; }).join('') + '</select>';
-    return '<div class="seg" data-k="season" role="group" aria-label="Season">' + ls.slice().reverse().map(function (l) { return '<button type="button" data-v="' + l.league_id + '" aria-pressed="' + (l.league_id === cur) + '">' + esc(l.season) + '</button>'; }).join('') + '</div>';
-  }
   function pickDefault(ls) { for (var i = 0; i < ls.length; i++) if (ls[i].status !== 'pre_draft' && ls[i].status !== 'drafting') return ls[i]; return ls[0]; }
   (function () { if (!document.getElementById('dtf-sk')) { var l = document.createElement('link'); l.id = 'dtf-sk'; l.rel = 'stylesheet'; l.href = '/shell/skeleton.css'; document.head.appendChild(l); } })();
   function skTable(n) { var h = '<div class="sk-tbl"><span class="sk h w40"></span>'; for (var i = 0; i < (n || 6); i++) h += '<div class="sk-row"><span class="sk c" style="width:22px;height:22px;flex:none"></span><span class="sk t"></span><span class="sk n"></span><span class="sk n"></span></div>'; return h + '</div>'; }
   function loading(el, what) { el.innerHTML = skTable(7) + '<p class="dim">Loading ' + esc(what) + ' from Sleeper…</p>'; }
   function fail(el, e) { el.innerHTML = '<p class="dim">Couldn’t load this from Sleeper (' + esc(e && e.message || e) + '). Try again in a moment.</p>'; }
-  function bindSeason(el, render) {
-    el.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('select[data-k="season"]')) render(e.target.value); });
-    el.addEventListener('click', function (e) { var b = e.target.closest('.seg[data-k="season"] button'); if (!b || b.getAttribute('aria-pressed') === 'true') return; [].forEach.call(b.parentNode.children, function (x) { x.setAttribute('aria-pressed', x === b); }); render(b.dataset.v); });
-  }
 
   // ---- the Seasons range slider (the same one FAB-Management has), shared by every multi-season tool: st = {s0, s1} indexes into the oldest-first list
   function chronoOf(ls) { return ls.slice().reverse(); }

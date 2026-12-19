@@ -95,7 +95,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=117'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=118'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   var SHARDS = 0, CRCT = null;
@@ -171,7 +171,6 @@
     [sh, el].forEach(function (t) { t.addEventListener('touchstart', function (e) { if (t === el && e.target !== el) return; dStart(e); }, { passive: true }); t.addEventListener('touchmove', function (e) { if (t === el && e.target !== el) return; dMove(e); }, { passive: false }); t.addEventListener('touchend', dEnd); t.addEventListener('touchcancel', dEnd); });
     requestAnimationFrame(function () { mine.classList.add('on'); });
     // keep the stat line clear of the close button
-    function tidy() { var d = mine.querySelector('.lt'), x = mine.querySelector('.x'); if (!d || !x) return; d.style.right = '8px'; var a = d.getBoundingClientRect(), b = x.getBoundingClientRect(); if (a.right > b.left - 6 && a.top < b.bottom) d.style.right = (8 + a.right - (b.left - 6)) + 'px'; }
     lifetime(p.id).then(function (v) {
       if (v && v.c) { COL = v.c; var ab = mine.querySelector('#dtfn-ab'); if (ab && ab.getAttribute('data-c') !== '1' && ab.getAttribute('data-f') === '1') { ab.setAttribute('data-c', '1'); (ab.querySelector('.l1') || ab).insertAdjacentHTML('beforeend', ' \u00B7 ' + esc(v.c)); } }
       if (el !== mine || !v || !(v.w + v.l + v.t + v.s)) return;
@@ -192,7 +191,6 @@
       if (el !== mine) return;
       if (!document.getElementById('dtfl-css')) { var s2 = document.createElement('style'); s2.id = 'dtfl-css'; s2.textContent = window.DTFLog.css; document.head.appendChild(s2); }
       fillAbout(p);
-      var nfl = p.team && p.pos !== 'DEF' ? 'https://sleepercdn.com/images/team_logos/nfl/' + String(p.team).toLowerCase() + '.png' : '';
       function logo(src, cls) { var w = mine.querySelector('.lgw'); if (!w || !src) return; var im = new Image(); im.className = 'lg' + (cls ? ' ' + cls : ''); im.alt = ''; im.onload = function () { if (el === mine) w.appendChild(im); };  im.src = src; }
       window.DTFLog.teamOf(p.lid, p.id).then(function (t) {
         if (el !== mine) return;

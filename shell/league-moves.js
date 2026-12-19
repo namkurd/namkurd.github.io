@@ -33,7 +33,6 @@
       });
     }); loading = loading.catch(function (e) { if (old) { D = old; return old; } throw e; }); loading.then(function () { loading = null; }, function () { loading = null; }); return loading;
   }
-  var PC = { QB: '#dc2626', RB: '#16a34a', WR: '#2563eb', TE: '#eab308', K: '#9333ea', DEF: '#8b4513' };
   function pinfo(id) { var p = D.pl[id]; if (p) return { id: id, name: p.position === 'DEF' ? (p.full_name || p.last_name || id) : p.first_name ? p.first_name.charAt(0) + '. ' + p.last_name : (p.full_name || id), full: p.full_name || id, pos: p.position || '', team: p.team || '' }; return { id: id, name: /^[A-Z]{2,3}$/.test(id) ? id + ' D/ST' : String(id), full: String(id), pos: /^[A-Z]{2,3}$/.test(id) ? 'DEF' : '', team: /^[A-Z]{2,3}$/.test(id) ? id : '' }; }
   var PN = { QB: '#f87171', RB: '#34d399', WR: '#60a5fa', TE: '#fbbf24', K: '#c084fc', DEF: '#d6a06b' };
   function ply(id, sign) {

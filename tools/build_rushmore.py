@@ -67,7 +67,7 @@ def tally(episodes):
 
 
 def fetch(token):
-    import build_slack, time as _t
+    import build_slack
     sl = build_slack.Slack(token)
     found = {}
     for m in sl.pages('conversations.history', 'messages', channel=CHANNEL, oldest='0', limit=200):

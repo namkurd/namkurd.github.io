@@ -7,7 +7,7 @@
 
 Lines and weather come from nflverse's schedule file (the market spread and total, roof, forecast temp / wind); tiers are Boris Chen's
 weekly tiers (PPR lists for RB / WR / TE, the FLX list for flex decisions). Both are public; the feed job rebuilds this hourly."""
-import csv, io, json, os, re, sys, time, urllib.request
+import csv, io, json, os, re, time, urllib.request
 
 HUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(HUB, 'data', 'myteam.json')

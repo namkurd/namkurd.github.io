@@ -11,7 +11,7 @@ Sources (all through the Record Book's loader, plus this repo's own data):
   * the Hub: top plays, Shotguns   * Sleeper + nflverse: each starter's college and the NFL team he played for
 Players only exist from 2021 (Rumble Central's weekly archive) and auction picks from 2012; everything else is season totals from 2013.
 Every manager who has ever been in the league gets a page, former managers included."""
-import argparse, collections, csv, datetime as dt, io, json, math, os, re, statistics, sys, time, urllib.request
+import argparse, collections, csv, datetime as dt, io, json, os, re, statistics, sys, time, urllib.request
 
 HUB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(HUB, 'data', 'managers')
@@ -254,7 +254,6 @@ def main():
                 out['lineup_lost'] = sum(lm) / len(lm)
         tr = [t for t in (raw.get('nodes') or {}).get('trades', []) if m in (t['a'], t['b'])]
         if tr:
-            nseas = len({t['s'] for t in tr}) or 1
             out['trades_pg'] = len(tr) / max(1, len([s for s in seasons_rows if s >= 2021 and any(r['name'] == m for r in seasons_rows[s]['rows'])]))
             par = [(t['lga'] if t['a'] == m else t['lgb']) for t in tr if t.get('lga') is not None]
             if par:

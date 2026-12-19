@@ -601,12 +601,6 @@
     b.onclick = function () { try { yt.unMute(); yt.playVideo(); } catch (e) { /* gone */ } b.remove(); };
     v.appendChild(b);
   }
-  function showSound(v) {
-    if (v.querySelector('.snd')) return;
-    var b = document.createElement('button'); b.className = 'snd'; b.type = 'button'; b.textContent = 'Tap for sound';
-    b.onclick = function () { try { yt.unMute(); } catch (e) { /* gone */ } b.remove(); };
-    v.appendChild(b);
-  }
   function finish() {   // the last card stays up; the play button becomes replay
     ended = true; musicStop(); stopVideo(); [].forEach.call($('bars').children, function (b) { b.className = 'done'; });
     $('pp').innerHTML = ICON.replay; $('pp').setAttribute('aria-label', 'Replay'); $('clock').textContent = '';

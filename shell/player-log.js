@@ -32,7 +32,7 @@
 
   // ---- the columns: only stats this league pays for (a column shows when any of its scoring keys is non-zero)
   // [label, tip, stat keys summed for the cell, scoring keys that make it "tracked", positions]
-  var ALL = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'], SK = ['RB', 'WR', 'TE'], BON = function (s) { var t = 0; for (var k in s) if (/^bonus_/.test(k) && !/^bonus_fd_/.test(k) && typeof s[k] === 'number') t += s[k]; return t; };
+  var SK = ['RB', 'WR', 'TE'], BON = function (s) { var t = 0; for (var k in s) if (/^bonus_/.test(k) && !/^bonus_fd_/.test(k) && typeof s[k] === 'number') t += s[k]; return t; };
   var COLS = [
     // quarterbacks (passing, rushing, turnovers: no first-down or return columns)
     ['ATT', 'Pass attempts', ['pass_att'], ['pass_att'], ['QB']], ['CMP', 'Completions', ['pass_cmp'], ['pass_cmp'], ['QB']], ['INC', 'Incompletions', ['pass_inc'], ['pass_inc'], ['QB']],
@@ -526,7 +526,6 @@
   function seasons(ctx) { var out = [], y = Number(ctx.season) - 1, lo = Math.max(2009, ctx.first || 2021); for (; y >= lo; y--) out.push(String(y)); return out; }
 
   // ---- league-wide leaderboard (the Players tool): everyone's season totals under this league's scoring
-  function columnsAll(sc) { return COLS.filter(function (c) { return c[3].indexOf('*') >= 0 || c[3].some(function (k) { return typeof sc[k] === 'number' && sc[k] !== 0; }); }); }
   function applies(c, pos) { var P = pos === 'FB' ? 'RB' : pos; return c[4].indexOf(P) >= 0; }
   // season: '2025', or a range '2022-2025' whose stats are added together (a player's snaps, games and EPA included)
   function leaderboard(lid, season, withAdv) {
