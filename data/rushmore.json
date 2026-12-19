@@ -37,6 +37,16 @@
      "guest": true
     }
    ]
+  },
+  {
+   "ep": 56,
+   "topic": "Christmas Songs",
+   "drafters": [
+    "Alex",
+    "Joe",
+    "Steven"
+   ],
+   "winners": []
   }
  ],
  "standings": [
@@ -61,5 +71,5 @@
  ],
  "hostWins": 1,
  "guestWins": 2,
- "generatedAt": "2026-12-16T06:43:51Z"
+ "generatedAt": "2026-12-19T06:32:05Z"
 }
