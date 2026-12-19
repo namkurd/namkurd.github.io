@@ -49,7 +49,7 @@
   .when { display: flex; justify-content: space-between; gap: 8px; background: #00000066; color: var(--cream); font-size: .95rem; letter-spacing: .08em; text-transform: uppercase; padding: 3px 10px; font-variant-numeric: tabular-nums; }
   .when b { color: var(--gold); font-weight: 800; }
   /* the play */
-  .seg { position: relative; flex: 1; min-height: 0; padding: 10px 12px 6px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .seg { position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 10px 12px 6px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
   .seg .in { animation: segin .35s ease both; }
   @keyframes segin { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .seg .in, .side .sc.bump, .side .dl.go { animation: none !important; } .side .dl.go { opacity: 1; } }
@@ -91,15 +91,17 @@
   .card + .card { margin-top: -4px; }
   .td { display: inline-block; background: var(--red); color: #fff; font-size: .9rem; font-weight: 900; padding: 0 6px; margin-left: 6px; vertical-align: 3px; letter-spacing: .06em; }
   .film { align-self: flex-start; color: var(--cream); font-size: .9rem; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; border: 1px solid #f6e7b966; padding: 2px 8px; margin-top: 4px; }
-  .meanwhile { display: flex; flex-direction: column; gap: 1px; background: #00000066; border-left: 0; min-height: 0; }
+  .meanwhile { position: relative; z-index: 4; flex: none; display: flex; flex-direction: column; gap: 2px; background: #140b06f2; border: 2px solid var(--gold); box-shadow: 0 8px 22px #0009; min-height: 0; overflow: hidden; }
   .meanwhile:empty { display: none; }
-  .meanwhile .smh { color: #f6e7b9aa; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; padding: 4px 10px 2px; }
-  .meanwhile .sm { display: grid; grid-template-columns: 4px auto minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 2px 10px 2px 0; font-size: 1rem; line-height: 1.2; }
+  .meanwhile .smh { color: var(--ink); background: var(--gold); font-weight: 900; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; padding: 3px 10px; }
+  .meanwhile .sm { display: grid; grid-template-columns: 4px auto minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 3px 10px 3px 0; font-size: 1.05rem; line-height: 1.2; }
   .meanwhile .sm i { align-self: stretch; background: var(--a); } .meanwhile .sm.B i { background: var(--b); } .meanwhile .sm.more i { background: #ffffff33; }
   .meanwhile .sm b { font-weight: 800; white-space: nowrap; }
   .meanwhile .sm span { color: var(--cream); font-size: .92rem; min-width: 0; }
   .meanwhile .sm em { font-style: normal; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; } .meanwhile .sm em.neg { color: #ff6b6b; }
   /* the margin worm: left side above the line, right side below */
+  .stage.tight .worm { display: none; }
+  .meanwhile.dense .sm span { display: none; } .meanwhile.dense .sm { padding-top: 1px; padding-bottom: 1px; }   /* a short window: the chart gives its room to the play and the panel */
   .worm { flex: none; height: 74px; margin: 0 10px; position: relative; background: #00000055; border-top: 2px solid #f2c14e55; cursor: pointer; }
   .worm svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .worm .z { stroke: #ffffff44; stroke-width: 1; stroke-dasharray: 3 3; }
@@ -151,7 +153,7 @@
   .note { color: #fff9; font-size: .9rem; text-align: center; letter-spacing: .02em; }
   /* desktop: a wide studio. The two teams side by side as a TV score bug, the clip or card large on the left, the smaller plays beside it,
      a taller margin chart. Phones and narrow windows keep the single column above. */
-  @media (min-width: 900px) and (min-height: 600px) {
+  @media (min-width: 900px) and (min-height: 480px) {
     .stage { width: min(96vw, 1200px); height: min(94dvh, 820px); }
     .top { font-size: 1rem; padding: 10px 16px 8px 18px; }
     .board { flex-direction: row; flex-wrap: wrap; gap: 6px; padding: 0 16px; }
@@ -166,18 +168,30 @@
     .vid { grid-column: 1; grid-row: 1; height: 100%; width: auto; max-width: 100%; min-height: 0; justify-self: center; box-sizing: border-box; }
     #cards { grid-column: 1; grid-row: 2; width: 100%; max-width: 720px; justify-self: center; }
     .vid:not(.on) ~ #cards { grid-row: 1 / span 2; align-self: center; }
-    .meanwhile { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+    .meanwhile { grid-column: 2; grid-row: 1 / span 2; align-self: center; max-height: 100%; }
+    .seg { container-type: size; }
+    .vid.on { grid-row: 1 / span 2; align-self: center; height: auto; width: min(100%, calc(100cqh * 16 / 9)); }
+    .seg:has(.vid.on) { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); grid-template-rows: auto minmax(0, 1fr); }
+    .vid.on ~ #cards { grid-column: 2; grid-row: 1; max-width: none; align-self: start; }
+    .vid.on ~ .meanwhile { grid-column: 2; grid-row: 2; align-self: start; }
+    .seg.cram:has(.vid.on) { grid-template-rows: minmax(0, 1fr) auto; }   /* a short window with a long panel: the card goes back under the clip */
+    .seg.cram .vid.on { grid-row: 1; width: min(100%, calc((100cqh - var(--ch, 150px)) * 16 / 9)); }
+    .seg.cram .vid.on ~ #cards { grid-column: 1; grid-row: 2; }
+    .seg.cram .vid.on ~ .meanwhile { grid-row: 1 / span 2; align-self: center; }
     .meanwhile:empty { display: block; visibility: hidden; }
     .card { grid-template-columns: 10px 170px minmax(0, 1fr); min-height: 190px; } .card .hs { width: 170px; min-height: 190px; }
     .card .tx { padding: 12px 18px; gap: 4px; } .card .who { font-size: 1.05rem; } .card .pl { font-size: 2.6rem; } .card .wt { font-size: 1.7rem; }
     .card .pts { font-size: 1.5rem; padding: 2px 12px; } .card .cum { font-size: 1.35rem; } .td { font-size: 1.05rem; }
     .card.grp { grid-template-columns: 10px 130px minmax(0, 1fr); } .card.grp .hs { width: 130px; } .card.grp .pl { font-size: 2.1rem; } .card.grp li { font-size: 1.35rem; } .card.grp li small { font-size: 1rem; }
     .vid.on ~ #cards .card { grid-template-columns: 10px 96px minmax(0, 1fr); min-height: 100px; } .vid.on ~ #cards .card .hs { width: 96px; min-height: 100px; }
-    .vid.on ~ #cards .card .pl { font-size: 1.9rem; } .vid.on ~ #cards .card .wt { font-size: 1.3rem; }
-    .meanwhile .smh { font-size: .9rem; }
-    .meanwhile .sm { grid-template-columns: 4px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 0; font-size: 1.15rem; padding: 4px 12px 4px 0; }
+    .vid.on ~ #cards .card { grid-template-columns: 8px 76px minmax(0, 1fr); min-height: 0; } .vid.on ~ #cards .card .hs { width: 76px; min-height: 0; }
+    .vid.on ~ #cards .card .tx { padding: 8px 12px; gap: 2px; }
+    .vid.on ~ #cards .card .pl { font-size: 1.6rem; } .vid.on ~ #cards .card .wt { font-size: 1.1rem; } .vid.on ~ #cards .card .pts { font-size: 1.2rem; } .vid.on ~ #cards .card .cum { font-size: 1.1rem; }
+    .meanwhile .smh { font-size: 1rem; padding: 5px 12px; }
+    .meanwhile .sm { grid-template-columns: 4px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 0; font-size: 1.25rem; padding: 6px 12px 6px 0; }
     .meanwhile .sm i { grid-row: 1 / span 2; } .meanwhile .sm b { grid-column: 2; grid-row: 1; overflow: hidden; text-overflow: ellipsis; } .meanwhile .sm em { grid-column: 3; grid-row: 1; }
-    .meanwhile .sm span { grid-column: 2 / span 2; grid-row: 2; font-size: 1rem; color: #f6e7b9cc; }
+    .meanwhile .sm span { grid-column: 2 / span 2; grid-row: 2; font-size: 1.05rem; color: var(--cream); }
+    .meanwhile.dense .sm { padding-top: 2px; padding-bottom: 2px; } .meanwhile.dense .smh { padding: 3px 12px; }
     .worm { height: 110px; margin: 0 16px; }
     .cover .body, .end .body { width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box; }
     .cover .hd, .end .hd { padding-left: 24px; } .cover .hd b, .end .hd b { font-size: 2.6rem; }
@@ -418,6 +432,16 @@
   function fitNames() {   // a long name shrinks (down to 60%) rather than ending in an ellipsis
     [].forEach.call(document.querySelectorAll('#cards .pl'), function (el) { var k = 1, base = parseFloat(getComputedStyle(el).fontSize); el.style.fontSize = ''; while (el.scrollWidth > el.clientWidth && k > .6) { k -= .05; el.style.fontSize = (base * k) + 'px'; } });
   }
+  function fitSeg() {   // content that would not fit: first hide the chart (until the window changes size), then drop the panel's detail lines
+    var sg = $('seg'), mw = $('mw'), st = $('stage');
+    if (!(sg.scrollHeight > sg.clientHeight + 2 || mw.scrollHeight > mw.clientHeight + 2)) return;
+    if (!st.classList.contains('tight')) st.classList.add('tight');
+    else if (!mw.classList.contains('dense')) mw.classList.add('dense');
+    else if ($('vid').classList.contains('on')) sg.classList.add('cram'); else return;
+    requestAnimationFrame(fitSeg);
+  }
+  window.addEventListener('resize', function () { $('stage').classList.remove('tight'); $('mw').classList.remove('dense'); requestAnimationFrame(fitSeg); });
+  if (window.ResizeObserver) { var segRO = new ResizeObserver(function () { requestAnimationFrame(fitSeg); }); ['cards', 'mw', 'vid', 'seg'].forEach(function (k) { segRO.observe($(k)); }); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitNames(); });   // the condensed font can arrive after the first card
   function card(p) {
     var t = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, def = isDef(p.sid), td = /\bTD\b|touchdown/i.test(p.label);
@@ -519,7 +543,7 @@
     $('wday').textContent = dayAt(m.sec); $('wgame').textContent = (g ? g.replace('@', ' @ ') : '') + (clk ? ' \u00b7 ' + clk : '');
     $('cards').innerHTML = (m.group ? groupCard(m) : m.plays.map(card).join('')) + (m.film && !m.clips.length ? '<a class="film" href="' + esc(m.film) + '" target="_blank" rel="noopener">\u25B6 Film of this play on YouTube</a>' : '');
     fitNames();
-    $('mw').innerHTML = smallHtml(m.before.ev);
+    $('mw').classList.remove('dense'); $('seg').classList.remove('cram'); $('mw').innerHTML = smallHtml(m.before.ev); requestAnimationFrame(fitSeg);
     $('clock').textContent = (i + 1) + '/' + mainN;
     playOrCard(i, s);
   }
