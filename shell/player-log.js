@@ -654,10 +654,11 @@
   }
   // the table: rank, name (+ manager), games, FPTS, PPG, (snap share), then the stat columns. pos '' = all positions.
   // sort = { k: 'pts' | 'ppg' | 'gp' | 'snp' | 'name' | a column label, d: 1 | -1 }
-  function lbTable(lbd, pos, own, q, limit, sort, adv) {
+  function lbTable(lbd, pos, own, q, limit, sort, adv, minGp) {
     var flex = pos === 'FLEX', sflex = pos === 'SFLEX', inPos = function (r) { return !pos || (sflex ? r.pos === 'QB' || r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : flex ? r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : r.pos === pos); }, rkPts = {}, rkN = 0;
-    lbd.rows.forEach(function (r) { if (inPos(r)) rkPts[r.id] = ++rkN; });   // the # column is the finish in fantasy points (lbd.rows is already in that order), whatever the table is sorted by or searched for
-    var rows = lbd.rows.filter(function (r) { return inPos(r) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
+    var maxGp = 0; lbd.rows.forEach(function (r) { if (inPos(r)) maxGp = Math.max(maxGp, r.gp || 0); });
+    lbd.rows.forEach(function (r) { if (inPos(r) && (r.gp || 0) >= (minGp || 0)) rkPts[r.id] = ++rkN; });   // ranks count only the players who pass the games filter   // the # column is the finish in fantasy points (lbd.rows is already in that order), whatever the table is sorted by or searched for
+    var rows = lbd.rows.filter(function (r) { return inPos(r) && (r.gp || 0) >= (minGp || 0) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
     adv = adv && pos !== 'K';
     var total = rows.length, cols = adv ? advCols(flex ? 'WR' : sflex ? '' : pos) : lbColumns(flex ? 'WR' : sflex ? '' : pos, lbd.sc).filter(function (c) { return !(flex && c[0] === 'EPA'); }), P = flex ? 'WR' : (sflex ? 'ALL' : (pos || 'ALL')), snp = pos === 'RB' || pos === 'WR' || pos === 'TE' || flex, xc = null;
     if (adv) cols = cols.filter(function (c) { if (c[0] === 'xFP') { xc = c; return false; } return true; });   // xFP sits in the FANTASY block, between FPTS and PPG
@@ -686,7 +687,7 @@
       cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shadeR(c, cv[j], i, colSign(c, lbd.sc), c[0] === 'FL' || (!!c[6] && !LOWER[c[0]])) + '">' + fmt(v) + '</td>'; });
       h += '</tr>';
     });
-    return { html: h + '</tbody></table></div>', total: total, shown: rows.length, sort: { k: k, d: d } };
+    return { maxGp: maxGp, html: h + '</tbody></table></div>', total: total, shown: rows.length, sort: { k: k, d: d } };
   }
   // after the table is in the page: swap any name that doesn't fit for its short form
   function rip(id) { return window.DTFRip ? window.DTFRip.pre(id) : ''; }
