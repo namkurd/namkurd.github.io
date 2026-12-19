@@ -9,12 +9,12 @@
   function pool(items, fn, k) { var out = new Array(items.length), i = 0; function next() { if (i >= items.length) return Promise.resolve(); var j = i++; return fn(items[j]).then(function (v) { out[j] = v; return next(); }); } var ws = []; for (var t = 0; t < Math.min(k, items.length); t++) ws.push(next()); return Promise.all(ws).then(function () { return out; }); }
   function lid() { var H = window.DTFHomeMatchup; if (H && H.me) return H.me(league()).then(function (w) { return w ? { id: w.lid, uid: w.uid, rid: w.rid } : null; }); return Promise.resolve(null); }
   function load() {
-    if (D) return Promise.resolve(D); if (loading) return loading;
+    var old = D; if (D && Date.now() - D.t < 90000) return Promise.resolve(D); if (loading) return loading;   // the page can stay open for days (installed app): re-fetch when the data is over 90 s old
     loading = lid().then(function (w) {
       if (!w) throw new Error('no league');
       var wk = []; for (var i = 1; i <= 18; i++) wk.push(i);
       return Promise.all([get('/league/' + w.id), get('/league/' + w.id + '/users'), get('/league/' + w.id + '/rosters'),
-        pool(wk, function (r) { return get('/league/' + w.id + '/transactions/' + r).catch(function () { return []; }); }, 6),
+        pool(wk, function (r) { var u = '/league/' + w.id + '/transactions/' + r; return get(u).catch(function () { return new Promise(function (z) { setTimeout(z, 600); }).then(function () { return get(u); }).catch(function () { return []; }); }); }, 6),
         fetch('/data/players_slim.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }),
         fetch('/managers.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })]).then(function (a) {
         var dn = {}; ((a[5] && a[5].managers) || []).forEach(function (m) { dn[m.sleeper_user_id] = m.name; });
@@ -28,10 +28,10 @@
         });
         all.forEach(function (t) { if (t.status === 'complete') list.push(t); });
         list.sort(function (x, y) { return (y.status_updated || y.created || 0) - (x.status_updated || x.created || 0); });
-        D = { lid: w.id, me: w, lg: lg, mg: mg, pl: pl, bids: bids, list: list };
+        D = { t: Date.now(), lid: w.id, me: w, lg: lg, mg: mg, pl: pl, bids: bids, list: list };
         return D;
       });
-    }); loading.then(null, function () { loading = null; }); return loading;
+    }); loading = loading.catch(function (e) { if (old) { D = old; return old; } throw e; }); loading.then(function () { loading = null; }, function () { loading = null; }); return loading;
   }
   var PC = { QB: '#dc2626', RB: '#16a34a', WR: '#2563eb', TE: '#eab308', K: '#9333ea', DEF: '#8b4513' };
   function pinfo(id) { var p = D.pl[id]; if (p) return { id: id, name: p.position === 'DEF' ? (p.full_name || p.last_name || id) : p.first_name ? p.first_name.charAt(0) + '. ' + p.last_name : (p.full_name || id), full: p.full_name || id, pos: p.position || '', team: p.team || '' }; return { id: id, name: /^[A-Z]{2,3}$/.test(id) ? id + ' D/ST' : String(id), full: String(id), pos: /^[A-Z]{2,3}$/.test(id) ? 'DEF' : '', team: /^[A-Z]{2,3}$/.test(id) ? id : '' }; }
