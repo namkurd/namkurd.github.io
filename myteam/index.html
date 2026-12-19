@@ -104,6 +104,14 @@
     }).catch(function () { return {}; });
   }
   function hist(pid) { return CACHE['h' + pid] || (CACHE['h' + pid] = window.DTFLog.weekPts(pid, D.season).catch(function () { return {}; })); }
+  // kickoff-slot colors, the same scheme Rumble Central uses: each distinct day+time slot of the week, earliest first, takes the next palette color
+  var SLOTC = ['#a855f7', '#c98500', '#d6399e', '#008300', '#14b8a6', '#a13d54'];
+  function slotColors(w) {
+    var G = D.my && D.my.g && D.my.g[w] || {}, first = {};
+    Object.keys(G).forEach(function (t) { var g = G[t]; if (!g || !g[5] || !g[6]) return; var lab = dayName(g[5]) + ' ' + clock(g[6]), k = g[5] + ' ' + g[6]; if (first[lab] === undefined || k < first[lab]) first[lab] = k; });
+    var out = {}; Object.keys(first).sort(function (a, b) { return first[a] < first[b] ? -1 : 1; }).forEach(function (lab, i) { out[lab] = SLOTC[i % SLOTC.length]; });
+    return out;
+  }
   function gameOf(team, w) { var g = D.my && D.my.g && D.my.g[w]; return g && g[team] || null; }
   function oppText(g) { return g ? (g[1] ? 'vs ' : '@') + g[0] : ''; }
   function mgrName(rid) { var m = D.I.all.filter(function (x) { return x.roster_id === rid; })[0]; return m ? m.name : 'Team ' + rid; }
@@ -194,8 +202,8 @@
     var tier = x.t ? '<span class="a" style="color:' + (PC[x.pos] || 'inherit') + '"><span class="rk">#' + x.t[1] + '</span><span class="tier" style="background:' + (PC[x.pos] || '#888') + '" title="Boris Chen tier ' + x.t[0] + ' of ' + x.t[2] + ' at ' + x.pos + '">T' + x.t[0] + '</span></span>' + (x.t[4] ? '<span class="a fx" style="color:' + FXC + '" title="Boris Chen flex ranking (FLX PPR): tier ' + x.t[3] + ', rank ' + x.t[4] + '"><span class="rk">#' + x.t[4] + '</span><span class="tier" style="background:' + FXB + ';color:#fff;box-shadow:inset 0 0 0 1px #5a606b">T' + x.t[3] + '</span></span>' : '') : '<span class="a">&ndash;</span>';
     var inj = x.inj ? '<span class="inj ' + x.inj + '" title="' + esc(x.injs) + '">' + (o.ir ? 'IR' : x.inj === 'O' ? 'OUT' : x.inj) + '</span>' : '';
     var pp = (o.pp || C.pp)[pid], show = o.live != null ? o.live : C.live, hasPts = show && pp != null;
-    var kick = g ? dayName(g[5]) + ' ' + clock(g[6]) : '';
-    return '<tr class="' + (o.cls || '') + '"><td class="l" style="padding-left:9px"><span class="a nm" style="color:' + (PC[x.pos] || 'inherit') + '" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(abbr(x.name)) + '</span><span class="b">' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span> \u00b7 ' : '') + esc(kick || (x.bye ? 'bye' : '')) + inj + '</span>' + (D.nick[pid] ? '<span class="nk" title="' + esc(D.nick[pid]) + '">\u201c' + esc(D.nick[pid]) + '\u201d</span>' : '') + '</td>' +
+    var kick = g ? dayName(g[5]) + ' ' + clock(g[6]) : '', kc = kick && slotColors(D.cur.w)[kick];
+    return '<tr class="' + (o.cls || '') + '"><td class="l" style="padding-left:9px"><span class="a nm" style="color:' + (PC[x.pos] || 'inherit') + '" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(abbr(x.name)) + '</span><span class="b">' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span> \u00b7 ' : '') + (kc ? '<span style="color:' + kc + '">' + esc(kick) + '</span>' : esc(kick || (x.bye ? 'bye' : ''))) + inj + '</span>' + (D.nick[pid] ? '<span class="nk" title="' + esc(D.nick[pid]) + '">\u201c' + esc(D.nick[pid]) + '\u201d</span>' : '') + '</td>' +
       '<td class="l">' + (g ? '<span class="a" style="color:' + (t == null ? 'inherit' : ramp(t)) + '">' + esc(oppText(g)) + (spread ? '<span class="ln" title="Point spread: green when the team is favored, red when it is the underdog; deeper means a bigger number" style="color:' + lineCol(g[2]) + '">' + spread + '</span>' : '') + '</span><span class="b">' + (g[4] != null ? '<span title="Implied team score (market total and spread)" style="color:' + impCol + '">' + f1(g[4]) + '</span>' : '') + wxIcons(g) + '</span>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
       '<td class="c"><span class="a">' + (hasPts ? Number(pp).toFixed(1) : f1(x.proj)) + '</span>' + (hasPts ? '<span class="b">proj ' + f1(x.proj) + '</span>' : '') + '</td>' +
       '<td class="c">' + tier + '</td>' +
