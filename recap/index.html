@@ -187,6 +187,7 @@
   /* clips: edge to edge, then the broadcast lower-third underneath */
   .vid { position: relative; margin: 0 -12px; width: calc(100% + 24px); aspect-ratio: 16 / 9; background: #000; border-bottom: 3px solid var(--gold); box-shadow: 0 8px 22px #0009; }
   .vid iframe, .vid > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  @media not all and (min-width: 900px) and (min-aspect-ratio: 5/4) { .seg.play .vid { aspect-ratio: 4 / 3; } }   /* on a phone the clip gets a taller frame: it is the point of the card */
   .vid .tap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; background: #000000b0; color: #fff; font: inherit; font-weight: 900; font-size: 1.4rem; letter-spacing: .1em; text-transform: uppercase; border: 0; width: 100%; cursor: pointer; z-index: 2; }
   .vid .tap svg { width: 42px; height: 42px; fill: #fff; }
   .vid .snd { position: absolute; left: 8px; bottom: 8px; z-index: 2; background: var(--red); color: #fff; border: 0; padding: 4px 10px; font: inherit; font-weight: 800; font-size: .95rem; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
@@ -342,6 +343,14 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  // highlights first: five plays at 3 s less each, and every other section (the opener aside) 2 s shorter
+  function tighten(list) {
+    return list.map(function (s) {
+      if (s.type === 'intro') return s;
+      if (s.type === 'clips') { s.want = 5; s.dur = Math.max(8, (s.dur || 17) - 3); return s; }
+      s.dur = Math.max(4, (s.dur || 8) - 2); return s;
+    });
+  }
   var D = null, raw = [], segs = [], idx = -1, userPaused = false, held = false, elapsed = 0, last = 0, yt = null, ytApi = null, started = false, ended = false, cur = null;
   var full = false, waiting = null, muted = false, startAt = null, playing = false, dog = [];
   var EMB = (function () { try { return JSON.parse(localStorage.getItem('rumbles.embed') || '{}') || {}; } catch (e) { return {}; } })();   // shared with the Hub and Rumble Central: clip id -> 1 plays / 0 blocked
@@ -360,7 +369,7 @@
         }).catch(function () { /* nothing to add */ });
         return;
       }
-      fetch(urls[i], { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { D = d; raw = d.segments || []; init(); }, function () { next(i + 1); });
+      fetch(urls[i], { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { D = d; raw = tighten(d.segments || []); init(); }, function () { next(i + 1); });
     })(0);
   }
   function init() {
