@@ -65,6 +65,8 @@
   .vid::after { content: "\275A\275A  Paused"; position: absolute; inset: 0; z-index: 2; display: none; align-items: center; justify-content: center; background: #000; color: var(--gold); font-weight: 900; font-size: 1.4rem; letter-spacing: .14em; text-transform: uppercase; }
   .vid.held::after { display: flex; }
   .vid .src { z-index: 3; }
+  .vid .retro { display: none; position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .vid.rt .retro { display: block; } .vid.rt .yt { display: none; }
   .vid .src { position: absolute; left: 0; bottom: 0; background: #000000b0; color: var(--cream); font-size: .8rem; padding: 2px 8px; letter-spacing: .04em; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
   .card { background: var(--ink); border-bottom: 3px solid var(--gold); box-shadow: 0 8px 22px -10px #000; display: grid; grid-template-columns: 8px 110px minmax(0, 1fr); min-height: 130px; }
   .vid.on ~ #cards .card { grid-template-columns: 8px 80px minmax(0, 1fr); min-height: 96px; } .vid.on ~ #cards .card .hs { width: 80px; min-height: 96px; }
@@ -207,7 +209,7 @@
     <div class="when" id="when"><span id="wday"></span><b id="wgame"></b></div>
   </div>
   <div class="seg" id="seg" aria-live="polite">
-    <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><span class="src" id="vsrc"></span></div>
+    <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="192" height="108"></canvas><span class="src" id="vsrc"></span></div>
     <div id="cards"></div>
     <div class="meanwhile" id="mw"></div>
   </div>
@@ -239,13 +241,14 @@
     </div>
   </div>
 </div></div>
+<script src="/recap/matchup/retro.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var SLR = '/SleeperLiveRumbles/', API = 'https://api.sleeper.app/v1';
-  var CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 8, CLIPCUT = 0.5, START_WAIT = 4;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
+  var CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 8, CLIPCUT = 0.5, START_WAIT = 4, RETRO = 3.0;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
   var NOT_A_PLAY = /scoring adjustment|stat correction|allowed/i;
   var BIG = /\bTD\b|touchdown|interception|fumble|safety|blocked|-pt (pass|run|catch)/i;
   // shared with /recap and Rumble Central: clip id -> 1 plays here / 0 refused embedding
@@ -521,13 +524,30 @@
 
   // ------------------------------------------------------------------ playback
   function clearTimers() { clearTimeout(timer); clearTimeout(clipWatch); timer = clipWatch = 0; }
+  // ---- the pixel replay: a big play with no clip is re-enacted 8-bit style (retro.js) in the video frame. An illustration, labelled so.
+  var retroEnd = null;
+  function retroStop() { if (retroEnd) { retroEnd(); retroEnd = null; } $('vid').classList.remove('rt'); }
+  function retroOf(m) {
+    if (!window.DTFRetro || m.group || m.clips.length) return null;
+    var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
+    if (!p || !(BIG.test(p.label) || Math.abs(p.pts) >= 6)) return null;
+    var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
+    var turnover = /interception|fumble recovery|forced fumble|sack|pick-six|interception return/i.test(p.label) && def;
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover);
+  }
+  function retroPlay(i, sc) {
+    $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held');
+    $('vsrc').textContent = 'Pixel replay \u00b7 not real footage';
+    retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
+    asCard(i, Math.max(RETRO, sc.end + 0.3));
+  }
   function stop() {
-    clearTimers(); started = false; ended = false; idx = -1;
+    clearTimers(); retroStop(); musicDuck(false); started = false; ended = false; idx = -1;
     ['ytA', 'ytB'].forEach(release);
     prepared = {}; $('vid').classList.remove('on');
   }
   function go(i) {
-    clearTimers();
+    clearTimers(); retroStop(); musicDuck(false);
     ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); var r = pool[k]; if (r && r.playing) { try { r.p.pauseVideo(); } catch (e) { /* gone */ } r.playing = false; r.onState = null; r.onFail = null; release(k); } });
     if (i >= seq.length) return finish();
     if (i < 0) i = 0;
@@ -569,7 +589,7 @@
         playClip(i, rec);
         if (nx) prepare(nx, rec.slot);
       });
-    } else { asCard(i); if (nx && seq.indexOf(nx) - i <= 3) prepare(nx); }
+    } else { var sc = retroOf(m); if (sc) retroPlay(i, sc); else asCard(i); if (nx && seq.indexOf(nx) - i <= 3) prepare(nx); }
   }
   // ---- the smaller plays since the last screen: one line per player, what kind of plays and how much they added
   var SMALL_MAX = 5;
@@ -612,7 +632,12 @@
     if (m.group) return Math.min(GROUPMAX, CARD + PERPLAY * (m.plays.length - 1) + (m.plays.some(function (p) { return BIG.test(p.label); }) ? 0.5 : 0));
     return m.plays.some(function (p) { return BIG.test(p.label) || Math.abs(p.pts) >= 6; }) ? BIGCARD : CARD;
   }
-  function asCard(i) { var s = seq[i], d = cardDur(s.m) + Math.min(1, 0.25 * Math.max(0, smallLines(s.m.before.ev) - 1)); s.dur = d; if (!paused) timer = setTimeout(function () { go(i + 1); }, d * 1000); }
+  function asCard(i, base) { var s = seq[i], d = (base || cardDur(s.m)) + Math.min(1, 0.25 * Math.max(0, smallLines(s.m.before.ev) - 1)); s.dur = d; if (!paused) timer = setTimeout(function () { go(i + 1); }, d * 1000); }
+  // the clip's own sound plays when sound is on (the speaker button), with the music turned down under it
+  function clipSound(rec) {
+    rec.sound = !muted;
+    if (muted) rec.p.mute(); else { rec.p.unMute(); rec.p.setVolume(100); }
+  }
   function playClip(i, rec) {
     var c = rec.c, len = Math.min(CLIPMAX, Math.max(3, ((c.e || 15) - (c.s || 0)) * CLIPCUT));
     $('vid').classList.add('on'); $('vid').classList.remove('held'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); });   // shown once it is really playing (below)
@@ -621,10 +646,14 @@
     rec.onFail = function () { if (idx === i) { $('vid').classList.remove('on'); asCard(i); } };
     rec.onState = function (st) {
       if (idx !== i) return;
+      if (st === 2 && !began && rec.sound && !paused) { rec.sound = false; try { rec.p.mute(); rec.p.playVideo(); } catch (e) { /* gone */ } return; }
+      if (st === 1) { var loud = false; try { loud = !muted && !rec.p.isMuted(); } catch (e) { /* not ready */ } musicDuck(loud); }
       if (st === 1 && !began) { began = true; setTimeout(function () { if (idx === i && rec.playing) $(rec.slot).classList.add('show'); }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) go(i + 1); }, (len + 0.6) * 1000); }
       if (st === 0) { clearTimeout(clipWatch); if (!paused) go(i + 1); }
     };
-    try { rec.p.mute(); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return asCard(i); }
+    try { clipSound(rec); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return asCard(i); }
+    // a browser that will not start a clip with sound (Safari, without a tap) gets it muted instead
+    if (rec.sound) setTimeout(function () { if (idx === i && !began && rec.sound && !paused) { rec.sound = false; try { rec.p.mute(); rec.p.playVideo(); } catch (e) { /* gone */ } } }, 1500);
     // a clip that has not started in a few seconds is skipped (and its card shows) so nothing can stall the recap
     clipWatch = setTimeout(function () { if (idx === i && !began && !paused) { $(rec.slot).classList.remove('show'); try { rec.p.pauseVideo(); } catch (e) { /* gone */ } $('vid').classList.remove('on'); asCard(i); } }, START_WAIT * 1000);
   }
@@ -680,7 +709,10 @@
   $('pp').addEventListener('click', toggle);
   $('next').addEventListener('click', function () { if (started) go(idx + 1); });
   $('prev').addEventListener('click', function () { if (started) go(Math.max(0, idx - 1)); });
-  $('mu').addEventListener('click', function () { muted = !muted; musicVol(); this.classList.toggle('off', muted); this.setAttribute('aria-pressed', muted); });
+  $('mu').addEventListener('click', function () {
+    muted = !muted; var r = current();
+    if (r) { try { clipSound(r); } catch (e) { /* not ready */ } MUSIC.duck = !muted; }
+    musicVol(); this.classList.toggle('off', muted); this.setAttribute('aria-pressed', muted); });
   $('seg').addEventListener('click', function (e) { if (started && !e.target.closest('a')) go(idx + 1); });
   $('worm').addEventListener('click', function (e) {
     if (!seq.length) return; var r = this.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000, best = 0, bd = 1e9;
@@ -695,17 +727,18 @@
   window.__dtfMatchupRecap = function () { return { week: week, matchup: mid, A: A && A.name, B: B && B.name, final: [A && A.fin, B && B.fin], plays: seq.map(function (s) { return { top: s.top || null, sec: s.m.sec, game: s.m.game, video: s.m.clips.length ? s.m.clips[0].id : null, score: s.m.score, plays: s.m.plays.map(function (p) { return [p.side, nameOf(p.sid), p.label, p.pts]; }) }; }) }; };
   // ---- the soundtrack, the same as the weekly recap's: 17 tracks cut from one mix (/audio/recap/t01.mp3 ...). Track 1 loops under the start
   // card; Watch crossfades to a random other track, and another random one follows each time a track ends, until the recap is over.
-  // YouTube clips are muted, so this is the only sound; the speaker button mutes it.
-  var MUSIC = { n: 17, a: null, mode: '', cur: 0, vol: .6, all: [] };
+  // While a clip plays with its own sound the music drops to DUCK of its volume; the speaker button mutes both.
+  var MUSIC = { n: 17, a: null, mode: '', cur: 0, vol: .6, all: [], duck: false }, DUCK = .3;
   function mTrack(i) { return '/audio/recap/t' + (i < 10 ? '0' : '') + i + '.mp3'; }
-  function mVol() { return muted ? 0 : MUSIC.vol; }
+  function mVol() { return muted ? 0 : MUSIC.vol * (MUSIC.duck ? DUCK : 1); }
+  function musicDuck(on) { if (MUSIC.duck === on) return; MUSIC.duck = on; var a = MUSIC.a; if (a && MUSIC.mode === 'recap' && !muted) mFade(a, mVol(), on ? 350 : 700); }
   function mFade(a, to, ms, done) {
     clearInterval(a._f); var from = a.volume, t0 = performance.now();
     a._f = setInterval(function () { var k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(a._f); if (done) done(); } }, 50);
   }
   function musicVol() {   // mute and unmute every track still sounding (the one fading out too); `muted` as well as volume, because phones ignore a media element's volume
     MUSIC.all = MUSIC.all.filter(function (a) { return !a.ended && !a._gone; });
-    MUSIC.all.forEach(function (a) { a.muted = muted; if (MUSIC.a === a) { clearInterval(a._f); a.volume = muted ? 0 : MUSIC.vol; } });
+    MUSIC.all.forEach(function (a) { a.muted = muted; if (MUSIC.a === a) { clearInterval(a._f); a.volume = mVol(); } });
   }
   function musicPause() { var a = MUSIC.a; if (!a || MUSIC.mode !== 'recap') return; if (paused) a.pause(); else { var p = a.play(); if (p && p.catch) p.catch(function () { /* needs a tap */ }); } }
   function musicIntro() {
@@ -727,7 +760,7 @@
     var p = a.play(); if (p && p.then) p.then(function () { if (MUSIC.a === a) mFade(a, mVol(), 900); if (paused) a.pause(); }, function () { /* blocked */ });
   }
   function musicStop() { var a = MUSIC.a; MUSIC.a = null; MUSIC.mode = ''; if (a) mFade(a, 0, 1200, function () { a.pause(); a._gone = true; }); }
-  window.__dtfMusic = function () { var a = MUSIC.a; return a ? { mode: MUSIC.mode, src: a.src.replace(location.origin, ''), paused: a.paused, muted: a.muted } : null; };   // for tests
+  window.__dtfMusic = function () { var a = MUSIC.a; return a ? { mode: MUSIC.mode, src: a.src.replace(location.origin, ''), paused: a.paused, muted: a.muted, volume: Math.round(a.volume * 100) / 100, duck: MUSIC.duck } : null; };   // for tests
   musicIntro();
   boot();
 })();

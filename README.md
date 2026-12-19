@@ -60,6 +60,10 @@ The page builds everything in the viewer's browser from files that already exist
 
 Video: a play plays its clip when one will play inside the page. STACKED film never embeds, so it is only a "Film of this play on YouTube" link. Clips that refuse to embed are skipped, and a clip that has not started after 4 seconds shows as the play's card, so the recap never stalls. Two YouTube players take turns, so the next clip loads while this one plays. What refuses to embed is remembered in `localStorage["rumbles.embed"]`, shared with `/recap` and Rumble Central. Nothing is downloaded or re-hosted.
 
+Sound: with sound on (the speaker button), a clip plays its own sound and the music drops to 30% under it. A browser that won't start a clip with sound (Safari without a tap) plays it muted. On iPhone the music can't be turned down, only on and off.
+
+Pixel replay: a big play with no clip (a touchdown, turnover, sack or 6+ points) is re-enacted 8-bit style in the video frame by `recap/matchup/retro.js`, drawn on a 192×108 canvas from the play's label (kind and yards) in the teams' colours, labelled "Pixel replay · not real footage". Formation, routes and defenders are made up.
+
 Links: `?week=14&m=<matchup id>&mode=all`. With no `m`, it opens the matchup of "You" (`dtf.me`). The weekly recap's start card links here. DTF Club only for now, because the timeline and clips are built for this league's lineups.
 
 ## Champions & Sackos (`/champions/`)
