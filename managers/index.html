@@ -279,7 +279,7 @@
     var bt = '';
     if (bs) bt += '<h3>Best season · ' + bs.s + '</h3><p>' + (bs.team ? '<b>' + esc(bs.team) + '</b> — ' : '') + bs.w + '-' + bs.l + ', ' + f0(bs.pf) + ' pts, finished ' + ord(bs.rank) + ' of ' + bs.of + (bs.result ? ' (' + esc(bs.result) + ')' : '') + '.</p>';
     if (P.bestRoster && P.bestRoster.length) {
-      bt += '<h3>That year’s lineup, by points</h3><div class="wrapx"><table><tbody>' + P.bestRoster.map(function (p) { return '<tr><td>' + esc(p.pos) + '</td><td>' + (p.team ? logo(p.team) : '') + esc(p.name) + '</td><td class="n">' + p.n + ' starts</td><td class="n">' + f1(p.pts) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      bt += '<h3>That year’s lineup, by points</h3><div class="wrapx"><table><tbody>' + P.bestRoster.map(function (p) { return '<tr><td>' + esc(p.pos) + '</td><td>' + (p.team ? logo(p.team) : '') + '<span' + (p.id && window.DTF && DTF.pAttr ? DTF.pAttr(p.id, p.name, p.pos, p.team || '') : '') + '>' + esc(p.name) + '</span></td><td class="n">' + p.n + ' starts</td><td class="n">' + f1(p.pts) + '</td></tr>'; }).join('') + '</tbody></table></div>';
     }
     var bg = (G.high && G.high.length) ? '<h3>Highest scores</h3>' + games(G.high) + '<h3>Biggest wins</h3>' + games(G.bigWins, function (g) { return ' <span class="dim">(+' + f1(g.pts - g.oppPts) + ')</span>'; }) : '';
     H.push(sec('best', 'Best team &amp; best games', (bt || bg) ? '<div class="cols"><div>' + (bt || empty('No roster data for this manager.')) + '</div><div>' + (bg || empty('Game-level data starts in 2021.')) + '</div></div>' : ''));

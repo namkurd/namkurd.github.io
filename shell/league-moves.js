@@ -20,7 +20,7 @@
         var dn = {}; ((a[5] && a[5].managers) || []).forEach(function (m) { dn[m.sleeper_user_id] = m.name; });
         var lg = a[0], users = {}, mg = {}, pl = a[4];
         a[1].forEach(function (u) { users[u.user_id] = u; });
-        a[2].forEach(function (r) { var u = users[r.owner_id] || {}; mg[r.roster_id] = { rid: r.roster_id, uid: r.owner_id, name: (u.metadata && u.metadata.team_name) || u.display_name || ('Team ' + r.roster_id), user: u.display_name || '', dm: dn[r.owner_id] || u.display_name || '', av: u.avatar ? 'https://sleepercdn.com/avatars/thumbs/' + u.avatar : '' }; });
+        a[2].forEach(function (r) { var u = users[r.owner_id] || {}; mg[r.roster_id] = { rid: r.roster_id, uid: r.owner_id, name: (u.metadata && u.metadata.team_name) || u.display_name || ('Team ' + r.roster_id), user: u.display_name || '', dm: dn[r.owner_id] || u.display_name || '', av: (u.metadata && u.metadata.avatar) || (u.avatar ? 'https://sleepercdn.com/avatars/thumbs/' + u.avatar : '') }; });
         var all = [].concat.apply([], a[3]), bids = {}, list = [];
         all.forEach(function (t) {   // every claim on a player in a processing run, won or lost
           if (t.type !== 'waiver') return;

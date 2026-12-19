@@ -360,5 +360,5 @@
 })();
 </script>
 <script src="/shell/nav.js" defer></script><script src="/shell/player-news.js" defer></script>
-<script>document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-news]') : null; if (!t || !window.DTFNews) return; e.preventDefault(); e.stopPropagation(); window.DTFNews.open({ id: t.getAttribute('data-news'), name: t.getAttribute('data-n'), pos: t.getAttribute('data-pos'), team: t.getAttribute('data-team'), lid: (t.closest('[data-l]') || {getAttribute: function () { return null; }}).getAttribute('data-l') }); }, true);</script>
+
 </body></html>

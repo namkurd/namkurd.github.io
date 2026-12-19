@@ -71,7 +71,7 @@
   <div id="out"><p class="none">Loading the season&hellip;</p></div>
 </div>
 
-<script src="/shell/player-log.js?v=107"></script>
+<script src="/shell/player-log.js?v=108"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -318,7 +318,7 @@
       rows.slice(0, ST.shown).map(function (r) {
         var dp = r.b.pts - r.a.pts, mv2 = function (n) { return n === 0 ? '&ndash;' : (n > 0 ? '&#9650;' : '&#9660;') + Math.abs(n); }, cl = function (n) { return n > 0 ? 'up' : n < 0 ? 'dn' : 'z'; };
         var cs = function (f) { return acs.map(function (i) { var x = VS[i].byId[r.id]; return '<td' + (i === acs[0] ? ' class="z"' : '') + '>' + f(x) + '</td>'; }).join(''); };
-        return '<tr><td class="l p' + r.pos + '"><b>' + esc(r.name) + '</b> <span class="z">' + r.pos + '</span></td>' + cs(function (x) { return f1(x.pts); }) + '<td class="' + (Math.abs(dp) < .05 ? 'z' : cl(dp)) + '">' + (Math.abs(dp) < .05 ? '&ndash;' : sg(dp, 1)) + '</td>' + cs(function (x) { return f1(x.vor); }) + cs(function (x) { return x.vrk; }) + '<td class="' + cl(-r.d) + '" title="Overall rank">' + mv2(-r.d) + '</td><td class="' + cl(r.dpos) + '" title="' + esc(r.pos) + ' rank ' + r.a.posrk + ' to ' + r.b.posrk + '">' + mv2(r.dpos) + '</td></tr>'; }).join('') +
+        return '<tr><td class="l p' + r.pos + '"><b' + (window.DTF && DTF.pAttr ? DTF.pAttr(r.id, r.name, r.pos, r.team || '') : '') + '>' + esc(r.name) + '</b> <span class="z">' + r.pos + '</span></td>' + cs(function (x) { return f1(x.pts); }) + '<td class="' + (Math.abs(dp) < .05 ? 'z' : cl(dp)) + '">' + (Math.abs(dp) < .05 ? '&ndash;' : sg(dp, 1)) + '</td>' + cs(function (x) { return f1(x.vor); }) + cs(function (x) { return x.vrk; }) + '<td class="' + cl(-r.d) + '" title="Overall rank">' + mv2(-r.d) + '</td><td class="' + cl(r.dpos) + '" title="' + esc(r.pos) + ' rank ' + r.a.posrk + ' to ' + r.b.posrk + '">' + mv2(r.dpos) + '</td></tr>'; }).join('') +
       '</tbody></table></div>' + (rows.length > ST.shown ? '<div class="chips" style="margin-top:8px"><button data-more="1">Show more (' + (rows.length - ST.shown) + ')</button></div>' : '') + '</div>';
 
     /* the rules */

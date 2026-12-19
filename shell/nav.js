@@ -578,5 +578,18 @@
       return reg;
     });
   }
+  // one rule for every page: anything carrying data-news="<sleeper player id>" (+ data-n name, data-pos, data-team, and data-l on an ancestor for the league) opens the player card.
+  // DTF.pAttr(id, name, pos, team) returns those attributes for a renderer to drop into its markup.
+  (function () {
+    var st = D.createElement('style'); st.textContent = '[data-news]{cursor:pointer}'; (D.head || D.documentElement).appendChild(st);
+    W.DTF = W.DTF || {}; var Q = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    W.DTF.pAttr = function (id, name, pos, team) { return ' data-news="' + Q(id) + '" data-n="' + Q(name) + '" data-pos="' + Q(pos) + '" data-team="' + Q(team) + '"'; };
+    D.addEventListener('click', function (e) {
+      if (e.__pc) return; var t = e.target && e.target.closest ? e.target.closest('[data-news]') : null; if (!t) return;
+      e.__pc = 1; e.preventDefault(); e.stopPropagation();
+      var lg = t.closest('[data-l]'), go = function () { W.DTFNews.open({ id: t.getAttribute('data-news'), name: t.getAttribute('data-n'), pos: t.getAttribute('data-pos'), team: t.getAttribute('data-team'), lid: lg ? lg.getAttribute('data-l') : null }); };
+      if (W.DTFNews) go(); else { var sc = D.createElement('script'); sc.src = '/shell/player-news.js'; sc.onload = go; D.head.appendChild(sc); }
+    }, true);
+  })();
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 })();
