@@ -416,7 +416,7 @@
 
   // ---- tool tiles (from the registry)
   // the order on Home (the registry order drives the nav menus, so this is kept here): four tiles on top, four below, then the wide ones
-  var HOME_ORDER = ['rumbles', 'myteam', 'players', 'lifetime', 'trades', 'fab', 'auction', 'managers', 'champions', 'recordbook', 'rulebook', 'scoring'];
+  var HOME_ORDER = ['rumbles', 'myteam', 'lifetime', 'players', 'trades', 'fab', 'auction', 'managers', 'champions', 'recordbook', 'rulebook', 'scoring'];
   function homeOrder(list) {
     var rank = function (t) { var i = HOME_ORDER.indexOf(t.id); return i < 0 ? HOME_ORDER.length : i; };
     return list.map(function (t, i) { return [t, i]; }).sort(function (a, b) { return rank(a[0]) - rank(b[0]) || a[1] - b[1]; }).map(function (x) { return x[0]; });
