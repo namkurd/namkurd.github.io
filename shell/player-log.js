@@ -624,10 +624,10 @@
     ['IAY', 'Average intended air yards per target (Next Gen Stats)', ratio('niayr', 'nt', 1, 1), ['*'], ['WR', 'TE'], 'NEXT GEN'], ['YAC+', 'Yards after the catch above expected, per reception (Next Gen Stats)', ratio('nyoe', 'nrc', 1, 2), ['*'], SK, 'NEXT GEN']
   ];
   var ADVORD = {
-    QB: ['xFP', 'EPA', 'Succ Play', 'Succ %', '+/-', 'AY/A', 'EPA/A', 'CPOE', 'PACR', 'SK%', 'TTT', 'CAY', 'IAY', 'AGG', 'xCMP%'], RB: ['xFP', 'EPA', 'Succ Play', 'Succ %', '+/-', 'CAR%', 'TGT%', 'EPA/C', 'EPA/T', 'YAC/R', 'RYOE', 'RYOE/A', 'EFF', '8+%', 'SEP', 'YAC+'],
-    WR: ['xFP', 'EPA', 'Succ Play', 'Succ %', '+/-', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'], TE: ['xFP', 'EPA', 'Succ Play', 'Succ %', '+/-', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'],
+    QB: ['xFP', '+/-', 'EPA', 'Succ Play', 'Succ %', 'AY/A', 'EPA/A', 'CPOE', 'PACR', 'SK%', 'TTT', 'CAY', 'IAY', 'AGG', 'xCMP%'], RB: ['xFP', '+/-', 'EPA', 'Succ Play', 'Succ %', 'CAR%', 'TGT%', 'EPA/C', 'EPA/T', 'YAC/R', 'RYOE', 'RYOE/A', 'EFF', '8+%', 'SEP', 'YAC+'],
+    WR: ['xFP', '+/-', 'EPA', 'Succ Play', 'Succ %', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'], TE: ['xFP', '+/-', 'EPA', 'Succ Play', 'Succ %', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'],
     DEF: ['EPA/D', 'CPOE', 'RTG', 'SK%', 'QBH%', 'PRS%', 'EPA/R', 'MTK%', 'Succ %', 'XPL%', '3D%', 'TTT', 'SEP', 'YAC+', 'RYOE/A', 'EFF', '8+%'],
-    '': ['xFP', 'EPA', 'Succ Play', 'Succ %', '+/-', 'CAR%', 'TGT%', 'WOPR', 'EPA/A', 'CPOE', 'RYOE', 'SEP']
+    '': ['xFP', '+/-', 'EPA', 'Succ Play', 'Succ %', 'CAR%', 'TGT%', 'WOPR', 'EPA/A', 'CPOE', 'RYOE', 'SEP']
   };
   function advCols(pos) {
     var P = pos === 'FB' ? 'RB' : pos, o = ADVORD[P || ''] || [];
