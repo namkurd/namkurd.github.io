@@ -259,10 +259,10 @@
   }
 
   function info(id) {
-    return once('in' + id, function () {
-      return fetch('https://api.sleeper.app/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: 'query { get_player(sport:"nfl",player_id:' + JSON.stringify(String(id)) + '){first_name last_name position team age height weight years_exp number birth_date} }' }) })
-        .then(function (r) { return r.json(); }).then(function (j) { return (j && j.data && j.data.get_player) || {}; });
-    }, 24 * 3600 * 1000);
+    // bio from Sleeper (incl. college); a failed or empty answer is retried once and never kept, so the card can't get stuck without it
+    var q = function () { return fetch('https://api.sleeper.app/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: 'query { get_player(sport:"nfl",player_id:' + JSON.stringify(String(id)) + '){first_name last_name position team age height weight years_exp number birth_date college} }' }) })
+      .then(function (r) { return r.json(); }).then(function (j) { var g = j && j.data && j.data.get_player; if (!g || !g.first_name) throw new Error('no bio'); return g; }); };
+    return once('in' + id, function () { return q().catch(function () { return new Promise(function (r) { setTimeout(r, 700); }).then(q); }); }, 24 * 3600 * 1000).catch(function () { return {}; });
   }
   var PSW = {};   // weekly DPI drawn per player (data/pstatsw): season -> { id: { week: [DPI, DPI yards] } }
   function weeksOf(id, season) {
