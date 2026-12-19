@@ -12,6 +12,7 @@
   .head h1 { margin: 0; font-size: 1.25rem; flex: none; }
   .head .cnt { color: var(--dtf-dim); font-size: .78rem; white-space: nowrap; flex: none; }
   .head input[type=search], select { background: var(--dtf-panel); color: var(--dtf-text); border: 1px solid var(--dtf-border); border-radius: 10px; padding: 6px 10px; font: inherit; font-size: .85rem; min-width: 0; }
+  .gpf { display: flex; align-items: center; gap: 10px; padding: 6px 12px; font-size: .74rem; font-weight: 600; color: #95a2c6; background: #11152b; } .gpf b { color: #ea8a3b; min-width: 1.4em; display: inline-block; text-align: center; } .gpf input { flex: 1; accent-color: #ea8a3b; height: 28px; }
   .head input[type=search] { flex: 0 1 96px; padding: 5px 8px; font-size: .8rem; } .lbr { flex: 1 1 0; min-width: 0; } .lbr[hidden] { display: none; } .head select { flex: 0 1 150px; }
   .bar2 { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; }
   .bar2::-webkit-scrollbar { display: none; }
@@ -120,7 +121,7 @@
     <div class="seg" id="pos"><button data-p="" aria-pressed="true">All</button><button data-p="QB" aria-pressed="false">QB</button><button data-p="RB" aria-pressed="false">RB</button><button data-p="WR" aria-pressed="false">WR</button><button data-p="TE" aria-pressed="false">TE</button><button data-p="FLEX" aria-pressed="false" data-tip="RB, WR and TE together">FLEX</button><button data-p="SFLEX" aria-pressed="false" data-tip="QB, RB, WR and TE together (superflex)">SFLEX</button><button data-p="K" aria-pressed="false">K</button><button data-p="DEF" aria-pressed="false">DEF</button></div>
     <div class="seg" id="sxt" hidden><button data-a="0" aria-pressed="true">Standard</button><button data-a="1" aria-pressed="false" data-tip="Workload (target, carry and air-yard shares, WOPR, EPA) and Next Gen Stats (separation, time to throw, rush yards over expected), summed over the seasons selected">Advanced</button></div>
   </div>
-  <div class="split"><div class="tw" id="tw"><table class="lt" id="lt"></table><div id="lbh" hidden><div id="lbt"></div></div></div><aside class="det empty" id="det">Pick a player to see his ownership, moves, auction history, plays and injuries.</aside></div>
+  <div class="split"><div class="tw" id="tw"><table class="lt" id="lt"></table><div id="lbh" hidden><div id="gpf" class="gpf"><span>Min games played <b id="gpv">0</b></span><input type="range" id="gpr" min="0" max="0" value="0" step="1" aria-label="Minimum games played"></div><div id="lbt"></div></div></div><aside class="det empty" id="det">Pick a player to see his ownership, moves, auction history, plays and injuries.</aside></div>
 </div>
 <div id="tip" role="tooltip"></div>
 <script src="/shell/rip.js"></script>
@@ -292,7 +293,7 @@
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=110'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=113'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbt'); $('cnt').textContent = ''; lbrSync();
     if (!LB.data || LB.key !== ST.lbs) {
@@ -308,12 +309,16 @@
       return;
     }
     var oldGl = host.querySelector('.gl.lb'), sl = oldGl ? oldGl.scrollLeft : 0;
-    var past = LB.data.season !== LB.data.current, t = window.DTFLog.lbTable(LB.data, ST.pos, past ? null : LB.own, ST.q.toLowerCase().trim(), ST.lbShown, ST.lbSort, ST.adv);
+    var past = LB.data.season !== LB.data.current, t = window.DTFLog.lbTable(LB.data, ST.pos, past ? null : LB.own, ST.q.toLowerCase().trim(), ST.lbShown, ST.lbSort, ST.adv, ST.minGp || 0);
+    gpSync(t.maxGp);
     $('cnt').textContent = t.total.toLocaleString() + ' players';
     host.innerHTML = '<div id="lbw">' + t.html + (t.total > t.shown ? '<div class="note" style="text-align:center">Showing ' + t.shown + ' of ' + t.total + ' — scroll for more</div>' : '') + '</div>';
     var ngl = host.querySelector('.gl.lb'); if (ngl && sl) ngl.scrollLeft = sl; window.DTFLog.fitNames(host);
     if (LB.keepTop != null) { $('tw').scrollTop = LB.keepTop; LB.keepTop = null; }
   }
+  // min-games slider: 0 keeps everyone; moving it hides players with fewer games and re-ranks the rest
+  function gpSync(mx) { var r = $('gpr'); if (!r) return; r.max = Math.max(1, mx); if ((ST.minGp || 0) > mx) ST.minGp = mx; r.value = ST.minGp || 0; $('gpv').textContent = ST.minGp || 0; }
+  $('gpr').addEventListener('input', function () { ST.minGp = +this.value; $('gpv').textContent = ST.minGp; ST.lbShown = 60; LB.keepTop = null; if (LB.data) paintLb(); });
   document.addEventListener('click', function (e) {
     var h = e.target.closest && e.target.closest('.gl.lb th[data-k]'); if (!h || !LB.data) return;
     var k = h.getAttribute('data-k'), cur = ST.lbSort || { k: 'pts', d: -1 };

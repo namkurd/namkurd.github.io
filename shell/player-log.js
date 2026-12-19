@@ -72,6 +72,7 @@
     if (['KR', 'PR', 'STTD'].indexOf(l) >= 0) return 'RETURNS';
     return 'MISC';
   }
+  function hl(L) { return L.length > 6 && L.indexOf(' ') > 0 ? esc(L).replace(' ', '<br>') : esc(L); }   // a long two-word header (Succ Play) wraps so its column stays as narrow as the rest
   function cell(c, s) { if (typeof c[2] === 'function') return c[2](s); var t = 0; c[2].forEach(function (k) { t += typeof s[k] === 'number' ? s[k] : 0; }); return t; }
   function columns(pos, sc) {
     var P = pos === 'FB' ? 'RB' : pos;
@@ -225,7 +226,7 @@
     var fpTier = function (v) { if (v == null) return ''; if (!bars) return ''; return v >= bars.g ? ' g' : v >= bars.y ? ' y' : ' r'; };
     cols.forEach(function (c, j) { var g = gOf[j]; if (g === '') return; var L = groups[groups.length - 1]; if (L && L.g === g) L.n++; else groups.push({ g: g, n: 1 }); });
     var h = '<div class="gl"><table><thead><tr class="gg">' + (yr ? '<th class="s1 yr" colspan="2">' + esc(season) + '</th>' : '<th class="s1"></th><th class="s2"></th>') + '<th colspan="' + (1 + (showSnp ? 1 : 0) + (showRk ? 1 : 0) + nfd) + '">FANTASY</th>' + groups.map(function (g, k) { return '<th class="gb" colspan="' + g.n + '">' + esc(g.g) + '</th>'; }).join('') + '</tr>' +
-      '<tr><th class="s1">WK</th><th class="s2">OPP</th><th class="s3">FPTS</th>' + (showSnp ? '<th>SNP%</th>' : '') + (showRk ? '<th title="Finish among all players at the position that week">RANK</th>' : '') + cols.map(function (c, j) { var L = c[0], g = gOf[j]; if (L === 'Y/T') L = 'YPT'; else if (L === 'Y/R') L = 'YPC'; if ((g === 'RUSHING' && (L === 'RYD' || L === 'RTD')) || (g === 'RETURNS' && L === 'STTD')) L = L === 'RYD' ? 'YD' : 'TD'; return '<th' + (gb[j] ? ' class="gb"' : '') + ' title="' + esc(c[1]) + '">' + esc(L) + '</th>'; }).join('') + '</tr></thead><tbody>';
+      '<tr><th class="s1">WK</th><th class="s2">OPP</th><th class="s3">FPTS</th>' + (showSnp ? '<th>SNP%</th>' : '') + (showRk ? '<th title="Finish among all players at the position that week">RANK</th>' : '') + cols.map(function (c, j) { var L = c[0], g = gOf[j]; if (L === 'Y/T') L = 'YPT'; else if (L === 'Y/R') L = 'YPC'; if ((g === 'RUSHING' && (L === 'RYD' || L === 'RTD')) || (g === 'RETURNS' && L === 'STTD')) L = L === 'RYD' ? 'YD' : 'TD'; return '<th' + (gb[j] ? ' class="gb"' : '') + ' title="' + esc(c[1]) + '">' + hl(L) + '</th>'; }).join('') + '</tr></thead><tbody>';
     wk.forEach(function (w, i) {
       var e = lines[i], bye = (byeWk === w || (sch && !sch[w])) && !e, up = !e && !bye && sch && sch[w], opp = e && e.opponent ? (e.is_away_team ? '@' : '') + e.opponent : bye ? 'BYE' : up ? sch[w] : '\u2013';
       var oc = e ? (bars ? fpTier(fp[i]) : shade(fp, i, 1)).trim() : '';
@@ -624,10 +625,10 @@
     ['IAY', 'Average intended air yards per target (Next Gen Stats)', ratio('niayr', 'nt', 1, 1), ['*'], ['WR', 'TE'], 'NEXT GEN'], ['YAC+', 'Yards after the catch above expected, per reception (Next Gen Stats)', ratio('nyoe', 'nrc', 1, 2), ['*'], SK, 'NEXT GEN']
   ];
   var ADVORD = {
-    QB: ['xFP', 'EPA', 'Succ Play', 'Succ %', '+/-', 'AY/A', 'EPA/A', 'CPOE', 'PACR', 'SK%', 'TTT', 'CAY', 'IAY', 'AGG', 'xCMP%'], RB: ['xFP', 'EPA', 'Succ Play', 'Succ %', '+/-', 'CAR%', 'TGT%', 'EPA/C', 'EPA/T', 'YAC/R', 'RYOE', 'RYOE/A', 'EFF', '8+%', 'SEP', 'YAC+'],
-    WR: ['xFP', 'EPA', 'Succ Play', 'Succ %', '+/-', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'], TE: ['xFP', 'EPA', 'Succ Play', 'Succ %', '+/-', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'],
+    QB: ['xFP', '+/-', 'EPA', 'Succ Play', 'Succ %', 'AY/A', 'EPA/A', 'CPOE', 'PACR', 'SK%', 'TTT', 'CAY', 'IAY', 'AGG', 'xCMP%'], RB: ['xFP', '+/-', 'EPA', 'Succ Play', 'Succ %', 'CAR%', 'TGT%', 'EPA/C', 'EPA/T', 'YAC/R', 'RYOE', 'RYOE/A', 'EFF', '8+%', 'SEP', 'YAC+'],
+    WR: ['xFP', '+/-', 'EPA', 'Succ Play', 'Succ %', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'], TE: ['xFP', '+/-', 'EPA', 'Succ Play', 'Succ %', 'TGT%', 'AY%', 'WOPR', 'RACR', 'EPA/T', 'YAC/R', 'SEP', 'CUSH', 'IAY', 'YAC+'],
     DEF: ['EPA/D', 'CPOE', 'RTG', 'SK%', 'QBH%', 'PRS%', 'EPA/R', 'MTK%', 'Succ %', 'XPL%', '3D%', 'TTT', 'SEP', 'YAC+', 'RYOE/A', 'EFF', '8+%'],
-    '': ['xFP', 'EPA', 'Succ Play', 'Succ %', '+/-', 'CAR%', 'TGT%', 'WOPR', 'EPA/A', 'CPOE', 'RYOE', 'SEP']
+    '': ['xFP', '+/-', 'EPA', 'Succ Play', 'Succ %', 'CAR%', 'TGT%', 'WOPR', 'EPA/A', 'CPOE', 'RYOE', 'SEP']
   };
   function advCols(pos) {
     var P = pos === 'FB' ? 'RB' : pos, o = ADVORD[P || ''] || [];
@@ -653,10 +654,11 @@
   }
   // the table: rank, name (+ manager), games, FPTS, PPG, (snap share), then the stat columns. pos '' = all positions.
   // sort = { k: 'pts' | 'ppg' | 'gp' | 'snp' | 'name' | a column label, d: 1 | -1 }
-  function lbTable(lbd, pos, own, q, limit, sort, adv) {
+  function lbTable(lbd, pos, own, q, limit, sort, adv, minGp) {
     var flex = pos === 'FLEX', sflex = pos === 'SFLEX', inPos = function (r) { return !pos || (sflex ? r.pos === 'QB' || r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : flex ? r.pos === 'RB' || r.pos === 'WR' || r.pos === 'TE' : r.pos === pos); }, rkPts = {}, rkN = 0;
-    lbd.rows.forEach(function (r) { if (inPos(r)) rkPts[r.id] = ++rkN; });   // the # column is the finish in fantasy points (lbd.rows is already in that order), whatever the table is sorted by or searched for
-    var rows = lbd.rows.filter(function (r) { return inPos(r) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
+    var maxGp = 0; lbd.rows.forEach(function (r) { if (inPos(r)) maxGp = Math.max(maxGp, r.gp || 0); });
+    lbd.rows.forEach(function (r) { if (inPos(r) && (r.gp || 0) >= (minGp || 0)) rkPts[r.id] = ++rkN; });   // ranks count only the players who pass the games filter   // the # column is the finish in fantasy points (lbd.rows is already in that order), whatever the table is sorted by or searched for
+    var rows = lbd.rows.filter(function (r) { return inPos(r) && (r.gp || 0) >= (minGp || 0) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
     adv = adv && pos !== 'K';
     var total = rows.length, cols = adv ? advCols(flex ? 'WR' : sflex ? '' : pos) : lbColumns(flex ? 'WR' : sflex ? '' : pos, lbd.sc).filter(function (c) { return !(flex && c[0] === 'EPA'); }), P = flex ? 'WR' : (sflex ? 'ALL' : (pos || 'ALL')), snp = pos === 'RB' || pos === 'WR' || pos === 'TE' || flex, xc = null;
     if (adv) cols = cols.filter(function (c) { if (c[0] === 'xFP') { xc = c; return false; } return true; });   // xFP sits in the FANTASY block, between FPTS and PPG
@@ -676,7 +678,7 @@
     var xv = xc ? rows.map(function (r) { return applies(xc, r.pos) ? cell(xc, r.s) : null; }) : null, ppgv = rows.map(function (r) { return r.ppg; }), ptv = rows.map(function (r) { return r.pts; }), sv = rows.map(function (r) { return r._snp; });
     var th = function (key2, label, tip, cls) { var on = key2 === k; return '<th data-k="' + esc(key2) + '"' + (cls ? ' class="' + cls + (on ? ' on' : '') + '"' : on ? ' class="on"' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + label + (on ? (d > 0 ? ' &#9650;' : ' &#9660;') : '') + '</th>'; };
     var h = '<div class="gl lb"><table><thead><tr class="gg"><th class="s1"></th><th class="s2"></th><th colspan="' + (3 + (snp ? 1 : 0) + (xc ? 1 : 0)) + '">FANTASY</th>' + groups.map(function (g) { return '<th class="gb" colspan="' + g.n + '">' + esc(g.g) + '</th>'; }).join('') + '</tr>' +
-      '<tr><th class="s1">#</th>' + th('name', 'PLAYER', '', 's2') + th('gp', 'GP', '', 'gp') + th('pts', 'FPTS') + (xc ? th('xFP', 'xFP', xc[1]) : '') + th('ppg', 'PPG') + (snp ? th('snp', 'SNP%', 'Share of his team&rsquo;s offensive snaps while active') : '') + cols.map(function (c, j) { return th(c[0], esc(c[0]), c[1], gbf[j] ? 'gb' : ''); }).join('') + '</tr></thead><tbody>';
+      '<tr><th class="s1">#</th>' + th('name', 'PLAYER', '', 's2') + th('gp', 'GP', '', 'gp') + th('pts', 'FPTS') + (xc ? th('xFP', 'xFP', xc[1]) : '') + th('ppg', 'PPG') + (snp ? th('snp', 'SNP%', 'Share of his team&rsquo;s offensive snaps while active') : '') + cols.map(function (c, j) { return th(c[0], hl(c[0]), c[1], gbf[j] ? 'gb' : ''); }).join('') + '</tr></thead><tbody>';
     var PCOL = { QB: '#ff6b6b', RB: '#4ade80', WR: '#60a5fa', TE: '#facc15', K: '#c084fc', DEF: '#d6a06b' };
     rows.forEach(function (r, i) {
       var mo = own && own[r.id], mg = mo && (mo.m || mo), mav = mo && mo.av;
@@ -685,7 +687,7 @@
       cols.forEach(function (c, j) { var v = cv[j][i]; h += v == null ? '<td class="n d' + (gbf[j] ? ' gb' : '') + '"></td>' : '<td class="n' + (gbf[j] ? ' gb' : '') + shadeR(c, cv[j], i, colSign(c, lbd.sc), c[0] === 'FL' || (!!c[6] && !LOWER[c[0]])) + '">' + fmt(v) + '</td>'; });
       h += '</tr>';
     });
-    return { html: h + '</tbody></table></div>', total: total, shown: rows.length, sort: { k: k, d: d } };
+    return { maxGp: maxGp, html: h + '</tbody></table></div>', total: total, shown: rows.length, sort: { k: k, d: d } };
   }
   // after the table is in the page: swap any name that doesn't fit for its short form
   function rip(id) { return window.DTFRip ? window.DTFRip.pre(id) : ''; }
