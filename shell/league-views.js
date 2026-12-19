@@ -75,6 +75,7 @@
   function names(pids) { nq = nq.then(function () { return names0(pids); }, function () { return names0(pids); }); return nq; }
   function names0(pids) {
     var PN = {}; try { PN = JSON.parse(localStorage.getItem('dtf.pn2') || '{}'); } catch (e) {}
+    var pa = function (p) { var x = PN[p] || []; return window.DTF && DTF.pAttr ? DTF.pAttr(p, x[0] || p, x[1] || '', x[2] || '') : ''; };   // click a name -> player card
     Object.keys(PN).forEach(function (k) { if (PN[k] && (PN[k][0] === k || /^Player /.test(String(PN[k][0])) || / D\/ST$/.test(String(PN[k][0])))) delete PN[k]; });
     var miss = pids.filter(function (id) { return !PN[id]; });
     if (!miss.length) return Promise.resolve(PN);
@@ -203,7 +204,7 @@
         if (view === 'pl') {
           var rows = D.pl.filter(function (x) { return !filt || x.to === filt || x.from === filt; }).sort(function (a, b) { return b.v - a.v; });
           body.innerHTML = intro + '<div class="tblw tall"><table class="tb"><thead><tr><th>Player</th><th>From</th><th>To</th><th>' + (multi ? 'When' : 'Wk') + '</th><th>PAR since</th></tr></thead><tbody>' +
-            (rows.map(function (x) { return '<tr><td>' + esc(nm(x.p)) + ' <span class="dim">' + esc((PN[x.p] || [])[1] || '') + '</span></td><td>' + esc(x.from || '–') + '</td><td>' + esc(x.to) + '</td><td>' + (multi ? x.y + ' ' : '') + x.w + '</td><td class="' + (x.v >= 0 ? 'g' : 'b') + '">' + sg(x.v) + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="none">No traded players in ' + esc(span) + '.</td></tr>') + '</tbody></table></div>';
+            (rows.map(function (x) { return '<tr><td><span' + pa(x.p) + '>' + esc(nm(x.p)) + '</span> <span class="dim">' + esc((PN[x.p] || [])[1] || '') + '</span></td><td>' + esc(x.from || '–') + '</td><td>' + esc(x.to) + '</td><td>' + (multi ? x.y + ' ' : '') + x.w + '</td><td class="' + (x.v >= 0 ? 'g' : 'b') + '">' + sg(x.v) + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="none">No traded players in ' + esc(span) + '.</td></tr>') + '</tbody></table></div>';
           return;
         }
         var shown = D.trades.filter(function (x) { return !filt || x.sides.some(function (s) { return s.m === filt; }); }).sort(function (a, b) { return b.y - a.y || b.w - a.w || b.t.created - a.t.created; });
@@ -438,7 +439,7 @@
         var bestSet = {}; x.best.forEach(function (b) { bestSet[b.p] = 1; });
         var should = x.best.filter(function (b) { return !startSet[b.p]; }), shouldnt = (x.m.starters || []).filter(function (p) { return p !== '0' && !bestSet[p]; });
         return '<div class="row"><div class="rh"><b>' + esc(S.rn[r]) + '</b><span class="dim">' + f1(x.act) + ' of ' + f1(x.opt) + (x.opt - x.act > .05 ? ' · <span class="neg">−' + f1(x.opt - x.act) + '</span>' : ' · <span class="pos">perfect</span>') + '</span></div>' +
-          (should.length ? '<div class="gets"><i>Should have started</i> ' + should.map(function (b) { return esc(nm(b.p)) + ' ' + f1(b.pts); }).join(', ') + '</div><div class="gets"><i>Instead of</i> ' + shouldnt.map(function (p) { return esc(nm(p)) + ' ' + f1(x.m.players_points[p] || 0); }).join(', ') + '</div>' : '<div class="gets">Started the best possible lineup.</div>') + '</div>';
+          (should.length ? '<div class="gets"><i>Should have started</i> ' + should.map(function (b) { return '<span' + pa(b.p) + '>' + esc(nm(b.p)) + '</span> ' + f1(b.pts); }).join(', ') + '</div><div class="gets"><i>Instead of</i> ' + shouldnt.map(function (p) { return '<span' + pa(p) + '>' + esc(nm(p)) + '</span> ' + f1(x.m.players_points[p] || 0); }).join(', ') + '</div>' : '<div class="gets">Started the best possible lineup.</div>') + '</div>';
       }).join('') + '</div>';
     body.querySelector('#wksel').addEventListener('change', function (e) { setWk(+e.target.value); });
   }
@@ -599,7 +600,7 @@
         function loadP() { if (loaded) return; loaded = true; el.querySelector('#pbd').innerHTML = skTable(6) + '<p class="dim">Loading every roster from Sleeper…</p>'; loadAll(L).then(function (A) {
           var T = {}; A.SS.forEach(function (S) { S.M.forEach(function (ms) { ms.forEach(function (m) { if (S.rn[m.roster_id] !== n || !m.players_points) return; (m.starters || []).forEach(function (p) { if (!p || p === '0') return; var x = T[p] || (T[p] = { p: p, pts: 0, st: 0, ys: {} }); x.pts += m.players_points[p] || 0; x.st++; x.ys[S.lg.season] = 1; }); }); }); });
           var rows = Object.keys(T).map(function (k) { return T[k]; }).sort(function (a, b) { return b.pts - a.pts; }).slice(0, 15);
-          el.querySelector('#pbd').innerHTML = '<div class="tblw"><table class="tb"><thead><tr><th>Player</th><th>Pts</th><th>Starts</th><th>Seasons</th></tr></thead><tbody>' + rows.map(function (r) { var x = A.PN[r.p] || [r.p, '', '']; return '<tr><td>' + esc(x[0]) + ' <span class="dim">' + esc(x[1]) + '</span></td><td>' + f1x(r.pts) + '</td><td>' + r.st + '</td><td>' + Object.keys(r.ys).sort().map(function (y) { return '’' + y.slice(2); }).join(' ') + '</td></tr>'; }).join('') + '</tbody></table></div><p class="dim">Points while in ' + esc(n) + '’s starting lineup.</p>'; }).catch(function (e) { fail(el.querySelector('#pbd'), e); }); }
+          el.querySelector('#pbd').innerHTML = '<div class="tblw"><table class="tb"><thead><tr><th>Player</th><th>Pts</th><th>Starts</th><th>Seasons</th></tr></thead><tbody>' + rows.map(function (r) { var x = A.PN[r.p] || [r.p, '', '']; return '<tr><td><span' + (window.DTF && DTF.pAttr ? DTF.pAttr(r.p, x[0], x[1], x[2]) : '') + '>' + esc(x[0]) + '</span> <span class="dim">' + esc(x[1]) + '</span></td><td>' + f1x(r.pts) + '</td><td>' + r.st + '</td><td>' + Object.keys(r.ys).sort().map(function (y) { return '’' + y.slice(2); }).join(' ') + '</td></tr>'; }).join('') + '</tbody></table></div><p class="dim">Points while in ' + esc(n) + '’s starting lineup.</p>'; }).catch(function (e) { fail(el.querySelector('#pbd'), e); }); }
         pd.addEventListener('toggle', function () { if (pd.open) loadP(); }); if (pd.open) loadP();
         document.title = n + ' · Managers';
       }

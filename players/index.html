@@ -68,7 +68,7 @@
   .tlr i.bye { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 55%, transparent) 0 2px, transparent 2px 4px); box-shadow: none; border: 0; }
   .tlr i.o { font-style: normal; font-size: .52rem; line-height: 15px; text-align: center; overflow: hidden; }
   .tlr i.s, .tlr i.b { position: relative; }
-  .tlr i.up { font-style: normal; font-size: .5rem; line-height: 15px; text-align: center; font-weight: 600; color: var(--dtf-dim); } .tlr i .pp { font-style: normal; } .tlr i.s, .tlr i.b { font-style: normal; font-size: .5rem; line-height: 15px; text-align: center; font-weight: 700; color: #fff; text-shadow: 0 0 2px #000; letter-spacing: -.02em; white-space: nowrap; overflow: visible; } .tlr i.b { color: var(--dtf-text); text-shadow: none; } .tlr i sup { display: block; font-size: .4rem; font-weight: 800; position: absolute; top: -4px; right: -4px; margin: 0; padding: 1px 2px; border-radius: 3px; background: #11152b; color: #ffd24a; text-shadow: none; line-height: 1; box-shadow: 0 0 0 1px rgba(255,255,255,.35); } .tlr i.sq { font-size: .5rem; }
+  .tlr i.up, .tlr i.u, .key i.up { font-style: normal; font-size: .5rem; line-height: 15px; text-align: center; font-weight: 700; color: #cdd2e3; background: #3a4258; position: relative; overflow: visible; } .tlr i.u { font-size: .52rem; overflow: hidden; } .tlr i .pp { font-style: normal; } .tlr i.s, .tlr i.b { font-style: normal; font-size: .5rem; line-height: 15px; text-align: center; font-weight: 700; color: #fff; text-shadow: 0 0 2px #000; letter-spacing: -.02em; white-space: nowrap; overflow: visible; } .tlr i.b { color: var(--dtf-text); text-shadow: none; } .tlr i sup { display: block; font-size: .4rem; font-weight: 800; position: absolute; top: -4px; right: -4px; margin: 0; padding: 1px 2px; border-radius: 3px; background: #11152b; color: #ffd24a; text-shadow: none; line-height: 1; box-shadow: 0 0 0 1px rgba(255,255,255,.35); } .tlr i.sq { font-size: .5rem; }
   .tlr i.b { box-shadow: inset 0 0 0 1.5px var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); } .tlr i.s { background: var(--c); } .tlr i.s, .tlr i.s.sq { color: var(--tc, #fff); text-shadow: var(--ts, 0 0 2px #000); }
   .tlh { display: grid; grid-template-columns: 30px repeat(17, minmax(0, 1fr)) 40px; gap: 2px; font-size: .55rem; color: var(--dtf-dim); text-align: center; } .tlh span:first-child { visibility: hidden; }
   .key { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: .68rem; color: var(--dtf-dim); margin: 6px 0 2px; } .key i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -.1em; margin-right: 4px; background: var(--dtf-dim); } .key i.b { background: none; box-shadow: inset 0 0 0 1.5px var(--dtf-dim); }
@@ -118,7 +118,7 @@
   <div class="bar2">
     <div class="seg" id="grp"><button data-g="lb" aria-pressed="true">Leaderboard</button><button data-g="overview" aria-pressed="false">Overview</button><button data-g="moves" aria-pressed="false">Moves</button><button data-g="auction" aria-pressed="false">Auction</button><button data-g="health" aria-pressed="false">Injuries</button></div>
     <div class="seg" id="pos"><button data-p="" aria-pressed="true">All</button><button data-p="QB" aria-pressed="false">QB</button><button data-p="RB" aria-pressed="false">RB</button><button data-p="WR" aria-pressed="false">WR</button><button data-p="TE" aria-pressed="false">TE</button><button data-p="FLEX" aria-pressed="false" data-tip="RB, WR and TE together">FLEX</button><button data-p="SFLEX" aria-pressed="false" data-tip="QB, RB, WR and TE together (superflex)">SFLEX</button><button data-p="K" aria-pressed="false">K</button><button data-p="DEF" aria-pressed="false">DEF</button></div>
-    <div class="seg" id="advt" hidden><button data-a="0" aria-pressed="true">Standard</button><button data-a="1" aria-pressed="false" data-tip="Workload (target, carry and air-yard shares, WOPR, EPA) and Next Gen Stats (separation, time to throw, rush yards over expected), summed over the seasons selected">Advanced</button></div>
+    <div class="seg" id="sxt" hidden><button data-a="0" aria-pressed="true">Standard</button><button data-a="1" aria-pressed="false" data-tip="Workload (target, carry and air-yard shares, WOPR, EPA) and Next Gen Stats (separation, time to throw, rush yards over expected), summed over the seasons selected">Advanced</button></div>
   </div>
   <div class="split"><div class="tw" id="tw"><table class="lt" id="lt"></table><div id="lbh" hidden><div id="lbt"></div></div></div><aside class="det empty" id="det">Pick a player to see his ownership, moves, auction history, plays and injuries.</aside></div>
 </div>
@@ -254,7 +254,7 @@
   }
   function paint() {
     document.body.classList.toggle('lb', ST.g === 'lb'); $('lbs').hidden = true; $('lbr').hidden = ST.g !== 'lb'; $('lt').hidden = ST.g === 'lb'; $('lbh').hidden = ST.g !== 'lb';
-    $('advt').hidden = !(ST.g === 'lb' && ST.pos !== 'K'); [].forEach.call($('advt').children, function (x) { x.setAttribute('aria-pressed', (x.dataset.a === '1') === ST.adv); });
+    $('sxt').hidden = !(ST.g === 'lb' && ST.pos !== 'K'); [].forEach.call($('sxt').children, function (x) { x.setAttribute('aria-pressed', (x.dataset.a === '1') === ST.adv); });
     if (ST.g === 'lb') return paintLb();
     $('lt').classList.toggle('hl', ST.g === 'health'); if (ST.g === 'health' && !IC.state) loadIc();
     var rows = view(), cols = GROUPS[ST.g], s = ST.sort || { k: DEFSORT[ST.g], d: DEFDIR[ST.g] || -1 };
@@ -286,13 +286,13 @@
   $('q').addEventListener('input', function () { ST.q = this.value; ST.shown = 80; ST.lbShown = 60; $('tw').scrollTop = 0; paint(); });
   $('mgr').addEventListener('change', function () { ST.mgr = this.value; ST.shown = 80; $('tw').scrollTop = 0; if (ST.sel) renderDet(); paint(); });
   $('grp').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.g = b.dataset.g; ST.sort = null; ST.shown = 80; ls('dtf.pl.g2', ST.g); [].forEach.call($('grp').children, function (x) { x.setAttribute('aria-pressed', x === b); }); $('tw').scrollTop = 0; paint(); });
-  $('advt').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.adv = b.dataset.a === '1'; ls('dtf.pl.adv', ST.adv ? '1' : '0'); ST.lbSort = null; ST.lbShown = 60; $('tw').scrollTop = 0; paint(); });
+  $('sxt').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.adv = b.dataset.a === '1'; ls('dtf.pl.adv', ST.adv ? '1' : '0'); ST.lbSort = null; ST.lbShown = 60; $('tw').scrollTop = 0; paint(); });
   $('pos').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.pos = b.dataset.p; ST.shown = 80; ST.lbShown = 60; [].forEach.call($('pos').children, function (x) { x.setAttribute('aria-pressed', x === b); }); $('tw').scrollTop = 0; paint(); });
 
 
   /* ---------- leaderboard: this league's season, scored with its own scoring settings ---------- */
   var LB = { data: null, own: null, key: '', busy: false };
-  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=107'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+  function loadLogLib() { return window.DTFLog ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=108'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
   function paintLb() {
     var host = $('lbt'); $('cnt').textContent = ''; lbrSync();
     if (!LB.data || LB.key !== ST.lbs) {
@@ -413,7 +413,7 @@
     var inj = injBlock(d);
     var ys = []; d.own.forEach(function (o) { if (ys.indexOf(o[1]) < 0) ys.push(o[1]); }); ys.sort();
     var thr = IX.through, hd = '<div class="tlh"><span>.</span>' + Array.apply(null, Array(17)).map(function (_, i) { return '<span>' + ((i + 1) % 2 ? i + 1 : '') + '</span>'; }).join('') + '<span class="tm" data-tip="Games missed to injury, IR or a suspension (bye weeks inside a stretch not counted)">Out</span></div>';
-    var KEY = '<div class="key"><span><i></i>Started</span><span><i class="b"></i>Bench</span><span><i class="bye" style="background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dtf-dim) 40%,transparent) 0 2px,transparent 2px 4px)"></i>Bye</span><span><i class="bye rx"></i>Bye, hurt</span><span>\uD83E\uDDB5 Out / IR</span><span><i class="u" style="background:#ff6b6b"></i>Hurt, unrostered</span><span data-tip="Questionable, Doubtful, Inactive (healthy scratch)"><b>Q D I</b> Status</span></div>';
+    var KEY = '<div class="key"><span><i></i>Started</span><span><i class="b"></i>Bench</span><span><i class="bye" style="background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dtf-dim) 40%,transparent) 0 2px,transparent 2px 4px)"></i>Bye</span><span><i class="bye rx"></i>Bye, hurt</span><span>\uD83E\uDDB5 Out / IR</span><span><i class="up"></i>Unrostered (points, or \uD83E\uDDB5 if hurt)</span><span data-tip="Questionable, Doubtful, Inactive (healthy scratch)"><b>Q D I</b> Status</span></div>';
     if (!d.own.length) return '<h3>Week by week</h3><div id="wkst">' + hd + '</div>' + KEY + '<p class="none">No roster weeks yet (he was drafted before the league moved to Sleeper in 2021).</p>' + inj.sum;
     var tl = ys.slice().reverse().map(function (y) {
       var cells = []; for (var w = 0; w < 17; w++) cells.push(['', null]);
@@ -443,10 +443,12 @@
       var y = row.querySelector('.tm').getAttribute('data-y');
       DTFLog.weekPts(cur.r.id, y).then(function (wp) {
         if (CUR !== cur) return;
-        for (var w = 1; w <= 17; w++) { var cell = row.children[w], v = wp[w]; if (!cell || v == null || cell.className !== '' || cell.textContent) continue; cell.className = 'up'; cell.innerHTML = '<span class="pp">' + Math.round(v) + '</span>'; cell.setAttribute('data-tip', 'Not rostered \u00B7 ' + f1(v)); }
+        for (var w = 1; w <= 17; w++) { var cell = row.children[w], v = wp[w]; if (!cell || v == null || !(cell.className === '' || (cell.className === 'up' && !cell.getAttribute('data-pt')))) continue; if (cell.className === '' && cell.textContent) continue; cell.className = 'up'; cell.setAttribute('data-pt', Math.round(v)); unrFace(cell); if (!cell.getAttribute('data-sq')) cell.setAttribute('data-tip', 'Not rostered \u00B7 ' + f1(v)); }
       }).catch(function () {});
     });
   }
+  // an unrostered week: grey cell with what he scored; Questionable / Doubtful / Inactive keeps the points and adds the letter in the corner
+  function unrFace(cell) { var pt = cell.getAttribute('data-pt'), sq = cell.getAttribute('data-sq'); cell.innerHTML = pt != null ? '<span class="pp">' + pt + '</span>' + (sq ? '<sup>' + sq + '</sup>' : '') : (sq || ''); }
   function bindOwn() { var t = $('db').querySelector('table'); if (t) t.querySelector('thead').addEventListener('click', function (e) { var h = e.target.closest('th[data-o]'); if (!h) return; var k = h.dataset.o; OWNSORT = { k: k, d: OWNSORT.k === k ? -OWNSORT.d : (k === 'm' ? 1 : -1) }; tab(); }); }
   function tMov(r, d) {
     var bd = '<div class="bd2"><div><b>' + r.adds + '</b><span>Added</span></div><div><b>' + r.drops + '</b><span>Dropped</span></div><div><b>' + r.trades + '</b><span>Traded</span></div><div><b>$' + r.fab + '</b><span>FAB bid</span></div></div>';
@@ -546,8 +548,8 @@
         if (c === '.') continue;
         var nmc = nm && nm.charAt(0) === '~' ? nm.slice(1) : nm, st = ISTAT[c][0] + (nmc ? ' - ' + nmc : c === 'I' ? ' - healthy scratch' : ''), owned = /(^| )(s|b)( |$)/.test(cell.className);
         if (owned) { if (c === 'Q' || c === 'D' || c === 'I') { cell.classList.add('sq'); if (cell.querySelector('.pp') || cell.getAttribute('data-sg')) cell.insertAdjacentHTML('beforeend', '<sup>' + c + '</sup>'); else cell.textContent = c; cell.setAttribute('data-tip', tip + ' \u00B7 ' + st); } continue; }
-        cell.className = 'u'; cell.style.background = ISTAT[c][1];
-        cell.textContent = c === 'Q' || c === 'D' || c === 'I' ? c : c === 'S' && nm === '~Suspension' ? '\u26D4' : bodyEmoji(nm);
+        if (c === 'Q' || c === 'D' || c === 'I') { cell.className = 'up'; cell.setAttribute('data-sq', c); unrFace(cell); }
+        else { cell.className = 'u'; cell.removeAttribute('data-pt'); cell.textContent = c === 'S' && nm === '~Suspension' ? '\u26D4' : bodyEmoji(nm); }
         cell.setAttribute('data-tip', 'Not rostered \u00B7 ' + st);
       }
     });

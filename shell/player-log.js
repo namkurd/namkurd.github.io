@@ -182,16 +182,16 @@
     var html = tableCore.apply(null, args), P = pos === 'FB' ? 'RB' : pos;
     if (!P || P === 'K' || Number(season) < 2021 || !__id) return html;
     var tok = ++ADVTOK; ADVREG[tok] = { args: args, id: String(__id), season: String(season) };
-    return '<div class="advw" data-tok="' + tok + '"><div class="advt"><button type="button" data-adv="0" aria-pressed="true">Standard</button><button type="button" data-adv="1" aria-pressed="false" title="Workload and Next Gen Stats for each game">Advanced</button></div><div class="advb">' + html + '</div></div>';
+    return '<div class="sxw" data-tok="' + tok + '"><div class="sxt"><button type="button" data-adv="0" aria-pressed="true">Standard</button><button type="button" data-adv="1" aria-pressed="false" title="Workload and Next Gen Stats for each game">Advanced</button></div><div class="sxb">' + html + '</div></div>';
   }
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('.advt button'); if (!b) return;
-    var w = b.closest('.advw'), reg = w && ADVREG[w.getAttribute('data-tok')]; if (!reg) return;
-    var on = b.getAttribute('data-adv') === '1', body = w.querySelector('.advb');
-    [].forEach.call(w.querySelectorAll('.advt button'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    var b = e.target.closest && e.target.closest('.sxt button'); if (!b) return;
+    var w = b.closest('.sxw'), reg = w && ADVREG[w.getAttribute('data-tok')]; if (!reg) return;
+    var on = b.getAttribute('data-adv') === '1', body = w.querySelector('.sxb');
+    [].forEach.call(w.querySelectorAll('.sxt button'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
     if (!on) { body.innerHTML = tableCore.apply(null, reg.args); return; }
     body.style.opacity = '.5';
-    advWeeks(reg.season).then(function (d) { body.style.opacity = ''; if (w.querySelector('.advt button[aria-pressed="true"]') !== b) return; body.innerHTML = tableCore.apply(null, reg.args.concat([(d && d.p && d.p[reg.id]) || {}])); });
+    advWeeks(reg.season).then(function (d) { body.style.opacity = ''; if (w.querySelector('.sxt button[aria-pressed="true"]') !== b) return; body.innerHTML = tableCore.apply(null, reg.args.concat([(d && d.p && d.p[reg.id]) || {}])); });
   });
   function tableCore(weeks, byeWk, last, pos, team, sc, season, yr, sch, posRk, th, dv, __id, advW) {
     var cols = advW ? advCols(pos) : columns(pos, sc), rows = [];
@@ -689,7 +689,7 @@
   function fitNames(root) { [].forEach.call(root.querySelectorAll('.gl.lb .pn[data-s]'), function (n) { if (n.scrollWidth > n.clientWidth + 1) n.textContent = n.getAttribute('data-s'); }); }
   function seasonList(cur) { var out = [], y = Number(cur); for (; y >= 2021; y--) out.push(String(y)); return out; }
   (function () { try { if (!document.getElementById('dtf-mont')) { var l = document.createElement('link'); l.id = 'dtf-mont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Outfit:wght@500;600;700&display=swap'; document.head.appendChild(l); } } catch (e) {} })();
-  var CSS = '.advt{display:flex;justify-content:flex-end;margin:0 0 5px}.advt button{font:inherit;font-size:.66rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:3px 9px;border:1px solid #333b50;background:#11152b;color:#95a2c6;cursor:pointer}.advt button:first-child{border-radius:7px 0 0 7px}.advt button:last-child{border-radius:0 7px 7px 0;border-left:0}.advt button[aria-pressed=true]{background:#ea8a3b;border-color:#ea8a3b;color:#11152b}' +
+  var CSS = '.sxt{display:flex;justify-content:flex-end;margin:0 0 5px}.sxt button{font:inherit;font-size:.66rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:3px 9px;border:1px solid #333b50;background:#11152b;color:#95a2c6;cursor:pointer}.sxt button:first-child{border-radius:7px 0 0 7px}.sxt button:last-child{border-radius:0 7px 7px 0;border-left:0}.sxt button[aria-pressed=true]{background:#ea8a3b;border-color:#ea8a3b;color:#11152b}' +
     '.gl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 6px 2px 4px;overscroll-behavior-x:contain}.gl table{border-collapse:separate;border-spacing:2px 2px;font-size:.7rem;font-weight:600;font-variant-numeric:tabular-nums;min-width:100%;font-family:Outfit,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}' +
     '.gl th{font-size:.72rem;font-weight:700;letter-spacing:.02em;color:#fff;text-align:center;padding:4px 2px;white-space:nowrap;background:#11152b;text-transform:uppercase}' +
     '.gl tr.gg th{font-size:.82rem;font-weight:700;letter-spacing:.02em;color:#fff;padding:6px 2px 4px;border-bottom:0}' +
