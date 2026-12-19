@@ -581,12 +581,22 @@
   // one rule for every page: anything carrying data-news="<sleeper player id>" (+ data-n name, data-pos, data-team, and data-l on an ancestor for the league) opens the player card.
   // DTF.pAttr(id, name, pos, team) returns those attributes for a renderer to drop into its markup.
   (function () {
-    var st = D.createElement('style'); st.textContent = '[data-news]{cursor:pointer}'; (D.head || D.documentElement).appendChild(st);
+    var st = D.createElement('style'); st.textContent = '[data-news],[data-pname]{cursor:pointer}'; (D.head || D.documentElement).appendChild(st);
     W.DTF = W.DTF || {}; var Q = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     W.DTF.pAttr = function (id, name, pos, team) { return ' data-news="' + Q(id) + '" data-n="' + Q(name) + '" data-pos="' + Q(pos) + '" data-team="' + Q(team) + '"'; };
+    var SL = null; function slim() { return SL || (SL = fetch('/data/players_slim.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })); }
+    var norm = function (x) { return String(x || '').toLowerCase().replace(/[.'\u2019]/g, '').replace(/\s+(jr|sr|ii|iii|iv|v)$/, '').replace(/\s+/g, ' ').trim(); };
+    // pages that only have a name (no Sleeper id) mark it data-pname="Full Name" (+ data-pos): the id is looked up when it is tapped
+    function byName(n, pos) {
+      return slim().then(function (db) { var k = norm(n), best = null; Object.keys(db).forEach(function (id) { var p = db[id]; if (norm(p.full_name) !== k) return; var sc = (p.team ? 2 : 0) + (pos && p.position === pos ? 4 : 0); if (!best || sc > best.sc) best = { id: id, p: p, sc: sc }; }); return best; });
+    }
     D.addEventListener('click', function (e) {
-      if (e.__pc) return; var t = e.target && e.target.closest ? e.target.closest('[data-news]') : null; if (!t) return;
+      if (e.__pc) return; var t = e.target && e.target.closest ? e.target.closest('[data-news],[data-pname]') : null; if (!t) return;
       e.__pc = 1; e.preventDefault(); e.stopPropagation();
+      if (!t.getAttribute('data-news')) {
+        byName(t.getAttribute('data-pname'), t.getAttribute('data-pos')).then(function (b) { if (!b) return; var lg0 = t.closest('[data-l]'), go0 = function () { W.DTFNews.open({ id: b.id, name: b.p.full_name, pos: b.p.position, team: b.p.team, lid: lg0 ? lg0.getAttribute('data-l') : null }); }; if (W.DTFNews) go0(); else { var s0 = D.createElement('script'); s0.src = '/shell/player-news.js'; s0.onload = go0; D.head.appendChild(s0); } });
+        return;
+      }
       var lg = t.closest('[data-l]'), go = function () { W.DTFNews.open({ id: t.getAttribute('data-news'), name: t.getAttribute('data-n'), pos: t.getAttribute('data-pos'), team: t.getAttribute('data-team'), lid: lg ? lg.getAttribute('data-l') : null }); };
       if (W.DTFNews) go(); else { var sc = D.createElement('script'); sc.src = '/shell/player-news.js'; sc.onload = go; D.head.appendChild(sc); }
     }, true);
