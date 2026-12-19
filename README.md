@@ -62,7 +62,7 @@ Video: a play plays its clip when one will play inside the page. STACKED film ne
 
 Sound: with sound on (the speaker button), a clip plays its own sound and the music drops to 30% under it. A browser that won't start a clip with sound (Safari without a tap) plays it muted. On iPhone the music can't be turned down, only on and off.
 
-Pixel replay: a big play with no clip (a touchdown, turnover, sack or 6+ points) is re-enacted 8-bit style in the video frame by `recap/matchup/retro.js`, drawn on a 192×108 canvas from the play's label (kind and yards) in the teams' colours, labelled "Pixel replay · not real footage". Formation, routes and defenders are made up.
+Pixel replay: a big play with no clip (a touchdown, turnover, sack or 6+ points) is re-enacted 16-bit style in the video frame by `recap/matchup/retro.js`: a tilted, mowed field with both full lineups in the teams' colours (the defense in road whites), the ball in the air, a scoreboard strip with the game and clock. It is drawn on a 256×144 canvas from the play's label (kind and yards), labelled "Pixel replay · not real footage". Formation, routes and defenders are made up.
 
 Links: `?week=14&m=<matchup id>&mode=all`. With no `m`, it opens the matchup of "You" (`dtf.me`). The weekly recap's start card links here. DTF Club only for now, because the timeline and clips are built for this league's lineups.
 

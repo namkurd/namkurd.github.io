@@ -54,7 +54,7 @@
   @keyframes segin { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .seg .in, .side .sc.bump, .side .dl.go { animation: none !important; } .side .dl.go { opacity: 1; } }
   .vid { position: relative; aspect-ratio: 16 / 9; background: #000; border: 3px solid var(--gold); box-shadow: 0 8px 22px #0009, 0 0 0 2px var(--red2); display: none; }
-  .vid.on { display: block; }
+  .vid.on { display: block; flex: none; }   /* never squeezed: a long panel hides the chart and its own detail lines instead (fitSeg) */
   /* YouTube's own overlays (the title bar, the big play button, the pause screen's "More videos") never show: the player is taller than the
      frame, so the video sits in the middle and the bars above and below it, where the title bar draws, are cropped off; it stays hidden
      until the clip is really playing and is hidden again before it is paused; and it takes no taps (a tap moves on, it never pauses YouTube) */
@@ -103,7 +103,7 @@
   .meanwhile .sm em { font-style: normal; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; } .meanwhile .sm em.neg { color: #ff6b6b; }
   /* the margin worm: left side above the line, right side below */
   .stage.tight .worm { display: none; }
-  .meanwhile.dense .sm span { display: none; } .meanwhile.dense .sm { padding-top: 1px; padding-bottom: 1px; }   /* a short window: the chart gives its room to the play and the panel */
+  .meanwhile.dense .sm span { display: none; } .meanwhile.dense .sm em { grid-column: -2; text-align: right; } .meanwhile.dense .sm { padding-top: 1px; padding-bottom: 1px; }   /* a short window: the chart gives its room to the play and the panel */
   .worm { flex: none; height: 74px; margin: 0 10px; position: relative; background: #00000055; border-top: 2px solid #f2c14e55; cursor: pointer; }
   .worm svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .worm .z { stroke: #ffffff44; stroke-width: 1; stroke-dasharray: 3 3; }
@@ -209,7 +209,7 @@
     <div class="when" id="when"><span id="wday"></span><b id="wgame"></b></div>
   </div>
   <div class="seg" id="seg" aria-live="polite">
-    <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="192" height="108"></canvas><span class="src" id="vsrc"></span></div>
+    <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="256" height="144"></canvas><span class="src" id="vsrc"></span></div>
     <div id="cards"></div>
     <div class="meanwhile" id="mw"></div>
   </div>
@@ -533,7 +533,7 @@
     if (!p || !(BIG.test(p.label) || Math.abs(p.pts) >= 6)) return null;
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
     var turnover = /interception|fumble recovery|forced fumble|sack|pick-six|interception return/i.test(p.label) && def;
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover);
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { l: (g.game || '').replace('@', ' @ '), r: p.clk || '' });
   }
   function retroPlay(i, sc) {
     $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held');
