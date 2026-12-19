@@ -1,7 +1,7 @@
 /* Home: "My News" - a full-screen list of everyone on the selected manager's roster with their latest news from Sleeper's own feed.
  * Each card shows the newest blurb; the right arrow steps back to older blurbs, the left arrow forward to newer ones. */
 (function () {
-  var slots = [], G = 'https://api.sleeper.app/v1', GQL = 'https://api.sleeper.app/graphql', btn = document.getElementById('newsb'), W = null, data = null, loading = null, ov = null;
+  var slots = [], G = 'https://api.sleeper.app/v1', GQL = 'https://api.sleeper.app/graphql', btn = document.getElementById('newsb'), W = null, data = null, loading = null, ov = null, sel = '', RS = [], UM = {}, myRid = null;
   if (!btn) return;
   var SRC = { rotoballer: 'RotoBaller', fantasy_pros: 'FantasyPros', rotoworld: 'Rotoworld', nbc: 'NBC Sports', espn: 'ESPN', yahoo: 'Yahoo Sports', rotowire: 'RotoWire', fantasylabs: 'FantasyLabs' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -15,9 +15,11 @@
     var H = window.DTFHomeMatchup; if (!H || !H.me) return Promise.resolve(null);
     return H.me(league()).then(function (w) {
       if (!w) return null; W = w;
-      return Promise.all([get(G + '/league/' + w.lid + '/rosters'), get(G + '/league/' + w.lid).catch(function () { return {}; })]).then(function (a) {
-        var rs = a[0]; slots = (a[1] && a[1].roster_positions) || [];
+      return Promise.all([get(G + '/league/' + w.lid + '/rosters'), get(G + '/league/' + w.lid).catch(function () { return {}; }), get(G + '/league/' + w.lid + '/users').catch(function () { return []; })]).then(function (a) {
+        var rs = a[0]; RS = rs; UM = {}; (a[2] || []).forEach(function (u) { UM[u.user_id] = u; }); slots = (a[1] && a[1].roster_positions) || [];
         var mine = rs.filter(function (r) { return (w.uid && r.owner_id === w.uid) || (!w.uid && w.rid && String(r.roster_id) === String(w.rid)); })[0];
+        if (mine) myRid = mine.roster_id;
+        if (sel) mine = rs.filter(function (r) { return String(r.roster_id) === String(sel); })[0] || mine;
         return mine ? { ids: (mine.players || []).slice(), starters: mine.starters || [], reserve: mine.reserve || [] } : null;
       });
     });
@@ -56,7 +58,7 @@
   var PC = { QB: '#dc2626', RB: '#16a34a', WR: '#2563eb', TE: '#eab308', K: '#9333ea', DEF: '#8b4513' };
   var CSS = '#mynews{position:fixed;inset:0;z-index:2147483100;display:flex;flex-direction:column;background:var(--dtf-bg,#0f1115);color:var(--dtf-text,#e8eaf0);opacity:0;transition:opacity .2s;font-family:inherit}#mynews.on{opacity:1}' +
     '#mynews .hd{flex:none;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--dtf-border,#262b36)}#mynews .hd b{flex:1;font-size:1.15rem;font-weight:800}#mynews .hd small{display:block;font-size:.72rem;font-weight:600;color:var(--dtf-dim,#9aa1b0)}' +
-    '#mynews .x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--dtf-panel,#171a21);color:inherit;font-size:1.1rem;cursor:pointer}' +
+    '#mynews .ms{font:inherit;font-weight:800;color:inherit;background:transparent url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'8\'%3E%3Cpath d=\'M1 1l5 5 5-5\' fill=\'none\' stroke=\'%238a93aa\' stroke-width=\'2\' stroke-linecap=\'round\'/%3E%3C/svg%3E") no-repeat right center;border:0;padding:0 18px 0 0;appearance:none;-webkit-appearance:none;max-width:100%;cursor:pointer;text-overflow:ellipsis}#mynews .x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--dtf-panel,#171a21);color:inherit;font-size:1.1rem;cursor:pointer}' +
     '#mynews .ls{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}' +
     '#mynews .hr{cursor:pointer}#mynews .em{padding:40px 10px;text-align:center;color:var(--dtf-dim,#9aa1b0)}' +
     '#mynews .cd{border:1px solid var(--dtf-border,#262b36);border-radius:14px;background:var(--dtf-panel,#171a21);padding:8px 6px 8px 10px}' +
@@ -78,6 +80,13 @@
       (m ? '<div class="tx" tabindex="0">' + esc(m.description || '') + (m.analysis ? ' ' + esc(m.analysis) : '') + '</div>' : '<div class="no">No recent news</div>') +
       '<div class="ft"><span class="ct">' + (tot > 1 ? (p.i + 1) + ' of ' + tot : '') + '</span>' + tag + '</div></div></div>';
   }
+  // the title becomes a manager picker: My News, or any other team's roster
+  function tName(r) { var u = UM[r.owner_id] || {}; return (u.metadata && u.metadata.team_name) || u.display_name || ('Team ' + r.roster_id); }
+  function hdSel(el) {
+    var b = el.querySelector('.hd b'); if (!b || el.querySelector('.ms') || RS.length < 2) return;
+    var others = RS.filter(function (r) { return String(r.roster_id) !== String(myRid); }).sort(function (a, c) { return tName(a).localeCompare(tName(c)); });
+    b.innerHTML = '<select class="ms" aria-label="Whose news">' + '<option value="">My News</option>' + others.map(function (r) { return '<option value="' + esc(r.roster_id) + '"' + (String(r.roster_id) === String(sel) ? ' selected' : '') + '>' + esc(tName(r)) + '</option>'; }).join('') + '</select>';
+  }
   function paintCard(el, p, k) { el.innerHTML = cardHtml(p, k); }
   function close() { if (!ov) return; var e = ov; ov = null; e.classList.remove('on'); document.documentElement.style.overflow = ''; setTimeout(function () { e.remove(); }, 200); document.removeEventListener('keydown', key, true); }
   function key(e) { if (e.key === 'Escape' && !document.getElementById('dtfn')) close(); }
@@ -89,11 +98,21 @@
     document.body.appendChild(ov); document.documentElement.style.overflow = 'hidden'; document.addEventListener('keydown', key, true);
     var mine = ov, ls = ov.querySelector('.ls'); ov.querySelector('.x').addEventListener('click', close);
     requestAnimationFrame(function () { mine.classList.add('on'); });
-    load().then(function (list) {
-      if (ov !== mine) return;
-      if (!list.length) { ls.innerHTML = '<div class="em">No roster found. Pick your team on Home first.</div>'; return; }
-      ls.innerHTML = list.map(function (p, k) { return '<div class="cd" data-k="' + k + '">' + cardHtml(p, k) + '</div>'; }).join('');
-    }, function () { if (ov === mine) ls.innerHTML = '<div class="em">Couldn’t load news right now. Try again in a moment.</div>'; });
+    var skel = ls.innerHTML;
+    function show() {
+      load().then(function (list) {
+        if (ov !== mine) return;
+        hdSel(mine);
+        if (!list.length) { ls.innerHTML = '<div class="em">No roster found. Pick your team on Home first.</div>'; return; }
+        ls.innerHTML = list.map(function (p, k) { return '<div class="cd" data-k="' + k + '">' + cardHtml(p, k) + '</div>'; }).join('');
+        ls.scrollTop = 0;
+      }, function () { if (ov === mine) ls.innerHTML = '<div class="em">Couldn’t load news right now. Try again in a moment.</div>'; });
+    }
+    show();
+    mine.addEventListener('change', function (e) {
+      if (!e.target.classList.contains('ms')) return;
+      sel = e.target.value; data = null; loading = null; ls.innerHTML = skel; show();
+    });
     ls.addEventListener('click', function (e) {
       var h = e.target.closest && e.target.closest('.hr');   // the headline row (position tag + title) opens that player's card
       if (h && data) {
@@ -111,5 +130,5 @@
   btn.addEventListener('click', open);
   // show the button once we know whose roster this is, and warm the data
   function ready() { var H = window.DTFHomeMatchup; if (!H || !H.me) return setTimeout(ready, 200); H.me(league()).then(function (w) { btn.hidden = !w; if (w) setTimeout(load, 1500); }, function () {}); }
-  ready(); window.addEventListener('dtf:me', function () { data = null; loading = null; ready(); });
+  ready(); window.addEventListener('dtf:me', function () { sel = ''; data = null; loading = null; ready(); });
 })();
