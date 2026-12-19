@@ -157,7 +157,7 @@
     <button id="prev" aria-label="Previous play"><svg viewBox="0 0 24 24"><path d="M17 4v16L6 12z"/></svg></button>
     <button id="pp" class="p" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg></button>
     <button id="next" aria-label="Next play"><svg viewBox="0 0 24 24"><path d="M7 4v16l11-8z"/></svg></button>
-    <button id="mu" class="mu off" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="M3.5 3.5l17 17"/></svg></button>
+    <button id="mu" class="mu" aria-label="Music"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="M3.5 3.5l17 17"/></svg></button>
   </div>
   <div class="sheet" id="sheet" hidden></div>
   <div class="cover" id="cover">
@@ -527,12 +527,12 @@
       if (st === 1 && !began) { began = true; clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) go(i + 1); }, (len + 0.6) * 1000); }
       if (st === 0) { clearTimeout(clipWatch); if (!paused) go(i + 1); }
     };
-    try { if (muted) rec.p.mute(); else rec.p.unMute(); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return asCard(i); }
+    try { rec.p.mute(); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return asCard(i); }
     // a clip that has not started in a few seconds is skipped (and its card shows) so nothing can stall the recap
     clipWatch = setTimeout(function () { if (idx === i && !began && !paused) { try { rec.p.pauseVideo(); } catch (e) { /* gone */ } $('vid').classList.remove('on'); asCard(i); } }, START_WAIT * 1000);
   }
   function finish() {
-    ended = true; cursor(seq.length); drawBoard(A.fin, B.fin, A.fin - (seq.length ? seq[seq.length - 1].m.score.A : 0), B.fin - (seq.length ? seq[seq.length - 1].m.score.B : 0));
+    ended = true; musicStop(); cursor(seq.length); drawBoard(A.fin, B.fin, A.fin - (seq.length ? seq[seq.length - 1].m.score.A : 0), B.fin - (seq.length ? seq[seq.length - 1].m.score.B : 0));
     setTimeout(function () { if (ended) showEnd(); }, 1500);
   }
   function showEnd() {
@@ -545,13 +545,13 @@
     $('rcl').href = '/SleeperLiveRumbles/rumbles.html?season=' + (league.season || '') + '&wp=' + week + '.' + A.rid + '.' + B.rid;
     $('end').hidden = false;
   }
-  function begin() { $('cover').hidden = true; $('end').hidden = true; started = true; ended = false; paused = false; ppIcon(); go(0); }
-  var muted = true;
+  function begin() { $('cover').hidden = true; $('end').hidden = true; started = true; ended = false; paused = false; ppIcon(); musicStart(); go(0); }
+  var muted = false;
   function ppIcon() { $('pp').innerHTML = paused ? '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
   function current() { return ['ytA', 'ytB'].map(function (k) { return pool[k]; }).filter(function (r) { return r && r.playing; })[0]; }
   function toggle() {
     if (!started) return begin();
-    paused = !paused; ppIcon(); var r = current();
+    paused = !paused; ppIcon(); musicPause(); var r = current();
     if (paused) { clearTimers(); if (r) try { r.p.pauseVideo(); } catch (e) { /* gone */ } }
     else if (r) { try { r.p.playVideo(); } catch (e) { go(idx + 1); } }
     else go(idx + 1);
@@ -565,7 +565,7 @@
   }
   $('sheet').addEventListener('click', function (e) {
     var w = e.target.closest('[data-w]'), m = e.target.closest('[data-id]');
-    if (w) { $('sheet').hidden = true; stop(); $('cover').hidden = false; $('end').hidden = true; loadWeek(+w.getAttribute('data-w')).catch(function (er) { $('cst').textContent = String(er.message || er); }); }
+    if (w) { $('sheet').hidden = true; stop(); musicStop(); musicIntro(); $('cover').hidden = false; $('end').hidden = true; loadWeek(+w.getAttribute('data-w')).catch(function (er) { $('cst').textContent = String(er.message || er); }); }
     if (m) { $('sheet').hidden = true; choose(+m.getAttribute('data-id')); begin(); }
   });
   $('cml').addEventListener('click', function (e) { var m = e.target.closest('[data-id]'); if (m) choose(+m.getAttribute('data-id')); });
@@ -573,16 +573,16 @@
   $('ttl').addEventListener('click', sheet);
   $('go').addEventListener('click', begin);
   $('again').addEventListener('click', begin);
-  $('other').addEventListener('click', function (e) { e.preventDefault(); stop(); $('end').hidden = true; $('cover').hidden = false; drawCover(); });
+  $('other').addEventListener('click', function (e) { e.preventDefault(); stop(); $('end').hidden = true; $('cover').hidden = false; drawCover(); musicStop(); musicIntro(); });
   $('pp').addEventListener('click', toggle);
   $('next').addEventListener('click', function () { if (started) go(idx + 1); });
   $('prev').addEventListener('click', function () { if (started) go(Math.max(0, idx - 1)); });
-  $('mu').addEventListener('click', function () { muted = !muted; $('mu').classList.toggle('off', muted); var r = current(); if (r) try { if (muted) r.p.mute(); else r.p.unMute(); } catch (e) { /* gone */ } });
+  $('mu').addEventListener('click', function () { muted = !muted; musicVol(); this.classList.toggle('off', muted); this.setAttribute('aria-pressed', muted); });
   $('seg').addEventListener('click', function (e) { if (started && !e.target.closest('a')) go(idx + 1); });
   $('worm').addEventListener('click', function (e) {
     if (!seq.length) return; var r = this.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000, best = 0, bd = 1e9;
     seq.forEach(function (s, i) { var d = Math.abs(span.X(s.m.sec) - x); if (d < bd) { bd = d; best = i; } });
-    if (!started) { $('cover').hidden = true; started = true; paused = false; ppIcon(); }
+    if (!started) { $('cover').hidden = true; started = true; paused = false; ppIcon(); musicStart(); }
     go(best);
   });
   document.addEventListener('keydown', function (e) {
@@ -590,6 +590,42 @@
   });
   // for tests: the built sequence of the current matchup
   window.__dtfMatchupRecap = function () { return { week: week, matchup: mid, A: A && A.name, B: B && B.name, final: [A && A.fin, B && B.fin], plays: seq.map(function (s) { return { sec: s.m.sec, game: s.m.game, video: s.m.clips.length ? s.m.clips[0].id : null, score: s.m.score, plays: s.m.plays.map(function (p) { return [p.side, nameOf(p.sid), p.label, p.pts]; }) }; }) }; };
+  // ---- the soundtrack, the same as the weekly recap's: 17 tracks cut from one mix (/audio/recap/t01.mp3 ...). Track 1 loops under the start
+  // card; Watch crossfades to a random other track, and another random one follows each time a track ends, until the recap is over.
+  // YouTube clips are muted, so this is the only sound; the speaker button mutes it.
+  var MUSIC = { n: 17, a: null, mode: '', cur: 0, vol: .6, all: [] };
+  function mTrack(i) { return '/audio/recap/t' + (i < 10 ? '0' : '') + i + '.mp3'; }
+  function mVol() { return muted ? 0 : MUSIC.vol; }
+  function mFade(a, to, ms, done) {
+    clearInterval(a._f); var from = a.volume, t0 = performance.now();
+    a._f = setInterval(function () { var k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(a._f); if (done) done(); } }, 50);
+  }
+  function musicVol() {   // mute and unmute every track still sounding (the one fading out too); `muted` as well as volume, because phones ignore a media element's volume
+    MUSIC.all = MUSIC.all.filter(function (a) { return !a.ended && !a._gone; });
+    MUSIC.all.forEach(function (a) { a.muted = muted; if (MUSIC.a === a) { clearInterval(a._f); a.volume = muted ? 0 : MUSIC.vol; } });
+  }
+  function musicPause() { var a = MUSIC.a; if (!a || MUSIC.mode !== 'recap') return; if (paused) a.pause(); else { var p = a.play(); if (p && p.catch) p.catch(function () { /* needs a tap */ }); } }
+  function musicIntro() {
+    if (MUSIC.a || started) return;
+    var a = new Audio(mTrack(1)); a.loop = true; a.volume = 0; a.muted = muted; MUSIC.all.push(a); MUSIC.a = a; MUSIC.mode = 'intro';
+    var p = a.play();
+    if (p && p.then) p.then(function () { mFade(a, mVol(), 1500); }, function () {   // the browser wants a tap first: start on the first one
+      if (MUSIC.a === a) MUSIC.a = null;
+      var once = function (e) { if (e.target && e.target.closest && e.target.closest('#go')) return; document.removeEventListener('pointerdown', once, true); document.removeEventListener('keydown', once, true); musicIntro(); };
+      document.addEventListener('pointerdown', once, true); document.addEventListener('keydown', once, true);
+    });
+  }
+  function musicStart() {   // a random track (never track 1, never the one that just played)
+    var old = MUSIC.a; if (old) { mFade(old, 0, 700, function () { old.pause(); old._gone = true; }); }
+    var k; do { k = 2 + Math.floor(Math.random() * (MUSIC.n - 1)); } while (k === MUSIC.cur && MUSIC.n > 2);
+    MUSIC.cur = k;
+    var a = new Audio(mTrack(k)); a.volume = 0; a.muted = muted; MUSIC.all.push(a); a.onended = function () { if (MUSIC.a === a && started && !ended) musicStart(); };
+    MUSIC.a = a; MUSIC.mode = 'recap';
+    var p = a.play(); if (p && p.then) p.then(function () { if (MUSIC.a === a) mFade(a, mVol(), 900); if (paused) a.pause(); }, function () { /* blocked */ });
+  }
+  function musicStop() { var a = MUSIC.a; MUSIC.a = null; MUSIC.mode = ''; if (a) mFade(a, 0, 1200, function () { a.pause(); a._gone = true; }); }
+  window.__dtfMusic = function () { var a = MUSIC.a; return a ? { mode: MUSIC.mode, src: a.src.replace(location.origin, ''), paused: a.paused, muted: a.muted } : null; };   // for tests
+  musicIntro();
   boot();
 })();
 </script>
