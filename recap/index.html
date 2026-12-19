@@ -335,7 +335,7 @@
   <div class="cover" id="cover">
     <div id="cvp"></div><a class="cvn" href="/">&larr; Hub</a>
     <div class="cvb"><div class="st"><span id="cst">Loading&hellip;</span> <span class="dim" id="cs"></span></div>
-    <button id="go" disabled>&#9654; Watch</button><span class="kb">← → move · space pause</span><i hidden id="cw"></i><i hidden id="ch"></i></div>
+    <button id="go" disabled>&#9654; Watch</button><a id="mrl" href="/recap/matchup/" hidden>Your matchup, play by play &rarr;</a><span class="kb">← → move · space pause</span><i hidden id="cw"></i><i hidden id="ch"></i></div>
   </div>
 </div></div>
 <script>
@@ -373,7 +373,7 @@
     })(0);
   }
   function init() {
-    var t = 'Week ' + D.week + ' recap'; document.title = t + ' · Rumble Hub'; $('ch').textContent = t; $('ttl').textContent = t; $('cw').textContent = D.week;
+    var t = 'Week ' + D.week + ' recap'; document.title = t + ' · Rumble Hub'; $('ch').textContent = t; $('ttl').textContent = t; $('cw').textContent = D.week; $('mrl').href = '/recap/matchup/?week=' + D.week; $('mrl').hidden = false;
     var h = /#(\d+)/.exec(location.hash); startAt = h ? Number(h[1]) : null;
     $('cs').textContent = '\u00b7 ' + fmt(D.seconds || 0) + (D.generatedAt ? ' \u00b7 built ' + new Date(D.generatedAt).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' ET' : ''); $('cst').textContent = 'Ready'; $('go').disabled = false;
     segs = raw.filter(function (x) { return x.type === 'intro'; }); drawBars(raw.length);

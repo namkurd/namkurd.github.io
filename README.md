@@ -52,6 +52,16 @@ Only **public** channels are read. This repo and site are public, so what ends u
 
 DTF Club is the default league. **League menu > League: ...** (or the league button beside the recap pill on Home) adds a Sleeper league by its league ID and switches between saved leagues. They are stored on the phone as `dtf.leagues` (`[{id, name, season, avatar}]`) and `dtf.league` (the active id; empty = DTF Club); `DTF.league()`, `DTF.leagues()`, `DTF.setLeague(id)`, `DTF.addLeague(id)`, `DTF.removeLeague(id)` and a `dtf:league` event expose them. Tools load their league when they open, so switching reloads the page. Only tools marked `"leagues": true` in `tools.json` (Rumble Central) appear for another league; the rest are DTF Club's own history. Rumble Central builds a saved league's standings from Sleeper, uses that league's own scoring, and has none of the DTF Club house rules (no QB-injury replacement anywhere).
 
+## Matchup recap (`/recap/matchup/`)
+
+One head-to-head, play by play: every scoring play of both starting lineups in the order it happened, with the running score, the game and game clock, and a margin chart (tap it to jump). **Big plays** (4+ points, touchdowns, turnovers) or **Every scoring play** (2+). Smaller plays are not shown but still count toward the score, so the score is always right, and it lands on Sleeper's official final (stat corrections and commissioner overrides included).
+
+The page builds everything in the viewer's browser from files that already exist, so there is no job and nothing to run: Rumble Central's `wp_timeline/week_N.json` (the plays), `wp_clips/week_N.json` (the clips) and `epa_weekly.json` (player names), plus Sleeper's matchups, users and rosters. Weeks appear once Rumble Central's timeline has them (the day after the week's last game).
+
+Video: a play plays its clip when one will play inside the page. STACKED film never embeds, so it is only a "Film of this play on YouTube" link. Clips that refuse to embed are skipped, and a clip that has not started after 4 seconds shows as the play's card, so the recap never stalls. Two YouTube players take turns, so the next clip loads while this one plays. What refuses to embed is remembered in `localStorage["rumbles.embed"]`, shared with `/recap` and Rumble Central. Nothing is downloaded or re-hosted.
+
+Links: `?week=14&m=<matchup id>&mode=all`. With no `m`, it opens the matchup of "You" (`dtf.me`). The weekly recap's start card links here. DTF Club only for now, because the timeline and clips are built for this league's lineups.
+
 ## Champions & Sackos (`/champions/`)
 
 `champions/data.json` has one entry per season (champion + team name, sacko). Add the new season at the top each year. Photos go in `champions/photos/` and are listed under `champion.photos` / `sacko.photos` as `{"src": "/champions/photos/2025-champion.jpg", "caption": "..."}`; the first one is the big photo, and a year with photos expands to show them all. The Home screen shows a wide tile with the latest champion and sacko. Sacko years before 2013 are not recorded.

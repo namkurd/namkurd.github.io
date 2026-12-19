@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matchup Recap</title>
+<meta name="description" content="One head-to-head, play by play: every scoring play of both lineups in the order it happened, with video where a clip plays here.">
+<meta name="theme-color" content="#2c1306">
+<meta property="og:title" content="Rumble Hub matchup recap">
+<meta property="og:description" content="Every scoring play of a head-to-head, in order, with the running score.">
+<link rel="stylesheet" href="/shell/tokens.css">
+<link rel="preload" href="/recap/fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-style: normal; font-display: swap; src: url(/recap/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-style: normal; font-display: swap; src: url(/recap/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800 900; font-style: normal; font-display: swap; src: url(/recap/fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); }
+  /* the same late-night highlight-show studio as /recap: brown-orange stage, red title bars, black name bars, cream score cells */
+  :root { --gold: #f2c14e; --cream: #f6e7b9; --ink: #120a04; --red: #d02027; --red2: #8f0f14; --win: #1f8a3c;
+    --a: #4fc3f7; --b: #ff8a65;   /* the two sides: left (A) and right (B) */
+    --cond: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Impact, system-ui, sans-serif; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #060403; overflow: hidden; font-family: var(--cond); -webkit-tap-highlight-color: transparent; }
+  .app { height: 100dvh; display: flex; align-items: center; justify-content: center; }
+  .stage { position: relative; width: min(100vw, 470px); height: min(100dvh, 880px); display: flex; flex-direction: column; color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none;
+    background: linear-gradient(180deg, #2c1306 0%, #7a3a12 20%, #bb5f26 55%, #cf822e 100%); }
+  .stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .45; background:
+    repeating-linear-gradient(0deg, transparent 0 3px, #0000000d 3px 4px), radial-gradient(120% 50% at 50% 0%, #ffd78a55, transparent 70%); }
+  @media (min-width: 520px) { .stage { border: 2px solid var(--red); box-shadow: 0 30px 80px -30px #000, 0 0 0 4px var(--gold); height: min(94dvh, 880px); } }
+  button { font-family: var(--cond); }
+  button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .top { position: relative; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 8px 6px 12px; flex: none; font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; }
+  .top a, .top button { color: var(--cream); text-decoration: none; font-weight: 700; flex: none; background: none; border: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; padding: 4px; }
+  .top .ttl { flex: 1; min-width: 0; color: var(--gold); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; border-bottom: 2px solid #f2c14e55; }
+  .top .ttl::after { content: " \25BE"; font-size: .8em; }
+  .top span { color: var(--cream); font-variant-numeric: tabular-nums; flex: none; min-width: 44px; text-align: right; }
+  /* scoreboard: a black bar per side, cream score cell */
+  .board { flex: none; padding: 0 10px; display: flex; flex-direction: column; gap: 3px; position: relative; }
+  .side { display: grid; grid-template-columns: 6px 34px 1fr auto; align-items: center; gap: 8px; background: var(--ink); border-bottom: 2px solid var(--gold); padding-right: 0; transition: background .3s; }
+  .side .bar { align-self: stretch; } .side.A .bar { background: var(--a); } .side.B .bar { background: var(--b); }
+  .side img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #2a1a0e; margin: 4px 0; }
+  .side .nm { min-width: 0; line-height: 1.05; }
+  .side .nm b { display: block; font-size: 1.35rem; font-weight: 900; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side .nm small { display: block; font-size: .85rem; color: #f6e7b9aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
+  .side .sc { align-self: stretch; min-width: 86px; display: flex; align-items: center; justify-content: center; background: var(--cream); color: var(--ink); font-size: 1.9rem; font-weight: 900; font-variant-numeric: tabular-nums; padding: 0 10px; position: relative; }
+  .side .sc.bump { animation: bump .5s ease; }
+  .side.lead .sc { background: var(--gold); }
+  .side .dl { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 6px; font-size: 1.1rem; font-weight: 900; color: var(--gold); opacity: 0; white-space: nowrap; }
+  .side .dl.go { animation: dl 1.4s ease forwards; } .side .dl.neg { color: #ff6b6b; }
+  @keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  @keyframes dl { 0% { opacity: 0; transform: translate(10px, -50%); } 20% { opacity: 1; transform: translate(0, -50%); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(0, -90%); } }
+  .when { display: flex; justify-content: space-between; gap: 8px; background: #00000066; color: var(--cream); font-size: .95rem; letter-spacing: .08em; text-transform: uppercase; padding: 3px 10px; font-variant-numeric: tabular-nums; }
+  .when b { color: var(--gold); font-weight: 800; }
+  /* the play */
+  .seg { position: relative; flex: 1; min-height: 0; padding: 10px 12px 6px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .seg .in { animation: segin .35s ease both; }
+  @keyframes segin { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .seg .in, .side .sc.bump, .side .dl.go { animation: none !important; } .side .dl.go { opacity: 1; } }
+  .vid { position: relative; aspect-ratio: 16 / 9; background: #000; border: 3px solid var(--gold); box-shadow: 0 8px 22px #0009, 0 0 0 2px var(--red2); display: none; }
+  .vid.on { display: block; }
+  .vid .yt, .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .vid .yt { visibility: hidden; } .vid .yt.show { visibility: visible; }
+  .vid .src { position: absolute; left: 0; bottom: 0; background: #000000b0; color: var(--cream); font-size: .8rem; padding: 2px 8px; letter-spacing: .04em; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .card { background: var(--ink); border-bottom: 3px solid var(--gold); box-shadow: 0 8px 22px -10px #000; display: grid; grid-template-columns: 8px 110px 1fr; min-height: 130px; }
+  .vid.on ~ #cards .card { grid-template-columns: 8px 80px 1fr; min-height: 96px; } .vid.on ~ #cards .card .hs { width: 80px; min-height: 96px; }
+  .card .bar { background: var(--a); } .card.B .bar { background: var(--b); }
+  .card .hs { width: 110px; height: 100%; min-height: 130px; background: #2a1a0e center bottom / cover no-repeat; position: relative; }
+  .card .hs.def { background-size: 76%; background-position: center; }
+  .card .tx { padding: 8px 12px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+  .card .who { font-size: .9rem; letter-spacing: .1em; text-transform: uppercase; color: #f6e7b9aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .pl { font-size: 1.7rem; font-weight: 900; text-transform: uppercase; line-height: 1.02; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .wt { font-size: 1.25rem; font-weight: 700; color: var(--cream); line-height: 1.1; }
+  .card .pts { align-self: flex-start; margin-top: 4px; background: var(--gold); color: var(--ink); font-weight: 900; font-size: 1.15rem; padding: 1px 9px; }
+  .card .pts.neg { background: #ff6b6b; }
+  .card + .card { margin-top: -4px; }
+  .td { display: inline-block; background: var(--red); color: #fff; font-size: .9rem; font-weight: 900; padding: 0 6px; margin-left: 6px; vertical-align: 3px; letter-spacing: .06em; }
+  .film { align-self: flex-start; color: var(--cream); font-size: .9rem; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; border: 1px solid #f6e7b966; padding: 2px 8px; margin-top: 4px; }
+  .meanwhile { text-align: center; color: #fff9; font-size: .95rem; letter-spacing: .06em; text-transform: uppercase; min-height: 1.2em; }
+  /* the margin worm: left side above the line, right side below */
+  .worm { flex: none; height: 74px; margin: 0 10px; position: relative; background: #00000055; border-top: 2px solid #f2c14e55; cursor: pointer; }
+  .worm svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .worm .z { stroke: #ffffff44; stroke-width: 1; stroke-dasharray: 3 3; }
+  .worm .ln { fill: none; stroke: var(--cream); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .worm .cur { stroke: var(--gold); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .worm .lab { position: absolute; left: 6px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; }
+  .worm .lab.A { top: 2px; color: var(--a); } .worm .lab.B { bottom: 2px; color: var(--b); }
+  .worm i { position: absolute; width: 7px; height: 7px; border-radius: 50%; transform: translate(-50%, -50%); background: #ffffff55; pointer-events: none; }
+  .worm i.v { background: var(--gold); width: 9px; height: 9px; box-shadow: 0 0 0 2px var(--ink); }
+  .worm i.done { background: #ffffffcc; } .worm i.v.done { background: var(--gold); }
+  /* controls */
+  .ctl { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 12px calc(env(safe-area-inset-bottom) + 12px); border-top: 3px solid var(--red); background: #00000040; }
+  .ctl button { min-width: 52px; height: 44px; border: 2px solid var(--gold); background: var(--ink); color: var(--cream); font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0 8px; letter-spacing: .06em; text-transform: uppercase; font-weight: 800; }
+  .ctl button.p { min-width: 72px; }
+  .ctl svg { width: 22px; height: 22px; fill: currentColor; }
+  .ctl button.mu svg { fill: none; stroke: currentColor; stroke-width: 2; } .ctl button.mu .x { display: none; } .ctl button.mu.off .x { display: inline; } .ctl button.mu.off .w { display: none; }
+  /* sheets, cover, end */
+  .sheet { position: absolute; left: 10px; right: 10px; top: 52px; z-index: 8; background: var(--ink); border: 2px solid var(--gold); box-shadow: 0 20px 40px #000; max-height: 70%; overflow: auto; }
+  .sheet[hidden] { display: none; }
+  .sheet h3 { margin: 0; padding: 8px 12px 4px; color: var(--gold); font-size: .9rem; letter-spacing: .12em; text-transform: uppercase; }
+  .wkrow { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 12px 10px; }
+  .wkrow button { background: none; border: 1px solid #f6e7b955; color: var(--cream); font-size: 1rem; font-weight: 700; padding: 4px 9px; cursor: pointer; }
+  .wkrow button.on { background: var(--red2); border-color: var(--gold); }
+  .mlist button { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #ffffff1a; color: #fff; font-size: 1.15rem; font-weight: 700; padding: 9px 12px; cursor: pointer; }
+  .mlist button.on { background: var(--red2); } .mlist button span:last-child { text-align: right; } .mlist button small { color: var(--gold); font-size: 1rem; font-variant-numeric: tabular-nums; }
+  .mlist button .w { color: var(--gold); }
+  .cover, .end { position: absolute; inset: 0; z-index: 10; background: linear-gradient(180deg, #120703 0%, #3a1a08 60%, #5b2a0d 100%); display: flex; flex-direction: column; overflow: auto; }
+  .cover[hidden], .end[hidden] { display: none; }
+  .cover .hd, .end .hd { background: linear-gradient(180deg, var(--red), var(--red2)); border-bottom: 3px solid var(--gold); padding: calc(env(safe-area-inset-top) + 10px) 14px 8px; }
+  .cover .hd a, .end .hd a { color: var(--cream); text-decoration: none; font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+  .cover .hd b, .end .hd b { display: block; font-size: 2rem; font-weight: 900; text-transform: uppercase; line-height: 1; margin-top: 6px; text-shadow: 0 2px 0 #0006; }
+  .cover .hd span, .end .hd span { display: block; color: var(--cream); font-size: 1rem; letter-spacing: .06em; text-transform: uppercase; margin-top: 2px; }
+  .cover .body, .end .body { flex: 1; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .cover .st { text-align: center; color: var(--cream); font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; }
+  .cover .go, .end .go { align-self: center; padding: 14px 38px; border: 3px solid var(--gold); background: var(--red); color: #fff; font-weight: 900; font-size: 1.3rem; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+  .cover .go:disabled { opacity: .55; cursor: default; background: var(--ink); color: var(--gold); }
+  .modes { display: flex; justify-content: center; gap: 0; }
+  .modes button { background: var(--ink); color: var(--cream); border: 2px solid var(--gold); padding: 6px 14px; font-size: 1rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .modes button + button { border-left: 0; } .modes button.on { background: var(--gold); color: var(--ink); }
+  .cover .mlist, .end .tops { background: #0009; border: 2px solid #f2c14e66; }
+  .end .final { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; background: var(--ink); border-bottom: 3px solid var(--gold); padding: 10px 12px; }
+  .end .final div { text-align: center; } .end .final b { display: block; font-size: 1.4rem; font-weight: 900; text-transform: uppercase; }
+  .end .final big { display: block; font-size: 2.2rem; font-weight: 900; font-variant-numeric: tabular-nums; } .end .final .w big { color: var(--gold); } .end .final em { font-style: normal; color: #fff9; }
+  .end .tops h3 { margin: 0; padding: 8px 12px 2px; color: var(--gold); font-size: .9rem; letter-spacing: .12em; text-transform: uppercase; }
+  .end .tops p { margin: 0; padding: 6px 12px; border-top: 1px solid #ffffff1a; font-size: 1.1rem; display: flex; justify-content: space-between; gap: 8px; }
+  .end .tops p small { color: var(--gold); font-weight: 800; flex: none; }
+  .end .links { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .end .links a { color: var(--cream); font-size: 1rem; letter-spacing: .04em; }
+  .note { color: #fff9; font-size: .9rem; text-align: center; letter-spacing: .02em; }
+</style></head><body class="dtf-page">
+<div class="app"><div class="stage" id="stage">
+  <div class="top"><a href="/recap/" id="back" aria-label="Back to the weekly recap">&larr; Recap</a><button class="ttl" id="ttl" aria-label="Pick a week and matchup">Matchup recap</button><span id="clock"></span></div>
+  <div class="board" id="board">
+    <div class="side A" id="sA"><i class="bar"></i><img alt=""><div class="nm"><b></b><small></small></div><div class="sc"><em class="dl"></em><span>0.00</span></div></div>
+    <div class="side B" id="sB"><i class="bar"></i><img alt=""><div class="nm"><b></b><small></small></div><div class="sc"><em class="dl"></em><span>0.00</span></div></div>
+    <div class="when" id="when"><span id="wday"></span><b id="wgame"></b></div>
+  </div>
+  <div class="seg" id="seg" aria-live="polite">
+    <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><span class="src" id="vsrc"></span></div>
+    <div id="cards"></div>
+    <div class="meanwhile" id="mw"></div>
+  </div>
+  <div class="worm" id="worm" aria-label="Score margin through the week; tap to jump"><svg viewBox="0 0 1000 100" preserveAspectRatio="none"><line class="z" x1="0" x2="1000" y1="50" y2="50"/><path class="ln" id="wl"/><line class="cur" id="wc" y1="0" y2="100"/></svg><span class="lab A" id="wa"></span><span class="lab B" id="wb"></span><div id="dots"></div></div>
+  <div class="ctl">
+    <button id="prev" aria-label="Previous play"><svg viewBox="0 0 24 24"><path d="M17 4v16L6 12z"/></svg></button>
+    <button id="pp" class="p" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg></button>
+    <button id="next" aria-label="Next play"><svg viewBox="0 0 24 24"><path d="M7 4v16l11-8z"/></svg></button>
+    <button id="mu" class="mu off" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="M3.5 3.5l17 17"/></svg></button>
+  </div>
+  <div class="sheet" id="sheet" hidden></div>
+  <div class="cover" id="cover">
+    <div class="hd"><a href="/recap/">&larr; Weekly recap</a><b>Matchup recap</b><span id="cwk">Loading&hellip;</span></div>
+    <div class="body">
+      <div class="mlist" id="cml"></div>
+      <div class="modes" id="modes"><button data-m="big" class="on">Big plays</button><button data-m="all">Every scoring play</button></div>
+      <div class="st" id="cst">Loading&hellip;</div>
+      <button class="go" id="go" disabled>&#9654; Watch</button>
+      <p class="note">Every scoring play of both lineups in the order it happened. A play plays its video when a clip will play on this page; the rest are cards, and the score keeps running either way.</p>
+    </div>
+  </div>
+  <div class="end" id="end" hidden>
+    <div class="hd"><a href="/recap/">&larr; Weekly recap</a><b>Final</b><span id="ewk"></span></div>
+    <div class="body">
+      <div class="final" id="efin"></div>
+      <div class="tops" id="etop"></div>
+      <button class="go" id="again">&#8635; Watch again</button>
+      <div class="links"><a href="#" id="other">Another matchup</a><a href="#" id="rcl">Win-probability replay in Rumble Central</a></div>
+    </div>
+  </div>
+</div></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var SLR = '/SleeperLiveRumbles/', API = 'https://api.sleeper.app/v1';
+  var CARD = 2.6, BIGCARD = 3.6, CLIPMAX = 16, START_WAIT = 4;   // seconds: a card, a touchdown or big card, the longest clip, how long a clip may take to start
+  var NOT_A_PLAY = /scoring adjustment|stat correction|allowed/i;
+  var BIG = /\bTD\b|touchdown|interception|fumble|safety|blocked|-pt (pass|run|catch)/i;
+  // shared with /recap and Rumble Central: clip id -> 1 plays here / 0 refused embedding
+  var EMB = (function () { try { return JSON.parse(localStorage.getItem('rumbles.embed') || '{}') || {}; } catch (e) { return {}; } })();
+  function embSet(id, ok) { EMB[id] = ok ? 1 : 0; try { localStorage.setItem('rumbles.embed', JSON.stringify(EMB)); } catch (e) { /* private mode */ } }
+  function q(k) { var m = new RegExp('[?&]' + k + '=([^&]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
+  function get(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
+  function f2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
+  function sgn(x) { return (x >= 0 ? '+' : '\u2212') + f2(Math.abs(x)); }
+
+  var league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = q('mode') === 'all' ? 'all' : 'big';
+  var TL = null, CL = {}, NM = {}, users = {}, rosters = {};
+  var A = null, B = null, seq = [], idx = -1, paused = false, started = false, ended = false, timer = 0, clipWatch = 0;
+
+  // ------------------------------------------------------------------ data
+  function boot() {
+    var other = (function () { try { return localStorage.getItem('dtf.league') || ''; } catch (e) { return ''; } })();
+    Promise.all([get('/league.json'), get('/managers.json').catch(function () { return { managers: [] }; }), get(SLR + 'wp_timeline/index.json'), get(SLR + 'epa_weekly.json').catch(function () { return {}; })]).then(function (r) {
+      league = r[0]; managers = r[1].managers || []; weeks = (r[2].weeks || []).slice().sort(function (a, b) { return a - b; }); NM = r[3].names || {};
+      if (other && other !== league.league_id) $('cwk').textContent = 'DTF Club only for now';
+      if (!weeks.length) throw new Error('no finished weeks yet');
+      week = parseInt(q('week'), 10); if (weeks.indexOf(week) < 0) week = weeks[weeks.length - 1];
+      return Promise.all([get(API + '/league/' + league.league_id + '/users'), get(API + '/league/' + league.league_id + '/rosters')]);
+    }).then(function (r) {
+      r[0].forEach(function (u) { users[u.user_id] = u; });
+      r[1].forEach(function (x) { rosters[x.roster_id] = x; });
+      return loadWeek(week);
+    }).catch(function (e) { $('cst').textContent = 'Could not load the recap (' + (e && e.message || e) + ')'; });
+  }
+  function teamOf(rid) {
+    var r = rosters[rid] || {}, u = users[r.owner_id] || {}, m = managers.filter(function (x) { return x.roster_id === rid; })[0];
+    var md = u.metadata || {};
+    return { rid: rid, name: m ? m.name : (u.display_name || 'Team ' + rid), team: md.team_name || u.display_name || '',
+      av: md.avatar || (u.avatar ? 'https://sleepercdn.com/avatars/thumbs/' + u.avatar : '') };
+  }
+  function loadWeek(w) {
+    week = w; $('cwk').textContent = 'Week ' + w; $('cst').textContent = 'Loading week ' + w + '\u2026'; $('go').disabled = true;
+    return Promise.all([get(SLR + 'wp_timeline/week_' + w + '.json'), get(SLR + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w)]).then(function (r) {
+      TL = r[0]; CL = r[1].clips || {};
+      var by = {};
+      r[2].forEach(function (x) { if (x.matchup_id == null) return; (by[x.matchup_id] = by[x.matchup_id] || []).push(x); });
+      matchups = Object.keys(by).map(function (k) { var p = by[k].sort(function (a, b) { return a.roster_id - b.roster_id; }); return { id: +k, a: p[0], b: p[1] }; }).filter(function (m) { return m.a && m.b; });
+      matchups.sort(function (x, y) { return x.id - y.id; });
+      var want = parseInt(q('m'), 10), me = meRoster();
+      var pick = matchups.filter(function (m) { return m.id === want; })[0] || matchups.filter(function (m) { return m.a.roster_id === me || m.b.roster_id === me; })[0] || matchups[0];
+      if (!pick) throw new Error('no matchups in week ' + w);
+      choose(pick.id);
+    });
+  }
+  function meRoster() {
+    try { var me = JSON.parse(localStorage.getItem('dtf.me') || 'null'); if (!me) return 0; var m = managers.filter(function (x) { return x.id === me.id; })[0]; return m ? m.roster_id : 0; } catch (e) { return 0; }
+  }
+
+  // ------------------------------------------------------------------ the sequence
+  // A clip that can play on this page: not STACKED (their film never embeds), not marked refused, not known refused in this browser.
+  function playableClips(c) {
+    if (!c) return [];
+    return [c].concat(c.alt || []).filter(function (x) { return x && x.id && !/^STACKED/i.test(x.c || '') && x.b !== 1 && EMB[x.id] !== 0; });
+  }
+  function film(c) { if (!c) return null; var x = /^STACKED/i.test(c.c || '') ? c : c.x; return x && x.id ? 'https://www.youtube.com/watch?v=' + x.id + '&t=' + Math.floor(x.s || 0) : null; }
+  function gameOf(sid) { var team = (TL.tm || {})[sid] || sid; return { team: team, game: (TL.tg || {})[team] }; }
+  function clockAt(game, sec) {   // -> "Q3 10:05" from the game's clock samples [[sec, permille of the game left], ...]
+    var g = (TL.g || {})[game]; if (!g || !g.clk || !g.clk.length) return '';
+    var k = g.clk, left = k[k.length - 1][1];
+    for (var i = 0; i < k.length; i++) { if (k[i][0] >= sec) { if (i === 0) left = k[0][1]; else { var a = k[i - 1], b = k[i], t = (sec - a[0]) / Math.max(1, b[0] - a[0]); left = a[1] + (b[1] - a[1]) * t; } break; } }
+    var el = (1000 - left) / 1000 * 60;
+    if (el >= 60) { var z = k.filter(function (x) { return x[1] <= 0; })[0]; return z && sec > z[0] + 30 ? 'OT' : 'Q4 0:00'; }
+    var qn = Math.min(4, Math.floor(el / 15) + 1), rem = Math.max(0, qn * 15 - el), mm = Math.floor(rem), ss = Math.floor((rem - mm) * 60);
+    return 'Q' + qn + ' ' + mm + ':' + ('0' + ss).slice(-2);
+  }
+  function dayAt(sec) {
+    try { return new Date(TL.t0 + sec * 1000).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET'; } catch (e) { return ''; }
+  }
+  function nameOf(sid) { var n = NM[sid]; return n ? n[0] : sid; }
+  function isDef(sid) { var n = NM[sid]; return /^[A-Z]{2,4}$/.test(sid) || (n && n[1] === 'DEF'); }
+  function shot(sid) { return isDef(sid) ? 'https://sleepercdn.com/images/team_logos/nfl/' + sid.toLowerCase() + '.png' : 'https://sleepercdn.com/content/nfl/players/thumb/' + sid + '.jpg'; }
+
+  function choose(id) {
+    stop(); mid = id; var m = matchups.filter(function (x) { return x.id === id; })[0];
+    A = teamOf(m.a.roster_id); B = teamOf(m.b.roster_id);
+    A.ids = {}; B.ids = {}; (m.a.starters || []).forEach(function (p) { A.ids[p] = 1; }); (m.b.starters || []).forEach(function (p) { B.ids[p] = 1; });
+    A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points;
+    build(); drawCover(); drawBoard(0, 0); drawWorm();
+    var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
+  }
+  function build() {
+    // every event of either lineup, in order; plays at the same moment of the same game become one "moment" (a TD pass and its catch)
+    var ev = (TL.ev || []).filter(function (e) { return A.ids[e[1]] || B.ids[e[1]]; }).slice().sort(function (x, y) { return x[0] - y[0]; });
+    var run = { A: 0, B: 0 }, moments = [], pend = { A: 0, B: 0, n: 0 };
+    A.line = [[0, 0]];
+    ev.forEach(function (e) {
+      var side = A.ids[e[1]] ? 'A' : 'B', pts = e[2], lab = e[3] || '';
+      run[side] += pts; A.line.push([e[0], run.A - run.B]);
+      var c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
+      var worthy = !NOT_A_PLAY.test(lab) && (Math.abs(pts) >= (mode === 'big' ? 4 : 2) || BIG.test(lab) && Math.abs(pts) >= 1);
+      if (!worthy && !(clips.length && Math.abs(pts) >= 1.5)) { pend[side] += pts; pend.n++; return; }
+      var g = gameOf(e[1]), last = moments[moments.length - 1];
+      var play = { sid: e[1], side: side, pts: pts, label: lab, clips: clips, film: film(c) };
+      if (last && last.sec === e[0] && last.game === g.game) { last.plays.push(play); if (!last.clips.length && clips.length) last.clips = clips; if (!last.film) last.film = play.film; }
+      else moments.push({ sec: e[0], game: g.game, plays: [play], clips: clips, film: play.film, before: { A: pend.A, B: pend.B, n: pend.n } });
+      var mm = moments[moments.length - 1]; mm.score = { A: run.A, B: run.B }; pend = { A: 0, B: 0, n: 0 };
+    });
+    // reconcile to Sleeper's official finals (stat corrections, commissioner overrides)
+    var fA = A.final != null ? A.final : run.A, fB = B.final != null ? B.final : run.B;
+    A.endBefore = { A: pend.A + (fA - run.A), B: pend.B + (fB - run.B), n: pend.n };
+    A.line.push([A.line.length ? A.line[A.line.length - 1][0] + 1 : 1, fA - fB]);
+    seq = moments.map(function (m) {
+      var big = m.plays.some(function (p) { return BIG.test(p.label) || Math.abs(p.pts) >= 6; });
+      return { m: m, dur: m.clips.length ? CLIPMAX : big ? BIGCARD : CARD };
+    });
+    A.fin = fA; B.fin = fB;
+  }
+
+  // ------------------------------------------------------------------ drawing
+  function drawCover() {
+    $('ttl').textContent = 'Week ' + week + ' \u00b7 ' + A.name + ' vs ' + B.name;
+    $('cml').innerHTML = matchups.map(function (m) {
+      var a = teamOf(m.a.roster_id), b = teamOf(m.b.roster_id), pa = m.a.custom_points != null ? m.a.custom_points : m.a.points, pb = m.b.custom_points != null ? m.b.custom_points : m.b.points;
+      return '<button data-id="' + m.id + '"' + (m.id === mid ? ' class="on"' : '') + '><span' + (pa > pb ? ' class="w"' : '') + '>' + esc(a.name) + '</span><small>' + f2(pa) + ' \u2013 ' + f2(pb) + '</small><span' + (pb > pa ? ' class="w"' : '') + '>' + esc(b.name) + '</span></button>';
+    }).join('');
+    var nv = seq.filter(function (s) { return s.m.clips.length; }).length, secs = seq.reduce(function (t, s) { return t + (s.m.clips.length ? 12 : s.dur); }, 0);
+    $('cst').textContent = seq.length + ' plays \u00b7 ' + nv + ' with video \u00b7 about ' + Math.max(1, Math.round(secs / 60)) + ' min';
+    $('go').disabled = !seq.length;
+    [].forEach.call($('modes').children, function (b) { b.classList.toggle('on', b.getAttribute('data-m') === mode); });
+    // warm up the first clips so the first cut is quick
+    var first = seq.filter(function (s) { return s.m.clips.length; })[0]; if (first) prepare(first);
+  }
+  function side(el, t) {
+    el.querySelector('img').src = t.av || '/shell/icons/favicon.svg'; el.querySelector('b').textContent = t.name; el.querySelector('small').textContent = t.team;
+  }
+  function drawBoard(a, b, dA, dB) {
+    side($('sA'), A); side($('sB'), B);
+    [['sA', a, dA], ['sB', b, dB]].forEach(function (x) {
+      var el = $(x[0]), sc = el.querySelector('.sc'), sp = sc.querySelector('span'), dl = sc.querySelector('.dl');
+      sp.textContent = f2(x[1]);
+      if (x[2]) { sc.classList.remove('bump'); dl.classList.remove('go'); void sc.offsetWidth; sc.classList.add('bump'); dl.textContent = sgn(x[2]); dl.classList.toggle('neg', x[2] < 0); dl.classList.add('go'); }
+    });
+    $('sA').classList.toggle('lead', a > b + 0.004); $('sB').classList.toggle('lead', b > a + 0.004);
+  }
+  var span = { t0: 0, t1: 1, max: 1 };
+  function wx(sec) { return (sec - span.t0) / Math.max(1, span.t1 - span.t0) * 1000; }
+  function wy(d) { return 50 - d / span.max * 44; }
+  function drawWorm() {
+    var L = A.line; span.t0 = L[0][0]; span.t1 = L[L.length - 1][0]; span.max = Math.max(10, Math.max.apply(null, L.map(function (p) { return Math.abs(p[1]); })));
+    // the week is days long with long quiet nights: squeeze time so the gaps between games don't eat the chart
+    var secs = L.map(function (p) { return p[0]; }), gaps = [], acc = 0, prev = secs[0];
+    secs.forEach(function (s) { var d = s - prev; acc += Math.min(d, 900); gaps.push(acc); prev = s; });
+    span.map = {}; L.forEach(function (p, i) { span.map[p[0]] = gaps[i]; }); span.t0 = 0; span.t1 = acc || 1;
+    var X = function (sec) { return wx(span.map[sec] != null ? span.map[sec] : squeeze(sec)); };
+    span.X = X;
+    var d = 'M' + L.map(function (p) { return X(p[0]).toFixed(1) + ',' + wy(p[1]).toFixed(1); }).join('L');
+    $('wl').setAttribute('d', d); $('wa').textContent = A.name; $('wb').textContent = B.name;
+    $('dots').innerHTML = seq.map(function (s, i) {
+      var y = wy(s.m.score.A - s.m.score.B);
+      return '<i data-i="' + i + '" class="' + (s.m.clips.length ? 'v' : '') + '" style="left:' + (X(s.m.sec) / 10) + '%;top:' + y + '%"></i>';
+    }).join('');
+    cursor(-1);
+  }
+  function squeeze(sec) {   // a moment between two line points
+    var L = A.line, lo = 0; for (var i = 0; i < L.length; i++) if (L[i][0] <= sec) lo = i; return span.map[L[lo][0]] + Math.min(sec - L[lo][0], 900);
+  }
+  function cursor(i) {
+    var x = i < 0 ? 0 : i >= seq.length ? 1000 : span.X(seq[i].m.sec);
+    $('wc').setAttribute('x1', x); $('wc').setAttribute('x2', x);
+    [].forEach.call($('dots').children, function (d, k) { d.classList.toggle('done', k <= i); });
+  }
+  function fitNames() {   // a long name shrinks (down to 60%) rather than ending in an ellipsis
+    [].forEach.call(document.querySelectorAll('#cards .pl'), function (el) { var k = 1, base = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > el.clientWidth + 1 && k > .6) { k -= .05; el.style.fontSize = (base * k) + 'px'; } });
+  }
+  function card(p) {
+    var t = p.side === 'A' ? A : B, def = isDef(p.sid), td = /\bTD\b|touchdown/i.test(p.label);
+    var lab = p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim();
+    return '<div class="card in ' + p.side + '"><i class="bar"></i><div class="hs' + (def ? ' def' : '') + '" style="background-image:url(\'' + shot(p.sid) + '\')"></div>' +
+      '<div class="tx"><div class="who">' + esc(t.name) + (def ? ' \u00b7 D/ST' : '') + '</div><div class="pl">' + esc(nameOf(p.sid)) + '</div>' +
+      '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span></div></div>';
+  }
+
+  // ------------------------------------------------------------------ YouTube: two players, the next clip loads while this one plays
+  var ytApi = null, pool = { ytA: null, ytB: null }, prepared = {};
+  function api() {
+    if (ytApi) return ytApi;
+    ytApi = new Promise(function (res, rej) {
+      if (window.YT && YT.Player) return res(window.YT);
+      var prevCb = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = function () { if (prevCb) prevCb(); res(window.YT); };
+      var sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = rej; document.head.appendChild(sc); setTimeout(rej, 12000);
+    });
+    ytApi.catch(function () { ytApi = null; });
+    return ytApi;
+  }
+  // a slot for a new player: never the one named in `avoid` (the clip playing now); else an empty one, else whichever is not playing
+  function pickSlot(avoid) {
+    var ks = ['ytA', 'ytB'].filter(function (k) { return k !== avoid; });
+    return ks.filter(function (k) { return !pool[k]; })[0] || ks.filter(function (k) { return !pool[k].playing; })[0] || ks[0];
+  }
+  function release(slot) {
+    var r = pool[slot]; if (!r) return;
+    try { r.p && r.p.destroy(); } catch (e) { /* gone */ }
+    if (prepared[r.sec] && prepared[r.sec].slot === slot) delete prepared[r.sec];
+    pool[slot] = null; $(slot).innerHTML = ''; $(slot).classList.remove('show');
+  }
+  // prepare(s): build a hidden player for the segment's first clip that plays here, cued at its start. A clip that refuses to embed falls
+  // to the segment's next clip, then to none (the play shows as a card).
+  function prepare(s, avoid) {
+    if (!s || !s.m.clips.length) return Promise.resolve(null);
+    var have = prepared[s.m.sec]; if (have) return have.p;
+    var slot = pickSlot(avoid); release(slot);
+    var rec = { sec: s.m.sec, slot: slot, playing: false }; pool[slot] = rec;
+    var entry = { slot: slot };
+    entry.p = api().then(function (Y) {
+      return new Promise(function (resolve) {
+        var list = s.m.clips.slice();
+        (function tryNext() {
+          if (pool[slot] !== rec) return resolve(null);   // the slot was taken for another clip meanwhile
+          var c = list.shift(); if (!c) { s.m.clips = []; return resolve(null); }
+          try { rec.p && rec.p.destroy(); } catch (e) { /* gone */ }
+          var host = document.createElement('div'), box = $(slot); box.innerHTML = ''; box.appendChild(host); box.classList.remove('show');
+          var done = false, t = setTimeout(function () { if (!done) { done = true; tryNext(); } }, START_WAIT * 1000);
+          rec.c = c; rec.failed = false;
+          rec.p = new Y.Player(host, { width: '100%', height: '100%', videoId: c.id,
+            playerVars: { start: Math.floor(c.s || 0), end: Math.ceil(c.e || (c.s || 0) + 15), autoplay: 0, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, mute: 1, disablekb: 1, fs: 0, iv_load_policy: 3 },
+            events: {
+              onReady: function () { if (done) return; done = true; clearTimeout(t); resolve(rec); },
+              onError: function () {
+                embSet(c.id, false); s.m.clips = s.m.clips.filter(function (x) { return x.id !== c.id; });
+                if (!done) { done = true; clearTimeout(t); return tryNext(); }
+                rec.failed = true; if (prepared[rec.sec] === entry) delete prepared[rec.sec];
+                if (rec.onFail) rec.onFail();
+              },
+              onStateChange: function (e) { if (e.data === 1) embSet(c.id, true); if (rec.onState) rec.onState(e.data); }
+            } });
+        })();
+      });
+    }, function () { s.m.clips = []; return null; });
+    prepared[s.m.sec] = entry; return entry.p;
+  }
+
+  // ------------------------------------------------------------------ playback
+  function clearTimers() { clearTimeout(timer); clearTimeout(clipWatch); timer = clipWatch = 0; }
+  function stop() {
+    clearTimers(); started = false; ended = false; idx = -1;
+    ['ytA', 'ytB'].forEach(release);
+    prepared = {}; $('vid').classList.remove('on');
+  }
+  function go(i) {
+    clearTimers();
+    ['ytA', 'ytB'].forEach(function (k) { var r = pool[k]; if (r && r.playing) { try { r.p.pauseVideo(); } catch (e) { /* gone */ } r.playing = false; r.onState = null; r.onFail = null; release(k); } });
+    if (i >= seq.length) return finish();
+    if (i < 0) i = 0;
+    var s = seq[i], m = s.m, before = i > 0 ? seq[i - 1].m.score : { A: 0, B: 0 };
+    idx = i; cursor(i);
+    // the score jumps by the smaller plays since the last card, then by this play
+    var dA = m.score.A - before.A, dB = m.score.B - before.B;
+    drawBoard(m.score.A, m.score.B, Math.abs(dA) > 0.004 ? dA : 0, Math.abs(dB) > 0.004 ? dB : 0);
+    var g = m.game || '', clk = clockAt(m.game, m.sec);
+    $('wday').textContent = dayAt(m.sec); $('wgame').textContent = (g ? g.replace('@', ' @ ') : '') + (clk ? ' \u00b7 ' + clk : '');
+    $('cards').innerHTML = m.plays.map(card).join('') + (m.film && !m.clips.length ? '<a class="film" href="' + esc(m.film) + '" target="_blank" rel="noopener">\u25B6 Film of this play on YouTube</a>' : '');
+    fitNames();
+    $('mw').textContent = m.before.n ? '+ ' + m.before.n + ' smaller play' + (m.before.n === 1 ? '' : 's') + ' since the last one' : '';
+    $('clock').textContent = (i + 1) + '/' + seq.length;
+    $('vid').classList.remove('on');
+    // warm the next clip in the other player
+    var nx = seq.slice(i + 1).filter(function (x) { return x.m.clips.length; })[0];
+    if (m.clips.length) {
+      prepare(s).then(function (rec) {
+        if (idx !== i) return;
+        if (!rec || rec.failed) return asCard(i);
+        playClip(i, rec);
+        if (nx) prepare(nx, rec.slot);
+      });
+    } else { asCard(i); if (nx && seq.indexOf(nx) - i <= 3) prepare(nx); }
+  }
+  function asCard(i) { var s = seq[i]; var d = /\bTD\b|interception|fumble/i.test(s.m.plays.map(function (p) { return p.label; }).join(' ')) ? BIGCARD : CARD; s.dur = d; if (!paused) timer = setTimeout(function () { go(i + 1); }, d * 1000); }
+  function playClip(i, rec) {
+    var c = rec.c, len = Math.min(CLIPMAX, Math.max(4, (c.e || 15) - (c.s || 0)));
+    $('vid').classList.add('on'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.toggle('show', k === rec.slot); });
+    $('vsrc').textContent = c.c || '';
+    rec.playing = true; var began = false;
+    rec.onFail = function () { if (idx === i) { $('vid').classList.remove('on'); asCard(i); } };
+    rec.onState = function (st) {
+      if (idx !== i) return;
+      if (st === 1 && !began) { began = true; clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) go(i + 1); }, (len + 0.6) * 1000); }
+      if (st === 0) { clearTimeout(clipWatch); if (!paused) go(i + 1); }
+    };
+    try { if (muted) rec.p.mute(); else rec.p.unMute(); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return asCard(i); }
+    // a clip that has not started in a few seconds is skipped (and its card shows) so nothing can stall the recap
+    clipWatch = setTimeout(function () { if (idx === i && !began && !paused) { try { rec.p.pauseVideo(); } catch (e) { /* gone */ } $('vid').classList.remove('on'); asCard(i); } }, START_WAIT * 1000);
+  }
+  function finish() {
+    ended = true; cursor(seq.length); drawBoard(A.fin, B.fin, A.fin - (seq.length ? seq[seq.length - 1].m.score.A : 0), B.fin - (seq.length ? seq[seq.length - 1].m.score.B : 0));
+    setTimeout(function () { if (ended) showEnd(); }, 1500);
+  }
+  function showEnd() {
+    var aw = A.fin > B.fin, bw = B.fin > A.fin;
+    $('ewk').textContent = 'Week ' + week;
+    $('efin').innerHTML = '<div class="' + (aw ? 'w' : '') + '"><b>' + esc(A.name) + '</b><big>' + f2(A.fin) + '</big></div><em>vs</em><div class="' + (bw ? 'w' : '') + '"><b>' + esc(B.name) + '</b><big>' + f2(B.fin) + '</big></div>';
+    var all = []; seq.forEach(function (s) { s.m.plays.forEach(function (p) { all.push(p); }); });
+    all.sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); });
+    $('etop').innerHTML = '<h3>Biggest plays</h3>' + all.slice(0, 5).map(function (p) { return '<p><span>' + esc(nameOf(p.sid)) + ' \u00b7 ' + esc(p.label) + ' <span style="color:var(--' + p.side.toLowerCase() + ')">(' + esc((p.side === 'A' ? A : B).name) + ')</span></span><small>' + sgn(p.pts) + '</small></p>'; }).join('');
+    $('rcl').href = '/SleeperLiveRumbles/rumbles.html?season=' + (league.season || '') + '&wp=' + week + '.' + A.rid + '.' + B.rid;
+    $('end').hidden = false;
+  }
+  function begin() { $('cover').hidden = true; $('end').hidden = true; started = true; ended = false; paused = false; ppIcon(); go(0); }
+  var muted = true;
+  function ppIcon() { $('pp').innerHTML = paused ? '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
+  function current() { return ['ytA', 'ytB'].map(function (k) { return pool[k]; }).filter(function (r) { return r && r.playing; })[0]; }
+  function toggle() {
+    if (!started) return begin();
+    paused = !paused; ppIcon(); var r = current();
+    if (paused) { clearTimers(); if (r) try { r.p.pauseVideo(); } catch (e) { /* gone */ } }
+    else if (r) { try { r.p.playVideo(); } catch (e) { go(idx + 1); } }
+    else go(idx + 1);
+  }
+
+  // ------------------------------------------------------------------ the week / matchup sheet
+  function sheet() {
+    var sh = $('sheet'); if (!sh.hidden) { sh.hidden = true; return; }
+    sh.innerHTML = '<h3>Week</h3><div class="wkrow">' + weeks.map(function (w) { return '<button data-w="' + w + '"' + (w === week ? ' class="on"' : '') + '>' + w + '</button>'; }).join('') + '</div><h3>Matchup</h3><div class="mlist">' + $('cml').innerHTML + '</div>';
+    sh.hidden = false;
+  }
+  $('sheet').addEventListener('click', function (e) {
+    var w = e.target.closest('[data-w]'), m = e.target.closest('[data-id]');
+    if (w) { $('sheet').hidden = true; stop(); $('cover').hidden = false; $('end').hidden = true; loadWeek(+w.getAttribute('data-w')).catch(function (er) { $('cst').textContent = String(er.message || er); }); }
+    if (m) { $('sheet').hidden = true; choose(+m.getAttribute('data-id')); begin(); }
+  });
+  $('cml').addEventListener('click', function (e) { var m = e.target.closest('[data-id]'); if (m) choose(+m.getAttribute('data-id')); });
+  $('modes').addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b) return; mode = b.getAttribute('data-m'); choose(mid); });
+  $('ttl').addEventListener('click', sheet);
+  $('go').addEventListener('click', begin);
+  $('again').addEventListener('click', begin);
+  $('other').addEventListener('click', function (e) { e.preventDefault(); stop(); $('end').hidden = true; $('cover').hidden = false; drawCover(); });
+  $('pp').addEventListener('click', toggle);
+  $('next').addEventListener('click', function () { if (started) go(idx + 1); });
+  $('prev').addEventListener('click', function () { if (started) go(Math.max(0, idx - 1)); });
+  $('mu').addEventListener('click', function () { muted = !muted; $('mu').classList.toggle('off', muted); var r = current(); if (r) try { if (muted) r.p.mute(); else r.p.unMute(); } catch (e) { /* gone */ } });
+  $('seg').addEventListener('click', function (e) { if (started && !e.target.closest('a')) go(idx + 1); });
+  $('worm').addEventListener('click', function (e) {
+    if (!seq.length) return; var r = this.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000, best = 0, bd = 1e9;
+    seq.forEach(function (s, i) { var d = Math.abs(span.X(s.m.sec) - x); if (d < bd) { bd = d; best = i; } });
+    if (!started) { $('cover').hidden = true; started = true; paused = false; ppIcon(); }
+    go(best);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowRight' && started) go(idx + 1); else if (e.key === 'ArrowLeft' && started) go(Math.max(0, idx - 1)); else if (e.key === 'Escape') $('sheet').hidden = true;
+  });
+  // for tests: the built sequence of the current matchup
+  window.__dtfMatchupRecap = function () { return { week: week, matchup: mid, A: A && A.name, B: B && B.name, final: [A && A.fin, B && B.fin], plays: seq.map(function (s) { return { sec: s.m.sec, game: s.m.game, video: s.m.clips.length ? s.m.clips[0].id : null, score: s.m.score, plays: s.m.plays.map(function (p) { return [p.side, nameOf(p.sid), p.label, p.pts]; }) }; }) }; };
+  boot();
+})();
+</script>
+</body></html>
