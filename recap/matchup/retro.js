@@ -270,7 +270,7 @@
       var mid = at(path, tm);
       takeDef('lb', mid.y + 2, function (x, y0) { return [[0, x, y0], [tm, mid.x + 0.5, mid.y + 0.6], [tm + 0.35, mid.x + 1, mid.y + 2.2]]; });   // the linebacker dives and misses
       takeDef('sf', 21, function (x, y0) { return [[0, x, y0], [te2, endX2 - (K.td ? 5 : 0.8), K.td ? 21 : 24]]; });
-      if (y2 >= 8) P(rb, tm - 0.12, tm + 0.18, 'stiff');
+      S.evade = { a: rb, t1: te2 - 0.3 };   // the move is picked after the pursuit is simulated, where he actually meets a defender
       S.ball = q2 ? { hold: [[0, 0.3, q2], [0.3, 99, rb]], fly: [] } : { hold: [[0, 99, rb]], fly: [] };
       if (q2) P(q2, 0.12, 0.42, 'hand');
       S.down = K.td ? null : { a: rb, t: te2 }; if (!K.td) wrap(rb, te2, y2 >= 8);
@@ -395,6 +395,29 @@
       }
       a.p = pa; a.chase = null;
     });
+    // dynamic evasion: wherever the carrier really meets a pursuer, he beats him a different way each time (start and end of the play stay put)
+    if (S.evade) (function (ev) {
+      var rb = ev.a, best = null;
+      S.actors.forEach(function (d) {
+        if (d.o || d.taken || d === rb) return;
+        for (var t = 0.5; t <= ev.t1; t += 0.05) { var u = at(rb.p, t), w = at(d.p, t), dd = Math.hypot(u.x - w.x, (u.y - w.y) * 1.3); if (dd < 3.4 && (!best || dd < best.d)) best = { d: d, t: t, dd: dd }; }
+      });
+      if (!best || rb.p[rb.p.length - 1][0] < 0.9) return;
+      var d = best.d, tm = best.t, mv = pick(['stiff', 'spin', 'juke', 'hurdle', 'truck']), u0 = at(rb.p, tm), w0 = at(d.p, tm), side = u0.y >= w0.y ? 1 : -1;
+      var freeze = function (t) { var q = at(d.p, t); d.p = d.p.filter(function (z) { return z[0] < t; }); d.p.push([t, q.x, q.y]); d.p.push([99, q.x + 0.6, q.y]); };
+      var bump = function (a, b, amp) {
+        var pts = [a, (a + b) / 2, b].map(function (t) { var q = at(rb.p, t); return [t, q.x, q.y]; });
+        rb.p = rb.p.filter(function (z) { return z[0] < a - 0.01 || z[0] > b + 0.01; }).concat(pts).sort(function (m, n) { return m[0] - n[0]; });
+        rb.p.forEach(function (z) { if (z[0] > a && z[0] < b) z[2] += amp * Math.sin(Math.PI * (z[0] - a) / (b - a)); });
+      };
+      S.poses = S.poses.filter(function (e) { return !(e.a === rb && e.p === 'stiff'); });
+      if (mv === 'stiff') { P(rb, tm - 0.12, tm + 0.22, 'stiff'); P(d, tm - 0.2, tm + 0.1, 'dive'); freeze(tm + 0.1); P(d, tm + 0.1, 99, 'down'); }
+      else if (mv === 'truck') { P(rb, tm - 0.14, tm + 0.25, 'stiff'); freeze(tm); P(d, tm - 0.05, 99, 'down'); S.texts.push({ t: tm, s: 'TRUCKED!' }); }
+      else if (mv === 'spin') { bump(tm - 0.25, tm + 0.25, side * 1.1); P(rb, tm - 0.2, tm + 0.25, 'spin'); P(d, tm - 0.15, tm + 0.2, 'dive'); freeze(tm + 0.2); P(d, tm + 0.2, 99, 'down'); }
+      else if (mv === 'juke') { bump(tm - 0.3, tm + 0.3, side * 1.6); P(rb, tm - 0.25, tm + 0.3, 'juke'); P(d, tm - 0.05, tm + 0.3, 'dive'); freeze(tm + 0.3); P(d, tm + 0.3, 99, 'down'); }
+      else { P(rb, tm - 0.22, tm + 0.28, 'leap'); P(d, tm - 0.12, tm + 0.2, 'dive'); freeze(tm + 0.2); P(d, tm + 0.2, 99, 'down'); }
+      S.move = mv;
+    })(S.evade);
     S.end = clamp(S.end, 2.6, 5.2);
     S.tempo = S.end > 3.2 ? Math.max(0.78, 1 - (S.end - 3.2) * 0.11) : 1;   // the longer the play, the gentler the pace: a smidge slower reads smoother
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? S.texts[S.texts.length - 1].t : S.end * 0.6;   // when the fantasy score ticks up
@@ -525,6 +548,10 @@
     R('#00000040', -6, -1, 12, 3); R('#00000030', -4, 1, 8, 1);   // shadow
     if (pose === 'cheer' || pose === 'dance') y -= Math.round(Math.abs(Math.sin(t * 9)) * 3);   // a hop
     if (lift) y -= lift;
+    if (pose === 'spin') { dir = Math.floor(t * 14) % 2 ? dir : -dir; pose = 'run'; lift = (lift || 0) + 1; }   // a spin move: he whirls, facing flips
+    if (pose === 'juke') { dir = Math.floor(t * 9) % 2 ? dir : -dir; pose = 'run'; }
+    if (pose === 'dance') { x += Math.round(Math.sin(t * 6) * 2); if (Math.floor(t * 1.6) % 2) dir = -dir; }
+    if (pose === 'flex' || pose === 'point') y -= Math.round(Math.abs(Math.sin(t * 5)) * 2);
     if (pose === 'leap') pose = 'catch';
     if (pose === 'down' || pose === 'dive' || pose === 'pile') {   // tackled: flat on the grass, helmet first (a tackler launches off the ground, then lies across the carrier)
       if (pose === 'dive') y -= 5; else if (pose === 'pile') y -= 3;
@@ -566,9 +593,9 @@
     else if (pose === 'dance') { var dl = Math.floor(t * 5) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, -6, dl ? -20 : -14, 1, dl ? 7 : 3); RU(k.skin, 5, dl ? -14 : -20, 1, dl ? 3 : 7); }   // arms pumping
     else if (pose === 'kick') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, dir > 0 ? -7 : 6, -12, 1, 4); RU(k.skin, dir > 0 ? 6 : -7, -14, 1, 3); }   // arms out for balance
     else if (pose === 'flex') { RU(k.shirt, -8, -13, 3, 2); RU(k.shirt, 5, -13, 3, 2); RU(k.skin, -8, -17, 1, 4); RU(k.skin, 7, -17, 1, 4); if (Math.floor(t * 6) % 2) { RU(k.skin, -9, -18, 1, 2); RU(k.skin, 8, -18, 1, 2); } }   // both biceps
-    else if (pose === 'point') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, dir > 0 ? 5 : -6, -23, 1, 10); RU(k.skin, dir > 0 ? -6 : 5, -11, 1, 3); }   // one finger to the sky
-    else if (pose === 'kneel') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, -6, -19, 1, 6); RU(k.skin, 5, -19, 1, 6); }   // down on a knee, arms raised
-    else if (pose === 'cheer') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, -6, -20, 1, 7); RU(k.skin, 5, -20, 1, 7); }   // both arms up
+    else if (pose === 'point') { var pu = Math.floor(t * 4) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, dir > 0 ? 5 : -6, pu ? -23 : -19, 1, pu ? 10 : 6); RU(k.skin, dir > 0 ? -6 : 5, -11, 1, 3); }   // finger to the sky, pumping
+    else if (pose === 'kneel') { var kp = Math.floor(t * 3) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, -6, kp ? -19 : -15, 1, kp ? 6 : 3); RU(k.skin, 5, kp ? -19 : -15, 1, kp ? 6 : 3); }
+    else if (pose === 'cheer') { var ch = Math.floor(t * 6) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, -6, ch ? -20 : -18, 1, ch ? 7 : 5); RU(k.skin, 5, ch ? -18 : -20, 1, ch ? 5 : 7); }
     else if (pose === 'catch') {   // hands up and out for it, then tucked in once it arrives
       RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2);
       if (ph < .6) { RU(k.skin, dir > 0 ? 5 : -6, -20, 1, 7); RU(k.skin, dir > 0 ? 6 : -7, -21, 1, 3); RU(k.skin, dir > 0 ? 3 : -4, -19, 1, 5); }

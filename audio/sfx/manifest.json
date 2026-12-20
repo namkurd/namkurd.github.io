@@ -10,9 +10,7 @@
    "lose_a_guy_sack.mp3"
   ],
   "safety": [],
-  "fg": [
-   "great_guy.mp3"
-  ],
+  "fg": [],
   "fgLong": [
    "cant_believe.mp3"
   ],
@@ -36,7 +34,8 @@
    "go_all_the_way.mp3",
    "cant_believe.mp3"
   ],
-  "any": [
+  "any": [],
+  "goodGuy": [
    "great_guy.mp3"
   ]
  }

@@ -659,6 +659,14 @@
     fgLong: ['Back... back... back... {L} from {Y}! It\u2019s good!', '{L} from {Y} yards, and the ball is still going! Wow!'],
     any: ['{L} makes a play! That\u2019s the highlight, folks!', 'Here\u2019s {L}, and he has the ball!']
   };
+  // a quarterback throws and scrambles; he does not "haul it in" or "leave the defense in the rearview"
+  var QQ = {
+    tdPass: ['{L} lets it fly... touchdown! Just a bit outside, and in!', '{L} dials it up, and somebody comes down with it for six!', 'Turn out the lights! {L} threads it for a score!', '{L} reads the defense, fires, and it\u2019s a touchdown!'],
+    tdLong: ['{L} airs it out for {Y} yards, and it\u2019s caught for six! What an arm!', '{L} launches it, {Y} yards through the air, touchdown!', 'He could... go... all... the way! Well, the ball did, {Y} yards from {L}!'],
+    tdRun: ['{L} tucks it and takes off! The quarterback runs it in!', 'Look out! {L} scrambles into the end zone!', '{L} keeps it himself, and he is in! Whoop!'],
+    big: ['{L} drops a dime for {Y} yards!', '{L} fires it downfield, and the chains are moving!', '{L} steps up, throws a strike, {Y} yards!'],
+    fg: ['{L} gets it done with the arm and the clock!'], any: ['{L} keeps the offense on schedule!', 'Steady from {L}, the points keep coming!']
+  };
   function hsh(str) { var h = 0; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
   function pickOf(a, h, n) { return a[(h >>> (n || 0)) % a.length]; }
   // the call (what happened, in the Primetime voice) plus a tail that reads the game: who owns the play, what it did to the score, how late it was
@@ -667,7 +675,9 @@
     if (isDef(p.sid)) L = 'The ' + nameOf(p.sid).replace(/\s*D\/ST$/i, '');
     if (/interception|pick-six/i.test(lab)) k = 'pick'; else if (/fumble/i.test(lab)) k = 'fum'; else if (/sack/i.test(lab)) k = 'sack'; else if (/field goal/i.test(lab)) k = y >= 50 ? 'fgLong' : 'fg';
     else if (td && y >= 40) k = 'tdLong'; else if (td && /run/i.test(lab)) k = 'tdRun'; else if (td && /catch|rec/i.test(lab)) k = 'tdCatch'; else if (td) k = 'tdPass'; else if (y >= 25) k = 'big'; else k = 'any';
-    var call = pickOf(QUIPS[k], h).replace(/\{L\}/g, L).replace(/\{Y\}/g, y || 'a few');
+    var isQB = (NM[p.sid] || [])[1] === 'QB' && !isDef(p.sid);
+    if (isQB) { if (td) k = /run/i.test(lab) ? 'tdRun' : y >= 40 ? 'tdLong' : 'tdPass'; else if (y >= 25 && !/run/i.test(lab)) k = 'big'; else if (!/fumble|interception|sack/i.test(lab)) k = 'any'; }
+    var call = pickOf(isQB && QQ[k] ? QQ[k] : QUIPS[k], h).replace(/\{L\}/g, L).replace(/\{Y\}/g, y || 'a few');
     if (!r) return call;
     var own = p.side === 'A' ? r.A : r.B, opp = p.side === 'A' ? r.B : r.A, win = own.final > opp.final, gap = Math.abs(own.final - opp.final), pts = Math.abs(p.pts).toFixed(1), q4 = /^(Q4|OT)/.test(p.clk || ''), t = [];
     if (p.pts >= 12) t.push(pts + ' fantasy points in one play. ' + own.name + ' just bought a boat.');
@@ -708,10 +718,13 @@
 
   // ---- the soundboard: Berman-style calls laid over the plays (files in /audio/sfx/, listed in manifest.json; no files, no calls)
   var SFX = { cues: {}, base: '/audio/sfx/', last: '', gap: 0 };
+  var GG = {};   // players whose reputation earns the sarcastic "great guy" (audio/sfx/goodguy.json, kept by hand)
+  fetch('/audio/sfx/goodguy.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { ((d && d.players) || []).forEach(function (x) { GG[String(x)] = 1; }); }).catch(function () { /* none */ });
   fetch('/audio/sfx/manifest.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.cues) { SFX.cues = d.cues; if (d.base) SFX.base = d.base; } }).catch(function () { /* no soundboard */ });
   function cueKeys(p, rl) {   // what happened and who: the keys to try, best first
     var lab = p.label || '', td = /\bTD\b/.test(lab), ym = /(\d+)\s*yd/.exec(lab), y = ym ? +ym[1] : 0, k = [], tm = (gameOf(p.sid) || {}).team, game = String((gameOf(p.sid) || {}).game || '');
     var lv = tm === 'LV' || (isDef(p.sid) && p.sid === 'LV') || (/(^|@)LV($|@)/.test(game) && td);
+    if ((GG[p.sid] || GG[nameOf(p.sid)]) && (td || y >= 15)) k.push('goodGuy');
     if (/fumble/i.test(lab)) k.push('fumble');
     if (/interception|pick-six/i.test(lab)) { if (td) k.push('pickSix'); k.push('pick'); }
     if (/sack/i.test(lab)) k.push('sack');
