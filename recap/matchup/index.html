@@ -250,13 +250,14 @@
   .tph { background: linear-gradient(90deg, #a77bf0, #4fa3ff 55%, #2fc4b2); text-shadow: 0 2px 0 #0006; }
 
   /* the card: the photo takes the whole left column with the little sprite standing in front of it, bottom right; a smaller name leaves the room to the points */
-  .card .spr { position: absolute; right: 2px; bottom: 2px; width: 44px; height: 50px; margin: 0; align-self: auto; background: none; filter: drop-shadow(0 2px 2px #000a); pointer-events: none; }
-  .card .pl { font-size: 1.2rem; } .card .pts { font-size: 1.7rem; padding: 0 12px; line-height: 1.25; } .card .cum { font-size: 1.15rem; font-weight: 800; white-space: nowrap; } .card .wt { font-size: 1.15rem; }
+  .card .spr { position: absolute; right: 0; bottom: 2px; width: 44px; height: 52px; margin: 0; align-self: auto; background: none; filter: drop-shadow(0 2px 2px #000a); pointer-events: none; }
+  .card .pl { font-size: 1.2rem; } .card .pts { font-size: 1.7rem; padding: 0 12px; line-height: 1.25; } .card .cum { font-size: 1.05rem; font-weight: 800; white-space: nowrap; } .card .wt { font-size: 1.15rem; }
   .vid.on ~ #cards .card .pl { font-size: 1.05rem; } .vid.on ~ #cards .card .pts { font-size: 1.45rem; } .vid.on ~ #cards .card .cum { font-size: 1.05rem; } .vid.on ~ #cards .card .wt { font-size: 1rem; }
-  .vid.on ~ #cards .card .spr { width: 38px; height: 44px; } .vid.on ~ #cards .card { grid-template-columns: 8px 104px minmax(0, 1fr); } .vid.on ~ #cards .card .hs { width: 104px; }
+  .vid.on ~ #cards .card .spr { width: 40px; height: 47px; } .vid.on ~ #cards .card { grid-template-columns: 8px 104px minmax(0, 1fr); } .vid.on ~ #cards .card .hs { width: 104px; }
   .vid.rt ~ #cards .card .spr { display: none; }
   .tph { background: linear-gradient(180deg, #232733, #14171d); border-bottom: 3px solid var(--gold); text-shadow: none; color: #fff; }
   .tph.rl, .tph.rl.first { background: linear-gradient(180deg, #232733, #14171d); color: #fff; } .tph.rl em, .tph.rl.first em { color: #ffd23f; font-size: 1.35em; font-weight: 900; text-shadow: 0 2px 0 #000; }
+  .tph.rl em.pop { animation: popsc .7s ease; } @keyframes popsc { 0% { transform: scale(1); } 35% { transform: scale(1.35); color: #7be08f; } 100% { transform: scale(1); } }
 </style></head><body class="dtf-page">
 <div class="app"><div class="stage" id="stage">
   <div class="top"><a href="/recap/" id="back" aria-label="Back to the weekly recap">&larr; Recap</a><button class="ttl" id="ttl" aria-label="Pick a week and matchup">Matchup recap</button><span id="clock"></span></div>
@@ -686,6 +687,7 @@
     $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held', 'idle');
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
     retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
+    if (seq[i] && seq[i].tick) seq[i].tick((sc.scoreT || sc.end * .6) / (sc.tempo || 1) + 0.3);
     asCard(i, Math.max(RETRO, (sc.dur || sc.end) + 0.5));
   }
   function stop() {
@@ -775,7 +777,8 @@
       var gm = gameOf(e[1]), c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
       var play = { sid: e[1], side: own[e[1]], pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: weekTotal(e[1]), tot: true, sec: e[0], clk: clockAt(gm.game, e[0]), reel: true };
       var m = { uid: 'r' + e[1] + ':' + e[0], sec: e[0], game: gm.game, plays: [play], clips: clips, film: play.film, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 };
-      seq.push({ m: m, dur: clips.length ? (g.mine ? 10 : 7.5) : BIGCARD, reel: { id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0 } });
+      var sb = { A: g.fa, B: g.fb }; (TL.ev || []).forEach(function (x) { if (own[x[1]] && x[0] >= e[0] && !NOT_A_PLAY.test(x[3] || '')) sb[own[x[1]]] -= x[2]; });   // the matchup score going into this play: the final, less everything from this play on
+      seq.push({ m: m, dur: clips.length ? (g.mine ? 10 : 7.5) : BIGCARD, reel: { id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0, sb: sb } });
     };
     var league = [];   // every other game's candidates: only plays with a clip that will really play, and the ten best of them
     games.forEach(function (g, gi) {
@@ -847,11 +850,18 @@
   function goReel(i, s) {
     if (s.reel.card) return goCard(i, s);
     var m = s.m, p = m.plays[0], r = s.reel; A = r.A; B = r.B;
-    drawBoard(A.final, B.final);
+    var sb = r.sb || { A: A.final, B: B.final }, dl = { A: p.side === 'A' ? p.pts : 0, B: p.side === 'B' ? p.pts : 0 };
+    drawBoard(sb.A, sb.B);
     $('wday').textContent = r.mine ? 'Your game' : 'Game ' + (r.gi + 1) + ' of ' + r.n; $('seg').classList.add('lg'); $('wgame').textContent = (m.game ? m.game.replace('@', ' @ ') : '') + (p.clk ? ' \u00b7 ' + p.clk : '');
-    $('cards').innerHTML = '<div class="tph rl' + (r.first ? ' first' : '') + '"><span>' + esc(A.name) + ' <em>' + f2(A.final) + '</em> \u2013 <em>' + f2(B.final) + '</em> ' + esc(B.name) + '</span><b>' + (i + 1) + '/' + seq.length + '</b></div>' + card(p) + '<div class="qp in">' + esc(quip(p, r)) + '</div>';
+    $('cards').innerHTML = '<div class="tph rl' + (r.first ? ' first' : '') + '"><span>' + esc(A.name) + ' <em id="tpa">' + f2(sb.A) + '</em> \u2013 <em id="tpb">' + f2(sb.B) + '</em> ' + esc(B.name) + '</span><b>' + (i + 1) + '/' + seq.length + '</b></div>' + card(p) + '<div class="qp in">' + esc(quip(p, r)) + '</div>';
     fitNames(); $('mw').innerHTML = ''; $('clock').textContent = (i + 1) + '/' + seq.length;
     if (r.first) { var vk = r.mine ? ['g' + r.id + 'm', 'g' + r.id] : ['g' + r.id]; if (r.gi === 0) setTimeout(function () { if (idx >= i && idx < i + 3) voPlay(vk, i); }, 6500); else voPlay(vk, i); }
+    s.tick = function (delay) {   // the score updates with the points the play scored
+      clearTimeout(s.tk); s.tk = setTimeout(function () {
+        if (idx !== i) return; var a2 = sb.A + dl.A, b2 = sb.B + dl.B; drawBoard(a2, b2, dl.A, dl.B);
+        var ea = $('tpa'), eb = $('tpb'); if (ea) { ea.textContent = f2(a2); if (dl.A) ea.classList.add('pop'); } if (eb) { eb.textContent = f2(b2); if (dl.B) eb.classList.add('pop'); }
+      }, delay * 1000);
+    }; s.tick(m.clips.length ? 4.6 : 2.2);
     sfxFor(i, s, m.clips.length ? 2 : 1.3); playOrCard(i, s);
   }
 
