@@ -316,7 +316,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var SLR = '/SleeperLiveRumbles/', API = 'https://api.sleeper.app/v1';
-  var CLIP_EXTRA = 2.5, END_HOLD = 1.6, CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 11, CLIPCUT = 0.65, START_WAIT = 4, RETRO = 3.0;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
+  var CLIP_EXTRA = 2.5, END_HOLD = 1.1, CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 11, CLIPCUT = 0.65, START_WAIT = 4, RETRO = 3.0;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
   // a play worth its own pixel replay: a score or turnover, 4+ points, or a gain of 15+ yards
   function bigPlay(p) { var y = /(\d+)\s*yd/.exec(p.label || ''); return BIG.test(p.label) || Math.abs(p.pts) >= 4 || !!y && +y[1] >= 15; }
   // jersey numbers and skin tones for the little players: Sleeper's player list and data/skin.json (read off the headshots), loaded in the background
@@ -708,6 +708,9 @@
     var rl0 = realOf(p, g.game), ppl = { main: one(p), mate: one(mate) };
     var real = function (id, nm) { var n = PNM[id] || nm || ''; return { no: PXN[id], skin: PXS[id], ht: (PXB[id] || [])[0], wt: (PXB[id] || [])[1], name: n, look: LK[String(n).toLowerCase()] }; };   // a real player from the play-by-play: his own number, skin, build and look in every replay
     if (!ppl.mate && rl0) { if (rl0.qb && rl0.qb !== p.sid) ppl.mate = real(rl0.qb, rl0.qn); else if (rl0.rc && rl0.rc[0] && rl0.rc[0] !== p.sid) ppl.mate = real(rl0.rc[0], rl0.rc[1]); }   // the real passer (or receiver) when no one in the matchup had him
+    var offTm = (/interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def) ? other : mine, qbId = rl0 && rl0.qb, qbNm = rl0 && rl0.qn;
+    if (!qbId) { var cnt = {}; Object.keys(RP).forEach(function (k) { (RP[k] || []).forEach(function (e) { if (e && e.o === offTm && e.qb) { cnt[e.qb] = (cnt[e.qb] || 0) + 1; PNM[e.qb] = PNM[e.qb] || e.qn; } }); }); qbId = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; })[0]; }
+    if (qbId) ppl.qb = real(qbId, qbNm);   // the team's real quarterback in every replay, whoever the play is for: same skin, number and build each time
     if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = real(x[0], x[1]); });   // the players who really made the tackle
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
     var ownerT = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, endc = { who: ownerT && ownerT.name || '', name: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), lab: p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s*\(([^)]+)\)/, ' by $1').replace(/\s+/g, ' ').trim(), td: /\bTD\b|touchdown/i.test(p.label), link: (tdWith(p) || '').replace(/[^A-Za-z0-9'\-. ]+/g, ' '), pts: sgn(p.pts).replace('\u2212', '-'), neg: p.pts < 0, cum: p.cum != null ? f2(p.cum) + (p.tot ? ' in the game' : ' total') : '', photo: shot(p.sid), def: def };   // the end-of-play card drawn in the game itself
@@ -837,7 +840,9 @@
     var l = SFX.cues[pickK], f = l[Math.floor(Math.random() * l.length)];
     setTimeout(function () {
       if (idx !== i || paused || muted) return;
-      var a = new Audio(/^(\/|https?:)/.test(f) ? f : SFX.base + f); a.volume = 1; a.muted = false; SFX.last = pickK; SFX.gap = Date.now() + 2500;
+      var src = /^(\/|https?:)/.test(f) ? f : SFX.base + f; SFX.last = pickK; SFX.gap = Date.now() + 2500;
+      if (INREC && window.parent !== window) { tell({ dtfMatchup: 'sfx', src: src }); return; }   // inside the weekly recap the recap page plays it: phones won't let a frame nobody tapped make sound, but the page already playing the music can
+      var a = new Audio(src); a.volume = 1; a.muted = false;
       tell({ dtfMatchup: 'duck', ms: 3200 }); musicDuck(true); a.onended = function () { musicDuck(false); };
       a.addEventListener('loadedmetadata', function () { tell({ dtfMatchup: 'duck', ms: Math.round(a.duration * 1000) + 300 }); });
       var pr = a.play(); if (pr && pr.catch) pr.catch(function () { musicDuck(false); });

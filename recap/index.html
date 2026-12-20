@@ -394,6 +394,12 @@
     if (e.origin !== location.origin || !e.data || !cur || cur.type !== 'matchup') return; var c = e.data.dtfMatchup;
     if (c === 'ready') { cur.dur = Math.max(40, e.data.secs || e.data.n * 4.6); if (paused()) applyPause(); }
     else if (c === 'prog') { var f = e.data.n ? e.data.i / e.data.n : 0; elapsed = f * cur.dur; var b = $('bars').children[idx]; if (b) b.firstChild.style.width = Math.min(100, f * 100) + '%'; clock(); }
+    else if (c === 'sfx' && typeof e.data.src === 'string' && /^\/audio\/[\w\/.-]+\.mp3$/.test(e.data.src)) {   // a sound bite from the matchup reel, played here where the browser lets sound play
+      if (muted || paused()) return; var sa = new Audio(e.data.src); sa.volume = 1; var ma2 = MUSIC.a;
+      if (ma2) { mFade(ma2, MUSIC.vol * .3, 200); clearTimeout(MUSIC.dk); }
+      sa.onended = sa.onerror = function () { if (MUSIC.a === ma2 && ma2 && !muted) mFade(ma2, mVol(), 700); };
+      var sp = sa.play(); if (sp && sp.catch) sp.catch(function () { if (MUSIC.a === ma2 && ma2 && !muted) mFade(ma2, mVol(), 700); });
+    }
     else if (c === 'duck') { var ma = MUSIC.a; if (ma && !muted) { mFade(ma, MUSIC.vol * .3, 250); clearTimeout(MUSIC.dk); MUSIC.dk = setTimeout(function () { if (MUSIC.a === ma && !muted) mFade(ma, mVol(), 700); }, e.data.ms || 3000); } }
     else if (c === 'done') go(idx + 1);
   });
