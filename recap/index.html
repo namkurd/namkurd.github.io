@@ -36,6 +36,7 @@
   .top span { color: var(--cream); font-variant-numeric: tabular-nums; flex: none; min-width: 36px; text-align: right; }
   .top svg { width: 20px; height: 20px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .seg { position: relative; flex: 1; min-height: 0; padding: 4px 12px 8px; display: flex; flex-direction: column; justify-content: center; gap: 10px; animation: segin .35s ease both; }
+  .seg.t-matchup { display: block; padding: 0; } .seg.t-matchup #mfr { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
   .seg.play { justify-content: flex-start; padding-top: 0; }
   .seg.play > .pcL, .seg.play > .pcR { display: contents; }   /* two columns on a wide screen (below); on a phone the cards stack in this order */
   .seg.play .vid { order: 1; } .seg.play .hdr { order: 2; } .seg.play .ptb { order: 3; } .seg.play .sit { order: 4; } .seg.play .fa { order: 5; } .seg.play .wpc, .seg.play .wpd { order: 6; } .seg.play .links { order: 7; }
@@ -351,14 +352,28 @@
       s.dur = Math.max(4, (s.dur || 8) - 2); return s;
     });
   }
+  window.addEventListener('message', function (e) {   // the matchup recap inside the page reports in
+    if (e.origin !== location.origin || !e.data || !cur || cur.type !== 'matchup') return; var c = e.data.dtfMatchup;
+    if (c === 'ready') { cur.dur = Math.max(40, e.data.n * 6); if (paused()) applyPause(); }
+    else if (c === 'prog') { var f = e.data.n ? e.data.i / e.data.n : 0; elapsed = f * cur.dur; var b = $('bars').children[idx]; if (b) b.firstChild.style.width = Math.min(100, f * 100) + '%'; clock(); }
+    else if (c === 'done') go(idx + 1);
+  });
   var D = null, raw = [], segs = [], idx = -1, userPaused = false, held = false, elapsed = 0, last = 0, yt = null, ytApi = null, started = false, ended = false, cur = null;
   var full = false, waiting = null, muted = false, startAt = null, playing = false, dog = [];
   var EMB = (function () { try { return JSON.parse(localStorage.getItem('rumbles.embed') || '{}') || {}; } catch (e) { return {}; } })();   // shared with the Hub and Rumble Central: clip id -> 1 plays / 0 blocked
-  var NAMES = { intro: 'Recap', play: 'Top plays', game: 'Game of the week', trades: 'Trade report', race: 'Playoff hunt', clinch: 'Clinch watch', coming: 'Coming up', finals: 'Around the league', pod: 'The podcast', slack: 'League chat', shotguns: 'Shotgun watch', records: 'Record book', lifetime: 'All-time', standings: 'Standings', outro: 'Next up', wait: 'One moment' };
+  var NAMES = { intro: 'Recap', play: 'Top plays', game: 'Game of the week', trades: 'Trade report', race: 'Playoff hunt', clinch: 'Clinch watch', coming: 'Coming up', finals: 'Around the league', matchup: 'Your matchup', pod: 'The podcast', slack: 'League chat', shotguns: 'Shotgun watch', records: 'Record book', lifetime: 'All-time', standings: 'Standings', outro: 'Next up', wait: 'One moment' };
   var ICON = { replay: '<svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M7 4v16l11-8z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>' };
   function paused() { return userPaused || held; }
 
   function wk() { var m = /[?&]week=(\d+)/.exec(location.search); return m ? m[1] : ''; }
+  // the opener, then the selected manager's matchup highlights (the matchup recap, inside this page), then around the league, then the rest. The old "biggest plays" clips are dropped
+  // (kept in the data only for the opener's thumbnails)
+  function reorder(list) {
+    var it = list.filter(function (x) { return x.type === 'intro'; }), cl = list.filter(function (x) { return x.type === 'clips'; }), fin = list.filter(function (x) { return x.type === 'finals'; }),
+        rest = list.filter(function (x) { return ['intro', 'clips', 'finals'].indexOf(x.type) < 0; });
+    return it.concat([{ type: 'matchup', dur: 90 }], fin, rest, cl);
+  }
+  function meName() { try { var m = JSON.parse(localStorage.getItem('dtf.me') || 'null'); return m && m.name || ''; } catch (e) { return ''; } }
   function load() {
     var w = wk(), urls = w ? ['/data/recap_' + w + '.json', '/data/recap.json'] : ['/data/recap.json'];
     (function next(i) {
@@ -369,14 +384,15 @@
         }).catch(function () { /* nothing to add */ });
         return;
       }
-      fetch(urls[i], { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { D = d; raw = tighten(d.segments || []); init(); }, function () { next(i + 1); });
+      fetch(urls[i], { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { D = d; raw = reorder(tighten(d.segments || [])); init(); }, function () { next(i + 1); });
     })(0);
   }
   function init() {
     var t = 'Week ' + D.week + ' recap'; document.title = t + ' · Rumble Hub'; $('ch').textContent = t; $('ttl').textContent = t; $('cw').textContent = D.week; $('mrl').href = '/recap/matchup/?week=' + D.week; $('mrl').hidden = false;
     var h = /#(\d+)/.exec(location.hash); startAt = h ? Number(h[1]) : null;
     $('cs').textContent = '\u00b7 ' + fmt(D.seconds || 0) + (D.generatedAt ? ' \u00b7 built ' + new Date(D.generatedAt).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' ET' : ''); $('cst').textContent = 'Ready'; $('go').disabled = false;
-    segs = raw.filter(function (x) { return x.type === 'intro'; }); drawBars(raw.length);
+    segs = raw.filter(function (x) { return x.type === 'intro'; }); drawBars(raw.filter(function (x) { return x.type !== 'clips'; }).length);
+    if (segs[0]) (segs[0].rundown || []).forEach(function (x) { if (x.k === 'Play') { x.k = 'Matchup'; x.t = (meName() ? meName() + '\u2019s' : 'Your') + ' matchup, play by play'; } });
     if (segs[0]) $('cvp').innerHTML = render(segs[0]);   // the start card is the opener itself, with the Watch button on it
     fitCover(); window.addEventListener('resize', fitCover); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCover);   // the opener can start right away; the clips are checked while it plays
     resolve().then(function () {
@@ -423,7 +439,6 @@
   }
   function resolve() {
     var jobs = [];
-    raw.forEach(function (s) { if (s.type === 'clips') s.cands.forEach(function (c) { jobs.push(c); }); });
     return new Promise(function (done) {   // six at a time
       if (!jobs.length) return done();
       var run = 0, i = 0, n = 0;
@@ -441,6 +456,7 @@
     var out = [], used = {};
     raw.forEach(function (s) {
       if (s.type !== 'clips') { out.push(s); return; }
+      return;   // the biggest-plays section is gone
       var pool = s.cands.filter(function (c) { return c._ok && !used[c._ok.id]; }), ok = [];
       if (s.defWant) { var dp = pool.filter(function (c) { return c.def; })[0]; if (dp) ok.push(dp); }
       pool.filter(function (c) { return !c.def; }).forEach(function (c) { if (ok.length < s.want) ok.push(c); });
@@ -477,7 +493,7 @@
   }
   function tick(now) {
     if (!started || ended) return;
-    if (!paused() && cur && cur.type !== 'wait') {
+    if (!paused() && cur && cur.type !== 'wait' && cur.type !== 'matchup') {
       elapsed += (now - last) / 1000;
       var b = $('bars').children[idx]; if (b) b.firstChild.style.width = Math.min(100, elapsed / cur.dur * 100) + '%';
       if (elapsed >= cur.dur + (cur.type === 'play' ? 3 : 0)) go(idx + 1);
@@ -550,7 +566,9 @@
     els.forEach(function (el, i) { el.style.whiteSpace = 'nowrap'; var k = 1; while (el.scrollWidth > el.clientWidth + 1 && k > min) { k = Math.round((k - .04) * 100) / 100; el.style.fontSize = (base[i] * k) + 'px'; } kmin = Math.min(kmin, k); });
     els.forEach(function (el, i) { el.style.fontSize = kmin < 1 ? (base[i] * kmin) + 'px' : ''; if (el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = ''; });
   }
-  function fit() {   // shrink a card a little at a time until it fits the screen and no name or title is cut off
+  function fit() {
+    if (cur && cur.type === 'matchup') return;
+    // shrink a card a little at a time until it fits the screen and no name or title is cut off
     var seg = $('seg'); seg.style.zoom = '';
     [].forEach.call(seg.querySelectorAll(ONE.join(',')), function (el) { oneLine(el, .7); });
     GROUPS.forEach(function (g) { oneGroup([].slice.call(seg.querySelectorAll(g)), .78); });
@@ -566,7 +584,7 @@
     for (var q = trs.length - 1; q >= 5 && bad(); q--) { trs[q].remove(); z = 1; seg.style.zoom = ''; while (z > .72 && bad()) { z = Math.round((z - .04) * 100) / 100; seg.style.zoom = z; } }
   }
   window.addEventListener('resize', function () { if (started && !ended) fit(); });
-  function applyPause() { musicPause(); try { if (yt && yt.pauseVideo) { paused() ? yt.pauseVideo() : yt.playVideo(); } } catch (e) { /* not ready */ } $('pp').innerHTML = userPaused ? ICON.play : ICON.pause; }
+  function applyPause() { var mf = $('mfr'); if (mf && mf.contentWindow) mf.contentWindow.postMessage({ dtfMatchup: paused() ? 'pause' : 'play' }, location.origin); musicPause(); try { if (yt && yt.pauseVideo) { paused() ? yt.pauseVideo() : yt.playVideo(); } } catch (e) { /* not ready */ } $('pp').innerHTML = userPaused ? ICON.play : ICON.pause; }
   function startClip(c) {
     var seg = cur;
     api().then(function (Y) {
@@ -676,6 +694,7 @@
     return '<div class="sit in"' + ds(2) + '><span><b>' + esc(si.team) + '</b> ' + (si.at ? '@' : 'vs') + ' <b>' + esc(si.opp) + '</b></span><s>' + q + ' ' + esc(si.clock) + '</s><span>' + si.tm + '–' + si.op + '</span>' + (et ? '<span>' + esc(et.replace(/ ([AP])M$/, function (m, x) { return x.toLowerCase(); })) + '</span>' : '') + '</div>';
   }
   function render(s) {
+    if (s.type === 'matchup') return '<iframe id="mfr" title="Your matchup highlights" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&week=' + encodeURIComponent(D.week) + '"></iframe>';
     if (s.type === 'intro') {
       var ids = []; raw.forEach(function (x) { if (x.type === 'clips' && !x.turn) x.cands.forEach(function (c) { if (c.clip && ids.indexOf(c.clip.id) < 0 && ids.length < 10) ids.push(c.clip.id); }); });
       var tiles = ids.map(function (id, i) { var a = (i * 137.5) % 360, r = 110 + (i % 4) * 32, d = -(i * 12 / Math.max(ids.length, 1));
@@ -822,7 +841,7 @@
   $('pp').onclick = toggle;
   $('next').onclick = function () { if (ended || !started) return; go(idx + 1); };
   $('prev').onclick = function () { if (!started) return; if (ended) { ended = false; last = performance.now(); musicStart(); go(segs.length - 1); requestAnimationFrame(tick); return; } go(elapsed > 2 ? idx : idx - 1); };
-  $('mu').onclick = function () { muted = !muted; musicVol(); this.classList.toggle('off', muted); this.style.opacity = muted ? .55 : 1; this.setAttribute('aria-pressed', muted); };
+  $('mu').onclick = function () { muted = !muted; var mf = $('mfr'); if (mf && mf.contentWindow) mf.contentWindow.postMessage({ dtfMatchup: 'mute', on: muted }, location.origin); musicVol(); this.classList.toggle('off', muted); this.style.opacity = muted ? .55 : 1; this.setAttribute('aria-pressed', muted); };
   $('bars').addEventListener('click', function (e) { var i = e.target.closest('i'); if (!i || !started) return; ended = false; go(Number(i.dataset.i)); });
   var holdT = null, downX = 0, downAt = 0, heldNow = false;
   $('seg').addEventListener('pointerdown', function (e) {
