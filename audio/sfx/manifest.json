@@ -1,15 +1,25 @@
 {
  "base": "/audio/sfx/",
  "cues": {
-  "fumble": [],
-  "pick": [],
+  "fumble": [
+   "fumble.mp3",
+   "fumble_loose_ball.mp3"
+  ],
+  "pick": [
+   "intercepted.mp3",
+   "interception.mp3"
+  ],
   "pickSix": [
-   "cant_believe.mp3"
+   "cant_believe.mp3",
+   "interception.mp3"
   ],
   "sack": [
-   "lose_a_guy_sack.mp3"
+   "lose_a_guy_sack.mp3",
+   "defense.mp3"
   ],
-  "safety": [],
+  "safety": [
+   "defense.mp3"
+  ],
   "fg": [],
   "fgLong": [
    "cant_believe.mp3"
@@ -22,21 +32,40 @@
   ],
   "tdLong": [
    "go_all_the_way.mp3",
-   "cant_believe.mp3"
+   "cant_believe.mp3",
+   "cops_speed_breakaway.mp3"
   ],
-  "tdRun": [],
+  "tdRun": [
+   "and_he_s_in_for_the_touchdown.mp3",
+   "cops_speed_breakaway.mp3"
+  ],
   "tdCatch": [
-   "jerry_rice.mp3"
+   "jerry_rice.mp3",
+   "everything_worked_touchdown.mp3",
+   "great_play.mp3"
   ],
-  "td": [],
+  "td": [
+   "and_he_s_in_for_the_touchdown.mp3",
+   "everything_worked_touchdown.mp3"
+  ],
   "whoop": [],
   "bigGain": [
    "go_all_the_way.mp3",
-   "cant_believe.mp3"
+   "cant_believe.mp3",
+   "cops_speed_breakaway.mp3",
+   "great_play.mp3"
   ],
-  "any": [],
+  "any": [
+   "3rd_down.mp3"
+  ],
   "goodGuy": [
    "great_guy.mp3"
+  ],
+  "defense": [
+   "defense.mp3"
+  ],
+  "firstDown": [
+   "huge_first_down.mp3"
   ]
  }
 }
