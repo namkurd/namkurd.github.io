@@ -396,15 +396,22 @@
     [[0, S.offT, -Math.PI / 2], [110, S.defT, Math.PI / 2]].forEach(function (z) {   // the team's name painted in its end zone, with its logo either side
       var nm = String(z[1] || ''), tw = nm.length * 6 + 2, tcv = document.createElement('canvas'); tcv.width = tw; tcv.height = 7; text(tcv.getContext('2d'), nm, tw / 2, 1, 1, '#ffffffe6', true, true);
       g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, (Y(0) + Y(53.3)) / 2); g.rotate(z[2]); g.imageSmoothingEnabled = false; g.scale(4.5, 4.5); g.drawImage(tcv, -tw / 2, -3.5); g.restore();
-      var L = LOGOS[z[1]]; if (L && L.ok) [8, 45.3].forEach(function (yy) { var im = chunky(L, 24, 2); g.drawImage(im, (X(z[0]) + X(z[0] + 10)) / 2 - im.width / 2, Y(yy) - im.height / 2); });
+      var L = LOGOS[z[1]]; if (L && L.ok) [7.5, 45.8].forEach(function (yy) { var im = chunky(L, 24, 2); g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, Y(yy)); g.rotate(z[2]); g.drawImage(im, -im.width / 2, -im.height / 2); g.restore(); });   // turned with the wordmark, like the paint
     });
-    var HL = S.home && LOGOS[S.home]; if (HL && HL.ok) { var hm = chunky(HL, 32, 2); g.globalAlpha = .9; g.drawImage(hm, X(60) - hm.width / 2, Y(26.65) - hm.height / 2); g.globalAlpha = 1; }   // the home logo at midfield
+    var HL = S.home && LOGOS[S.home]; if (HL && HL.ok) { var hm = chunky(HL, 44, 2); g.globalAlpha = .85; g.drawImage(hm, X(60) - hm.width / 2, Y(26.65) - hm.height / 2); g.globalAlpha = 1; }   // the home logo at midfield
     var rnd = 7; function r() { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; }
     for (var n = 0; n < fw * fh / 9; n++) { g.fillStyle = r() < .5 ? '#00000014' : '#ffffff12'; g.fillRect(Math.floor(r() * fw), Math.floor(r() * fh), 1, 1); }
     g.fillStyle = '#f4f4ee';
     g.fillRect(X(0), Y(0) - 2, X(120) - X(0), 2); g.fillRect(X(0), Y(53.3), X(120) - X(0), 2); g.fillRect(X(0) - 1, Y(0), 2, Y(53.3) - Y(0)); g.fillRect(X(120) - 1, Y(0), 2, Y(53.3) - Y(0));
     for (yd = 10; yd <= 110; yd += 5) g.fillRect(X(yd), Y(0), yd % 10 ? 1 : 2, Y(53.3) - Y(0));
     for (yd = 11; yd < 110; yd++) if (yd % 5) [[0.5, 2], [23.3, 3], [29.4, 3], [52.5, 2]].forEach(function (h) { g.fillRect(X(yd), Y(h[0]), 1, h[1]); });
+    [[S.offT, 35], [S.defT, 85]].forEach(function (q) { var L = LOGOS[q[0]]; if (L && L.ok) { var im = chunky(L, 14, 2); g.globalAlpha = .5; g.drawImage(im, X(q[1]) - im.width / 2, Y(26.65) - im.height / 2); g.globalAlpha = 1; } });   // small logos on the 25s
+    [[0, -1.4, 1], [Y(53.3), 54.7, -1]].forEach(function (z, zi) {   // the benches: a row of players and staff in each team's colors along the sidelines
+      var br = 5; function bq() { br = (br * 16807) % 2147483647; return br / 2147483647; }
+
+      [[22, 46, S.off], [74, 98, S.def]].forEach(function (rg) { g.fillStyle = '#1a1a22'; g.fillRect(X(rg[0]), zi ? Y(54.1) : Y(-1.3), X(rg[1]) - X(rg[0]), 3);
+        for (var bx = rg[0]; bx < rg[1]; bx += 1.1) { var yy = zi ? Y(54.1) : Y(-1.3); g.fillStyle = bq() < .7 ? rg[2][0] : rg[2][1] || '#ddd'; g.fillRect(X(bx), yy, 3, 3); g.fillStyle = '#d9a77a'; g.fillRect(X(bx), yy - 1, 3, 1); } });
+    });
     // yard numbers, read from the sidelines (turned on their side) like painted ones
     for (yd = 20; yd <= 100; yd += 10) {
       var num = String(Math.min(yd - 10, 110 - yd)), tc = document.createElement('canvas'); tc.width = 40; tc.height = 9; var tg = tc.getContext('2d');
