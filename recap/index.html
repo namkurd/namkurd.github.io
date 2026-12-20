@@ -780,7 +780,7 @@
     if (ended) { ended = false; userPaused = false; $('pp').innerHTML = ICON.pause; $('pp').setAttribute('aria-label', 'Pause'); last = performance.now(); musicStart(); go(0); requestAnimationFrame(tick); return; }
     userPaused = !userPaused; applyPause();
   }
-  // ---- the soundtrack: 17 tracks cut from one mix (audio/recap/t01.mp3 …). Track 1 loops under the start card; Watch crossfades to a random other track,
+  // ---- the soundtrack: 17 tracks cut from one mix (audio/recap/t01.mp3 …). Track 1 loops under the start card; Watch crossfades to a random track (the theme itself included),
   // and another random one follows each time a track ends, until the recap is over. YouTube clips are muted, so this is the only sound.
   var MUSIC = { n: 17, a: null, mode: '', cur: 0, vol: .6 };
   function mTrack(i) { return '/audio/recap/t' + (i < 10 ? '0' : '') + i + '.mp3'; }
@@ -804,9 +804,12 @@
       document.addEventListener('pointerdown', once, true); document.addEventListener('keydown', once, true);
     });
   }
-  function musicStart() {   // a random track (never track 1, never the one that just played)
-    var old = MUSIC.a; if (old) { mFade(old, 0, 700, function () { old.pause(); old._gone = true; }); }
-    var k; do { k = 2 + Math.floor(Math.random() * (MUSIC.n - 1)); } while (k === MUSIC.cur && MUSIC.n > 2);
+  function musicStart() {   // a random track (the main theme included, never the one that just played)
+    var old = MUSIC.a, k; do { k = 1 + Math.floor(Math.random() * MUSIC.n); } while (k === MUSIC.cur && MUSIC.n > 2);
+    if (k === 1 && old && MUSIC.mode === 'intro' && !old._gone) {   // the theme is already playing under the start card: let it carry on, no restart
+      MUSIC.cur = 1; MUSIC.mode = 'recap'; old.loop = false; old.onended = function () { if (MUSIC.a === old && started && !ended) musicStart(); }; mFade(old, mVol(), 700); return;
+    }
+    if (old) { mFade(old, 0, 700, function () { old.pause(); old._gone = true; }); }
     MUSIC.cur = k;
     var a = new Audio(mTrack(k)); a.volume = 0; a.muted = muted; (MUSIC.all = MUSIC.all || []).push(a); a.onended = function () { if (MUSIC.a === a && started && !ended) musicStart(); };
     MUSIC.a = a; MUSIC.mode = 'recap';
