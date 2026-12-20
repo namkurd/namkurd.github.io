@@ -724,7 +724,7 @@
     sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, 72, 72); sg.drawImage(OFFC, 0, 0);
     sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#0d1018'; sg.fillRect(0, 0, 72, 72); sg.globalCompositeOperation = 'source-over';
     fg.clearRect(0, 0, 72, 72); fg.imageSmoothingEnabled = false;
-    fg.drawImage(OFFS, -1, 0); fg.drawImage(OFFS, 1, 0); fg.drawImage(OFFS, 0, -1); fg.drawImage(OFFS, 0, 1); fg.drawImage(OFFC, 0, 0);
+    fg.drawImage(OFFC, 0, 0);   // Retro Bowl sprites are plain flat colour, no ink outline
     var w = Math.round(72 * b.sx), h = Math.round(72 * b.sy), px = Math.round(x - 36 * b.sx), py = Math.round(y - 54 * b.sy);
     g.fillStyle = '#00000045'; g.fillRect(Math.round(x) - 6, Math.round(y) - 1, 12, 3); g.fillStyle = '#00000030'; g.fillRect(Math.round(x) - 4, Math.round(y) + 2, 8, 1);   // the shadow, under the outline
     var src = OFFF; if (lean) { var lg = OFFG.getContext('2d'); lg.clearRect(0, 0, 72, 72); lg.imageSmoothingEnabled = false; for (var rw = 0; rw < 72; rw++) lg.drawImage(OFFF, 0, rw, 72, 1, Math.round((54 - rw) * lean * 0.26), rw, 72, 1); src = OFFG; }   // a pixel-crisp lean: each row slides over
@@ -784,56 +784,47 @@
     else if (pose === 'point') { var pu = Math.floor(t * 4) % 2; T = [-.6, -7]; lg = [[-12, 0], [12, 0]]; ar = [[-12, 24], [pu ? 160 : 140, 0]]; hd = [.6, -4.4]; ex = 'yell'; }
     else if (pose === 'signal') { var sg = Math.floor(t * 3) % 2; T = [0, -7]; lg = [[-16, 0], [18, 0]]; ar = [[-10, 40], [sg ? 160 : 145, 0]]; }
     else if (pose === 'stagger') { var sk = ss(t * 12); T = [-2.4, -6.7]; lg = [[24 + sk * 8, -20], [-20 - sk * 8, -30]]; ar = [[-76, 20], [116, 24]]; ex = 'shock'; }
-    var ang = function (a) { return a; };
-    // ---- joints
-    var K0 = JP(0, 0, lg[0][0], 5), F0 = JP(K0[0], K0[1], lg[0][0] + lg[0][1], 5.2), K1 = JP(0, 0, lg[1][0], 5), F1 = JP(K1[0], K1[1], lg[1][0] + lg[1][1], 5.2);
-    var hy = -Math.max(F0[1], F1[1]); hy = Math.max(-11.5, Math.min(-3, hy));
+    // sleek, Retro Bowl proportions: a small round helmet, a narrow torso, long legs, one-pixel arms
+    T = [T[0] * .78, T[1] * .72]; hd = [hd[0] * .8, hd[1] * .78];
+    var K0 = JP(0, 0, lg[0][0], 4), F0 = JP(K0[0], K0[1], lg[0][0] + lg[0][1], 4.2), K1 = JP(0, 0, lg[1][0], 4), F1 = JP(K1[0], K1[1], lg[1][0] + lg[1][1], 4.2);
+    var hy = -Math.max(F0[1], F1[1]); hy = Math.max(-9, Math.min(-2, hy));
     var S = [T[0], hy + T[1]], HIP = [0, hy], CC = [S[0] + hd[0], S[1] + hd[1]];
-    var leg = function (a, b, col) {   // thigh in pants (with the stripe), shin in sock, then the shoe
-      var kn = JP(HIP[0], HIP[1], a, 5), ft = JP(kn[0], kn[1], a + b, 5.2); ft[1] = Math.min(ft[1], 0);
-      LN(col, HIP[0], HIP[1], kn[0], kn[1], 3); LN(shade(k.stripe, col === k.pants ? 1 : .8), HIP[0] + 1, HIP[1], kn[0] + 1, kn[1], 1);
-      LN(col === k.pants ? k.helmet : shade(k.helmet, .8), kn[0], kn[1] + 1, ft[0], ft[1] - 1, 2);
-      F(col === k.pants ? SH : shade(SH, .8), ft[0] - 1.5, ft[1] - 1.5, 4, 2); if (col === k.pants && SH !== '#111111') F('#ffffff40', ft[0] + .5, ft[1] - 1.5, 1, 1);
+    var leg = function (a, b, col) {   // thigh in pants, shin in sock, a flat shoe
+      var kn = JP(HIP[0], HIP[1], a, 4), ft = JP(kn[0], kn[1], a + b, 4.2), near = col === k.pants; ft[1] = Math.min(ft[1], 0);
+      LN(col, HIP[0], HIP[1], kn[0], kn[1], 2); if (near) LN(k.stripe, HIP[0] + .5, HIP[1], kn[0] + .5, kn[1], 1);
+      LN(near ? k.helmet : shade(k.helmet, .8), kn[0], kn[1] + 1, ft[0], ft[1] - 1, 2);
+      F(near ? SH : shade(SH, .8), ft[0] - 1, ft[1] - 1, 3, 1);
     };
     var arm = function (a, b, col, near) {
-      var sh = [S[0], S[1] + 1.2], el = JP(sh[0], sh[1], a, 3.8), hn = JP(el[0], el[1], a + b, 3.4), sl = lk.sleeve ? col : k.skin;
-      LN(col, sh[0], sh[1], el[0], el[1], 2); LN(lk.sleeve ? col : (near ? k.skin : shade(k.skin, .85)), el[0], el[1], hn[0], hn[1], 2);
-      if (lk.tape) F('#f4f4ee', hn[0] - 1.4 + (hn[0] > el[0] ? -.5 : .5), hn[1] - 1.2, 1, 1);
-      F(lk.glove || (near ? k.skin : shade(k.skin, .85)), hn[0] - 1, hn[1] - 1, 2, 2); return hn;
+      var sh = [S[0], S[1] + .6], el = JP(sh[0], sh[1], a, 3), hn = JP(el[0], el[1], a + b, 2.8), sk = near ? k.skin : shade(k.skin, .85);
+      LN(col, sh[0], sh[1], el[0], el[1], 1); LN(lk.sleeve ? col : sk, el[0], el[1], hn[0], hn[1], 1);
+      F(lk.glove || sk, hn[0] - .5, hn[1] - .5, 1, 1); return hn;
     };
     var far = shade(k.pants, .72), farS = shade(k.shirt, .72);
     if (running && (Math.floor(t * 14)) % 2 === 0) DUSTQ = D;
-    // far arm and far leg first (darker), then the torso, near leg, head, near arm
     arm(ar[0][0], ar[0][1], farS, false); leg(lg[0][0], lg[0][1], far);
-    // torso: pants at the hips, a tapering jersey, broad shoulder pads with a lit top edge, the number
     var nsteps = Math.max(2, Math.round(Math.abs(T[1]))), q2;
-    for (q2 = 0; q2 <= nsteps; q2++) { var fr = q2 / nsteps, px = HIP[0] + (S[0] - HIP[0]) * fr, py = HIP[1] + (S[1] - HIP[1]) * fr, wd = Math.round(5 + 2 * fr); F(fr < .22 ? k.pants : k.shirt, px - wd / 2 - .5, py - 1, wd, 2); if (fr >= .22) F(shade(k.shirt, .72), px - wd / 2 - .5, py - 1, 2, 2); }
-    F(shade(k.shirt, 1.25), S[0] - 4.5, S[1] - 1, 8, 1); F(k.shirt, S[0] - 4.5, S[1], 8, 1); F(shade(k.pants, 1.2), HIP[0] - 3, HIP[1] - 1, 6, 1); F(k.stripe, HIP[0] - 3, HIP[1], 6, 1);
-    var no = String(k.no), nw = no.length * 4 - 1, nx0 = (S[0] + HIP[0]) / 2 - nw / 2 + .5, ny0 = Math.min(S[1], HIP[1]) + 1 + (HIP[1] - S[1] > 5.5 ? 1 : 0);
-    if (Math.abs(T[0]) < 4.5) for (i = 0; i < no.length; i++) { var gl = DIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) F(k.num, nx0 + i * 4 + c, ny0 + r, 1, 1); }
-    if (lk.towel) F('#f2f2f2', HIP[0] - 5.5, HIP[1] - 1, 2, 5);
+    for (q2 = 0; q2 <= nsteps; q2++) { var fr = q2 / nsteps, px = HIP[0] + (S[0] - HIP[0]) * fr, py = HIP[1] + (S[1] - HIP[1]) * fr, wd = fr > .8 ? 6 : 5; F(fr < .2 ? k.pants : k.shirt, px - wd / 2, py - .5, wd, 1.4); if (fr >= .2) F(shade(k.shirt, .78), px - wd / 2, py - .5, 2, 1.4); }
+    F(shade(k.shirt, 1.3), S[0] - 3, S[1] - .5, 6, 1); F(k.stripe, HIP[0] - 2, HIP[1] - 1, 5, 1);
+    if (lk.towel) F('#f2f2f2', HIP[0] - 3.5, HIP[1] - 1, 1, 3);
     leg(lg[1][0], lg[1][1], k.pants);
-    // the helmet: a big round shell with the face open at the front, a mask, an eye, a mouth that follows the mood
-    var cx = CC[0], cy = CC[1], H = k.helmet, hc = lk.hc || '#2d2420', bkx = cx - 4, wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : Math.round(ss(t * 2));
-    if (lk.hair === 'dreads') { F(hc, bkx, cy - 1, 1, 3); F(hc, bkx - 1 - wob * -1 * (running ? 1 : 0), cy + 1, 1, 4); F(hc, bkx, cy + 2, 1, 3 + wob); F(hc, bkx - 1, cy - 1, 1, 2); }
-    else if (lk.hair === 'long') { F(hc, bkx, cy - 1, 1, 6); F(hc, bkx - (running ? 1 : 0), cy + 3, 1, 3); }
-    else if (lk.hair === 'afro') { F(hc, bkx - 1, cy - 3, 2, 4); F(hc, bkx, cy - 4, 1, 1); }
-    else if (lk.hair === 'short') F(hc, bkx, cy + 1, 1, 2);
-    F(H, cx - 2, cy - 3, 4, 1); F(H, cx - 3, cy - 2, 6, 4); F(H, cx - 3, cy + 2, 4, 1);   // the shell
-    F(shade(H, .78), cx - 3, cy, 2, 3); F(shade(H, 1.7), cx - 1, cy - 3, 1, 1); F(shade(H, .62), cx - 1, cy + 0, 1, 1);   // shading, shine, ear hole
-    F(k.stripe, cx - 2, cy - 3, 4, 1);
-    if (k.logo && k.logo.ok) { var lx = D > 0 ? x + Math.round(cx - 2) : x - Math.round(cx - 2) - 3; g.drawImage(k.logo.small, lx, y + Math.round(cy - 2), 3, 3); }
-    F(k.skin, cx + 1, cy - 1, 2, 4);   // the face
-    F('#ffffff', cx + 1, cy - 1, 1, 1); F(ex === 'shock' ? '#ffffff' : '#15151c', cx + 2, cy - 1, 1, 1); if (ex === 'grit') F('#15151c', cx + 1, cy - 2, 2, 1); if (lk.eyeblack) F('#15151c', cx + 1, cy, 1, 1);
-    var mouth = ex === 'yell' ? [lk.mg || '#7a1f1f', 2, 2] : ex === 'shock' ? ['#4a1010', 1, 2] : ex === 'grit' ? [lk.mg || '#f4f4ee', 2, 1] : null;
-    if (mouth) F(mouth[0], cx + 1, cy + 1, mouth[1], mouth[2]);
-    if (lk.beard) { var bc = shade(hc, 1.1); F(bc, cx + 1, cy + 2, 2, 1); if (lk.beard >= 2) F(bc, cx + 1, cy + 1, 1, 1); if (lk.beard === 3) F(bc, cx, cy + 1, 1, 2); }
-    if (lk.visor) { F(lk.visor === 2 ? '#1c2f66' : '#a9d4ff', cx + 1, cy - 1, 3, 1); F('#ffffff', cx + 3, cy - 1, 1, 1); }
-    F('#c9ced8', cx + 3, cy - 1, 1, 4); F('#c9ced8', cx + 1, cy + 1 + (mouth ? 1 : 0), 3, 1);   // the face mask
-    if (lk.band) F(lk.band, cx - 3, cy - 2, 6, 1);
-    var an = [ar[1][0], ar[1][1]];
+    // the head: a small round helmet in the team colour, a bit of face, a mask line, an eye; the mouth shows the mood
+    var cx = CC[0], cy = CC[1], H = k.helmet, hc = lk.hc || '#2d2420', bkx = cx - 3;
+    var wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0;
+    if (lk.hair === 'dreads' || lk.hair === 'long') { F(hc, bkx, cy - 1, 1, lk.hair === 'long' ? 4 : 3 + wob); F(hc, bkx - 1, cy + 1, 1, 2 + wob); }
+    else if (lk.hair === 'afro') F(hc, bkx, cy - 2, 1, 3);
+    else if (lk.hair === 'short') F(hc, bkx, cy + 1, 1, 1);
+    F(H, cx - 2, cy - 3, 4, 1); F(H, cx - 3, cy - 2, 6, 3); F(H, cx - 3, cy + 1, 4, 1);   // shell
+    F(shade(H, .75), cx - 3, cy, 3, 2); F(shade(H, 1.6), cx - 1, cy - 3, 1, 1); F(k.stripe, cx - 1, cy - 3, 3, 1);
+    F(k.skin, cx + 2, cy - 1, 2, 3);   // face
+    F('#ffffff', cx + 2, cy - 1, 1, 1); F('#15151c', cx + 3, cy - 1, 1, 1); if (ex === 'grit') F('#15151c', cx + 2, cy - 2, 2, 1);
+    if (ex === 'yell') F(lk.mg || '#7a1f1f', cx + 3, cy + 1, 1, 2); else if (ex === 'shock') F('#4a1010', cx + 3, cy + 1, 1, 1);
+    if (lk.beard) F(shade(hc, 1.1), cx + 2, cy + 1, 2, 2);
+    if (lk.visor) F(lk.visor === 2 ? '#1c2f66' : '#a9d4ff', cx + 1, cy - 1, 3, 1);
+    F('#cfd3da', cx + 4, cy, 1, 3); F('#cfd3da', cx + 2, cy + 2, 3, 1);   // mask
+    if (lk.band) F(lk.band, cx - 3, cy - 1, 5, 1);
     arm(ar[1][0], ar[1][1], k.shirt, true);
-    if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1, ay = cy - 11 + ab; R2(g, x, y, '#ffd23f', -3, ay, 7, 1); R2(g, x, y, '#ffd23f', -2, ay + 1, 5, 1); R2(g, x, y, '#ffd23f', -1, ay + 2, 3, 1); R2(g, x, y, '#ffd23f', 0, ay + 3, 1, 1); }   // our player: a blinking arrow
+    if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1, ay = cy - 10 + ab; R2(g, x, y, '#ffd23f', -3, ay, 7, 1); R2(g, x, y, '#ffd23f', -2, ay + 1, 5, 1); R2(g, x, y, '#ffd23f', -1, ay + 2, 3, 1); R2(g, x, y, '#ffd23f', 0, ay + 3, 1, 1); }
   }
   function R2(g, x, y, c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, Math.round(y + b), w, h); }
   function playerGround(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall) {
