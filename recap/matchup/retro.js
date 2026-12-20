@@ -3,7 +3,7 @@
 // the formation, routes and defenders are made up.
 // DTFRetro.scene(label, offTeam, defTeam, ourIsDef, hud) -> a scene or null; DTFRetro.play(canvas, scene, isPaused) -> stop function.
 (function () {
-  var W = 432, H = 243, SX = 9.4, SY = 5.8;   // zoomed out a touch (was 384 x 216) so the far stands show over the sideline   // canvas pixels; pixels per yard along and across the field (squashed: a tilted look)
+  var W = 528, H = 297, SX = 8, SY = 4.5;   // zoomed out (was 432 x 243) so the whole width of the field, sideline to sideline, is always in view   // canvas pixels; pixels per yard along and across the field (squashed: a tilted look)
   var TEAMC = { ARI: ['#97233F', '#FFB612'], ATL: ['#A71930', '#111111'], BAL: ['#241773', '#9E7C0C'], BUF: ['#00338D', '#C60C30'], CAR: ['#0085CA', '#101820'],
     CHI: ['#0B162A', '#C83803'], CIN: ['#FB4F14', '#111111'], CLE: ['#311D00', '#FF3C00'], DAL: ['#003594', '#869397'], DEN: ['#FB4F14', '#002244'],
     DET: ['#0076B6', '#B0B7BC'], GB: ['#203731', '#FFB612'], HOU: ['#03202F', '#A71930'], IND: ['#002C5F', '#A2AAAD'], JAX: ['#006778', '#D7A22A'],
@@ -222,6 +222,8 @@
     var RL = hud && hud.real || null; S.real = RL; S.vis = hud && hud.l ? String(hud.l).split('@')[0].trim() : null;
     S.home = hud && hud.l ? String(hud.l).split('@')[1] : null; if (S.home) { S.home = S.home.trim(); logo(S.home, function () { S.fieldImg = null; }); }
     var reField = function () { S.fieldImg = null; }; logo(offT, reField); logo(defT, reField);
+    var qn = RL && RL.q || (hud && /Q(\d)/.test(hud.r || '') ? +/Q(\d)/.exec(hud.r)[1] : 0), hmT = RL && RL.ho || S.home;
+    S.flip = !!(qn && hmT) && ((offT === hmT) !== (qn % 2 === 1));   // which way the offense goes: teams change ends every quarter (the home side going right in the 1st and 3rd), so the picture turns round, the camera on the other sideline
     var A = function (o, p, hl, pos) { var a = { o: o, p: p, hl: !!hl, pos: pos }; S.actors.push(a); return a; };
     var C = function (o, x, y, react, spd, pos) { var a = { o: o, p: [[0, x, y]], chase: { x: x, y: y, r: react, v: spd }, pos: pos }; S.actors.push(a); return a; };
     var P = function (a, t0, t1, p) { S.poses.push({ a: a, t0: t0, t1: t1, p: p }); };
@@ -847,12 +849,12 @@
     for (var yd = 0; yd < 120; yd += 5) {   // grass is mown in wide light and dark bands; artificial turf is flatter, with a finer weave
       g.fillStyle = TURF ? ((yd / 5) % 2 ? '#3f8a3f' : '#46934a') : (yd / 5) % 2 ? '#5d9c3f' : '#67a848'; g.fillRect(X(yd), Y(0), X(yd + 5) - X(yd), Y(53.3) - Y(0)); }
     if (TURF) { g.fillStyle = '#00000012'; for (var ty0 = Y(0); ty0 < Y(53.3); ty0 += 3) g.fillRect(X(0), ty0, X(120) - X(0), 1); g.fillStyle = '#ffffff10'; for (var tx0 = X(0); tx0 < X(120); tx0 += 24) g.fillRect(tx0, Y(0), 1, Y(53.3) - Y(0)); }
-    [[0, S.off], [110, S.def]].forEach(function (z) {   // end zones, with diagonal stripes
+    [[0, S.home ? colors(S.home) : S.flip ? S.def : S.off], [110, S.home ? colors(S.home) : S.flip ? S.off : S.def]].forEach(function (z) {   // end zones, with diagonal stripes: the home team's at both ends
       g.fillStyle = z[1][0]; g.fillRect(X(z[0]), Y(0), X(z[0] + 10) - X(z[0]), Y(53.3) - Y(0));
       var x0 = X(z[0]), w = X(z[0] + 10) - x0, h = Y(53.3) - Y(0);
       g.fillStyle = '#ffffff1c'; for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) if (((xx + yy) % 14) < 4) g.fillRect(x0 + xx, Y(0) + yy, 1, 1);
     });
-    [[0, S.offT, -Math.PI / 2], [110, S.defT, Math.PI / 2]].forEach(function (z) {   // the team's name painted in its end zone, with its logo either side
+    [[0, S.home || (S.flip ? S.defT : S.offT), -Math.PI / 2], [110, S.home || (S.flip ? S.offT : S.defT), Math.PI / 2]].forEach(function (z) {   // the team's name painted in its end zone, with its logo either side
       var nm = String(z[1] || ''), tw = nm.length * 6 + 2, tcv = document.createElement('canvas'); tcv.width = tw; tcv.height = 7; text(tcv.getContext('2d'), nm, tw / 2, 1, 1, '#ffffffe6', true, true);
       g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, (Y(0) + Y(53.3)) / 2); g.rotate(z[2]); g.imageSmoothingEnabled = false; g.scale(4.5, 4.5); g.drawImage(tcv, -tw / 2, -3.5); g.restore();
       var L = LOGOS[z[1]]; if (L && L.ok) [7.5, 45.8].forEach(function (yy) { var im = chunky(L, 24, 2); g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, Y(yy)); g.rotate(z[2]); g.drawImage(im, -im.width / 2, -im.height / 2); g.restore(); });   // turned with the wordmark, like the paint
@@ -1076,7 +1078,7 @@
     var nsteps = Math.max(3, Math.round(Math.abs(T[1]))), q2;
     var BK = (k.bs && k.bs.bulk) || 0, BL = (k.bs && k.bs.belly) || 0;   // a slim, tapered torso (a V from the waist up) unless he is built big; a belly pushes out the front
     for (q2 = 0; q2 <= nsteps; q2++) {
-      var fr = q2 / nsteps, px = HIP[0] + (S[0] - HIP[0]) * fr, py = HIP[1] + (S[1] - HIP[1]) * fr, wd = Math.round(5 + 3 * Math.min(1, fr * 1.25) + BK * 3.4), gut = BL > 0 && fr > .04 && fr < .6 ? Math.round(BL * 3.6 * Math.sin(Math.PI * (fr - .04) / .56)) : 0;
+      var fr = q2 / nsteps, px = HIP[0] + (S[0] - HIP[0]) * fr, py = HIP[1] + (S[1] - HIP[1]) * fr, wd = Math.round(5 + 3 * Math.min(1, fr * 1.25) + BK * 3.4), gut = BL > 0 && fr > .04 && fr < .6 ? Math.round(BL * 2.2 * Math.sin(Math.PI * (fr - .04) / .56)) : 0;
       var lx = px - wd / 2 - (D < 0 ? gut : 0); wd += gut;   // the belly bulges toward the way he faces
       F(fr < .16 ? k.pants : k.shirt, lx, py - .5, wd, 1.5); if (fr >= .16) { F(shade(k.shirt, .76), lx, py - .5, 2, 1.5); F(shade(k.shirt, 1.12), lx + wd - 2, py - .5, 1, 1.5); }
     }
@@ -1088,7 +1090,7 @@
     if (lk.towel) F('#f2f2f2', HIP[0] - 5.5, HIP[1] - 2, 2, 6);
     leg(lg[1][0], lg[1][1], k.pants);
     // the head IS the team's helmet (13 x 12, as on the Tecmo team-select screen); the face shows through the carved opening behind the mask
-    var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 6 - (helmetCanvas(k.tm, false).art ? 5 : 0), hy2 = Math.round(cy) - 6;   // the helmet art's mask reaches well forward, so the head sits back over the shoulders to keep him upright
+    var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 6 - (helmetCanvas(k.tm, false).art ? 5 : 0), hy2 = Math.round(cy) - 5;   // the helmet art's mask reaches well forward, so the head sits back over the shoulders to keep him upright
     F(lk.neck || shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck, or a turtleneck over it
     if (lk.roll) { F('#0a0a12', S[0] - 4, S[1] - 3, 8, 3); F(lk.roll === 'big' ? '#e6e6e0' : shade(k.shirt, 1.15), S[0] - 3, S[1] - 2.5, 6, 2); }   // a neck roll on the shoulder pads (a big 'washboard' one in white)
     var hcv = helmetCanvas(k.tm, false), ART = !!hcv.art, H0 = hx - 1, V0 = hy2 - (ART ? 2 : 1), HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (19 x 13 art, or the 17 x 12 stand-in), facing right
@@ -1338,19 +1340,44 @@
     ballSprite(g, bx, by, 0.2 + (f && sp > 0.3 ? Math.atan2(vy, vx) - 0.2 : 0), 0.6, 1);
   }
 
+  // the caption tells the play only as it happens: the passer once he lets it go, the receiver once he has it, the defender once he picks it off, the kicker once it is kicked; the whole line (and the points) once the play is over
+  function revealCap(S, t) {
+    var B = S.ball || {}, hs = (B.hold || []).slice().sort(function (u, v) { return u[0] - v[0]; }), fl = B.fly || [], ppl = (S.hud && S.hud.ppl) || {}, out = '', lab = String(S.hud.cap || '');
+    var nm = function (a) { var p = a && a.role && ppl[a.role]; return p && p.name ? String(p.name).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').replace(/\s+(Jr|Sr|II|III|IV|V)\.?$/i, '').trim().toUpperCase() : ''; };
+    var flyFrom = function (t1) { for (var j = 0; j < fl.length; j++) if (Math.abs(fl[j][0] - t1) < 0.05) return fl[j]; return null; };
+    if (S.posts) { var k0 = fl[0]; if (!k0 || t < k0[0]) return ''; var km = S.actors.filter(function (a) { return a.role === 'main'; })[0]; return (nm(km) || 'THE KICK') + ' ... IT IS UP'; }
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i], a = h[2]; if (!a || t < h[0]) break; if (a.pos === 'ol') continue;   // the center's snap tells nothing
+      var n = nm(a), first = hs.slice(0, i).every(function (e) { return e[2] && e[2].pos === 'ol'; }) && (i > 0 || !fl.some(function (f) { return f[1] <= h[0] + 0.01; })), thrown = t >= h[1] && flyFrom(h[1]);
+      if (!a.o) { out = /intercept|pick/i.test(lab) ? (n ? 'PICKED OFF BY ' + n : 'INTERCEPTED!') : /fumble/i.test(lab) ? (n ? 'RECOVERED BY ' + n : 'FUMBLE!') : (n || out); continue; }
+      if (first) {   // the man who takes the snap: only named once he throws it, or once he takes off past the line himself
+        if (thrown) out = (n ? n + ' ' : '') + (thrown[8] === 'fum' ? 'LOSES IT!' : 'PASS...');
+        else if (h[1] - h[0] > 0.6 && S.los != null && ballAt(S, t).x > S.los + 0.5 && t < h[1]) out = n ? n + ' KEEPS IT' : '';
+        continue;
+      }
+      var pv = hs[i - 1], pf = pv && flyFrom(pv[1]);
+      if (!pv) out = n ? n + ' HAS IT' : out;   // a return: named once he fields it
+      else if (!pv[2] || !pv[2].o) out = n || out;
+      else if (pf && pf[8] === 'fum') out = n ? 'RECOVERED BY ' + n : out;
+      else if (pf && h[0] - pv[1] > 0.3) out = (nm(pv[2]) ? nm(pv[2]) + ' TO ' : 'CAUGHT BY ') + (n || 'THE RECEIVER');
+      else out = n ? 'HANDOFF TO ' + n : out;
+      if (thrown) out = (n ? n + ' ' : '') + (thrown[8] === 'fum' ? 'LOSES IT!' : 'PITCHES IT');
+    }
+    return out;
+  }
   function draw(g, S, t) {
     var HH = S.hud && S.hud.sc ? 22 : 12, F, b, X, Y;
     if (t < 0) drawBoard(g, S, t);
     else {
     if (!S.fieldImg) S.fieldImg = field(S);
     F = S.fieldImg; b = ballAt(S, t);
-    var vw = W / SX, vh = (H - HH - 11) / SY, tx = clamp(b.x + 5, vw / 2 - 4, (S.posts ? 128 : 124) - vw / 2), ty = clamp(b.y - b.h * 0.6 - 11.5, Math.max(vh / 2 - M + .2, b.y - vh / 2 + 5), 53.3 + M - 1 - vh / 2);   // the broadcast angle: the ball low of centre, the far sideline and its stands up top
+    var FX = !!S.flip, vw = W / SX, vh = (H - HH - 11) / SY, tx = clamp(b.x + 5, vw / 2 - (S.posts && FX ? 8 : 4), (S.posts && !FX ? 128 : 124) - vw / 2), ty = clamp(vh / 2 - 4.6, 0, 53.3 + M - 1 - vh / 2);   // the broadcast angle, held steady: sideline to sideline always in view, a strip of the far stands up top; it only follows the ball along the field
     // the camera eases toward the ball instead of snapping to it
     if (!S.cam || t < S.cam.t || t - S.cam.t > 0.25) S.cam = { x: tx, y: ty, t: t }; else { var kk0 = 1 - Math.exp(-(t - S.cam.t) * 7); S.cam.x += (tx - S.cam.x) * kk0; S.cam.y += (ty - S.cam.y) * kk0; S.cam.t = t; }
-    var ox = Math.round(F.X(S.cam.x) - W / 2), oy = Math.round(F.Y(S.cam.y) - (HH + H - 11) / 2);
+    var ox = Math.round(F.X(FX ? 120 - S.cam.x : S.cam.x) - W / 2), oy = Math.round(F.Y(S.cam.y) - (HH + H - 11) / 2);
     (S.shake || []).forEach(function (e) { var k = (t - e.t) / 0.35; if (k >= 0 && k < 1) { ox += Math.round(Math.sin(k * 40) * e.a * (1 - k)); oy += Math.round(Math.cos(k * 33) * e.a * (1 - k)); } });   // the camera jolts on a big hit
     g.drawImage(F.cv, -ox, -oy);
-    X = function (x) { return F.X(x) - ox; }; Y = function (y) { return F.Y(y) - oy; };
+    X = function (x) { return F.X(FX ? 120 - x : x) - ox; }; Y = function (y) { return F.Y(FX ? 53.3 - y : y) - oy; };   // turned round when the offense goes right to left
     // the line of scrimmage (blue) and the line to gain (yellow)
     if (S.los != null && !S.posts) { g.fillStyle = '#2f5bff'; g.fillRect(X(S.los), Y(0), 2, Y(53.3) - Y(0)); var RLd = S.real, tgl = RLd ? RLd.tg : 10; if ((!S.td || RLd) && tgl && S.los + tgl < 110) { g.fillStyle = '#ffe14d'; g.fillRect(X(S.los + tgl), Y(0), 2, Y(53.3) - Y(0)); } }
     // goal posts (for field goals): a yellow fork at the back line, drawn tall
@@ -1369,7 +1396,7 @@
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv };
     });
-    list.sort(function (u, v) { return u.y - v.y; });
+    list.sort(function (u, v) { return (FX ? -1 : 1) * (u.y - v.y); });
     list.forEach(function (q) {
       var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, turned = !q.a.o && vx > 0.6, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? (/^(ol|dl|te)$/.test(q.a.pos || '') ? (t < S.snap * .72 ? 'ready' : 'set') : q.a.pos === 'qb' && q.a.o ? 'stand' : 'ready') : q.mv ? (turned ? 'run' : vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
       var lift = 0, ph = 0;
@@ -1380,7 +1407,7 @@
         var bxd = b.x - q.x; if (Math.abs(bxd) > 0.5) fd = bxd > 0 ? 1 : -1;
         if (q.mv && vx * fd < -0.25) { if (Math.abs(vx) < 0.75) pose = 'back'; else fd = -fd; } else if (q.mv) pose = 'run';
       }
-      player(g, X(q.x), Y(q.y), q.a.kit, fd, pose, t / (S.tempo || 1), q.a.hl, lift, ph, holdAt(S.ball, t) === q.a);
+      player(g, X(q.x), Y(q.y), q.a.kit, FX ? -fd : fd, pose, t / (S.tempo || 1), q.a.hl, lift, ph, holdAt(S.ball, t) === q.a);
     });
     if (S.posts) posts();
     sideline(g, S, t, X, Y);
@@ -1471,7 +1498,7 @@
     }
     if (S.hud && S.hud.cap) { g.fillStyle = '#0a0a12e8'; g.fillRect(0, H - 11, W, 11); g.fillStyle = '#ffd23f'; g.fillRect(0, H - 11, W, 1); var wh = S.hud.who ? String(S.hud.who).toUpperCase().slice(0, 9) : '', ww = wh ? wh.length * 6 + 7 : 0;
       if (wh) { g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(0, H - 10, ww, 10); text(g, wh, 4, H - 8, 1, '#ffffff', false, false); }
-      var capS = S.hud.nm && t < (S.scoreT != null ? S.scoreT : S.end * .6) ? String(S.hud.nm) : S.hud.cap; text(g, capS.slice(0, Math.floor((W - ww - 8) / 6)), ww + 4, H - 8, 1, '#ffffff', false, true); }   // the player only until the play ends, then what he did
+      var capS = t < (S.scoreT != null ? S.scoreT : S.end * .6) ? revealCap(S, t) : S.hud.cap; text(g, capS.slice(0, Math.floor((W - ww - 8) / 6)), ww + 4, H - 8, 1, '#ffffff', false, true); }   // the player only until the play ends, then what he did
     if (t >= 0) weather(g, S, t, HH);
     // scanlines and a vignette: the old arcade look
     g.fillStyle = '#00000012'; for (var sl = 1; sl < H; sl += 2) g.fillRect(0, sl, W, 1);   // light scanlines: the look without the murk
@@ -1484,14 +1511,14 @@
   // an official in stripes who throws both arms up when it is a touchdown or the kick is good
   var DIG = { 1: [2, 6, 2, 2, 7], 2: [6, 1, 2, 4, 7], 3: [6, 1, 2, 1, 6], 4: [5, 5, 7, 1, 1] };
   function sideline(g, S, t, X, Y) {
-    var RL = S.real, tg = RL && RL.tg || 10, dn = RL && RL.dn, fy = Y(-1.1);
+    var RL = S.real, tg = RL && RL.tg || 10, dn = RL && RL.dn, fy = Y(S.flip ? 54.4 : -1.1);
     if (S.los != null && !S.posts && S.los > 0 && S.los < 110) {
       var bx = Math.round(X(S.los)), sx2 = Math.round(X(Math.min(110, S.los + tg)));
       if (S.los + tg < 110) { g.fillStyle = '#d9d9d0'; g.fillRect(Math.round(X(S.los + .2)), fy - 3, sx2 - Math.round(X(S.los + .2)), 1); [Math.round(X(S.los + .2)), sx2].forEach(function (px) { g.fillStyle = '#0a0a12'; g.fillRect(px - 1, fy - 9, 3, 10); g.fillStyle = '#f0731a'; g.fillRect(px, fy - 8, 1, 8); g.fillRect(px - 1, fy - 9, 3, 2); }); }   // the stakes and the chain
       g.fillStyle = '#0a0a12'; g.fillRect(bx - 3, fy - 15, 7, 16); g.fillStyle = '#f0731a'; g.fillRect(bx - 2, fy - 14, 5, 6); g.fillStyle = '#d0d0c8'; g.fillRect(bx, fy - 8, 1, 8);   // the down box on its pole
       var gl = DIG[dn]; g.fillStyle = '#0a0a12'; if (gl) for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) g.fillRect(bx - 1 + c, fy - 13 + r, 1, 1);
     }
-    var ox = Math.round(X(S.posts ? 121.5 : 110)), oy = Math.round(Y(S.posts ? 31 : Math.min(52.4, (S.cam ? S.cam.y : 40) + (H - (S.hud && S.hud.sc ? 22 : 12) - 11) / SY / 2 - 1.4))), up = S.td && S.tdT != null && t >= S.tdT + 0.15 && !S.miss;   // the official at the goal line
+    var ox = Math.round(X(S.posts ? 121.5 : 110)), oy = Math.round(Y(S.flip ? (S.posts ? 22.3 : 0.9) : S.posts ? 31 : 52.4)), up = S.td && S.tdT != null && t >= S.tdT + 0.15 && !S.miss;   // the official at the goal line
     g.fillStyle = '#00000040'; g.fillRect(ox - 4, oy, 9, 2);
     g.fillStyle = '#0a0a12'; g.fillRect(ox - 3, oy - 16, 7, 16); if (up) { g.fillRect(ox - 5, oy - 23, 3, 9); g.fillRect(ox + 3, oy - 23, 3, 9); } else { g.fillRect(ox - 5, oy - 12, 3, 7); g.fillRect(ox + 3, oy - 12, 3, 7); }   // outline
     g.fillStyle = '#1a1a1a'; g.fillRect(ox - 2, oy - 6, 2, 5); g.fillRect(ox + 1, oy - 6, 2, 5);   // black pants
