@@ -61,7 +61,7 @@
   function helmetCanvas(tm, big) {   // big: 20 x 18 for banners; small: 13 x 12 to be a player's head. Faces right; the face is carved out (transparent) for a head to show through
     var key = tm + (big ? 'L' : 'S') + (TS ? '+' : ''); if (HELMC[key]) return HELMC[key];
     var D = TEAMD[tm] || [HELM[tm] || colors(tm)[0], MOT.none, colors(tm)[1]], sh = D[0], pc = colors(tm), mk = TEAMH[tm] || '#e4e8ee', INK = '#0d1018';
-    var w = big ? 20 : 13, h = big ? 18 : 12, c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2; var g = c.getContext('2d'), x, y;
+    var w = big ? 20 : 11, h = big ? 18 : 10, c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2; var g = c.getContext('2d'), x, y;
     var cx = (w - 1) * .46, cy = (h - 1) * .46, rx = (w - 1) * .5, ry = (h - 1) * .5;
     var carveX = Math.round(w * .62), carveY = Math.round(h * .46), carveB = Math.round(h * .92);
     var inside = function (px, py) { if (px < 0 || py < 0 || px >= w || py >= h) return false; var dx = (px - cx) / rx, dy = (py - cy) / ry; if (py > h * .72 && px < w * .22) return false; if (px >= carveX && py >= carveY && py <= carveB) return false; return dx * dx + dy * dy <= 1.02; };
@@ -91,7 +91,7 @@
     // the mask: bars across the carved face and a bar down the front that sticks out past the shell
     var mx0 = carveX - 1, my0 = carveY, mb = carveB, mw = w - mx0;
     g.fillStyle = INK; g.fillRect(mx0 + 1, my0 + 1, mw + 1, 1); g.fillRect(mx0 + 1, mb + 2, mw + 1, 1);
-    g.fillStyle = mk; var ys = [my0 + 1, Math.round((my0 + mb) / 2) + 1, mb + 1]; ys.forEach(function (yy) { g.fillRect(mx0 + 1, yy, mw + 1, 1); }); g.fillRect(w, my0 + 1, 1, mb - my0 + 1); g.fillRect(mx0 + Math.round(mw * .45) + 1, my0 + 1, 1, mb - my0 + 1);
+    g.fillStyle = mk; var ys = big ? [my0 + 1, Math.round((my0 + mb) / 2) + 1, mb + 1] : [my0 + 1, mb]; ys.forEach(function (yy) { g.fillRect(mx0 + 1, yy, mw + 1, 1); }); g.fillRect(w, my0 + 1, 1, mb - my0 + 1); g.fillRect(mx0 + Math.round(mw * .45) + 1, my0 + 1, 1, mb - my0 + 1);
     g.fillStyle = INK; g.fillRect(w + 1, my0 + 1, 1, mb - my0 + 2);
     return HELMC[key] = c;
   }
@@ -626,7 +626,12 @@
         hu.forEach(function (z, i) { var an = Math.PI * 2 * i / hu.length + (z.pos === 'qb' ? Math.PI - (Math.PI * 2 * i / hu.length) : 0), f = z.p[0], mt = z === mo ? .5 : .88; z.p.splice(0, 1, [0, hx0 + Math.cos(an) * 1.8, 26.5 + Math.sin(an) * 3.2], [SNAP * mt, f[1], f[2]]); });
         S.huddle = true;
       }
-      var qb = S.actors.filter(function (a) { return a.o && a.pos === 'qb'; })[0];
+      var qb0 = S.actors.filter(function (a) { return a.o && a.pos === 'qb'; })[0], ctr = S.actors.filter(function (a) { return a.o && a.pos === 'ol' && a.p.length > 1; }).sort(function (u, v) { var fu = u.p[1] || u.p[0], fv = v.p[1] || v.p[0]; return Math.abs(fu[2] - 26.5) - Math.abs(fv[2] - 26.5); })[0], h0 = S.ball.hold[0];
+      if (!S.posts && K.k !== 'ret' && qb0 && ctr && h0 && h0[2] === qb0 && h0[0] === 0) {   // the snap: the centre has the ball until it is snapped, through the legs or back to a shotgun quarterback
+        var qf = qb0.p[1] || qb0.p[0], cf = ctr.p[1] || ctr.p[0], gun = Math.abs(qf[1] - cf[1]) + Math.abs(qf[2] - cf[2]) > 1.8, trc = gun ? SNAP + 0.3 : SNAP;
+        S.ball.hold.unshift([0, SNAP, ctr]); h0[0] = trc; if (gun) { var pc = at(ctr.p, SNAP), pq = at(qb0.p, trc); S.ball.fly.unshift([SNAP, trc, 1.3, [pc.x + 0.6, pc.y], [pq.x + 0.6, pq.y], 1.2, 1.2]); }
+      }
+      var qb = qb0;
       if (qb && qb.p[0][1] < (S.los || 0) - 4) { P(qb, 0.2, SNAP + 0.2, 'signal'); }   // shotgun: he stands and signals
       S.actors.forEach(function (a) { if (!a.o && a.pos !== 'dl') P(a, 0, SNAP + 0.2, 'stand'); });   // the back seven stand
     };
@@ -876,7 +881,7 @@
     else if (pose === 'signal') { var sg = Math.floor(t * 3) % 2; T = [0, -7]; lg = [[-16, 0], [18, 0]]; ar = [[-10, 40], [sg ? 160 : 145, 0]]; }
     else if (pose === 'stagger') { var sk = ss(t * 12); T = [-2.4, -6.7]; lg = [[24 + sk * 8, -20], [-20 - sk * 8, -30]]; ar = [[-76, 20], [116, 24]]; ex = 'shock'; }
     // proportions: a team helmet for a head (about a third of the height), broad shoulder pads tapering to a narrow waist, thick thighs, long shins, real hands
-    T = [T[0] * 1.15, T[1] * 1.3]; hd = [hd[0] * .4 + 1, -4.2 + (hd[1] + 4) * .4];
+    T = [T[0] * 1.15, T[1] * 1.3]; hd = [hd[0] * .4 + .8, -3.6 + (hd[1] + 4) * .4];
     var K0 = JP(0, 0, lg[0][0], 5.3), F0 = JP(K0[0], K0[1], lg[0][0] + lg[0][1], 5.5), K1 = JP(0, 0, lg[1][0], 5.3), F1 = JP(K1[0], K1[1], lg[1][0] + lg[1][1], 5.5);
     var hy = -Math.max(F0[1], F1[1]); hy = Math.max(-12, Math.min(-3, hy));
     var S = [T[0], hy + T[1]], HIP = [0, hy], CC = [S[0] + hd[0], S[1] + hd[1]];
@@ -904,24 +909,24 @@
     if (lk.towel) F('#f2f2f2', HIP[0] - 5.5, HIP[1] - 2, 2, 6);
     leg(lg[1][0], lg[1][1], k.pants);
     // the head IS the team's helmet (13 x 12, as on the Tecmo team-select screen); the face shows through the carved opening behind the mask
-    var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 7, hy2 = Math.round(cy) - 6;
-    if (lk.hair === 'afro') { F(hc, hx - 3, hy2 + 1, 5, 9); F(hc, hx - 2, hy2, 4, 1); F(shade(hc, 1.5), hx - 2, hy2 + 2, 1, 1); }
-    else if (lk.hair === 'dreads') { F(hc, hx - 1, hy2 + 8, 3, 3); F(hc, hx - 2, hy2 + 9, 1, 5 + wob); F(hc, hx, hy2 + 10, 1, 4 - wob); F(hc, hx + 1, hy2 + 10, 1, 3 + wob); }
-    else if (lk.hair === 'long') { F(hc, hx - 1, hy2 + 7, 3, 8); F(hc, hx - 2 - wob, hy2 + 11, 1, 3); }
-    else if (lk.hair === 'short' || lk.hair === 'buzz') F(hc, hx, hy2 + 9, 3, 2);
-    F(k.skin, hx + 8, hy2 + 6, 5, 6);   // the face behind the mask
+    var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 6, hy2 = Math.round(cy) - 5;
+    if (lk.hair === 'afro') { F(hc, hx - 3, hy2 + 1, 5, 8); F(hc, hx - 2, hy2, 4, 1); F(shade(hc, 1.5), hx - 2, hy2 + 2, 1, 1); }
+    else if (lk.hair === 'dreads') { F(hc, hx - 1, hy2 + 7, 3, 3); F(hc, hx - 2, hy2 + 8, 1, 5 + wob); F(hc, hx, hy2 + 9, 1, 4 - wob); F(hc, hx + 1, hy2 + 9, 1, 3 + wob); }
+    else if (lk.hair === 'long') { F(hc, hx - 1, hy2 + 6, 3, 8); F(hc, hx - 2 - wob, hy2 + 10, 1, 3); }
+    else if (lk.hair === 'short' || lk.hair === 'buzz') F(hc, hx, hy2 + 8, 3, 2);
+    F(k.skin, hx + 7, hy2 + 5, 4, 5);   // the face behind the mask
     var hcv = helmetCanvas(k.tm, false);
     if (D > 0) g.drawImage(hcv, x + hx - 1, y + hy2 - 1); else { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(hcv, hx - 1, hy2 - 1); g.restore(); }
-    if (k.snow) { F('#ffffff', hx + 2, hy2 - 1, 7, 1); F('#e6eefc', hx + 3, hy2 - 2, 5, 1); }
-    F('#ffffff', hx + 11, hy2 + 7, 1, 2); F(ex === 'shock' ? '#ffffff' : '#15151c', hx + 12, hy2 + 7, 1, 2); if (ex === 'shock') F('#15151c', hx + 12, hy2 + 8, 1, 1);   // a big eye
-    if (ex === 'grit') F('#15151c', hx + 11, hy2 + 6, 2, 1);
-    if (lk.eyeblack) F('#15151c', hx + 11, hy2 + 9, 2, 1);
-    if (ex === 'yell') { F('#5a1414', hx + 11, hy2 + 10, 2, 2); F('#ffffff', hx + 11, hy2 + 10, 2, 1); } else if (ex === 'grit') F('#f4f4ee', hx + 11, hy2 + 10, 2, 1); else if (ex === 'shock') F('#4a1010', hx + 12, hy2 + 10, 1, 1); else F(shade(k.skin, .7), hx + 11, hy2 + 10, 2, 1);
-    if (lk.beard) F(shade(hc, 1.1), hx + 8, hy2 + 10, 5, 1 + (lk.beard > 1 ? 1 : 0));
-    if (lk.visor) { F(lk.visor === 2 ? '#1c2f66cc' : '#a9d4ffcc', hx + 8, hy2 + 7, 5, 2); F('#ffffff', hx + 11, hy2 + 7, 1, 1); }
-    if (lk.band) F(lk.band, hx + 1, hy2 + 3, 10, 1);
+    if (k.snow) { F('#ffffff', hx + 2, hy2 - 1, 6, 1); F('#e6eefc', hx + 3, hy2 - 2, 4, 1); }
+    F('#ffffff', hx + 9, hy2 + 6, 1, 2); F(ex === 'shock' ? '#ffffff' : '#15151c', hx + 10, hy2 + 6, 1, 2); if (ex === 'shock') F('#15151c', hx + 10, hy2 + 7, 1, 1);   // a big eye
+    if (ex === 'grit') F('#15151c', hx + 9, hy2 + 5, 2, 1);
+    if (lk.eyeblack) F('#15151c', hx + 9, hy2 + 8, 2, 1);
+    if (ex === 'yell') { F('#5a1414', hx + 9, hy2 + 8, 2, 2); F('#ffffff', hx + 9, hy2 + 8, 2, 1); } else if (ex === 'grit') F('#f4f4ee', hx + 9, hy2 + 9, 2, 1); else if (ex === 'shock') F('#4a1010', hx + 10, hy2 + 9, 1, 1); else F(shade(k.skin, .7), hx + 9, hy2 + 9, 2, 1);
+    if (lk.beard) F(shade(hc, 1.1), hx + 7, hy2 + 8, 4, 1 + (lk.beard > 1 ? 1 : 0));
+    if (lk.visor) { F(lk.visor === 2 ? '#1c2f66cc' : '#a9d4ffcc', hx + 7, hy2 + 6, 4, 2); F('#ffffff', hx + 9, hy2 + 6, 1, 1); }
+    if (lk.band) F(lk.band, hx + 1, hy2 + 3, 8, 1);
     arm(ar[1][0], ar[1][1], k.shirt, true);
-    if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1, ay = cy - 12 + ab; R2(g, x, y, '#ffd23f', -4, ay, 9, 1); R2(g, x, y, '#ffd23f', -3, ay + 1, 7, 1); R2(g, x, y, '#ffd23f', -2, ay + 2, 5, 1); R2(g, x, y, '#ffd23f', -1, ay + 3, 3, 1); R2(g, x, y, '#ffd23f', 0, ay + 4, 1, 1); }
+    if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1, ay = cy - 11 + ab; R2(g, x, y, '#ffd23f', -4, ay, 9, 1); R2(g, x, y, '#ffd23f', -3, ay + 1, 7, 1); R2(g, x, y, '#ffd23f', -2, ay + 2, 5, 1); R2(g, x, y, '#ffd23f', -1, ay + 3, 3, 1); R2(g, x, y, '#ffd23f', 0, ay + 4, 1, 1); }
   }
   function R2(g, x, y, c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, Math.round(y + b), w, h); }
   function playerGround(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall) {
@@ -1133,6 +1138,22 @@
     }
     ballSprite(g, bx, by, b.held ? 0 : 0.2 + (f && sp > 0.3 ? Math.atan2(vy, vx) - 0.2 : 0), t * 5, 1);
   }
+
+  // the officials: striped shirts, black pants, white caps; drawn small and doubled so they stand as tall as the players
+  var REFC = {};
+  function refCanvas(f) {
+    if (REFC[f]) return REFC[f]; var c = document.createElement('canvas'); c.width = 12; c.height = 16; var g = c.getContext('2d'), sw = [0, 1, 0, -1][f];
+    var R = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    R('#111111', 3 + sw, 10, 2, 5); R('#111111', 6 - sw, 10, 2, 5); R('#f4f4ee', 3 + sw, 11, 1, 4); R('#f4f4ee', 6 - sw, 11, 1, 4); R('#0d0d10', 2 + sw, 14, 3, 1); R('#0d0d10', 6 - sw, 14, 3, 1);
+    for (var i = 0; i < 6; i++) { R(i % 2 ? '#f4f4ee' : '#15151a', 2 + i, 4, 1, 6); } R('#f4f4ee', 2, 4, 6, 1);
+    R('#15151a', 1, 5, 1, 4); R('#f4f4ee', 8, 5, 1, 4); R('#c9966a', 1, 9, 1, 1); R('#c9966a', 8, 9, 1, 1);
+    R('#c9966a', 3, 1, 4, 3); R('#f4f4ee', 3, 0, 5, 1); R('#f4f4ee', 3, 1, 5, 1); R('#15151a', 7, 2, 1, 1); R('#0d0d10', 6, 2, 1, 1);
+    return REFC[f] = c;
+  }
+  function drawRef(g, x, y, t, mv, dir) {
+    var c = refCanvas(mv ? Math.floor(t * 9) % 4 : 0); g.fillStyle = '#00000040'; g.fillRect(Math.round(x) - 6, Math.round(y) - 1, 12, 3);
+    g.save(); g.imageSmoothingEnabled = false; if (dir < 0) { g.translate(Math.round(x), 0); g.scale(-1, 1); g.drawImage(c, -12, Math.round(y) - 32, 24, 32); } else g.drawImage(c, Math.round(x) - 12, Math.round(y) - 32, 24, 32); g.restore();
+  }
   function draw(g, S, t) {
     var HH = S.hud && S.hud.sc ? 22 : 12, F, b, X, Y;
     if (t < 0) drawBoard(g, S, t);
@@ -1150,6 +1171,9 @@
     if (S.los != null && !S.posts) { g.fillStyle = '#2f5bff'; g.fillRect(X(S.los), Y(0), 2, Y(53.3) - Y(0)); var RLd = S.real, tgl = RLd ? RLd.tg : 10; if ((!S.td || RLd) && tgl && S.los + tgl < 110) { g.fillStyle = '#ffe14d'; g.fillRect(X(S.los + tgl), Y(0), 2, Y(53.3) - Y(0)); } }
     // goal posts (for field goals): a yellow fork at the back line, drawn tall
     var posts = function () { var px = X(120), cy = Y(26.5); g.fillStyle = '#00000044'; g.fillRect(px + 2, cy, 18, 2); g.fillStyle = '#ffe14d'; g.fillRect(px, cy - 16, 2, 16); g.fillRect(px - 14, cy - 17, 30, 2); g.fillRect(px - 14, cy - 44, 2, 28); g.fillRect(px + 14, cy - 44, 2, 28); };
+    // the chain gang on the near sideline: a pole at the line of scrimmage, one at the line to gain, a chain between
+    if (S.los != null && !S.posts) { var tgc = S.real ? S.real.tg : 10, y3 = Y(54.6); [S.los, S.los + (tgc || 10)].forEach(function (cxx, ci) { var px3 = Math.round(X(cxx)); g.fillStyle = '#00000040'; g.fillRect(px3 - 2, y3 + 1, 5, 2); g.fillStyle = '#222'; g.fillRect(px3, y3 - 22, 2, 23); g.fillStyle = ci ? '#ffd23f' : '#ff5a3c'; g.fillRect(px3 - 2, y3 - 28, 6, 6); g.fillStyle = '#ffffff'; g.fillRect(px3 - 1, y3 - 26, 4, 1); });
+      g.fillStyle = '#8a8f99'; for (var ch = X(S.los) + 3; ch < X(S.los + (tgc || 10)); ch += 3) g.fillRect(Math.round(ch), y3 - 14 + (Math.floor(ch / 3) % 2), 2, 1); }
     // players, back to front
     var list = S.actors.map(function (a, i) {
       var p = where(S, a, t);
@@ -1163,9 +1187,12 @@
         a.kit = { sock: pc[0], snow: S.hud && S.hud.wx && S.hud.wx.k === 'snow' && !S.hud.wx.dome, tm: tm, shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm], bs: buildScale(who, a.pos), look: lookOf(who, tm, a.pos || (a.o ? 'wr' : 'db'), no, who.skin != null ? who.skin : 2, pc) };
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv };
-    }).sort(function (u, v) { return u.y - v.y; });
+    });
+    if (!S.posts && S.los != null) { var cxr = S.cam ? S.cam.x : b.x, rmv = t > (S.snap || 0), rt = t / (S.tempo || 1); [[cxr - 12, 33.5], [cxr + 3.5, 20.5], [cxr + 14, 36], [cxr + 1, 0.6]].forEach(function (rf) { list.push({ ref: true, x: clamp(rf[0], 1, 119), y: rf[1], mv: rmv }); }); }
+    list.sort(function (u, v) { return u.y - v.y; });
     list.forEach(function (q) {
-      var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, pose = t < (S.snap || 0) + 0.25 && !S.posts ? 'set' : q.mv ? (vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
+      if (q.ref) { drawRef(g, X(q.x), Y(q.y), t / (S.tempo || 1), q.mv, 1); return; }
+      var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? 'set' : q.mv ? (vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
       var lift = 0, ph = 0;
       S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { pose = e.p; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); } });
       if (S.down && S.down.a === q.a && t >= S.down.t) pose = 'down';
