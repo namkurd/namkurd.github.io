@@ -60,7 +60,7 @@
   if (typeof fetch === 'function') fetch('/data/teamstyle.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) { TS = j; HELMC = {}; } }).catch(function () {});
   function helmetCanvas(tm, big) {   // big: 20 x 18 for banners; small: 13 x 12 to be a player's head. Faces right; the face is carved out (transparent) for a head to show through
     var key = tm + (big ? 'L' : 'S') + (TS ? '+' : ''); if (HELMC[key]) return HELMC[key];
-    var D = TEAMD[tm] || [HELM[tm] || colors(tm)[0], MOT.none, colors(tm)[1]], sh = D[0], pc = colors(tm), mk = TEAMH[tm] || '#cfd5de', INK = '#0d1018';
+    var D = TEAMD[tm] || [HELM[tm] || colors(tm)[0], MOT.none, colors(tm)[1]], sh = D[0], pc = colors(tm), mk = '#d3d8e0', INK = '#0d1018';
     var w = big ? 20 : 12, h = big ? 18 : 10, c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2; var g = c.getContext('2d'), x, y;
     var cx = (w - 1) * .46, cy = (h - 1) * .46, rx = (w - 1) * .5, ry = (h - 1) * .5;
     var carveX = Math.round(w * (big ? .62 : .54)), carveY = Math.round(h * (big ? .46 : .36)), carveB = Math.round(h * .92);
@@ -930,15 +930,11 @@
     F(k.shirt, S[0] - 5, S[1] - 1, 10, 3); F(shade(k.shirt, 1.3), S[0] - 4, S[1] - 2, 8, 1); F(shade(k.shirt, .72), S[0] - 5, S[1] + 1, 10, 1); F(k.stripe, S[0] - 5, S[1] + 2, 10, 1);   // the shoulder pads: a lit crown, a shaded underside, a trim line
     F(shade(k.pants, 1.2), HIP[0] - 3.5, HIP[1] - 1, 7, 1); F(k.stripe, HIP[0] - 3.5, HIP[1], 7, 1);
     var no = String(k.no), nw = no.length * 4 - 1, nx0 = (S[0] + HIP[0]) / 2 - nw / 2 + .5, ny0 = Math.min(S[1], HIP[1]) + 4;
-    if (Math.abs(T[0]) < 5.5 && HIP[1] - S[1] > 6) for (i = 0; i < no.length; i++) { var gl = DIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) F(k.num, nx0 + i * 4 + c, ny0 + r, 1, 1); }
+    if (false) for (i = 0; i < no.length; i++) { var gl = DIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) F(k.num, nx0 + i * 4 + c, ny0 + r, 1, 1); }
     if (lk.towel) F('#f2f2f2', HIP[0] - 5.5, HIP[1] - 2, 2, 6);
     leg(lg[1][0], lg[1][1], k.pants);
     // the head IS the team's helmet (13 x 12, as on the Tecmo team-select screen); the face shows through the carved opening behind the mask
     var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 6, hy2 = Math.round(cy) - 5;
-    if (lk.hair === 'afro') { F(hc, hx - 3, hy2 + 1, 5, 8); F(hc, hx - 2, hy2, 4, 1); F(shade(hc, 1.5), hx - 2, hy2 + 2, 1, 1); }
-    else if (lk.hair === 'dreads') { F(hc, hx - 1, hy2 + 7, 3, 3); F(hc, hx - 2, hy2 + 8, 1, 5 + wob); F(hc, hx, hy2 + 9, 1, 4 - wob); F(hc, hx + 1, hy2 + 9, 1, 3 + wob); }
-    else if (lk.hair === 'long') { F(hc, hx - 1, hy2 + 6, 3, 8); F(hc, hx - 2 - wob, hy2 + 10, 1, 3); }
-    else if (lk.hair === 'short' || lk.hair === 'buzz') F(hc, hx, hy2 + 8, 3, 2);
     F(shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck
     F(k.skin, hx + 6, hy2 + 4, 5, 6);   // the face behind the mask
     var hcv = helmetCanvas(k.tm, false);
@@ -1003,7 +999,7 @@
     R(k.pants, -4, -7 + lo, 8, 3); R(shade(k.pants, .75), 2, -7 + lo, 2, 3); R(k.stripe, dir > 0 ? 1 : -3, -7 + lo, 2, 3); R(shade(k.pants, 1.3), -4, -7 + lo, 8, 1);   // pants with a side stripe and a belt line
     // the jersey: broad shoulder pads tapering to a trim waist, shaded on the far side, a lit top edge
     RU(k.shirt, -5, -14 + lo, 10, 3); RU(k.shirt, -4, -11 + lo, 8, 4); RU(shade(k.shirt, .7), 2, -14 + lo, 3, 7); RU(shade(k.shirt, 1.3), -5, -14 + lo, 10, 1); RU(shade(k.shirt, .8), -4, -8 + lo, 8, 1);
-    var no = String(k.no); for (var i = 0; i < no.length; i++) { var gl = DIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) RU(k.num, -3 + i * 4 - (no.length === 1 ? -2 : 0) + c, -12 + lo + r, 1, 1); }
+    var no = String(k.no); for (var i = 0; false && i < no.length; i++) { var gl = DIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) RU(k.num, -3 + i * 4 - (no.length === 1 ? -2 : 0) + c, -12 + lo + r, 1, 1); }
     // arms: swinging when running, down at the ground in a stance
     var a1 = [-2, 0, 2, 0][f4], a2 = -a1, RD0 = function (c, dx, dy, w, h) { RU(c, dir > 0 ? dx : 1 - dx - w, dy, w, h); }, RD0S = function (dx, dy, w, h) { RS(dir > 0 ? dx : 1 - dx - w, dy, w, h); };
     if (pose === 'set') { RS(-6, -11 + lo, 1, 5); RS(5, -11 + lo, 1, 5); }
@@ -1044,7 +1040,7 @@
     RU(k.skin, dir > 0 ? 2 : -3, -16 + lo, 1, 2); RU('#2a2a30', dir > 0 ? 2 : -3, -16 + lo, 1, 1); RU('#d4d8e0', dir > 0 ? 3 : -4, -17 + lo, 1, 4); RU('#9ba1ad', dir > 0 ? 2 : -3, -14 + lo, 2, 1);
     // hair out the back of the helmet, a beard at the chin, a visor, a towel, a headband
     var bk = dir > 0 ? -4 : 3, hc = lk.hc || '#2d2420', sw = running ? (f4 % 2 ? 1 : 0) : Math.round(Math.sin(t * 2));
-    if (lk.hair === 'dreads') { RU(hc, bk - (dir > 0 ? 0 : 0), -17 + lo, 1, 3); RU(hc, bk + (dir > 0 ? -1 : 1) * sw, -14 + lo, 1, 4); RU(hc, bk + (dir > 0 ? 1 : -1), -15 + lo, 1, 3); }
+    if (false) { RU(hc, bk - (dir > 0 ? 0 : 0), -17 + lo, 1, 3); RU(hc, bk + (dir > 0 ? -1 : 1) * sw, -14 + lo, 1, 4); RU(hc, bk + (dir > 0 ? 1 : -1), -15 + lo, 1, 3); }
     else if (lk.hair === 'long') { RU(hc, bk, -17 + lo, 1, 5); RU(hc, bk + (dir > 0 ? -1 : 1) * sw, -13 + lo, 1, 2); }
     else if (lk.hair === 'afro') { RU(hc, bk, -17 + lo, 1, 3); RU(hc, bk + (dir > 0 ? 0 : 0), -14 + lo, 1, 1); }
     else if (lk.hair === 'short') RU(hc, bk, -15 + lo, 1, 2);
