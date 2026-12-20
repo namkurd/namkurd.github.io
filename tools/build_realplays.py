@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""The real plays behind the recap's pixel replays: for each week of the season, every pass completion and run of 10+ yards (or a touchdown) with how
+it really happened - the down and distance, the spot, shotgun or under center, play action, which side of the field, air yards, run gap, defenders in the box,
+personnel and coverage where nflverse has charted them. Keyed by the Sleeper id of the receiver / rusher (and the passer).
+Writes data/realplays/w<week>.json. From nflverse (play-by-play, FTN charting, participation).
+
+    python3 tools/build_realplays.py [--season 2026]"""
+import csv, gzip, io, json, os, sys, urllib.request, datetime as dt
+
+HUB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(HUB, 'data', 'realplays')
+REL = 'https://github.com/nflverse/nflverse-data/releases/download/'
+FIX = {'LA': 'LAR', 'STL': 'LAR', 'SD': 'LAC', 'OAK': 'LV', 'WSH': 'WAS', 'JAC': 'JAX'}
+SIDE = {'left': 'L', 'middle': 'M', 'right': 'R'}
+
+
+def fetch(path, gz=False):
+    try:
+        raw = urllib.request.urlopen(urllib.request.Request(REL + path, headers={'User-Agent': 'rumble-hub'}), timeout=180).read()
+    except Exception as e:
+        print('skip', path, e); return None
+    return csv.DictReader(io.TextIOWrapper(gzip.GzipFile(fileobj=io.BytesIO(raw)) if gz else io.BytesIO(raw), encoding='utf-8'))
+
+
+def num(v):
+    try: return float(v)
+    except Exception: return None
+
+
+def main():
+    stamp = os.path.join(OUT, '.stamp')
+    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat():
+        print('already built today'); return
+    ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1)
+    pbp = fetch('pbp/play_by_play_%d.csv.gz' % ssn, True)
+    if pbp is None: sys.exit('no play-by-play yet')
+    part, ftn = {}, {}
+    for r in fetch('pbp_participation/pbp_participation_%d.csv' % ssn) or []: part[(r['nflverse_game_id'], r['play_id'])] = r
+    for r in fetch('ftn_charting/ftn_charting_%d.csv' % ssn) or []: ftn[(r['nflverse_game_id'], r['nflverse_play_id'])] = r
+    req = urllib.request.Request('https://api.sleeper.app/v1/players/nfl', headers={'User-Agent': 'rumble-hub', 'Accept-Encoding': 'identity'})
+    sl = json.load(urllib.request.urlopen(req, timeout=90))
+    g2s = {m['gsis_id'].strip(): pid for pid, m in sl.items() if m and (m.get('gsis_id') or '').strip()}
+    weeks = {}
+    for r in pbp:
+        if r['season_type'] != 'REG' or r['play_type'] not in ('pass', 'run') or not r['posteam']: continue
+        yg = num(r['yards_gained']); td = r['touchdown'] == '1' and r['td_team'] == r['posteam']
+        if yg is None or (yg < 10 and not td): continue
+        ispass = r['play_type'] == 'pass'
+        if ispass and r['complete_pass'] != '1': continue
+        if r['fumble_lost'] == '1' and not td: continue
+        ex = g2s.get(r['receiver_player_id'] if ispass else r['rusher_player_id'], '')
+        if not ex: continue
+        k = (r['game_id'], r['play_id']); pa, fr = part.get(k), ftn.get(k)
+        e = {'y': int(yg), 'td': int(td), 'q': int(r['qtr'] or 0), 'c': r['time'], 'ydl': int(num(r['yardline_100']) or 0), 'dn': int(num(r['down']) or 0), 'tg': int(num(r['ydstogo']) or 0),
+             'sg': int(r['shotgun'] == '1'), 'ho': FIX.get(r['home_team'], r['home_team']), 'aw': FIX.get(r['away_team'], r['away_team']), 'o': FIX.get(r['posteam'], r['posteam']),
+             'sc': [int(num(r['total_home_score']) or 0), int(num(r['total_away_score']) or 0)]}
+        if ispass:
+            e['p'] = 1; e['qb'] = g2s.get(r['passer_player_id'], '')
+            if SIDE.get(r['pass_location']): e['loc'] = SIDE[r['pass_location']]
+            if r['air_yards']: e['ay'] = int(num(r['air_yards']) or 0)
+            if r['yards_after_catch']: e['yac'] = int(num(r['yards_after_catch']) or 0)
+        else:
+            if SIDE.get(r['run_location']): e['loc'] = SIDE[r['run_location']]
+            if r['run_gap']: e['gap'] = r['run_gap']
+            if r['qb_scramble'] == '1': e['scr'] = 1
+        if fr:
+            if fr['is_play_action'] == 'TRUE': e['pa'] = 1
+            if fr['is_screen_pass'] == 'TRUE': e['screen'] = 1
+            if fr['is_rpo'] == 'TRUE': e['rpo'] = 1
+            if fr['n_blitzers']: e['bl'] = int(num(fr['n_blitzers']) or 0)
+        if pa:
+            if pa['offense_personnel']: e['pers'] = pa['offense_personnel']
+            if pa['offense_formation']: e['form'] = pa['offense_formation']
+            if pa['defense_coverage_type']: e['cov'] = pa['defense_coverage_type']
+            if pa['defense_man_zone_type']: e['mz'] = 'man' if pa['defense_man_zone_type'] == 'MAN_COVERAGE' else 'zone'
+            if pa['defenders_in_box']: e['box'] = int(num(pa['defenders_in_box']) or 0)
+            if pa['route']: e['rt'] = pa['route']
+            if pa['time_to_throw']: e['ttt'] = round(num(pa['time_to_throw']) or 0, 1)
+        weeks.setdefault(int(r['week']), {}).setdefault(ex, []).append(e)
+        if ispass and e['qb']: weeks[int(r['week'])].setdefault(e['qb'], []).append(e)
+    os.makedirs(OUT, exist_ok=True)
+    for w, d in weeks.items():
+        json.dump(d, open(os.path.join(OUT, 'w%d.json' % w), 'w'), separators=(',', ':'))
+        print('week', w, sum(len(v) for v in d.values()), 'plays')
+    open(stamp, 'w').write(dt.date.today().isoformat())
+
+
+if __name__ == '__main__':
+    main()

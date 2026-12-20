@@ -260,7 +260,7 @@
   // a play worth its own pixel replay: a score or turnover, 4+ points, or a gain of 15+ yards
   function bigPlay(p) { var y = /(\d+)\s*yd/.exec(p.label || ''); return BIG.test(p.label) || Math.abs(p.pts) >= 4 || !!y && +y[1] >= 15; }
   // jersey numbers and skin tones for the little players: Sleeper's player list and data/skin.json (read off the headshots), loaded in the background
-  var PXN = {}, PXS = {};
+  var PXN = {}, PXS = {}, RP = {};   // RP: this week's real plays (how each big gain really happened)
   fetch('/data/players_slim.json').then(function (r) { return r.json(); }).then(function (d) { Object.keys(d).forEach(function (k) { if (d[k] && d[k].number != null) PXN[k] = d[k].number; }); }).catch(function () {});
   fetch('/data/tendencies.json').then(function (r) { return r.json(); }).then(function (d) { if (window.DTFRetro) DTFRetro.setData(d); }).catch(function () {});
   fetch('/data/skin.json').then(function (r) { return r.json(); }).then(function (d) { PXS = d || {}; }).catch(function () {});
@@ -300,6 +300,7 @@
       av: md.avatar || (u.avatar ? 'https://sleepercdn.com/avatars/thumbs/' + u.avatar : '') };
   }
   function loadWeek(w) {
+    RP = {}; fetch('/data/realplays/w' + w + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { RP = d || {}; }).catch(function () {});
     week = w; $('cwk').textContent = 'Week ' + w; $('cst').textContent = 'Loading week ' + w + '\u2026'; $('go').disabled = true;
     return Promise.all([get(SLR + 'wp_timeline/week_' + w + '.json'), get(SLR + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w)]).then(function (r) {
       TL = r[0]; CL = r[1].clips || {};
@@ -549,6 +550,13 @@
     var cs = getComputedStyle(document.documentElement);
     return { an: A.name, bn: B.name, ac: cs.getPropertyValue('--a').trim() || '#4fc3f7', bc: cs.getPropertyValue('--b').trim() || '#ff8a65', a0: m.score.A - da, b0: m.score.B - db, a1: m.score.A, b1: m.score.B };
   }
+  function realOf(p, game) {   // the real play behind a label like "34 yd TD catch": the same player, yards and result, in this game
+    var mm = /(\d+) yd/.exec(p.label || ''), list = RP[p.sid]; if (!mm || !list) return null;
+    var yd = +mm[1], td = /\bTD\b/.test(p.label), pass = /pass|catch|rec/i.test(p.label), tm = String(game || '').split('@'), hit = list.filter(function (e) {
+      return e.y === yd && !!e.td === td && (!/run|rush/i.test(p.label) || !e.p) && (!pass || !!e.p) && (!tm[1] || (e.aw === tm[0] && e.ho === tm[1]));
+    });
+    return hit[0] || null;
+  }
   function retroOf(m, force) {   // force: the clip would not play, so the pixel replay stands in for it
     if (!window.DTFRetro || m.group || m.clips.length && !force) return null;
     var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
@@ -557,7 +565,7 @@
     var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid] } : null; };
     var ppl = { main: one(p), mate: one(mate) };
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: p.clk || '', who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#ffd23f' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { real: realOf(p, g.game), ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#ffd23f' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
   function cardOrRetro(i) { var sc = retroOf(seq[i].m, true); if (sc) retroPlay(i, sc); else asCard(i); }   // a clip that will not play: the pixel replay, or just the card
   function retroPlay(i, sc) {
