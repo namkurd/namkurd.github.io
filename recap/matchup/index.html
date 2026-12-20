@@ -47,7 +47,7 @@
   @keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
   @keyframes dl { 0% { opacity: 0; transform: translate(10px, -50%); } 20% { opacity: 1; transform: translate(0, -50%); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(0, -90%); } }
   .when { display: flex; justify-content: space-between; gap: 8px; background: #00000066; color: var(--cream); font-size: .95rem; letter-spacing: .08em; text-transform: uppercase; padding: 3px 10px; font-variant-numeric: tabular-nums; }
-  .when b { color: var(--gold); font-weight: 800; }
+  .when b { color: var(--gold); font-weight: 800; } .when[hidden] { display: none; }
   /* the play */
   .seg { position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 10px 12px 6px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
   .seg:has(.vid.on) { justify-content: flex-start; }   /* the player is pinned to the top of its area, whatever is under it */
@@ -67,6 +67,11 @@
   .vid.held::after { display: flex; }
   .vid.idle::before { content: "NO VIDEO FOR THIS PLAY"; position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(0deg, #101018 0 3px, #0b0b12 3px 6px); color: #f0914a66; font-weight: 900; font-size: .95rem; letter-spacing: .18em; }   /* the player keeps its place on screen between plays */
   .vid .src { z-index: 3; }
+  .vid .opp { display: none !important; }   /* the other side's play in your game: a red frame that pulses, and a tag */
+  .vid.opp { border-color: #ef4444 !important; box-shadow: 0 8px 22px #0009, 0 0 0 3px #7f1d1d, 0 0 18px 2px #ef444499; animation: oppPulse 1.1s ease-in-out infinite alternate; }
+  .vid.opp .opp { position: absolute; top: 0; right: 0; height: 5.6%; display: flex !important; align-items: center; max-width: 21%; overflow: hidden; white-space: nowrap; z-index: 4; background: #ef4444; color: #fff; font-weight: 900; font-size: clamp(.55rem, 1.6cqw, .8rem); letter-spacing: .12em; text-transform: uppercase; padding: 0 10px; pointer-events: none; }
+  @keyframes oppPulse { to { box-shadow: 0 8px 22px #0009, 0 0 0 3px #7f1d1d, 0 0 30px 6px #ef4444cc; } }
+  @media (prefers-reduced-motion: reduce) { .vid.opp { animation: none; } }
   .vid .retro { display: none; position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
   .vid.rt .retro { display: block; } .vid.rt .yt { display: none; }
   .vid.rt .src { display: none; }
@@ -269,7 +274,7 @@
   <div class="top"><a href="/recap/" id="back" aria-label="Back to the weekly recap">&larr; Recap</a><button class="ttl" id="ttl" aria-label="Pick a week and matchup">Matchup recap</button><span id="clock"></span></div>
   <div class="board" id="board"><div class="hm" id="hm"></div><div class="when" id="when"><span id="wday"></span><b id="wgame"></b></div></div>
   <div class="seg" id="seg" aria-live="polite">
-    <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="384" height="216"></canvas><span class="src" id="vsrc"></span></div>
+    <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="384" height="216"></canvas><span class="src" id="vsrc"></span><span class="opp" id="vopp"></span></div>
     <div id="cards"></div>
     <div class="meanwhile" id="mw"></div>
   </div>
@@ -320,7 +325,6 @@
   fetch('/data/builds.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { PXB = d || {}; }).catch(function () {});
   fetch('/data/skin.json').then(function (r) { return r.json(); }).then(function (d) { PXS = d || {}; }).catch(function () {});
   var NOT_A_PLAY = /scoring adjustment|stat correction|allowed/i;
-  var SCORING = /\bTD\b|touchdown|pick-six|field goal|safety|2-?pt|two-point|conversion/i;   // a play that put points on the scoreboard
   var BIG = /\bTD\b|touchdown|interception|fumble|safety|blocked|-pt (pass|run|catch)|missed \d+ yd field goal/i;
   // shared with /recap and Rumble Central: clip id -> 1 plays here / 0 refused embedding
   var EMB = (function () { try { return JSON.parse(localStorage.getItem('rumbles.embed') || '{}') || {}; } catch (e) { return {}; } })();
@@ -410,7 +414,7 @@
     A.ids = {}; B.ids = {}; (m.a.starters || []).forEach(function (p) { A.ids[p] = 1; }); (m.b.starters || []).forEach(function (p) { B.ids[p] = 1; });
     A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points;
     build(); if (REEL) buildReel(id); drawCover(); drawBoard(0, 0); drawWorm();
-    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? seq.reduce(function (t, x) { return t + (x.reel && x.reel.card ? 11 : x.reel && x.reel.mine ? 8.5 : 6); }, 0) : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
+    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? seq.reduce(function (t, x) { return t + (x.reel && x.reel.card ? 11 : x.cap ? x.cap : 6); }, 0) : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
     var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
   }
   function build() {
@@ -695,6 +699,7 @@
   function retroPlay(i, sc) {
     $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held', 'idle');
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
+    var cap = seq[i] && seq[i].cap; if (cap && sc.dur > cap) { var kq = Math.min(1.6, sc.dur / cap); sc.tempo = (sc.tempo || 1) * kq; sc.dur /= kq; }   // your game's replays run a little quicker to fit three minutes
     retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
     if (seq[i] && seq[i].tick) seq[i].tick((sc.scoreT || sc.end * .6) / (sc.tempo || 1) + 0.3);
     asCard(i, Math.max(RETRO, (sc.dur || sc.end) + 0.5));
@@ -737,6 +742,19 @@
   function hsh(str) { var h = 0; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
   function pickOf(a, h, n) { return a[(h >>> (n || 0)) % a.length]; }
   function weekTotal(sid) { return (TL.ev || []).reduce(function (a, e) { return e[1] === sid ? a + e[2] : a; }, 0); }
+  var MINE_SECS = 180, MINE_MIN = 20, MINE_MAX = 26, SWING_BIG = 12;
+  function mineFor(own) {
+    var M = wpModel(own), sw = {}; M.ev.forEach(function (e, i) { sw[e[1] + ':' + e[0]] = Math.abs(M.pts[i + 1].wp - M.pts[i].wp); });
+    var swing = function (e) { return sw[e[1] + ':' + e[0]] || 0; }, yd = function (e) { var m = /(\d+)\s*yd/.exec(e[3] || ''); return m ? +m[1] : 0; };
+    var shortFG = function (e) { return /field goal/i.test(e[3] || '') && yd(e) < 50; }, score = function (e) { return e[2] + swing(e) / 3; };
+    var all = (TL.ev || []).filter(function (e) { return own[e[1]] && e[2] > 0 && !NOT_A_PLAY.test(e[3] || ''); });
+    var one = []; all.slice().sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) {   // a pass and its catch on one side are one play: keep the bigger share
+      if (!one.some(function (q) { return own[q[1]] === own[e[1]] && Math.abs(q[0] - e[0]) < 2; })) one.push(e); });
+    var pick = one.filter(function (e) { return e[2] > 3 && !shortFG(e) || swing(e) >= SWING_BIG; });
+    one.forEach(function (e) { if (pick.length < MINE_MIN && pick.indexOf(e) < 0 && !shortFG(e)) pick.push(e); });   // too few: the next biggest plays fill it to 20
+    if (pick.length > MINE_MAX) pick = pick.sort(function (x, y) { return score(y) - score(x); }).slice(0, MINE_MAX);   // too many for three minutes: the biggest
+    return pick.sort(function (x, y) { return x[0] - y[0]; });
+  }
   function buildReel(myId) {
     var gi = 0, games = matchups.map(function (m) {
       var fa = m.a.custom_points != null ? m.a.custom_points : m.a.points, fb = m.b.custom_points != null ? m.b.custom_points : m.b.points;
@@ -748,7 +766,8 @@
       var play = { sid: e[1], side: own[e[1]], pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: weekTotal(e[1]), tot: true, sec: e[0], clk: clockAt(gm.game, e[0]), reel: true };
       var m = { uid: 'r' + e[1] + ':' + e[0], sec: e[0], game: gm.game, plays: [play], clips: clips, film: play.film, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 };
       var sb = { A: g.fa, B: g.fb }; (TL.ev || []).forEach(function (x) { if (own[x[1]] && x[0] >= e[0] && !NOT_A_PLAY.test(x[3] || '')) sb[own[x[1]]] -= x[2]; });   // the matchup score going into this play: the final, less everything from this play on
-      seq.push({ m: m, dur: clips.length ? (g.mine ? 10 : 7.5) : BIGCARD, reel: { id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0, sb: sb, own: own } });
+      var me = meRoster(), opp = g.mine && own[e[1]] !== (g.m.a.roster_id === me ? 'A' : 'B');   // in your game: a play for the other side
+      seq.push({ m: m, dur: clips.length ? (g.mine ? 10 : 7.5) : BIGCARD, reel: { id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, opp: opp, first: k === 0, sb: sb, own: own } });
     };
     var league = [];   // every other game's candidates: only plays with a clip that will really play, and the ten best of them
     games.forEach(function (g, gi) {
@@ -756,11 +775,9 @@
       var own = {}; (g.m.a.starters || []).forEach(function (x) { own[x] = 'A'; }); (g.m.b.starters || []).forEach(function (x) { own[x] = 'B'; });
       var ev = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && e[2] >= (g.mine ? 1 : 3); }).slice().sort(function (x, y) { return y[2] - x[2]; });
       if (!g.mine) { ev.forEach(function (e) { if (playableClips(CL[e[1] + ':' + e[0]]).length) league.push({ g: g, gi: gi, ta: ta, tb: tb, own: own, e: e }); }); return; }
-      var me = meRoster(), mySide = g.m.a.roster_id === me ? 'A' : 'B', pick = [];   // your own game: every one of your scoring plays (touchdowns, field goals, safeties, two-pointers), play by play
-      (TL.ev || []).filter(function (e) { return own[e[1]] === mySide && e[2] > 0 && SCORING.test(e[3] || '') && !NOT_A_PLAY.test(e[3] || ''); }).sort(function (x, y) { return y[2] - x[2]; })
-        .forEach(function (e) { if (!pick.some(function (q) { return Math.abs(q[0] - e[0]) < 2; })) pick.push(e); });   // a pass and its catch are one play: keep the bigger share
-      pick.sort(function (x, y) { return x[0] - y[0]; });
-      pick.forEach(function (e, k) { push(g, gi, ta, tb, own, e, k); });
+      var pick = mineFor(own);   // your own game, both sides: every play worth more than 3 points, field goals only from 50+, big swings whatever they scored; at least 20
+      var cap = Math.max(5, Math.min(10, (MINE_SECS - 11) / Math.max(1, pick.length)));   // the whole game in about three minutes, clips and replays included
+      pick.forEach(function (e, k) { push(g, gi, ta, tb, own, e, k); seq[seq.length - 1].cap = cap; seq[seq.length - 1].dur = cap; });
       if (pick.length) seq.push({ m: { uid: 'card' + g.m.id, sec: 0, game: '', plays: [], clips: [], film: null, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 }, dur: 11, reel: { card: true, id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: true, g: g.m } });
     });
     var top = [], used = {};
@@ -806,7 +823,7 @@
       var pr = a.play(); if (pr && pr.catch) pr.catch(function () { musicDuck(false); });
     }, ((delay || 1.2) + 2) * 1000);   // two seconds into the play, so the call lands on the action rather than over the setup
   }
-  window.__reelDump = function () { return seq.map(function (s) { var p = s.m.plays[0]; if (!p) return { gi: s.reel && s.reel.gi, card: true }; return { gi: s.reel && s.reel.gi, who: s.reel && (p.side === 'A' ? s.reel.A : s.reel.B).name, vs: s.reel && (p.side === 'A' ? s.reel.B : s.reel.A).name, pl: nameOf(p.sid), lab: p.label, pts: p.pts, clk: p.clk, game: s.m.game }; }); };
+  window.__reelDump = function () { return seq.map(function (s) { var p = s.m.plays[0]; if (!p) return { gi: s.reel && s.reel.gi, card: true }; var o = s.reel && s.reel.opp; return { opp: o, clip: s.m.clips.length > 0, cap: s.cap, gi: s.reel && s.reel.gi, who: s.reel && (p.side === 'A' ? s.reel.A : s.reel.B).name, vs: s.reel && (p.side === 'A' ? s.reel.B : s.reel.A).name, pl: nameOf(p.sid), lab: p.label, pts: p.pts, clk: p.clk, game: s.m.game }; }); };
 
   // ---- the commentary: one recorded call per game (/audio/narr/w<week>/index.json lists them), laid over the reel; the long take plays for your own game
   var VO = { clips: null, a: null };
@@ -882,6 +899,7 @@
     var sb = r.sb || { A: A.final, B: B.final }, dl = { A: p.side === 'A' ? p.pts : 0, B: p.side === 'B' ? p.pts : 0 };
     var W = wpPlay(r.own, p.sid, p.sec), full = !r.mine, fwp = A.final > B.final ? 100 : A.final < B.final ? 0 : 50;
     if (full) drawBoard(A.final, B.final, 0, 0, fwp); else drawBoard(sb.A, sb.B, 0, 0, W.pre);
+    $('when').hidden = !!r.mine; $('vid').classList.toggle('opp', !!r.opp); $('vopp').textContent = r.opp ? 'Opponent \u00b7 ' + (p.side === 'A' ? A : B).name : '';   // your game: the pixel replay carries the NFL game; the other side's plays get a red frame
     $('wday').textContent = r.mine ? 'Your game' : 'Game ' + (r.gi + 1) + ' of ' + r.n; $('seg').classList.add('lg'); $('wgame').textContent = (m.game ? m.game.replace('@', ' @ ') : '') + (p.clk ? ' \u00b7 ' + p.clk : '');
     $('cards').innerHTML = card(p) + '<div class="wpc" id="wpc"></div>';
     fitNames(); $('mw').innerHTML = ''; $('clock').textContent = (i + 1) + '/' + seq.length; $('wpc').innerHTML = wpHtml(W, full ? 'full' : 'pre');
@@ -897,7 +915,7 @@
 
   // ---- the end of your game: its matchup card, each starter's biggest play looping in a little box beside the stat line
   function goCard(i, s) {
-    var r = s.reel; A = r.A; B = r.B; drawBoard(A.final, B.final);
+    var r = s.reel; A = r.A; B = r.B; drawBoard(A.final, B.final); $('when').hidden = false; $('vid').classList.remove('opp');
     $('wday').textContent = 'Your matchup'; $('wgame').textContent = 'Final'; $('seg').classList.add('lg'); $('clock').textContent = (i + 1) + '/' + seq.length;
     retroStop(); $('vid').classList.remove('on', 'rt', 'idle'); voStop(); document.documentElement.classList.add('cardm');
     var boxes = [], PP = { QB: 'QB', RB: 'RB', WR: 'WR', TE: 'TE', K: 'K', DEF: 'DEF' };
@@ -995,7 +1013,7 @@
     if (muted) rec.p.mute(); else { rec.p.unMute(); rec.p.setVolume(100); }
   }
   function playClip(i, rec) {
-    var c = rec.c, len = Math.min(REEL ? (seq[i] && seq[i].reel && seq[i].reel.mine ? 10 : 7.5) : CLIPMAX, Math.max(REEL ? 5 : 4, ((c.e || 15) - (c.s || 0)) * (REEL ? .8 : CLIPCUT)));
+    var c = rec.c, len = Math.min(REEL ? (seq[i] && seq[i].cap || 7.5) : CLIPMAX, Math.max(REEL ? 5 : 4, ((c.e || 15) - (c.s || 0)) * (REEL ? .8 : CLIPCUT)));
     $('vid').classList.add('on'); $('vid').classList.remove('held', 'idle'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); });   // shown once it is really playing (below)
     $('vsrc').textContent = c.c || '';
     rec.playing = true; rec.stopAt = (c.s || 0) + len; var began = false;

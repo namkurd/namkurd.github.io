@@ -863,7 +863,7 @@
       g.globalAlpha = .75; g.drawImage(pl, 0, 0); g.globalAlpha = 1; g.fillStyle = '#10203a22'; g.fillRect(0, 0, fw, fh);
     }
     for (var dx0 = X(0); dx0 < X(120); dx0 += 10) { g.fillStyle = '#f4f4ee'; g.fillRect(dx0, Y(-0.9), 6, 1); g.fillRect(dx0, Y(54.2), 6, 1); g.fillStyle = '#e6c23a'; g.fillRect(dx0 + 3, Y(-1.5), 6, 1); g.fillRect(dx0 + 3, Y(54.8), 6, 1); }   // the white and yellow dashed lines beyond the sideline
-    [10, 40, 80, 110].forEach(function (cq) { [Y(-2.1), Y(55.4)].forEach(function (cyy) { g.fillStyle = '#f0731a'; g.fillRect(X(cq), cyy, 4, 3); g.fillStyle = '#c4570d'; g.fillRect(X(cq) + 3, cyy, 1, 3); g.fillStyle = '#ffffff'; g.fillRect(X(cq) + 1, cyy + 1, 2, 1); }); });   // pylon cones
+    [0, 10, 110, 120].forEach(function (cq) { [Y(-2.1), Y(55.4)].forEach(function (cyy) { g.fillStyle = '#f0731a'; g.fillRect(X(cq), cyy, 4, 3); g.fillStyle = '#c4570d'; g.fillRect(X(cq) + 3, cyy, 1, 3); g.fillStyle = '#ffffff'; g.fillRect(X(cq) + 1, cyy + 1, 2, 1); }); });   // pylons at the corners of both end zones, where the goal lines and end lines meet the sidelines
     var HC = colors(S.home || S.offT), VC = colors(S.vis || S.defT);
     [[0, VC], [1, HC]].forEach(function (z) {   // the benches: the visitors on the far sideline, the home team on the near one, the same whichever way the ball is going
       var zi = z[0], br = 5 + zi; function bq() { br = (br * 16807) % 2147483647; return br / 2147483647; }
@@ -1344,6 +1344,7 @@
       player(g, X(q.x), Y(q.y), q.a.kit, fd, pose, t / (S.tempo || 1), q.a.hl, lift, ph, holdAt(S.ball, t) === q.a);
     });
     if (S.posts) posts();
+    sideline(g, S, t, X, Y);
     // the ball: a shadow on the grass and the ball above it by its height
     var flat = b.held && S.down && t >= S.down.t && holdAt(S.ball, t) === S.down.a, bx = X(b.x), by = Y(b.y) - Math.round(b.h * SY);
     var shw = b.held || flat ? 4 : Math.max(2, 5 - Math.round(b.h / 2.5)); g.fillStyle = b.h > 6 ? '#00000033' : '#00000055'; g.fillRect(bx - (shw >> 1), Y(b.y), shw, 1);   // the shadow shrinks and fades as the ball climbs
@@ -1377,18 +1378,23 @@
     var RB0 = S.real, tg = Math.max(0, t);
     if (RB0 && RB0.sc && RB0.ho) {   // the real game, as a broadcast bug: both scores (the play's own points land when it scores), the clock, down and distance
       var after = RB0.sc1 && tg >= (S.scoreT != null ? S.scoreT : S.end) , scn = after ? RB0.sc1 : RB0.sc, chg = after && tg < S.scoreT + 1.6;
-      var tcol = function (tm) { var c = colors(tm); return c && c[0] || '#888'; }, x0 = 3;
-      [[RB0.aw, scn[1], RB0.sc[1]], [RB0.ho, scn[0], RB0.sc[0]]].forEach(function (z) {
+      var tcol = function (tm) { var c = colors(tm); return c && c[0] || '#888'; }, TMS = [[RB0.aw, scn[1], RB0.sc[1]], [RB0.ho, scn[0], RB0.sc[0]]];
+      var ORD = ['', '1ST', '2ND', '3RD', '4TH'][RB0.dn] || '', dd2 = RB0.fg ? (RB0.y + ' YD FG') : RB0.dn ? ORD + ' & ' + (RB0.ydl <= RB0.tg ? 'GOAL' : RB0.tg) : '';
+      var clk = 'Q' + RB0.q + ' ' + String(RB0.c || '').replace(/^0/, '');
+      // all of it centred, where the eye is: the score, then the clock, then down and distance
+      var sw0 = TMS.reduce(function (w, z) { return w + 5 + String(z[0]).length * 6 + 2 + String(z[1]).length * 6 + 2 + 7; }, 0) - 7;
+      var tot = sw0 + 10 + clk.length * 6 - 1 + (dd2 ? 10 + dd2.length * 6 - 1 : 0), x0 = Math.round((W - tot) / 2);
+      TMS.forEach(function (z, zi) {
         g.fillStyle = tcol(z[0]); g.fillRect(x0, 2, 3, 8); var poss = RB0.o === z[0];
         text(g, z[0], x0 + 5, 3, 1, '#ffffff', false, true); x0 += 5 + String(z[0]).length * 6 + 2;
         var flash = chg && z[1] !== z[2] && Math.floor(tg * 6) % 2 === 0;
         if (flash) { g.fillStyle = '#ffd23f'; g.fillRect(x0 - 1, 1, String(z[1]).length * 6 + 1, 10); }
         text(g, String(z[1]), x0, 3, 1, flash ? '#0a0a12' : '#ffffff', false, true); x0 += String(z[1]).length * 6 + 2;
-        if (poss) { g.fillStyle = '#ffd23f'; g.fillRect(x0, 5, 1, 3); g.fillRect(x0 + 1, 6, 1, 1); } x0 += 7;
+        if (poss) { g.fillStyle = '#ffd23f'; g.fillRect(x0, 5, 1, 3); g.fillRect(x0 + 1, 6, 1, 1); } if (!zi) x0 += 7;
       });
-      var ORD = ['', '1ST', '2ND', '3RD', '4TH'][RB0.dn] || '', dd2 = RB0.fg ? (RB0.y + ' YD FG') : RB0.dn ? ORD + ' & ' + (RB0.ydl <= RB0.tg ? 'GOAL' : RB0.tg) : '';
-      var rt = 'Q' + RB0.q + ' ' + String(RB0.c || '').replace(/^0/, '') + (dd2 && !RB0.fg && RB0.dn ? '  ' + dd2 : '');
-      text(g, rt, W - 4 - (rt.length * 6 - 1), 3, 1, '#ffd23f', false, true);
+      g.fillStyle = '#ffffff44'; g.fillRect(x0 + 4, 3, 1, 7); x0 += 10;
+      text(g, clk, x0, 3, 1, '#ffd23f', false, true); x0 += clk.length * 6 - 1;
+      if (dd2) { g.fillStyle = '#ffffff44'; g.fillRect(x0 + 4, 3, 1, 7); x0 += 10; g.fillStyle = RB0.dn >= 3 && !RB0.fg ? '#c43c3c' : '#2a3a5a'; g.fillRect(x0 - 2, 1, dd2.length * 6 + 3, 10); text(g, dd2, x0, 3, 1, '#ffffff', false, true); }   // third and fourth down in red
     } else if (S.hud) { text(g, S.hud.l || '', 4, 3, 1, '#ffffff', false, true); text(g, S.hud.r || '', W - 4 - ((S.hud.r || '').length * 6 - 1), 3, 1, '#ffd23f', false, true); }
     var sc = S.hud && S.hud.sc;
     if (sc) {
@@ -1432,6 +1438,26 @@
     credit(g, H - (S.hud && S.hud.cap ? 11 : 0) - 7);
   }
   // the sprite credit, tiny in the bottom right corner: the players and uniforms take their cue from JORDANTAS's football sprite sheets
+  // the chain crew on the far sideline (the down box at the line of scrimmage, the stakes and chain to the line to gain) and, on the near sideline at the goal line,
+  // an official in stripes who throws both arms up when it is a touchdown or the kick is good
+  var DIG = { 1: [2, 6, 2, 2, 7], 2: [6, 1, 2, 4, 7], 3: [6, 1, 2, 1, 6], 4: [5, 5, 7, 1, 1] };
+  function sideline(g, S, t, X, Y) {
+    var RL = S.real, tg = RL && RL.tg || 10, dn = RL && RL.dn, fy = Y(-1.1);
+    if (S.los != null && !S.posts && S.los > 0 && S.los < 110) {
+      var bx = Math.round(X(S.los)), sx2 = Math.round(X(Math.min(110, S.los + tg)));
+      if (S.los + tg < 110) { g.fillStyle = '#d9d9d0'; g.fillRect(Math.round(X(S.los + .2)), fy - 3, sx2 - Math.round(X(S.los + .2)), 1); [Math.round(X(S.los + .2)), sx2].forEach(function (px) { g.fillStyle = '#0a0a12'; g.fillRect(px - 1, fy - 9, 3, 10); g.fillStyle = '#f0731a'; g.fillRect(px, fy - 8, 1, 8); g.fillRect(px - 1, fy - 9, 3, 2); }); }   // the stakes and the chain
+      g.fillStyle = '#0a0a12'; g.fillRect(bx - 3, fy - 15, 7, 16); g.fillStyle = '#f0731a'; g.fillRect(bx - 2, fy - 14, 5, 6); g.fillStyle = '#d0d0c8'; g.fillRect(bx, fy - 8, 1, 8);   // the down box on its pole
+      var gl = DIG[dn]; g.fillStyle = '#0a0a12'; if (gl) for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) g.fillRect(bx - 1 + c, fy - 13 + r, 1, 1);
+    }
+    var ox = Math.round(X(S.posts ? 121.5 : 110)), oy = Math.round(Y(S.posts ? 31 : Math.min(52.4, (S.cam ? S.cam.y : 40) + (H - (S.hud && S.hud.sc ? 22 : 12) - 11) / SY / 2 - 1.4))), up = S.td && S.tdT != null && t >= S.tdT + 0.15 && !S.miss;   // the official at the goal line
+    g.fillStyle = '#00000040'; g.fillRect(ox - 4, oy, 9, 2);
+    g.fillStyle = '#0a0a12'; g.fillRect(ox - 3, oy - 16, 7, 16); if (up) { g.fillRect(ox - 5, oy - 23, 3, 9); g.fillRect(ox + 3, oy - 23, 3, 9); } else { g.fillRect(ox - 5, oy - 12, 3, 7); g.fillRect(ox + 3, oy - 12, 3, 7); }   // outline
+    g.fillStyle = '#1a1a1a'; g.fillRect(ox - 2, oy - 6, 2, 5); g.fillRect(ox + 1, oy - 6, 2, 5);   // black pants
+    for (var sc = 0; sc < 5; sc++) { g.fillStyle = sc % 2 ? '#111111' : '#f4f4f4'; g.fillRect(ox - 2 + sc, oy - 12, 1, 6); }   // the striped shirt
+    var SKN = '#c08a5a'; g.fillStyle = SKN; g.fillRect(ox - 1, oy - 15, 3, 3); g.fillStyle = '#f4f4f4'; g.fillRect(ox - 2, oy - 16, 5, 1);   // face and white cap
+    g.fillStyle = '#f4f4f4'; if (up) { g.fillRect(ox - 4, oy - 22, 1, 9); g.fillRect(ox + 4, oy - 22, 1, 9); g.fillStyle = SKN; g.fillRect(ox - 4, oy - 22, 1, 1); g.fillRect(ox + 4, oy - 22, 1, 1); }
+    else { g.fillRect(ox - 4, oy - 11, 1, 5); g.fillRect(ox + 4, oy - 11, 1, 5); }
+  }
   var MINI = { A: [2, 5, 7, 5, 5], R: [6, 5, 6, 5, 5], T: [7, 2, 2, 2, 2], J: [1, 1, 1, 5, 2], O: [2, 5, 5, 5, 2], D: [6, 5, 5, 5, 6], N: [6, 5, 5, 5, 5], S: [3, 4, 2, 1, 6], I: [7, 2, 2, 2, 7], P: [6, 5, 6, 4, 4] };
   function credit(g, y) {
     var s = 'ART INSPO JORDANTAS', w = s.length * 4 - 1, x0 = W - 3 - w;
