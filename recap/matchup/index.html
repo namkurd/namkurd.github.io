@@ -67,6 +67,8 @@
   .vid.held::after { display: flex; }
   .vid.idle::before { content: "NO VIDEO FOR THIS PLAY"; position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(0deg, #101018 0 3px, #0b0b12 3px 6px); color: #f0914a66; font-weight: 900; font-size: .95rem; letter-spacing: .18em; }   /* the player keeps its place on screen between plays */
   .vid .src { z-index: 3; }
+  .vid .pipc { display: none; position: absolute; right: 1.6%; bottom: 3%; width: 32%; aspect-ratio: 16 / 9; z-index: 3; image-rendering: pixelated; image-rendering: crisp-edges; border: 2px solid var(--gold); box-shadow: 0 4px 14px #000c; pointer-events: none; }
+  .vid.pip .pipc { display: block; } .vid.rt .pipc { display: none; }
   .vid .opp { display: none !important; }   /* the other side's play in your game: a red frame that pulses, and a tag */
   .vid.opp { border-color: #ef4444 !important; box-shadow: 0 8px 22px #0009, 0 0 0 3px #7f1d1d, 0 0 18px 2px #ef444499; animation: oppPulse 1.1s ease-in-out infinite alternate; }
   .vid.opp .opp { position: absolute; top: 0; right: 0; height: 5.6%; display: flex !important; align-items: center; max-width: 21%; overflow: hidden; white-space: nowrap; z-index: 4; background: #ef4444; color: #fff; font-weight: 900; font-size: clamp(.55rem, 1.6cqw, .8rem); letter-spacing: .12em; text-transform: uppercase; padding: 0 10px; pointer-events: none; }
@@ -274,7 +276,7 @@
   <div class="top"><a href="/recap/" id="back" aria-label="Back to the weekly recap">&larr; Recap</a><button class="ttl" id="ttl" aria-label="Pick a week and matchup">Matchup recap</button><span id="clock"></span></div>
   <div class="board" id="board"><div class="hm" id="hm"></div><div class="when" id="when"><span id="wday"></span><b id="wgame"></b></div></div>
   <div class="seg" id="seg" aria-live="polite">
-    <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="384" height="216"></canvas><span class="src" id="vsrc"></span><span class="opp" id="vopp"></span></div>
+    <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="432" height="243"></canvas><canvas class="pipc" id="rpip" width="432" height="243"></canvas><span class="src" id="vsrc"></span><span class="opp" id="vopp"></span></div>
     <div id="cards"></div>
     <div class="meanwhile" id="mw"></div>
   </div>
@@ -632,7 +634,16 @@
     });
   }
   if (window.MutationObserver) new MutationObserver(mountSprites).observe($('cards'), { childList: true });
-  function retroStop() { if (retroEnd) { retroEnd(); retroEnd = null; } $('vid').classList.remove('rt'); $('vid').style.borderColor = ''; }
+  var pipEnd = null;   // the pixel replay of a play that has video, picture-in-picture in the corner while the clip runs
+  function pipStop() { if (pipEnd) { pipEnd(); pipEnd = null; } $('vid').classList.remove('pip'); }
+  function pipStart(i) {
+    pipStop(); var s = seq[i], sc = null; if (!s || !window.DTFRetro) return;
+    try { sc = retroOf(s.m, true, true); } catch (e) { sc = null; } if (!sc) return;
+    if (sc.hud) sc.hud.cap = null;   // the clip has the caption; the corner keeps the field and the score bug
+    pipEnd = DTFRetro.play($('rpip'), sc, function () { return paused; }, true); $('vid').classList.add('pip');
+  }
+  window.__pip = function (i) { $('vid').classList.remove('rt'); pipStart(i); };   // for testing the corner replay where clips cannot load
+  function retroStop() { pipStop(); if (retroEnd) { retroEnd(); retroEnd = null; } $('vid').classList.remove('rt'); $('vid').style.borderColor = ''; }
   // the fantasy matchup as the pixel replay's second scoreboard row: each side's score just before this play and just after it
   function fantasyBar(m) {
     if (!m.score) return null;
@@ -646,11 +657,16 @@
       var isI = /interception|pick/i.test(lb), isF = !isI && /fumble/i.test(lb), tdd = /\bTD\b/.test(lb), my = /(\d+) yd/.exec(lb), tq = String(game || '').split('@');
       return dl.filter(function (e) { return (isI ? e.t === 'int' : isF ? e.t === 'fum' : false) && !!e.td === tdd && (!my || e.ry === +my[1]) && (!tq[1] || e.aw === tq[0] && e.ho === tq[1]); })[0] || null;
     }
-    var mm = /(\d+) yd/.exec(p.label || ''), list = RP[p.sid]; if (!mm || !list) return null;
+    var mm = /(\d+) yd/.exec(p.label || ''), list = RP[p.sid] || []; if (!mm) return null;
     if (/field goal/i.test(p.label)) { var miss = /missed/i.test(p.label), gq = String(game || '').split('@'); return list.filter(function (e) { return e.fg && e.y === +mm[1] && !!e.made === !miss && (!gq[1] || e.aw === gq[0] && e.ho === gq[1]); })[0] || null; }
     var yd = +mm[1], td = /\bTD\b/.test(p.label), pass = /pass|catch|rec/i.test(p.label), tm = String(game || '').split('@'), hit = list.filter(function (e) {
       return !e.fg && e.y === yd && !!e.td === td && (!/run|rush/i.test(p.label) || !e.p) && (!pass || !!e.p) && (!tm[1] || (e.aw === tm[0] && e.ho === tm[1]));
     });
+    if (!hit.length && pass && /pass/i.test(p.label)) {   // the passer missing from the real plays (no id match on his name): find the throw by his receiver's entry instead
+      var ln = String(nameOf(p.sid) || '').replace(/\s+(sr|jr|ii|iii|iv|v)\.?$/i, '').split(' ').pop().toLowerCase();
+      Object.keys(RP).forEach(function (k) { if (hit.length || k.indexOf('D:') === 0) return; (RP[k] || []).forEach(function (e) {
+        if (!hit.length && e.p && !e.fg && e.y === yd && !!e.td === td && (!tm[1] || (e.aw === tm[0] && e.ho === tm[1])) && String(e.qn || '').toLowerCase().split('.').pop() === ln) hit.push(e); }); });
+    }
     return hit[0] || null;
   }
   // stadiums (lat, lon, roof: 0 open / 1 dome or canopy / 2 retractable, turf: 1 artificial). Hand-built from memory, so approximate; surfaces change.
@@ -697,7 +713,7 @@
   }
   function cardOrRetro(i) { var sc = retroOf(seq[i].m, true, true); if (sc) retroPlay(i, sc); else { $('vid').classList.remove('on', 'idle', 'rt'); asCard(i); } }   // a clip that will not play: the pixel replay, or just the card
   function retroPlay(i, sc) {
-    $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held', 'idle');
+    pipStop(); $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held', 'idle');
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
     var cap = seq[i] && seq[i].cap; if (cap && sc.dur > cap) { var kq = Math.min(1.6, sc.dur / cap); sc.tempo = (sc.tempo || 1) * kq; sc.dur /= kq; }   // your game's replays run a little quicker to fit three minutes
     retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
@@ -742,16 +758,16 @@
   function hsh(str) { var h = 0; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
   function pickOf(a, h, n) { return a[(h >>> (n || 0)) % a.length]; }
   function weekTotal(sid) { return (TL.ev || []).reduce(function (a, e) { return e[1] === sid ? a + e[2] : a; }, 0); }
-  var MINE_SECS = 180, MINE_MIN = 20, MINE_MAX = 26, SWING_BIG = 12;
+  var MINE_SECS = 180, MINE_MIN = 20, MINE_MAX = 60, SWING_BIG = 8;
   function mineFor(own) {
     var M = wpModel(own), sw = {}; M.ev.forEach(function (e, i) { sw[e[1] + ':' + e[0]] = Math.abs(M.pts[i + 1].wp - M.pts[i].wp); });
     var swing = function (e) { return sw[e[1] + ':' + e[0]] || 0; }, yd = function (e) { var m = /(\d+)\s*yd/.exec(e[3] || ''); return m ? +m[1] : 0; };
-    var shortFG = function (e) { return /field goal/i.test(e[3] || '') && yd(e) < 50; }, score = function (e) { return e[2] + swing(e) / 3; };
-    var all = (TL.ev || []).filter(function (e) { return own[e[1]] && e[2] > 0 && !NOT_A_PLAY.test(e[3] || ''); });
+    var FG = function (e) { return /field goal/i.test(e[3] || ''); }, shortFG = function (e) { return FG(e) && yd(e) < 50; }, score = function (e) { return Math.abs(e[2]) + swing(e) / 3; };
+    var all = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && !shortFG(e) && (e[2] > 0 || FG(e) || swing(e) >= SWING_BIG); });   // a long kick shows made or missed; a costly play (a pick, a fumble) only when it swung the game
     var one = []; all.slice().sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) {   // a pass and its catch on one side are one play: keep the bigger share
       if (!one.some(function (q) { return own[q[1]] === own[e[1]] && Math.abs(q[0] - e[0]) < 2; })) one.push(e); });
-    var pick = one.filter(function (e) { return e[2] > 3 && !shortFG(e) || swing(e) >= SWING_BIG; });
-    one.forEach(function (e) { if (pick.length < MINE_MIN && pick.indexOf(e) < 0 && !shortFG(e)) pick.push(e); });   // too few: the next biggest plays fill it to 20
+    var pick = one.filter(function (e) { return e[2] > 3 || FG(e) || swing(e) >= SWING_BIG; });
+    one.forEach(function (e) { if (pick.length < MINE_MIN && pick.indexOf(e) < 0 && e[2] > 0) pick.push(e); });   // too few: the next biggest plays fill it to 20
     if (pick.length > MINE_MAX) pick = pick.sort(function (x, y) { return score(y) - score(x); }).slice(0, MINE_MAX);   // too many for three minutes: the biggest
     return pick.sort(function (x, y) { return x[0] - y[0]; });
   }
@@ -924,7 +940,7 @@
       var best = (TL.ev || []).filter(function (e) { return e[1] === sid && !NOT_A_PLAY.test(e[3] || '') && e[2] >= 2; }).sort(function (x, y) { return y[2] - x[2]; })[0], sc = null, id = boxes.length;
       if (best) { var gm = gameOf(sid), play = { sid: sid, side: sd, pts: best[2], label: best[3] || '', clips: [], cum: weekTotal(sid), sec: best[0], clk: clockAt(gm.game, best[0]), reel: true }; try { sc = retroOf({ plays: [play], clips: [], group: false, sec: best[0], score: { A: 0, B: 0 } }, true); } catch (e) { sc = null; } }
       if (sc) boxes.push(sc);
-      var g2 = best ? gameOf(sid).game : '', box = sc ? '<canvas width="384" height="216" data-b="' + id + '"></canvas>' : '<i class="nb"></i>';
+      var g2 = best ? gameOf(sid).game : '', box = sc ? '<canvas width="432" height="243" data-b="' + id + '"></canvas>' : '<i class="nb"></i>';
       return '<div class="cs ' + sd + '">' + box + '<div class="mt"><b>' + esc(nameOf(sid)) + '</b><span>' + esc(best ? short(best[3] || '') + ' \u00b7 ' + sgn(best[2]) : 'no big play') + '</span></div></div>';
     };
     var pts = function (mm, k) { var v = (mm.starters_points || [])[k]; return v == null ? '' : f2(v); };
@@ -1022,7 +1038,7 @@
       if (idx !== i) return;
       if (st === 2 && !began && rec.sound && !paused) { rec.sound = false; try { rec.p.mute(); rec.p.playVideo(); } catch (e) { /* gone */ } return; }
       if (st === 1) { var loud = false; try { loud = !muted && !rec.p.isMuted(); } catch (e) { /* not ready */ } musicDuck(loud); }
-      if (st === 1 && !began) { began = true; setTimeout(function () { if (idx === i && rec.playing) $(rec.slot).classList.add('show'); }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) go(i + 1); }, (len + 0.6) * 1000); }
+      if (st === 1 && !began) { began = true; pipStart(i); setTimeout(function () { if (idx === i && rec.playing) $(rec.slot).classList.add('show'); }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) go(i + 1); }, (len + 0.6) * 1000); }
       if (st === 0) { clearTimeout(clipWatch); if (!paused) go(i + 1); }
     };
     try { clipSound(rec); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return cardOrRetro(i); }

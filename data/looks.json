@@ -1,5 +1,5 @@
 {
-  "_note": "Looks that Sleeper does not publish, kept by hand from sources (see README). Hair is drawn only as long hair or dreads ('hair': 'long' | 'dreads' | 'none') with a colour (hc). Also: beard (0-3: none, stubble, full, goatee), glove (colour, or null for bare hands), visor (0 none, 1 clear, 2 tinted), shoe (cleat colour), towel, band (headband colour), sleeve (true = jersey colour, a colour string, or false), sleeveArm ('left' | 'right', one arm only). Keyed by lower-case player name. Anything not set here is made up per player but always the same.",
+  "_note": "Looks that Sleeper does not publish, kept by hand from sources (see README). Hair is drawn only as long hair or dreads ('hair': 'long' | 'dreads' | 'none') with a colour (hc). Also: beard (0-3: none, stubble, full, goatee), glove (colour, or null for bare hands), visor (0 none, 1 clear, 2 tinted), shoe (cleat colour), towel, band (headband colour), sleeve (true = jersey colour, a colour string, or false), sleeveArm ('left' | 'right', one arm only), and from NFL 2K5's equipment slots: gloveL / gloveR, wrist (and wristL / wristR), elbow (and elbowL / elbowR), card ('left' | 'right': a QB's play-card wristband), roll ('roll' | 'big'), neck (turtleneck colour), spats (true). Keyed by lower-case player name. Anything not set here is made up per player but always the same.",
   "trevor lawrence": {
     "hair": "long",
     "hc": "#d8b868"
@@ -88,5 +88,11 @@
   "travis hunter": {
     "hair": "none",
     "sleeve": false
+  },
+  "tua tagovailoa": {
+    "card": "right"
+  },
+  "michael penix jr.": {
+    "card": "right"
   }
 }

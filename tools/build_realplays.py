@@ -2,11 +2,11 @@
 """The real plays behind the recap's pixel replays: for each week of the season, every pass completion and run of 10+ yards (or a touchdown), and every
 field goal try (keyed by the kicker, 'fg': 1, 'made'), with how
 it really happened - the down and distance, the spot, shotgun or under center, play action, which side of the field, air yards, run gap, defenders in the box,
-personnel and coverage where nflverse has charted them. Keyed by the Sleeper id of the receiver / rusher (and the passer).
+personnel and coverage where nflverse has charted them, and from FTN the starting hash, pistol, motion, no-huddle, trick plays and sneaks. Keyed by the Sleeper id of the receiver / rusher (and the passer).
 Writes data/realplays/w<week>.json. From nflverse (play-by-play, FTN charting, participation).
 
     python3 tools/build_realplays.py [--season 2026]"""
-import csv, gzip, io, json, os, sys, urllib.request, datetime as dt
+import csv, gzip, io, json, os, re, sys, urllib.request, datetime as dt
 
 HUB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(HUB, 'data', 'realplays')
@@ -44,7 +44,10 @@ def main():
     def nk(n, t): return ''.join(ch for ch in (n or '').lower() if ch.isalnum()) + '|' + (t or '')
     byname = {}
     for pid, m in sl.items():
-        if m and m.get('team') and m.get('last_name') and m.get('first_name'): byname.setdefault(nk(m['first_name'][0] + m['last_name'], m['team']), pid)
+        if m and m.get('team') and m.get('last_name') and m.get('first_name'):
+            byname.setdefault(nk(m['first_name'][0] + m['last_name'], m['team']), pid)
+            ln = re.sub(r'[\s.]+(sr|jr|ii|iii|iv|v)\.?$', '', m['last_name'].strip(), flags=re.I)   # 'Richardson Sr.' is 'A.Richardson' in the play-by-play
+            if ln != m['last_name'].strip(): byname.setdefault(nk(m['first_name'][0] + ln, m['team']), pid)
     def sid(gsis, name, team):   # Sleeper id: by gsis id, else by first initial + last name on the team (some players have no gsis id on Sleeper)
         return g2s.get(gsis or '', '') or (byname.get(nk(name.replace('.', ''), FIX.get(team, team))) if name else '') or ''
     def score(r):   # the game score [home, away] as the snap came, and after the play
@@ -60,6 +63,8 @@ def main():
                 weeks.setdefault(int(r['week']), {}).setdefault(k_, []).append({'fg': 1, 'y': int(num(r['kick_distance']) or 0), 'made': int(r['field_goal_result'] == 'made'), 'td': 0, 'q': int(r['qtr'] or 0), 'c': r['time'],
                     'ydl': int(num(r['yardline_100']) or 0), 'dn': int(num(r['down']) or 0), 'tg': int(num(r['ydstogo']) or 0), 'ho': FIX.get(r['home_team'], r['home_team']), 'aw': FIX.get(r['away_team'], r['away_team']),
                     'o': FIX.get(r['posteam'], r['posteam']), 'sc': s0, 'sc1': s1})
+                fk = ftn.get((r['game_id'], r['play_id']))
+                if fk and fk.get('starting_hash') in ('L', 'M', 'R'): weeks[int(r['week'])][k_][-1]['hash'] = fk['starting_hash']
             continue
         if r['season_type'] != 'REG' or r['play_type'] not in ('pass', 'run') or not r['posteam']: continue
         if r['interception'] == '1' or r['fumble_lost'] == '1':   # a turnover, keyed by the defense that took it: where, and how far it came back
@@ -99,6 +104,10 @@ def main():
             if fr['is_screen_pass'] == 'TRUE': e['screen'] = 1
             if fr['is_rpo'] == 'TRUE': e['rpo'] = 1
             if fr['n_blitzers']: e['bl'] = int(num(fr['n_blitzers']) or 0)
+            if fr.get('starting_hash') in ('L', 'M', 'R'): e['hash'] = fr['starting_hash']   # where the ball was spotted: left hash, middle, right hash
+            if fr.get('qb_location') in ('S', 'U', 'P'): e['ql'] = fr['qb_location']   # shotgun, under center, pistol
+            for f_, k_ in (('is_motion', 'mo'), ('is_no_huddle', 'nh'), ('is_trick_play', 'trick'), ('is_qb_sneak', 'sneak'), ('is_qb_out_of_pocket', 'oop')):
+                if fr.get(f_) == 'TRUE': e[k_] = 1
         if pa:
             if pa['offense_personnel']: e['pers'] = pa['offense_personnel']
             if pa['offense_formation']: e['form'] = pa['offense_formation']
