@@ -16,6 +16,8 @@ Put your own clips in this folder and list their file names under the cue. Sever
 | `td` / `whoop` | any other touchdown |
 | `bigGain` | plays of 30+ yards |
 | `goodGuy` | plays the "great guy" clip, but ONLY for players listed in `goodguy.json` (`{"players":["<sleeper id or full name>"]}`), which you maintain by hand |
+| `defense` | sacks, safeties, interceptions (after their own cue) |
+| `firstDown` | non-scoring runs/catches of 12-29 yards |
 | `any` | fallback for any other play |
 
 Example: `"tdLong": ["allthewayy.mp3"]`.

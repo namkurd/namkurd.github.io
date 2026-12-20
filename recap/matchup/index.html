@@ -792,6 +792,8 @@
     if (/interception|pick-six/i.test(lab)) { if (td) k.push('pickSix'); k.push('pick'); }
     if (/sack/i.test(lab)) k.push('sack');
     if (/safety/i.test(lab)) k.push('safety');
+    if (/sack|safety|interception|pick-six/i.test(lab)) k.push('defense');
+    if (!td && y >= 12 && y < 30 && /pass|catch|run|rush|rec|scramble/i.test(lab)) k.push('firstDown');
     if (/field goal/i.test(lab)) { if (y >= 50) k.push('fgLong'); k.push('fg'); }
     if (lv && (td || y >= 20)) k.push('raiders');
     if (tm === 'BUF' && (td || y >= 20)) k.push('bills');
