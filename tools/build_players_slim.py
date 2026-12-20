@@ -22,7 +22,7 @@ def main():
     for pid, m in data.items():
         if not m or not (m.get("team") or m.get("position") in KEEP):
             continue
-        out[pid] = {k: m.get(k) or None for k in ("team", "position", "injury_status", "first_name", "last_name", "full_name")}
+        out[pid] = {k: m.get(k) or None for k in ("team", "position", "injury_status", "first_name", "last_name", "full_name", "number")}
         out[pid]["position"] = off_pos(m) or None
         if m.get("team") and m.get("depth_chart_position"):   # NFL depth chart slot (the player card's Team tab); omitted when none
             out[pid]["depth_chart_position"] = m["depth_chart_position"]
