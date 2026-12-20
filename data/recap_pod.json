@@ -1,6 +1,45 @@
 {
  "videoId": "IlC4yTSqzQ8",
- "tried": "2026-12-17T00:23:18.255141+00:00",
- "card": null,
+ "tried": "2026-12-20T02:35:38.453508+00:00",
+ "card": {
+  "type": "pod",
+  "dur": 9,
+  "title": "From the pod",
+  "ep": 57,
+  "name": "The Johan Santana Episode ️",
+  "quote": "…the bottom. Um, but yeah, maybe him maybe it's a good question. I think Stephanie or myself would be uh you know big for for us and then I think you know if Ben or Ryan or Jake can add one. Um I think Ryan gets himself back into…",
+  "at": 3737,
+  "url": "https://www.youtube.com/watch?v=IlC4yTSqzQ8&t=3737s",
+  "hits": [
+   "Ben",
+   "Jake",
+   "Ryan",
+   "Stephanie"
+  ],
+  "vid": "IlC4yTSqzQ8",
+  "coin": {
+   "winner": "Jake",
+   "reason": "his question that set off the betting-odds breakdown, awarded as a charity donation this week",
+   "quote": "Jake, uh, congratulations on your donation. You're supporting a great cause",
+   "at": 4292
+  },
+  "takes": [
+   {
+    "topic": "Stephanie picks Ryan",
+    "quote": "So I'm going to pick playing Ryan in my matchup. I don't think that's a surprise. I don't think it should be a surprise.",
+    "at": 1165
+   },
+   {
+    "topic": "Dark money in the league",
+    "quote": "there's definitely some outside influence leading to these sorts of decisions in the league. Dark money infiltrating. There's dark money in this league.",
+    "at": 2320
+   },
+   {
+    "topic": "Best betting value is Haan",
+    "quote": "I do think that the best value is Haan. Uh, I look at this, I see him playing Jake this week. I don't think he should be concerned about that at all.",
+    "at": 2640
+   }
+  ]
+ },
  "sig": "IlC4yTSqzQ8:640"
 }

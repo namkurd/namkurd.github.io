@@ -354,14 +354,14 @@
   }
   window.addEventListener('message', function (e) {   // the matchup recap inside the page reports in
     if (e.origin !== location.origin || !e.data || !cur || cur.type !== 'matchup') return; var c = e.data.dtfMatchup;
-    if (c === 'ready') { cur.dur = Math.max(40, e.data.n * 6); if (paused()) applyPause(); }
+    if (c === 'ready') { cur.dur = Math.max(40, e.data.n * 4.6); if (paused()) applyPause(); }
     else if (c === 'prog') { var f = e.data.n ? e.data.i / e.data.n : 0; elapsed = f * cur.dur; var b = $('bars').children[idx]; if (b) b.firstChild.style.width = Math.min(100, f * 100) + '%'; clock(); }
     else if (c === 'done') go(idx + 1);
   });
   var D = null, raw = [], segs = [], idx = -1, userPaused = false, held = false, elapsed = 0, last = 0, yt = null, ytApi = null, started = false, ended = false, cur = null;
   var full = false, waiting = null, muted = false, startAt = null, playing = false, dog = [];
   var EMB = (function () { try { return JSON.parse(localStorage.getItem('rumbles.embed') || '{}') || {}; } catch (e) { return {}; } })();   // shared with the Hub and Rumble Central: clip id -> 1 plays / 0 blocked
-  var NAMES = { intro: 'Recap', play: 'Top plays', game: 'Game of the week', trades: 'Trade report', race: 'Playoff hunt', clinch: 'Clinch watch', coming: 'Coming up', finals: 'Around the league', matchup: 'Your matchup', pod: 'The podcast', slack: 'League chat', shotguns: 'Shotgun watch', records: 'Record book', lifetime: 'All-time', standings: 'Standings', outro: 'Next up', wait: 'One moment' };
+  var NAMES = { intro: 'Recap', play: 'Top plays', game: 'Game of the week', trades: 'Trade report', race: 'Playoff hunt', clinch: 'Clinch watch', coming: 'Coming up', finals: 'Around the league', matchup: 'Fastest 2 minutes', pod: 'The podcast', slack: 'League chat', shotguns: 'Shotgun watch', records: 'Record book', lifetime: 'All-time', standings: 'Standings', outro: 'Next up', wait: 'One moment' };
   var ICON = { replay: '<svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M7 4v16l11-8z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>' };
   function paused() { return userPaused || held; }
 
@@ -370,7 +370,9 @@
   // (kept in the data only for the opener's thumbnails)
   function reorder(list) {
     var it = list.filter(function (x) { return x.type === 'intro'; }), cl = list.filter(function (x) { return x.type === 'clips'; }), fin = list.filter(function (x) { return x.type === 'finals'; }),
-        rest = list.filter(function (x) { return ['intro', 'clips', 'finals'].indexOf(x.type) < 0; });
+        rest = list.filter(function (x) { return ['intro', 'clips', 'finals'].indexOf(x.type) < 0; }), pr = ['slack', 'pod', 'game', 'trades', 'race', 'clinch', 'standings', 'shotguns', 'records', 'lifetime'],
+        rk = function (x) { var k = pr.indexOf(x.type); return k < 0 ? 99 : k; };
+    rest = rest.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return rk(a.x) - rk(b.x) || a.i - b.i; }).map(function (o) { return o.x; });   // the fastest two minutes, then the league, the chat and the pod, then the numbers
     return it.concat([{ type: 'matchup', dur: 90 }], fin, rest, cl);
   }
   function meName() { try { var m = JSON.parse(localStorage.getItem('dtf.me') || 'null'); return m && m.name || ''; } catch (e) { return ''; } }
@@ -392,7 +394,7 @@
     var h = /#(\d+)/.exec(location.hash); startAt = h ? Number(h[1]) : null;
     $('cs').textContent = '\u00b7 ' + fmt(D.seconds || 0) + (D.generatedAt ? ' \u00b7 built ' + new Date(D.generatedAt).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' ET' : ''); $('cst').textContent = 'Ready'; $('go').disabled = false;
     segs = raw.filter(function (x) { return x.type === 'intro'; }); drawBars(raw.filter(function (x) { return x.type !== 'clips'; }).length);
-    if (segs[0]) (segs[0].rundown || []).forEach(function (x) { if (x.k === 'Play') { x.k = 'Matchup'; x.t = (meName() ? meName() + '\u2019s' : 'Your') + ' matchup, play by play'; } });
+    if (segs[0]) (segs[0].rundown || []).forEach(function (x) { if (x.k === 'Play') { x.k = 'Fastest 2 minutes'; x.t = 'Every game of the week, biggest plays first' + (meName() ? ', ' + meName() + '\u2019s game up top' : ''); } });
     if (segs[0]) $('cvp').innerHTML = render(segs[0]);   // the start card is the opener itself, with the Watch button on it
     fitCover(); window.addEventListener('resize', fitCover); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCover);   // the opener can start right away; the clips are checked while it plays
     resolve().then(function () {
@@ -694,7 +696,7 @@
     return '<div class="sit in"' + ds(2) + '><span><b>' + esc(si.team) + '</b> ' + (si.at ? '@' : 'vs') + ' <b>' + esc(si.opp) + '</b></span><s>' + q + ' ' + esc(si.clock) + '</s><span>' + si.tm + '–' + si.op + '</span>' + (et ? '<span>' + esc(et.replace(/ ([AP])M$/, function (m, x) { return x.toLowerCase(); })) + '</span>' : '') + '</div>';
   }
   function render(s) {
-    if (s.type === 'matchup') return '<iframe id="mfr" title="Your matchup highlights" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&week=' + encodeURIComponent(D.week) + '"></iframe>';
+    if (s.type === 'matchup') return '<iframe id="mfr" title="Your matchup highlights" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&reel=1&week=' + encodeURIComponent(D.week) + '"></iframe>';
     if (s.type === 'intro') {
       var ids = []; raw.forEach(function (x) { if (x.type === 'clips' && !x.turn) x.cands.forEach(function (c) { if (c.clip && ids.indexOf(c.clip.id) < 0 && ids.length < 10) ids.push(c.clip.id); }); });
       var tiles = ids.map(function (id, i) { var a = (i * 137.5) % 360, r = 110 + (i % 4) * 32, d = -(i * 12 / Math.max(ids.length, 1));
