@@ -441,7 +441,7 @@
     return '#' + c.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
   }
   // a player, about 12 x 19 pixels, feet at (x, y). k = { shirt, helmet, stripe, pants, num, skin, no }
-  function player(g, x, y, k, dir, pose, t, hl, lift) {
+  function player(g, x, y, k, dir, pose, t, hl, lift, ph) {
     var R = function (c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
     R('#00000040', -6, -1, 12, 3); R('#00000030', -4, 1, 8, 1);   // shadow
     if (pose === 'cheer' || pose === 'dance') y -= Math.round(Math.abs(Math.sin(t * 9)) * 3);   // a hop
@@ -453,31 +453,51 @@
       if (pose === 'dive') R(k.skin, dir > 0 ? 9 : -12, -4, 3, 1);   // arms reaching to wrap up
       return;
     }
-    var f = pose === 'run' || pose === 'stiff' ? Math.floor(t * 12) % 2 : 0, lo = pose === 'set' ? 3 : 0;
-    // legs: socks in the helmet colour, black shoes
+    var running = pose === 'run' || pose === 'stiff', f4 = running ? Math.floor(t * 14) % 4 : 0, f = f4 % 2, lo = pose === 'set' ? 3 : 0;
+    var bob = running && f4 % 2 === 0 ? 0 : running ? -1 : (pose === 'stand' ? (Math.floor(t * 2) % 2 ? -1 : 0) : 0);   // bounce in the stride, a slow breath standing
+    var lx = running ? dir : 0;   // lean into the run
+    if (pose === 'throw') { lx = ph < .35 ? -dir * 2 : dir * 2; }
+    else if (pose === 'catch') lx = 0;
+    // legs: socks in the helmet colour, black shoes; a four-frame stride
     if (pose === 'set') { R(k.pants, -4, -4, 3, 3); R(k.pants, 1, -4, 3, 3); R('#111111', -5, -1, 3, 1); R('#111111', 2, -1, 3, 1); }
-    else {
-      var l1 = f ? -2 : 0, l2 = f ? 0 : -2;
-      R(k.helmet, -3, -4 + l1, 2, 3); R(k.helmet, 1, -4 + l2, 2, 3); R('#111111', -3 + (dir > 0 ? 0 : -1), -1 + l1, 3, 1); R('#111111', 1 + (dir > 0 ? 0 : -1), -1 + l2, 3, 1);
+    else if (running) {
+      var SA = [3, 0, -3, 0][f4] * dir, SB = -SA, LA = f4 % 2 ? 2 : 0, LB = f4 % 2 ? 2 : 0;
+      R(k.helmet, -3 + SA, -4 - LA, 2, 3); R(k.helmet, 1 + SB, -4 - LB, 2, 3);
+      R('#111111', -3 + SA + (dir > 0 ? 0 : -1) + (SA * dir > 0 ? dir : 0), -1 - LA, 3, 1); R('#111111', 1 + SB + (dir > 0 ? 0 : -1) + (SB * dir > 0 ? dir : 0), -1 - LB, 3, 1);
     }
+    else if (pose === 'throw') { var st = ph > .3 ? dir * 3 : 0; R(k.helmet, -3 - st, -4, 2, 3); R(k.helmet, 1 + st, -4, 2, 3); R('#111111', -3 - st + (dir > 0 ? 0 : -1), -1, 3, 1); R('#111111', 1 + st + (dir > 0 ? 0 : -1), -1, 3, 1); }   // plants the front foot
+    else {
+      R(k.helmet, -3, -4, 2, 3); R(k.helmet, 1, -4, 2, 3); R('#111111', -3 + (dir > 0 ? 0 : -1), -1, 3, 1); R('#111111', 1 + (dir > 0 ? 0 : -1), -1, 3, 1);
+    }
+    var RU = function (c, a, b2, w, h) { R(c, a + lx, b2 + bob, w, h); };
     R(k.pants, -4, -7 + lo, 8, 3); R(shade(k.pants, .75), 2, -7 + lo, 2, 3);
     // the jersey, shaded on the far side, with the number
-    R(k.shirt, -5, -13 + lo, 10, 6); R(shade(k.shirt, .72), 3, -13 + lo, 2, 6); R(shade(k.shirt, 1.25), -5, -13 + lo, 10, 1);
-    var no = String(k.no); for (var i = 0; i < no.length; i++) { var gl = DIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) R(k.num, -3 + i * 4 - (no.length === 1 ? -2 : 0) + c, -12 + lo + r, 1, 1); }
+    RU(k.shirt, -5, -13 + lo, 10, 6); RU(shade(k.shirt, .72), 3, -13 + lo, 2, 6); RU(shade(k.shirt, 1.25), -5, -13 + lo, 10, 1);
+    var no = String(k.no); for (var i = 0; i < no.length; i++) { var gl = DIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) RU(k.num, -3 + i * 4 - (no.length === 1 ? -2 : 0) + c, -12 + lo + r, 1, 1); }
     // arms: swinging when running, down at the ground in a stance
-    var a1 = f ? -1 : 1, a2 = -a1;
-    if (pose === 'set') { R(k.skin, -6, -11 + lo, 1, 5); R(k.skin, 5, -11 + lo, 1, 5); }
-    else if (pose === 'dance') { var dl = Math.floor(t * 5) % 2; R(k.shirt, -6, -13, 1, 2); R(k.shirt, 5, -13, 1, 2); R(k.skin, -6, dl ? -20 : -14, 1, dl ? 7 : 3); R(k.skin, 5, dl ? -14 : -20, 1, dl ? 3 : 7); }   // arms pumping
-    else if (pose === 'cheer') { R(k.shirt, -6, -13, 1, 2); R(k.shirt, 5, -13, 1, 2); R(k.skin, -6, -20, 1, 7); R(k.skin, 5, -20, 1, 7); }   // both arms up
-    else if (pose === 'catch') { R(k.shirt, -6, -13, 1, 2); R(k.shirt, 5, -13, 1, 2); R(k.skin, dir > 0 ? 5 : -6, -20, 1, 7); R(k.skin, dir > 0 ? 6 : -7, -21, 1, 3); R(k.skin, dir > 0 ? -6 : 5, -17, 1, 4); }   // reaching up for it
-    else if (pose === 'throw') { R(k.shirt, -6, -13, 1, 2); R(k.shirt, 5, -13, 1, 2); R(k.skin, dir > 0 ? -6 : 5, -20, 1, 7); R(k.skin, dir > 0 ? 5 : -6, -11, 1, 4); }   // the arm cocked back
-    else if (pose === 'stiff') { R(k.skin, dir > 0 ? 5 : -9, -12, 4, 1); R(k.shirt, dir > 0 ? -6 : 5, -13, 1, 2); R(k.skin, dir > 0 ? -6 : 5, -11 + a2, 1, 3); }   // the stiff arm
-    else { R(k.shirt, -6, -13 + lo, 1, 2); R(k.shirt, 5, -13 + lo, 1, 2); R(k.skin, -6, -11 + lo + a1, 1, 3); R(k.skin, 5, -11 + lo + a2, 1, 3); }
+    var a1 = [-2, 0, 2, 0][f4], a2 = -a1;
+    if (pose === 'set') { RU(k.skin, -6, -11 + lo, 1, 5); RU(k.skin, 5, -11 + lo, 1, 5); }
+    else if (pose === 'dance') { var dl = Math.floor(t * 5) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, -6, dl ? -20 : -14, 1, dl ? 7 : 3); RU(k.skin, 5, dl ? -14 : -20, 1, dl ? 3 : 7); }   // arms pumping
+    else if (pose === 'cheer') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, -6, -20, 1, 7); RU(k.skin, 5, -20, 1, 7); }   // both arms up
+    else if (pose === 'catch') {   // hands up and out for it, then tucked in once it arrives
+      RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2);
+      if (ph < .6) { RU(k.skin, dir > 0 ? 5 : -6, -20, 1, 7); RU(k.skin, dir > 0 ? 6 : -7, -21, 1, 3); RU(k.skin, dir > 0 ? 3 : -4, -19, 1, 5); }
+      else { RU(k.skin, dir > 0 ? 3 : -4, -12, 2, 1); RU(k.skin, dir > 0 ? -6 : 5, -11, 1, 3); }
+    }
+    else if (pose === 'throw') {   // wind-up: ball arm cocked behind the ear, off hand pointing at the target; release; follow through across the body
+      RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2);
+      var fr = dir > 0 ? 5 : -6, bk = dir > 0 ? -6 : 5;
+      if (ph < .35) { RU(k.skin, bk, -21, 1, 6); RU(k.skin, bk + (dir > 0 ? -1 : 1), -22, 1, 2); RU(k.skin, fr + dir, -16, 2, 1); }
+      else if (ph < .55) { RU(k.skin, fr, -23, 1, 8); RU(k.skin, fr + dir, -24, 1, 2); RU(k.skin, bk, -12, 1, 4); }
+      else { RU(k.skin, fr - dir * 2, -13, 1, 4); RU(k.skin, bk, -12, 1, 4); }
+    }
+    else if (pose === 'stiff') { RU(k.skin, dir > 0 ? 5 : -9, -12, 4, 1); RU(k.shirt, dir > 0 ? -6 : 5, -13, 1, 2); RU(k.skin, dir > 0 ? -6 : 5, -11 + a2, 1, 3); }   // the stiff arm
+    else { RU(k.shirt, -6, -13 + lo, 1, 2); RU(k.shirt, 5, -13 + lo, 1, 2); RU(k.skin, -6, -11 + lo + a1, 1, 3); RU(k.skin, 5, -11 + lo + a2, 1, 3); }
     // helmet with a shine, a stripe, and a face mask on the side they face
-    R(k.helmet, -3, -18 + lo, 6, 5); R(shade(k.helmet, .7), -3, -14 + lo, 6, 1); R(shade(k.helmet, 1.6), dir > 0 ? -2 : 1, -17 + lo, 1, 1);
-    R(k.stripe, -1, -18 + lo, 1, 3);
-    if (k.logo && k.logo.ok) { g.drawImage(k.logo.small, x + (dir > 0 ? -1 : -3), y - 17 + lo, 4, 4); }   // the team's logo on the helmet
-    R(k.skin, dir > 0 ? 2 : -3, -16 + lo, 1, 2); R('#c8c8c8', dir > 0 ? 3 : -4, -16 + lo, 1, 3);
+    RU(k.helmet, -3, -18 + lo, 6, 5); RU(shade(k.helmet, .7), -3, -14 + lo, 6, 1); RU(shade(k.helmet, 1.6), dir > 0 ? -2 : 1, -17 + lo, 1, 1);
+    RU(k.stripe, -1, -18 + lo, 1, 3);
+    if (k.logo && k.logo.ok) { g.drawImage(k.logo.small, x + lx + (dir > 0 ? -1 : -3), y - 17 + lo + bob, 4, 4); }   // the team's logo on the helmet
+    RU(k.skin, dir > 0 ? 2 : -3, -16 + lo, 1, 2); RU('#c8c8c8', dir > 0 ? 3 : -4, -16 + lo, 1, 3);
     if (hl && Math.floor(t * 4) % 2 === 0) { R('#ffd23f', -3, -25, 7, 1); R('#ffd23f', -2, -24, 5, 1); R('#ffd23f', -1, -23, 3, 1); R('#ffd23f', 0, -22, 1, 1); }   // our player: a blinking arrow
   }
 
@@ -546,10 +566,10 @@
     }).sort(function (u, v) { return u.y - v.y; });
     list.forEach(function (q) {
       var pose = t < 0.25 && !S.posts ? 'set' : q.mv ? 'run' : 'stand';
-      var lift = 0;
-      S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { pose = e.p; if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); } });
+      var lift = 0, ph = 0;
+      S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { pose = e.p; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); } });
       if (S.down && S.down.a === q.a && t >= S.down.t) pose = 'down';
-      player(g, X(q.x), Y(q.y), q.a.kit, q.a.o ? 1 : -1, pose, t, q.a.hl, lift);
+      player(g, X(q.x), Y(q.y), q.a.kit, q.a.o ? 1 : -1, pose, t, q.a.hl, lift, ph);
     });
     if (S.posts) posts();
     // the ball: a shadow on the grass and the ball above it by its height
