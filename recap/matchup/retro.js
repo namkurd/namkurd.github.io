@@ -1048,7 +1048,7 @@
     if (lk.towel) F('#f2f2f2', HIP[0] - 5.5, HIP[1] - 2, 2, 6);
     leg(lg[1][0], lg[1][1], k.pants);
     // the head IS the team's helmet (13 x 12, as on the Tecmo team-select screen); the face shows through the carved opening behind the mask
-    var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 6, hy2 = Math.round(cy) - 6;
+    var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 6 - (helmetCanvas(k.tm, false).art ? 3 : 0), hy2 = Math.round(cy) - 6;   // the helmet art's mask reaches well forward, so the head sits back over the shoulders to keep him upright
     F(shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck
     var hcv = helmetCanvas(k.tm, false), ART = !!hcv.art, H0 = hx - 1, V0 = hy2 - (ART ? 2 : 1), HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (19 x 13 art, or the 17 x 12 stand-in), facing right
     if (ART) { HP(k.skin, 12, 6, 5, 6); HP(shade(k.skin, .78), 12, 10, 5, 2); } else { HP(k.skin, 11, 6, 4, 3); HP(shade(k.skin, .78), 11, 9, 3, 1); }   // the face behind the mask, the jaw in shadow
