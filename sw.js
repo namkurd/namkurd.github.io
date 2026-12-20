@@ -2,7 +2,7 @@
 // stale-while-revalidate (answer from the cache at once, refresh it in the background, so the next open has the new copy);
 // the other data files stay network-first so live numbers are never stale. Sleeper's own API is cross-origin and never touched here.
 // Bump V on every change to the shell.
-const V = 1438, SHELL = 'dtf-shell-v' + V, PAGES = 'dtf-pages-v' + V, DATA = 'dtf-data-v' + V;
+const V = 1439, SHELL = 'dtf-shell-v' + V, PAGES = 'dtf-pages-v' + V, DATA = 'dtf-data-v' + V;
 const PRECACHE = ['/', '/offline.html', '/404.html', '/tools.json', '/manifest.webmanifest', '/shell/nav.js',
   '/shell/tokens.css', '/shell/skeleton.css', '/shell/icons/tools/rumbles.svg', '/shell/icons/tools/recordbook.svg', '/shell/icons/tools/h2h.svg', '/shell/icons/tools/lifetime.svg', '/shell/icons/tools/trades.svg', '/shell/icons/tools/fab.svg', '/shell/icons/tools/auction.svg', '/shell/icons/tools/rulebook.svg', '/shell/icons/icon-192.png', '/shell/icons/icon-512.png', '/shell/icons/favicon.svg'];
 const MAX_BYTES = 4 * 1024 * 1024;   // FAB's data.json is ~1.7MB; a data file bigger than this is not kept offline
@@ -63,6 +63,8 @@ self.addEventListener('fetch', e => {
     const small = async res => { const n = +res.headers.get('content-length'); if (n) return n < MAX_BYTES; return (await res.clone().arrayBuffer()).byteLength < MAX_BYTES; };
     const key = new Request(url.origin + url.pathname);   // ?_=Date.now() cache-busters would otherwise fill the cache with copies
     e.respondWith(networkFirst(new Request(req, { cache: 'no-cache' }), DATA, 60, 0, small, e, key));
+  } else if (/^\/recap\/.+\.js$/.test(url.pathname)) {   // the pixel-replay scripts: always checked with the server first, so an update shows on the next open
+    e.respondWith(networkFirst(new Request(req, { cache: 'no-cache' }), SHELL, 80, 0, null, e));
   } else if (PRECACHE.includes(url.pathname) || /^\/shell\/.+\.(js|css|svg|png|webp)$/.test(url.pathname)) {
     e.respondWith(swr(req, SHELL, 80, e).catch(() => caches.match(req)));
   }
