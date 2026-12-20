@@ -1139,21 +1139,6 @@
     ballSprite(g, bx, by, b.held ? 0 : 0.2 + (f && sp > 0.3 ? Math.atan2(vy, vx) - 0.2 : 0), t * 5, 1);
   }
 
-  // the officials: striped shirts, black pants, white caps; drawn small and doubled so they stand as tall as the players
-  var REFC = {};
-  function refCanvas(f) {
-    if (REFC[f]) return REFC[f]; var c = document.createElement('canvas'); c.width = 12; c.height = 16; var g = c.getContext('2d'), sw = [0, 1, 0, -1][f];
-    var R = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
-    R('#111111', 3 + sw, 10, 2, 5); R('#111111', 6 - sw, 10, 2, 5); R('#f4f4ee', 3 + sw, 11, 1, 4); R('#f4f4ee', 6 - sw, 11, 1, 4); R('#0d0d10', 2 + sw, 14, 3, 1); R('#0d0d10', 6 - sw, 14, 3, 1);
-    for (var i = 0; i < 6; i++) { R(i % 2 ? '#f4f4ee' : '#15151a', 2 + i, 4, 1, 6); } R('#f4f4ee', 2, 4, 6, 1);
-    R('#15151a', 1, 5, 1, 4); R('#f4f4ee', 8, 5, 1, 4); R('#c9966a', 1, 9, 1, 1); R('#c9966a', 8, 9, 1, 1);
-    R('#c9966a', 3, 1, 4, 3); R('#f4f4ee', 3, 0, 5, 1); R('#f4f4ee', 3, 1, 5, 1); R('#15151a', 7, 2, 1, 1); R('#0d0d10', 6, 2, 1, 1);
-    return REFC[f] = c;
-  }
-  function drawRef(g, x, y, t, mv, dir) {
-    var c = refCanvas(mv ? Math.floor(t * 9) % 4 : 0); g.fillStyle = '#00000040'; g.fillRect(Math.round(x) - 6, Math.round(y) - 1, 12, 3);
-    g.save(); g.imageSmoothingEnabled = false; if (dir < 0) { g.translate(Math.round(x), 0); g.scale(-1, 1); g.drawImage(c, -12, Math.round(y) - 32, 24, 32); } else g.drawImage(c, Math.round(x) - 12, Math.round(y) - 32, 24, 32); g.restore();
-  }
   function draw(g, S, t) {
     var HH = S.hud && S.hud.sc ? 22 : 12, F, b, X, Y;
     if (t < 0) drawBoard(g, S, t);
@@ -1171,9 +1156,6 @@
     if (S.los != null && !S.posts) { g.fillStyle = '#2f5bff'; g.fillRect(X(S.los), Y(0), 2, Y(53.3) - Y(0)); var RLd = S.real, tgl = RLd ? RLd.tg : 10; if ((!S.td || RLd) && tgl && S.los + tgl < 110) { g.fillStyle = '#ffe14d'; g.fillRect(X(S.los + tgl), Y(0), 2, Y(53.3) - Y(0)); } }
     // goal posts (for field goals): a yellow fork at the back line, drawn tall
     var posts = function () { var px = X(120), cy = Y(26.5); g.fillStyle = '#00000044'; g.fillRect(px + 2, cy, 18, 2); g.fillStyle = '#ffe14d'; g.fillRect(px, cy - 16, 2, 16); g.fillRect(px - 14, cy - 17, 30, 2); g.fillRect(px - 14, cy - 44, 2, 28); g.fillRect(px + 14, cy - 44, 2, 28); };
-    // the chain gang on the near sideline: a pole at the line of scrimmage, one at the line to gain, a chain between
-    if (S.los != null && !S.posts) { var tgc = S.real ? S.real.tg : 10, y3 = Y(54.6); [S.los, S.los + (tgc || 10)].forEach(function (cxx, ci) { var px3 = Math.round(X(cxx)); g.fillStyle = '#00000040'; g.fillRect(px3 - 2, y3 + 1, 5, 2); g.fillStyle = '#222'; g.fillRect(px3, y3 - 22, 2, 23); g.fillStyle = ci ? '#ffd23f' : '#ff5a3c'; g.fillRect(px3 - 2, y3 - 28, 6, 6); g.fillStyle = '#ffffff'; g.fillRect(px3 - 1, y3 - 26, 4, 1); });
-      g.fillStyle = '#8a8f99'; for (var ch = X(S.los) + 3; ch < X(S.los + (tgc || 10)); ch += 3) g.fillRect(Math.round(ch), y3 - 14 + (Math.floor(ch / 3) % 2), 2, 1); }
     // players, back to front
     var list = S.actors.map(function (a, i) {
       var p = where(S, a, t);
@@ -1188,10 +1170,8 @@
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv };
     });
-    if (!S.posts && S.los != null) { var cxr = S.cam ? S.cam.x : b.x, rmv = t > (S.snap || 0), rt = t / (S.tempo || 1); [[cxr - 12, 33.5], [cxr + 3.5, 20.5], [cxr + 14, 36], [cxr + 1, 0.6]].forEach(function (rf) { list.push({ ref: true, x: clamp(rf[0], 1, 119), y: rf[1], mv: rmv }); }); }
     list.sort(function (u, v) { return u.y - v.y; });
     list.forEach(function (q) {
-      if (q.ref) { drawRef(g, X(q.x), Y(q.y), t / (S.tempo || 1), q.mv, 1); return; }
       var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? 'set' : q.mv ? (vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
       var lift = 0, ph = 0;
       S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { pose = e.p; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); } });
