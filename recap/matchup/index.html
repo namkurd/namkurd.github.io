@@ -262,6 +262,7 @@
   // jersey numbers and skin tones for the little players: Sleeper's player list and data/skin.json (read off the headshots), loaded in the background
   var PXN = {}, PXS = {};
   fetch('/data/players_slim.json').then(function (r) { return r.json(); }).then(function (d) { Object.keys(d).forEach(function (k) { if (d[k] && d[k].number != null) PXN[k] = d[k].number; }); }).catch(function () {});
+  fetch('/data/tendencies.json').then(function (r) { return r.json(); }).then(function (d) { if (window.DTFRetro) DTFRetro.setData(d); }).catch(function () {});
   fetch('/data/skin.json').then(function (r) { return r.json(); }).then(function (d) { PXS = d || {}; }).catch(function () {});
   var NOT_A_PLAY = /scoring adjustment|stat correction|allowed/i;
   var BIG = /\bTD\b|touchdown|interception|fumble|safety|blocked|-pt (pass|run|catch)/i;
@@ -556,7 +557,7 @@
     var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid] } : null; };
     var ppl = { main: one(p), mate: one(mate) };
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { ppl: ppl, pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: p.clk || '', who: (p.side === 'A' ? A : B).name, col: getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: p.clk || '', who: (p.side === 'A' ? A : B).name, col: getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
   function retroPlay(i, sc) {
     $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held');
@@ -749,7 +750,7 @@
   // for tests: the built sequence of the current matchup
   window.__dtfMatchupRecap = function () { return { week: week, matchup: mid, A: A && A.name, B: B && B.name, final: [A && A.fin, B && B.fin], plays: seq.map(function (s) { return { top: s.top || null, sec: s.m.sec, game: s.m.game, video: s.m.clips.length ? s.m.clips[0].id : null, score: s.m.score, plays: s.m.plays.map(function (p) { return [p.side, nameOf(p.sid), p.label, p.pts]; }) }; }) }; };
   // ---- the soundtrack, the same as the weekly recap's: 17 tracks cut from one mix (/audio/recap/t01.mp3 ...). Track 1 loops under the start
-  // card; Watch crossfades to a random other track, and another random one follows each time a track ends, until the recap is over.
+  // card; Watch crossfades to a random track (the theme itself included), and another random one follows each time a track ends, until the recap is over.
   // While a clip plays with its own sound the music drops to DUCK of its volume; the speaker button mutes both.
   var MUSIC = { n: 17, a: null, mode: '', cur: 0, vol: .6, all: [], duck: false }, DUCK = .3;
   function mTrack(i) { return '/audio/recap/t' + (i < 10 ? '0' : '') + i + '.mp3'; }
@@ -774,9 +775,12 @@
       document.addEventListener('pointerdown', once, true); document.addEventListener('keydown', once, true);
     });
   }
-  function musicStart() {   // a random track (never track 1, never the one that just played)
-    var old = MUSIC.a; if (old) { mFade(old, 0, 700, function () { old.pause(); old._gone = true; }); }
-    var k; do { k = 2 + Math.floor(Math.random() * (MUSIC.n - 1)); } while (k === MUSIC.cur && MUSIC.n > 2);
+  function musicStart() {   // a random track (the main theme included, never the one that just played)
+    var old = MUSIC.a, k; do { k = 1 + Math.floor(Math.random() * MUSIC.n); } while (k === MUSIC.cur && MUSIC.n > 2);
+    if (k === 1 && old && MUSIC.mode === 'intro' && !old._gone) {   // the theme is already playing under the start card: let it carry on, no restart
+      MUSIC.cur = 1; MUSIC.mode = 'recap'; old.loop = false; old.onended = function () { if (MUSIC.a === old && started && !ended) musicStart(); }; mFade(old, mVol(), 700); return;
+    }
+    if (old) { mFade(old, 0, 700, function () { old.pause(); old._gone = true; }); }
     MUSIC.cur = k;
     var a = new Audio(mTrack(k)); a.volume = 0; a.muted = muted; MUSIC.all.push(a); a.onended = function () { if (MUSIC.a === a && started && !ended) musicStart(); };
     MUSIC.a = a; MUSIC.mode = 'recap';
