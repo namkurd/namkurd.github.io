@@ -1,8 +1,43 @@
 {
-  "base": "/audio/sfx/",
-  "cues": {
-    "fumble": [], "pick": [], "pickSix": [], "sack": [], "safety": [],
-    "fg": [], "fgLong": [], "raiders": [],
-    "td": [], "tdLong": [], "tdRun": [], "whoop": [], "bigGain": [], "any": []
-  }
+ "base": "/audio/sfx/",
+ "cues": {
+  "fumble": [],
+  "pick": [],
+  "pickSix": [
+   "cant_believe.mp3"
+  ],
+  "sack": [
+   "lose_a_guy_sack.mp3"
+  ],
+  "safety": [],
+  "fg": [
+   "great_guy.mp3"
+  ],
+  "fgLong": [
+   "cant_believe.mp3"
+  ],
+  "raiders": [
+   "raiders.mp3"
+  ],
+  "bills": [
+   "buffalo_bills.mp3"
+  ],
+  "tdLong": [
+   "go_all_the_way.mp3",
+   "cant_believe.mp3"
+  ],
+  "tdRun": [],
+  "tdCatch": [
+   "jerry_rice.mp3"
+  ],
+  "td": [],
+  "whoop": [],
+  "bigGain": [
+   "go_all_the_way.mp3",
+   "cant_believe.mp3"
+  ],
+  "any": [
+   "great_guy.mp3"
+  ]
+ }
 }

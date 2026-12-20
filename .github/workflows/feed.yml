@@ -124,6 +124,9 @@ jobs:
       - name: "Skin tones for the recap's pixel replay (new players only)"
         continue-on-error: true
         run: python3 tools/build_skin.py --max 600
+      - name: "Heights and weights for the pixel replay's little players"
+        continue-on-error: true
+        run: python3 tools/build_builds.py
       - name: "How teams and players really play (nflverse), for the pixel replay (once a day)"
         continue-on-error: true
         run: python3 tools/build_tendencies.py --daily

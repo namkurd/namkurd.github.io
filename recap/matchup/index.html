@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Matchup Recap</title>
 <meta name="description" content="One head-to-head, play by play: every scoring play of both lineups in the order it happened, with video where a clip plays here.">
-<meta name="theme-color" content="#2c1306">
+<meta name="theme-color" content="#0f1115">
 <meta property="og:title" content="Rumble Hub matchup recap">
 <meta property="og:description" content="Every scoring play of a head-to-head, in order, with the running score.">
 <link rel="stylesheet" href="/shell/tokens.css">
@@ -13,32 +13,32 @@
   @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-style: normal; font-display: swap; src: url(/recap/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); }
   @font-face { font-family: "Barlow Condensed"; font-weight: 800 900; font-style: normal; font-display: swap; src: url(/recap/fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); }
   /* the same late-night highlight-show studio as /recap: brown-orange stage, red title bars, black name bars, cream score cells */
-  :root { --gold: #f2c14e; --cream: #f6e7b9; --ink: #120a04; --red: #d02027; --red2: #8f0f14; --win: #1f8a3c;
+  :root { --gold: #f0914a; --cream: #e8eaf0; --ink: #181b22; --red: #2a2f3a; --red2: #222630; --win: #3fb56b; --bg: #0f1115; --line: #2a2f3a; --dim: #9097a8;
     --a: #4fc3f7; --b: #ff8a65;   /* the two sides: left (A) and right (B) */
-    --cond: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Impact, system-ui, sans-serif; }
+    --cond: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   html, body { height: 100%; }
-  body { margin: 0; background: #060403; overflow: hidden; font-family: var(--cond); -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); overflow: hidden; font-family: var(--cond); -webkit-tap-highlight-color: transparent; }
   .app { height: 100dvh; display: flex; align-items: center; justify-content: center; }
   .stage { position: relative; width: min(100vw, 470px); height: min(100dvh, 880px); display: flex; flex-direction: column; color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none;
-    background: linear-gradient(180deg, #2c1306 0%, #7a3a12 20%, #bb5f26 55%, #cf822e 100%); }
-  .stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .45; background:
+    background: var(--bg); }
+  .stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; background:
     repeating-linear-gradient(0deg, transparent 0 3px, #0000000d 3px 4px), radial-gradient(120% 50% at 50% 0%, #ffd78a55, transparent 70%); }
-  @media (min-width: 520px) { .stage { border: 2px solid var(--red); box-shadow: 0 30px 80px -30px #000, 0 0 0 4px var(--gold); height: min(94dvh, 880px); } }
+  @media (min-width: 520px) { .stage { border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 30px 80px -30px #000; height: min(94dvh, 880px); } }
   button { font-family: var(--cond); }
   button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   .top { position: relative; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 8px 6px 12px; flex: none; font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; }
   .top a, .top button { color: var(--cream); text-decoration: none; font-weight: 700; flex: none; background: none; border: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; padding: 4px; }
-  .top .ttl { flex: 1; min-width: 0; color: var(--gold); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; border-bottom: 2px solid #f2c14e55; }
+  .top .ttl { flex: 1; min-width: 0; color: var(--gold); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; border-bottom: 2px solid #f0914a55; }
   .top .ttl::after { content: " \25BE"; font-size: .8em; }
   .top span { color: var(--cream); font-variant-numeric: tabular-nums; flex: none; min-width: 44px; text-align: right; }
   /* scoreboard: a black bar per side, cream score cell */
   .board { flex: none; padding: 0 10px; display: flex; flex-direction: column; gap: 3px; position: relative; }
   .side { display: grid; grid-template-columns: 6px 34px 1fr auto; align-items: center; gap: 8px; background: var(--ink); border-bottom: 2px solid var(--gold); padding-right: 0; transition: background .3s; }
   .side .bar { align-self: stretch; } .side.A .bar { background: var(--a); } .side.B .bar { background: var(--b); }
-  .side img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #2a1a0e; margin: 4px 0; }
+  .side img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #1d2129; margin: 4px 0; }
   .side .nm { min-width: 0; line-height: 1.05; }
   .side .nm b { display: block; font-size: 1.35rem; font-weight: 900; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .side .nm small { display: block; font-size: .85rem; color: #f6e7b9aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
+  .side .nm small { display: block; font-size: .85rem; color: #e8eaf0aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
   .side .sc { align-self: stretch; min-width: 86px; display: flex; align-items: center; justify-content: center; background: var(--cream); color: var(--ink); font-size: 1.9rem; font-weight: 900; font-variant-numeric: tabular-nums; padding: 0 10px; position: relative; }
   .side .sc.bump { animation: bump .5s ease; }
   .side.lead .sc { background: var(--gold); }
@@ -65,7 +65,7 @@
   .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
   .vid::after { content: "\275A\275A  Paused"; position: absolute; inset: 0; z-index: 2; display: none; align-items: center; justify-content: center; background: #000; color: var(--gold); font-weight: 900; font-size: 1.4rem; letter-spacing: .14em; text-transform: uppercase; }
   .vid.held::after { display: flex; }
-  .vid.idle::before { content: "NO VIDEO FOR THIS PLAY"; position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(0deg, #101018 0 3px, #0b0b12 3px 6px); color: #ffd23f66; font-weight: 900; font-size: .95rem; letter-spacing: .18em; }   /* the player keeps its place on screen between plays */
+  .vid.idle::before { content: "NO VIDEO FOR THIS PLAY"; position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(0deg, #101018 0 3px, #0b0b12 3px 6px); color: #f0914a66; font-weight: 900; font-size: .95rem; letter-spacing: .18em; }   /* the player keeps its place on screen between plays */
   .vid .src { z-index: 3; }
   .vid .retro { display: none; position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
   .vid.rt .retro { display: block; } .vid.rt .yt { display: none; }
@@ -80,13 +80,29 @@
   .card .bar { background: var(--a); } .card.B .bar { background: var(--b); } .card.L .bar { background: var(--gold); }
   .tph { align-self: stretch; background: linear-gradient(180deg, var(--red), var(--red2)); border-bottom: 3px solid var(--gold); padding: 5px 12px; font-size: 1.25rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
   html.reel .worm { display: none; }
-  .tph.rl { font-size: 1.05rem; } .tph.rl em { font-style: normal; color: var(--gold); } .tph.rl.first { background: linear-gradient(180deg, var(--gold), #c8921a); color: var(--ink); } .tph.rl.first em { color: var(--ink); }
+  html.cardm #vid { display: none; } html.cardm #cards { width: 100%; max-width: none !important; grid-column: 1 / -1 !important; grid-row: 1 !important; align-self: start !important; }
+  .mcard { width: 100%; background: var(--ink); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; align-self: stretch; }
+  .mh { display: none; }
+  .mhx { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .mh b { display: block; font-size: 1.2rem; color: var(--dim); } .mh .w b { color: #7be08f; } .mh span { display: block; font-size: .72rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mh .r { text-align: right; }
+  .ms { display: flex; align-items: baseline; gap: 8px; } .ms strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; } .ms small { color: var(--dim); font-size: .75rem; }
+  .mlab { padding: 6px 12px 2px; font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); font-weight: 800; }
+  .mrow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; padding: 2px 10px; border-top: 1px solid #ffffff0d; min-height: 36px; }
+  .cs { display: flex; align-items: center; gap: 6px; min-width: 0; } .cs.B { flex-direction: row-reverse; text-align: right; }
+  .cs canvas { width: 60px; height: 34px; flex: none; image-rendering: pixelated; background: #0b2a10; border-radius: 3px; display: block; } .cs .nb { width: 60px; height: 34px; flex: none; display: block; border-radius: 3px; background: #ffffff08; }
+  .cs .mt { min-width: 0; line-height: 1.1; } .cs .mt b { display: block; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cs .mt span { display: block; font-size: .68rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp { display: flex; align-items: center; gap: 6px; } .mp em { font-style: normal; font-weight: 800; font-size: 1.05rem; min-width: 46px; text-align: center; color: var(--dim); font-variant-numeric: tabular-nums; } .mp em.w { color: #7be08f; } .mp em.l { color: var(--dim); }
+  .pp { font-style: normal; font-size: .62rem; font-weight: 900; letter-spacing: .04em; padding: 2px 0; width: 30px; text-align: center; border-radius: 4px; color: #fff; background: #555; }
+  .pp.QB { background: #c0392b; } .pp.RB { background: #2e9d57; } .pp.WR { background: #2f6fd1; } .pp.TE { background: #d2a521; color: #1a1a1a; } .pp.K { background: #7b3fd1; } .pp.DEF { background: #8a5a2b; } .pp.FLX { background: #555; }
+  @media (max-width: 560px) { .cs canvas, .cs .nb { width: 40px; height: 23px; } .cs .mt b { font-size: .74rem; } .cs .mt span { font-size: .58rem; } .mp em { font-size: .8rem; min-width: 34px; } .pp { width: 24px; font-size: .55rem; } .mrow { gap: 3px; padding: 2px 6px; } .mh b { font-size: 1rem; } .ms strong { font-size: 1.15rem; } }
+
+  .tph.rl { font-size: 1.05rem; } .tph.rl em { font-style: normal; color: var(--gold); } .tph.rl.first { background: linear-gradient(180deg, var(--gold), #f0914a); color: var(--ink); } .tph.rl.first em { color: var(--ink); }
   .qp { margin-top: 8px; padding: 8px 12px; background: #0008; border-left: 4px solid var(--gold); font-size: 1.2rem; font-weight: 800; font-style: italic; line-height: 1.2; }
   .tph b { background: var(--ink); color: var(--gold); padding: 0 10px; font-size: 1.5rem; }
-  .card .hs { width: 110px; height: 100%; min-height: 130px; background: #2a1a0e center bottom / cover no-repeat; position: relative; }
+  .card .hs { width: 110px; height: 100%; min-height: 130px; background: #1d2129 center bottom / cover no-repeat; position: relative; }
   .card .hs.def { background-size: 76%; background-position: center; }
   .card .tx { padding: 8px 12px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
-  .card .who { font-size: .9rem; letter-spacing: .1em; text-transform: uppercase; color: #f6e7b9aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .who { font-size: .9rem; letter-spacing: .1em; text-transform: uppercase; color: #e8eaf0aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .pl { font-size: 1.7rem; font-weight: 900; text-transform: uppercase; line-height: 1.02; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .lk { font-size: .95rem; font-weight: 800; color: var(--gold); letter-spacing: .03em; text-transform: uppercase; line-height: 1.1; }
   .vid.rt ~ #cards .card .lk { font-size: .6rem; } .vid.on ~ #cards .card .lk { font-size: 1.05rem; }
@@ -99,12 +115,12 @@
   .card.grp { grid-template-columns: 8px 72px minmax(0, 1fr); } .card.grp .hs { width: 72px; } .card.grp .tx { padding: 8px 10px; } .card.grp li { gap: 6px; } .card.grp li > span { white-space: nowrap; }
   .card.grp ol { list-style: none; margin: 3px 0 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
   .card.grp li { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: baseline; font-size: 1.08rem; font-weight: 700; color: var(--cream); line-height: 1.15; border-top: 1px solid #ffffff14; padding-top: 1px; }
-  .card.grp li small { color: #f6e7b988; font-size: .85rem; font-variant-numeric: tabular-nums; } .card.grp li b { color: var(--gold); font-variant-numeric: tabular-nums; } .card.grp li b.neg { color: #ff6b6b; }
+  .card.grp li small { color: #e8eaf088; font-size: .85rem; font-variant-numeric: tabular-nums; } .card.grp li b { color: var(--gold); font-variant-numeric: tabular-nums; } .card.grp li b.neg { color: #ff6b6b; }
   .card.grp li .td { font-size: .75rem; vertical-align: 1px; }
   .card.grp li.tdr > span { color: #fff; font-weight: 900; } .card.grp li.tdr > span em { font-style: normal; color: #fff; background: var(--red); padding: 0 4px; }
   .card + .card { margin-top: -4px; }
   .td { display: inline-block; background: var(--red); color: #fff; font-size: .9rem; font-weight: 900; padding: 0 6px; margin-left: 6px; vertical-align: 3px; letter-spacing: .06em; }
-  .film { align-self: flex-start; color: var(--cream); font-size: .9rem; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; border: 1px solid #f6e7b966; padding: 2px 8px; margin-top: 4px; }
+  .film { align-self: flex-start; color: var(--cream); font-size: .9rem; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; border: 1px solid #e8eaf066; padding: 2px 8px; margin-top: 4px; }
   .meanwhile { position: relative; z-index: 4; flex: none; display: flex; flex-direction: column; gap: 2px; background: #140b06f2; border: 2px solid var(--gold); box-shadow: 0 8px 22px #0009; min-height: 0; overflow: hidden; }
   .meanwhile:empty { display: none; }
   .meanwhile .smh { color: var(--ink); background: var(--gold); font-weight: 900; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; padding: 3px 10px; }
@@ -116,7 +132,7 @@
   /* the margin worm: left side above the line, right side below */
   .stage.tight .worm { display: none; }
   .meanwhile.dense .sm span { display: none; } .meanwhile.dense .sm em { grid-column: -2; text-align: right; } .meanwhile.dense .sm { padding-top: 1px; padding-bottom: 1px; }   /* a short window: the chart gives its room to the play and the panel */
-  .worm { flex: none; height: 74px; margin: 0 10px; position: relative; background: #00000055; border-top: 2px solid #f2c14e55; cursor: pointer; }
+  .worm { flex: none; height: 74px; margin: 0 10px; position: relative; background: #00000055; border-top: 2px solid #f0914a55; cursor: pointer; }
   .worm svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .worm .z { stroke: #ffffff44; stroke-width: 1; stroke-dasharray: 3 3; }
   .worm .ln { fill: none; stroke: var(--cream); stroke-width: 2; vector-effect: non-scaling-stroke; }
@@ -137,12 +153,12 @@
   .sheet[hidden] { display: none; }
   .sheet h3 { margin: 0; padding: 8px 12px 4px; color: var(--gold); font-size: .9rem; letter-spacing: .12em; text-transform: uppercase; }
   .wkrow { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 12px 10px; }
-  .wkrow button { background: none; border: 1px solid #f6e7b955; color: var(--cream); font-size: 1rem; font-weight: 700; padding: 4px 9px; cursor: pointer; }
+  .wkrow button { background: none; border: 1px solid #e8eaf055; color: var(--cream); font-size: 1rem; font-weight: 700; padding: 4px 9px; cursor: pointer; }
   .wkrow button.on { background: var(--red2); border-color: var(--gold); }
   .mlist button { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #ffffff1a; color: #fff; font-size: 1.15rem; font-weight: 700; padding: 9px 12px; cursor: pointer; }
   .mlist button.on { background: var(--red2); } .mlist button span:last-child { text-align: right; } .mlist button small { color: var(--gold); font-size: 1rem; font-variant-numeric: tabular-nums; }
   .mlist button .w { color: var(--gold); }
-  .cover, .end { position: absolute; inset: 0; z-index: 10; background: linear-gradient(180deg, #120703 0%, #3a1a08 60%, #5b2a0d 100%); display: flex; flex-direction: column; overflow: auto; }
+  .cover, .end { position: absolute; inset: 0; z-index: 10; background: linear-gradient(180deg, #181b22 0%, #222630 60%, #222630 100%); display: flex; flex-direction: column; overflow: auto; }
   .cover[hidden], .end[hidden] { display: none; }
   .cover .hd, .end .hd { background: linear-gradient(180deg, var(--red), var(--red2)); border-bottom: 3px solid var(--gold); padding: calc(env(safe-area-inset-top) + 10px) 14px 8px; }
   .cover .hd a, .end .hd a { color: var(--cream); text-decoration: none; font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
@@ -155,7 +171,7 @@
   .modes { display: flex; justify-content: center; gap: 0; }
   .modes button { background: var(--ink); color: var(--cream); border: 2px solid var(--gold); padding: 6px 14px; font-size: 1rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
   .modes button + button { border-left: 0; } .modes button.on { background: var(--gold); color: var(--ink); }
-  .cover .mlist, .end .tops { background: #0009; border: 2px solid #f2c14e66; }
+  .cover .mlist, .end .tops { background: #0009; border: 2px solid #f0914a66; }
   .end .final { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; background: var(--ink); border-bottom: 3px solid var(--gold); padding: 10px 12px; }
   .end .final div { text-align: center; } .end .final b { display: block; font-size: 1.4rem; font-weight: 900; text-transform: uppercase; }
   .end .final big { display: block; font-size: 2.2rem; font-weight: 900; font-variant-numeric: tabular-nums; } .end .final .w big { color: var(--gold); } .end .final em { font-style: normal; color: #fff9; }
@@ -259,13 +275,14 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var SLR = '/SleeperLiveRumbles/', API = 'https://api.sleeper.app/v1';
-  var CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 8, CLIPCUT = 0.5, START_WAIT = 4, RETRO = 3.0;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
+  var CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 11, CLIPCUT = 0.65, START_WAIT = 4, RETRO = 3.0;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
   // a play worth its own pixel replay: a score or turnover, 4+ points, or a gain of 15+ yards
   function bigPlay(p) { var y = /(\d+)\s*yd/.exec(p.label || ''); return BIG.test(p.label) || Math.abs(p.pts) >= 4 || !!y && +y[1] >= 15; }
   // jersey numbers and skin tones for the little players: Sleeper's player list and data/skin.json (read off the headshots), loaded in the background
-  var PXN = {}, PXS = {}, RP = {};   // RP: this week's real plays (how each big gain really happened)
+  var PXN = {}, PXS = {}, PXB = {}, RP = {};   // RP: this week's real plays (how each big gain really happened)
   fetch('/data/players_slim.json').then(function (r) { return r.json(); }).then(function (d) { Object.keys(d).forEach(function (k) { if (d[k] && d[k].number != null) PXN[k] = d[k].number; }); }).catch(function () {});
   fetch('/data/tendencies.json').then(function (r) { return r.json(); }).then(function (d) { if (window.DTFRetro) DTFRetro.setData(d); }).catch(function () {});
+  fetch('/data/builds.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { PXB = d || {}; }).catch(function () {});
   fetch('/data/skin.json').then(function (r) { return r.json(); }).then(function (d) { PXS = d || {}; }).catch(function () {});
   var NOT_A_PLAY = /scoring adjustment|stat correction|allowed/i;
   var BIG = /\bTD\b|touchdown|interception|fumble|safety|blocked|-pt (pass|run|catch)/i;
@@ -356,7 +373,7 @@
     A.ids = {}; B.ids = {}; (m.a.starters || []).forEach(function (p) { A.ids[p] = 1; }); (m.b.starters || []).forEach(function (p) { B.ids[p] = 1; });
     A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points;
     build(); if (REEL) buildReel(id); drawCover(); drawBoard(0, 0); drawWorm();
-    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? seq.reduce(function (t, x) { return t + (x.reel && x.reel.mine ? 7 : 4.6); }, 0) : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
+    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? seq.reduce(function (t, x) { return t + (x.reel && x.reel.card ? 11 : x.reel && x.reel.mine ? 8.5 : 6); }, 0) : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
     var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
   }
   function build() {
@@ -397,7 +414,7 @@
     var top = (TL.ev || []).filter(function (e) { return owner[e[1]] && !NOT_A_PLAY.test(e[3] || '') && e[2] > 0; }).slice().sort(function (x, y) { return y[2] - x[2]; }).slice(0, TOPN);
     top.reverse().forEach(function (e, k) {
       var o = owner[e[1]], g = gameOf(e[1]), c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
-      var play = { sid: e[1], side: o.side, owner: o.name, pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: null, sec: e[0], clk: clockAt(g.game, e[0]) };
+      var play = { sid: e[1], side: o.side, owner: o.name, pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: weekTotal(e[1]), tot: true, sec: e[0], clk: clockAt(g.game, e[0]) };
       var m = { uid: 't' + e[1] + ':' + e[0], sec: e[0], game: g.game, plays: [play], clips: clips, film: play.film, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 };
       seq.push({ m: m, top: top.length - k, dur: clips.length ? CLIPMAX : BIGCARD });
     });
@@ -486,7 +503,7 @@
     var lab = p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim();
     return '<div class="card in ' + p.side + '"><i class="bar"></i><div class="hs' + (def ? ' def' : '') + '" style="background-image:url(\'' + shot(p.sid) + '\')"></div>' +
       '<div class="tx"><div class="who">' + esc(t.name) + (def ? ' \u00b7 D/ST' : '') + '</div><div class="pl">' + esc(nameOf(p.sid)) + '</div>' +
-      '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div>' + (tdWith(p) ? '<div class="lk">' + esc(tdWith(p)) + '</div>' : '') + '<div class="ptr"><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span>' + (p.cum != null ? '<span class="cum">' + f2(p.cum) + ' total</span>' : '') + '</div></div></div>';
+      '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div>' + (tdWith(p) ? '<div class="lk">' + esc(tdWith(p)) + '</div>' : '') + '<div class="ptr"><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span>' + (p.cum != null ? '<span class="cum">' + f2(p.cum) + (p.tot ? ' in the game' : ' total') + '</span>' : '') + '</div></div></div>';
   }
   function short(l) { return l.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim(); }
   function groupCard(m) {   // one player's run of plays: each play with its points, then what the run added and the player's total
@@ -586,11 +603,11 @@
     var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
     var topPlay = p && (p.side === 'L' || p.reel); if (!p || (!topPlay && !bigPlay(p))) return null;   // every league top-10 play gets one when there is no clip
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
-    var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid] } : null; };
+    var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid], ht: (PXB[q.sid] || [])[0], wt: (PXB[q.sid] || [])[1] } : null; };
     var rl0 = realOf(p, g.game), ppl = { main: one(p), mate: one(mate) };
-    if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = { no: PXN[x[0]], skin: PXS[x[0]] }; });   // the players who really made the tackle wear their own numbers
+    if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = { no: PXN[x[0]], skin: PXS[x[0]], ht: (PXB[x[0]] || [])[0], wt: (PXB[x[0]] || [])[1] }; });   // the players who really made the tackle wear their own numbers
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#ffd23f' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
   function cardOrRetro(i) { var sc = retroOf(seq[i].m, true); if (sc) retroPlay(i, sc); else asCard(i); }   // a clip that will not play: the pixel replay, or just the card
   function retroPlay(i, sc) {
@@ -605,6 +622,7 @@
     prepared = {}; $('vid').classList.remove('on');
   }
   function go(i) {
+    document.documentElement.classList.remove('cardm'); if (!seq[i] || !seq[i].reel) voStop();
     clearTimers(); retroStop(); musicDuck(false);
     ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); var r = pool[k]; if (r && r.playing) { try { r.p.pauseVideo(); } catch (e) { /* gone */ } r.playing = false; r.onState = null; r.onFail = null; release(k); } });
     if (i >= seq.length) return finish();
@@ -664,12 +682,13 @@
     if ((h >>> 3) % 3 === 0 && p.pts < 12 && !q4) return call;   // not every play needs a tail
     return call + ' ' + pickOf(t, h, 5);
   }
+  function weekTotal(sid) { return (TL.ev || []).reduce(function (a, e) { return e[1] === sid ? a + e[2] : a; }, 0); }
   function buildReel(myId) {
     var gi = 0, games = matchups.map(function (m) {
       var fa = m.a.custom_points != null ? m.a.custom_points : m.a.points, fb = m.b.custom_points != null ? m.b.custom_points : m.b.points;
       var me = meRoster(); return { m: m, fa: fa, fb: fb, gap: Math.abs(fa - fb), mine: !!me && (m.a.roster_id === me || m.b.roster_id === me) };
     }).sort(function (x, y) { return x.mine ? -1 : y.mine ? 1 : x.gap - y.gap; });   // yours first, then the closest finishes
-    seq = []; mainN = 0;
+    seq = []; mainN = 0; window.__reelGames = games;
     games.forEach(function (g, gi) {
       var ta = teamOf(g.m.a.roster_id), tb = teamOf(g.m.b.roster_id); ta.final = ta.fin = g.fa; tb.final = tb.fin = g.fb;
       var own = {}; (g.m.a.starters || []).forEach(function (x) { own[x] = 'A'; }); (g.m.b.starters || []).forEach(function (x) { own[x] = 'B'; });
@@ -679,10 +698,11 @@
       pick.sort(function (x, y) { return x[0] - y[0]; });
       pick.forEach(function (e, k) {
         var gm = gameOf(e[1]), c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
-        var play = { sid: e[1], side: own[e[1]], pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: null, sec: e[0], clk: clockAt(gm.game, e[0]), reel: true };
+        var play = { sid: e[1], side: own[e[1]], pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: weekTotal(e[1]), tot: true, sec: e[0], clk: clockAt(gm.game, e[0]), reel: true };
         var m = { uid: 'r' + e[1] + ':' + e[0], sec: e[0], game: gm.game, plays: [play], clips: clips, film: play.film, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 };
-        seq.push({ m: m, dur: clips.length ? (g.mine ? 7 : 4.5) : BIGCARD, reel: { gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0 } });
+        seq.push({ m: m, dur: clips.length ? (g.mine ? 10 : 7.5) : BIGCARD, reel: { id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0 } });
       });
+      if (g.mine && pick.length) seq.push({ m: { uid: 'card' + g.m.id, sec: 0, game: '', plays: [], clips: [], film: null, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 }, dur: 11, reel: { card: true, id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: true, g: g.m } });
     });
   }
 
@@ -698,29 +718,75 @@
     if (/safety/i.test(lab)) k.push('safety');
     if (/field goal/i.test(lab)) { if (y >= 50) k.push('fgLong'); k.push('fg'); }
     if (lv && (td || y >= 20)) k.push('raiders');
-    if (td && y >= 40) k.push('tdLong'); if (td && /run/i.test(lab)) k.push('tdRun'); if (td) k.push('td', 'whoop'); if (y >= 30) k.push('bigGain');
+    if (tm === 'BUF' && (td || y >= 20)) k.push('bills');
+    if (td && y >= 40) k.push('tdLong'); if (td && /run/i.test(lab)) k.push('tdRun'); if (td && /catch|rec/i.test(lab) && y >= 15) k.push('tdCatch'); if (td) k.push('td', 'whoop'); if (y >= 30) k.push('bigGain');
     k.push('any'); return k;
   }
   function sfxFor(i, s, delay) {
     var p = s.m.plays[0], keys = cueKeys(p), pickK = null, now = Date.now();
     if (now < SFX.gap) return;
-    for (var j = 0; j < keys.length; j++) { var l = SFX.cues[keys[j]]; if (l && l.length && keys[j] !== SFX.last) { pickK = keys[j]; break; } }
+    for (var j = 0; j < keys.length; j++) { var l = SFX.cues[keys[j]]; if (l && l.length && keys[j] !== SFX.last && (keys[j] !== 'any' || hsh(p.sid + p.sec) % 5 < 2)) { pickK = keys[j]; break; } }
     if (!pickK) return;
     var l = SFX.cues[pickK], f = l[Math.floor(Math.random() * l.length)];
     setTimeout(function () {
       if (idx !== i || paused || muted) return;
       var a = new Audio(/^(\/|https?:)/.test(f) ? f : SFX.base + f); a.volume = 1; a.muted = false; SFX.last = pickK; SFX.gap = Date.now() + 2500;
       tell({ dtfMatchup: 'duck', ms: 3200 }); musicDuck(true); a.onended = function () { musicDuck(false); };
+      a.addEventListener('loadedmetadata', function () { tell({ dtfMatchup: 'duck', ms: Math.round(a.duration * 1000) + 300 }); });
       var pr = a.play(); if (pr && pr.catch) pr.catch(function () { musicDuck(false); });
     }, (delay || 1.2) * 1000);
   }
+  window.__reelDump = function () { return seq.map(function (s) { var p = s.m.plays[0]; return { gi: s.reel && s.reel.gi, who: s.reel && (p.side === 'A' ? s.reel.A : s.reel.B).name, vs: s.reel && (p.side === 'A' ? s.reel.B : s.reel.A).name, pl: nameOf(p.sid), lab: p.label, pts: p.pts, clk: p.clk, game: s.m.game }; }); };
+
+  // ---- the commentary: one recorded call per game (/audio/narr/w<week>/index.json lists them), laid over the reel; the long take plays for your own game
+  var VO = { clips: null, a: null };
+  function voLoad() { if (VO.clips !== null || !week) return; VO.clips = {}; fetch('/audio/narr/w' + week + '/index.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.clips) { VO.clips = d.clips; VO.base = d.base || '/audio/narr/w' + week + '/'; } }).catch(function () { /* no commentary */ }); }
+  function voStop() { if (VO.a) { try { VO.a.pause(); } catch (e) { /* gone */ } VO.a = null; } }
+  function voPlay(keys, i) {
+    voLoad(); var k = keys.filter(function (x) { return VO.clips && VO.clips[x]; })[0]; if (!k || muted) return false;
+    voStop(); var a = new Audio(VO.base + VO.clips[k]); VO.a = a; a.muted = muted;
+    SFX.gap = Date.now() + 99999; a.onplaying = function () { tell({ dtfMatchup: 'duck', ms: Math.round((a.duration || 20) * 1000) + 400 }); };
+    a.onended = function () { SFX.gap = Date.now() + 600; if (VO.a === a) VO.a = null; };
+    a.onerror = function () { SFX.gap = 0; if (VO.a === a) VO.a = null; if (keys.length > 1 && k === keys[0]) voPlay(keys.slice(1), i); };
+    if (!paused) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () { SFX.gap = 0; }); }
+    return true;
+  }
   function goReel(i, s) {
+    if (s.reel.card) return goCard(i, s);
     var m = s.m, p = m.plays[0], r = s.reel; A = r.A; B = r.B;
     drawBoard(A.final, B.final);
     $('wday').textContent = r.mine ? 'Your game' : 'Game ' + (r.gi + 1) + ' of ' + r.n; $('seg').classList.add('lg'); $('wgame').textContent = (m.game ? m.game.replace('@', ' @ ') : '') + (p.clk ? ' \u00b7 ' + p.clk : '');
     $('cards').innerHTML = '<div class="tph rl' + (r.first ? ' first' : '') + '"><span>' + esc(A.name) + ' <em>' + f2(A.final) + '</em> \u2013 <em>' + f2(B.final) + '</em> ' + esc(B.name) + '</span><b>' + (i + 1) + '/' + seq.length + '</b></div>' + card(p) + '<div class="qp in">' + esc(quip(p, r)) + '</div>';
     fitNames(); $('mw').innerHTML = ''; $('clock').textContent = (i + 1) + '/' + seq.length;
+    if (r.first) { var vk = r.mine ? ['g' + r.id + 'm', 'g' + r.id] : ['g' + r.id]; if (r.gi === 0) setTimeout(function () { if (idx >= i && idx < i + 3) voPlay(vk, i); }, 6500); else voPlay(vk, i); }
     sfxFor(i, s, m.clips.length ? 2 : 1.3); playOrCard(i, s);
+  }
+
+  // ---- the end of your game: its matchup card, each starter's biggest play looping in a little box beside the stat line
+  function goCard(i, s) {
+    var r = s.reel; A = r.A; B = r.B; drawBoard(A.final, B.final);
+    $('wday').textContent = 'Your matchup'; $('wgame').textContent = 'Final'; $('seg').classList.add('lg'); $('clock').textContent = (i + 1) + '/' + seq.length;
+    retroStop(); $('vid').classList.remove('on', 'rt', 'idle'); voStop(); document.documentElement.classList.add('cardm');
+    var boxes = [], PP = { QB: 'QB', RB: 'RB', WR: 'WR', TE: 'TE', K: 'K', DEF: 'DEF' };
+    var one = function (mm, sd, t, k, sp) {   // one starter: a little looping replay of his biggest play, his name, and what he did
+      var sid = (mm.starters || [])[k]; if (!sid) return '<div class="cs"></div>';
+      var best = (TL.ev || []).filter(function (e) { return e[1] === sid && !NOT_A_PLAY.test(e[3] || '') && e[2] >= 2; }).sort(function (x, y) { return y[2] - x[2]; })[0], sc = null, id = boxes.length;
+      if (best) { var gm = gameOf(sid), play = { sid: sid, side: sd, pts: best[2], label: best[3] || '', clips: [], cum: weekTotal(sid), sec: best[0], clk: clockAt(gm.game, best[0]), reel: true }; try { sc = retroOf({ plays: [play], clips: [], group: false, sec: best[0], score: { A: 0, B: 0 } }, true); } catch (e) { sc = null; } }
+      if (sc) boxes.push(sc);
+      var g2 = best ? gameOf(sid).game : '', box = sc ? '<canvas width="256" height="144" data-b="' + id + '"></canvas>' : '<i class="nb"></i>';
+      return '<div class="cs ' + sd + '">' + box + '<div class="mt"><b>' + esc(nameOf(sid)) + '</b><span>' + esc(best ? short(best[3] || '') + ' \u00b7 ' + sgn(best[2]) : 'no big play') + '</span></div></div>';
+    };
+    var pts = function (mm, k) { var v = (mm.starters_points || [])[k]; return v == null ? '' : f2(v); };
+    var n = Math.max((r.g.a.starters || []).length, (r.g.b.starters || []).length), rows = '';
+    for (var k = 0; k < n; k++) {
+      var sa = (r.g.a.starters || [])[k], sb = (r.g.b.starters || [])[k], pa = (NM[sa] || [])[1] || '', pb = (NM[sb] || [])[1] || '', pos = isDef(sa) ? 'DEF' : (pa === pb ? pa : 'FLX'), va = (r.g.a.starters_points || [])[k] || 0, vb = (r.g.b.starters_points || [])[k] || 0;
+      rows += '<div class="mrow">' + one(r.g.a, 'A', A, k) + '<div class="mp"><em class="' + (va > vb ? 'w' : va < vb ? 'l' : '') + '">' + pts(r.g.a, k) + '</em><i class="pp ' + (PP[pos] || 'FLX') + '">' + esc(pos) + '</i><em class="' + (vb > va ? 'w' : vb < va ? 'l' : '') + '">' + pts(r.g.b, k) + '</em></div>' + one(r.g.b, 'B', B, k) + '</div>';
+    }
+    var aw = A.final > B.final;
+    $('cards').innerHTML = '<div class="mcard in"><div class="mh"><div class="' + (aw ? 'w' : '') + '"><b>' + esc(A.name) + '</b><span>' + esc(A.team || '') + '</span></div><div class="ms"><strong>' + f2(A.final) + '</strong><small>vs</small><strong>' + f2(B.final) + '</strong></div><div class="r ' + (aw ? '' : 'w') + '"><b>' + esc(B.name) + '</b><span>' + esc(B.team || '') + '</span></div></div><div class="mlab">Starters</div>' + rows + '</div>'; $('mw').innerHTML = '';
+    var stops = []; [].forEach.call($('cards').querySelectorAll('canvas'), function (cv) { var sc = boxes[+cv.getAttribute('data-b')]; if (sc && window.DTFRetro) stops.push(DTFRetro.play(cv, sc, function () { return paused; }, true)); });
+    retroEnd = function () { stops.forEach(function (f) { f(); }); };
+    asCard(i, 11);
   }
   function goTop(i, s) {   // a league top-10 screen: the matchup's final stays on the board
     var m = s.m, p = m.plays[0], last = mainN ? seq[mainN - 1].m.score : { A: 0, B: 0 };
@@ -795,7 +861,7 @@
     if (muted) rec.p.mute(); else { rec.p.unMute(); rec.p.setVolume(100); }
   }
   function playClip(i, rec) {
-    var c = rec.c, len = Math.min(REEL ? (seq[i] && seq[i].reel && seq[i].reel.mine ? 7 : 4.5) : CLIPMAX, Math.max(3, ((c.e || 15) - (c.s || 0)) * CLIPCUT));
+    var c = rec.c, len = Math.min(REEL ? (seq[i] && seq[i].reel && seq[i].reel.mine ? 10 : 7.5) : CLIPMAX, Math.max(REEL ? 5 : 4, ((c.e || 15) - (c.s || 0)) * (REEL ? .8 : CLIPCUT)));
     $('vid').classList.add('on'); $('vid').classList.remove('held', 'idle'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); });   // shown once it is really playing (below)
     $('vsrc').textContent = c.c || '';
     rec.playing = true; rec.stopAt = (c.s || 0) + len; var began = false;
@@ -835,7 +901,7 @@
   function current() { return ['ytA', 'ytB'].map(function (k) { return pool[k]; }).filter(function (r) { return r && r.playing; })[0]; }
   function toggle() {
     if (!started) return begin();
-    paused = !paused; ppIcon(); musicPause(); var r = current();
+    paused = !paused; ppIcon(); musicPause(); if (VO.a) { try { paused ? VO.a.pause() : VO.a.play(); } catch (e) { /* gone */ } } var r = current();
     if (paused) { clearTimers(); if (r) { $('vid').classList.add('held'); try { r.p.pauseVideo(); } catch (e) { /* gone */ } } }   // our own "Paused" covers YouTube's pause screen
     else if (r) {
       try { r.p.playVideo(); } catch (e) { go(idx + 1); }
@@ -883,7 +949,7 @@
   window.addEventListener('message', function (e) {   // the weekly recap drives pause, mute and skipping
     if (e.origin !== location.origin || !e.data || !e.data.dtfMatchup) return; var c = e.data.dtfMatchup;
     if (c === 'pause' && started && !paused) toggle(); else if (c === 'play' && started && paused) toggle();
-    else if (c === 'mute' && !!e.data.on !== muted) $('mu').click();
+    else if (c === 'mute' && !!e.data.on !== muted) { $('mu').click(); if (VO.a) VO.a.muted = muted; }
   });
   // for tests: the built sequence of the current matchup
   window.__dtfMatchupRecap = function () { return { week: week, matchup: mid, A: A && A.name, B: B && B.name, final: [A && A.fin, B && B.fin], plays: seq.map(function (s) { return { top: s.top || null, sec: s.m.sec, game: s.m.game, video: s.m.clips.length ? s.m.clips[0].id : null, score: s.m.score, plays: s.m.plays.map(function (p) { return [p.side, nameOf(p.sid), p.label, p.pts]; }) }; }) }; };

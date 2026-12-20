@@ -395,10 +395,11 @@
       }
       a.p = pa; a.chase = null;
     });
-    S.end = clamp(S.end, 2.6, 4.4);
+    S.end = clamp(S.end, 2.6, 5.2);
+    S.tempo = S.end > 3.2 ? Math.max(0.78, 1 - (S.end - 3.2) * 0.11) : 1;   // the longer the play, the gentler the pace: a smidge slower reads smoother
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? S.texts[S.texts.length - 1].t : S.end * 0.6;   // when the fantasy score ticks up
     S.intro = 0;   // straight to the snap (no play-call board)
-    S.dur = S.intro + S.end + (S.slow ? (S.slow.b - S.slow.a) * (1 / S.slow.f - 1) : 0);   // real seconds, intro and slow motion included
+    S.dur = (S.intro + S.end + (S.slow ? (S.slow.b - S.slow.a) * (1 / S.slow.f - 1) : 0)) / S.tempo;   // real seconds, intro and slow motion included
     return S;
   }
   function peakFor(air) { return 3 + air * 0.22; }
@@ -502,8 +503,24 @@
     var n = parseInt(hex.slice(1, 7), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(function (v) { return Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))); });
     return '#' + c.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
   }
+  // build: a named player's real height and weight (data/builds.json) set his width and height; everyone else gets the build of his position
+  var ARCH = { qb: [1.02, 1.04], rb: [1.06, .95], wr: [.94, 1.02], te: [1.12, 1.06], ol: [1.22, 1.06], dl: [1.2, 1.05], lb: [1.08, 1.02], db: [.95, .98], cb: [.94, .98], s: [.97, .99] };
+  function buildScale(who, pos) {
+    if (who && who.ht && who.wt) { var bmi = who.wt / (who.ht * who.ht) * 703; return { sx: clamp(1 + (bmi - 28) * 0.024, .86, 1.2), sy: clamp(1 + (who.ht - 72) * 0.015, .9, 1.11) }; }
+    var a = ARCH[String(pos || '').toLowerCase()]; return a ? { sx: a[0], sy: a[1] } : null;
+  }
+  var OFFC = null;
+  function player(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall) {   // drawn to a small buffer and scaled when the player's build is not the default
+    var b = k.bs;
+    if (!b || (Math.abs(b.sx - 1) < .03 && Math.abs(b.sy - 1) < .03) || typeof document === 'undefined') return player0(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall);
+    if (!OFFC) { OFFC = document.createElement('canvas'); OFFC.width = 72; OFFC.height = 72; }
+    var og = OFFC.getContext('2d'); og.clearRect(0, 0, 72, 72); og.imageSmoothingEnabled = false;
+    player0(og, 36, 54, k, dir, pose, t, hl, lift, ph, hasBall);
+    var w = Math.round(72 * b.sx), h = Math.round(72 * b.sy);
+    g.imageSmoothingEnabled = false; g.drawImage(OFFC, 0, 0, 72, 72, Math.round(x - 36 * b.sx), Math.round(y - 54 * b.sy), w, h);
+  }
   // a player, about 12 x 19 pixels, feet at (x, y). k = { shirt, helmet, stripe, pants, num, skin, no }
-  function player(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall) {
+  function player0(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall) {
     var R = function (c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
     R('#00000040', -6, -1, 12, 3); R('#00000030', -4, 1, 8, 1);   // shadow
     if (pose === 'cheer' || pose === 'dance') y -= Math.round(Math.abs(Math.sin(t * 9)) * 3);   // a hop
@@ -639,7 +656,7 @@
         var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
         var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
         if (who.no != null) S.used[a.o ? 't' : 'f'][who.no] = 1;
-        a.kit = { shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm] };
+        a.kit = { shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm], bs: buildScale(who, a.pos) };
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv };
     }).sort(function (u, v) { return u.y - v.y; });
@@ -713,13 +730,13 @@
     g.drawImage(S.vig, 0, 0);
   }
 
-  function play(canvas, S, isPaused) {
+  function play(canvas, S, isPaused, loop) {   // loop: run again after a short hold (the little replays on the matchup card)
     var g = canvas.getContext('2d'); g.imageSmoothingEnabled = false;
-    var t = -(S.intro || 0), last = performance.now(), raf = 0, live = true;
+    var t = -(S.intro || 0), last = performance.now(), raf = 0, live = true, hold = 0, tempo = S.tempo || 1;
     (function tick(now) {
       if (!live) return;
       var dt = Math.min(0.1, ((now || performance.now()) - last) / 1000); last = now || performance.now();
-      if (!isPaused()) t = Math.min(S.end, t + dt * (S.slow && t >= S.slow.a && t < S.slow.b ? S.slow.f : 1));
+      if (!isPaused()) { t = Math.min(S.end, t + dt * tempo * (S.slow && t >= S.slow.a && t < S.slow.b ? S.slow.f : 1)); if (loop && t >= S.end) { hold += dt; if (hold > 0.9) { hold = 0; t = -(S.intro || 0); } } }
       draw(g, S, t); raf = requestAnimationFrame(tick);
     })();
     return function () { live = false; cancelAnimationFrame(raf); };

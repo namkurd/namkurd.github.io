@@ -1,0 +1,25 @@
+{
+ "base": "/audio/narr/w14/",
+ "clips": {
+  "intro": "intro.mp3",
+  "g3": "g3.mp3",
+  "g3m": "g3m.mp3",
+  "g1": "g1.mp3",
+  "g1m": "g1m.mp3",
+  "g2": "g2.mp3",
+  "g2m": "g2m.mp3",
+  "g5": "g5.mp3",
+  "g5m": "g5m.mp3",
+  "g4": "g4.mp3",
+  "g4m": "g4m.mp3",
+  "g6": "g6.mp3",
+  "g6m": "g6m.mp3",
+  "finals": "finals.mp3",
+  "slack": "slack.mp3",
+  "pod": "pod.mp3",
+  "game": "game.mp3",
+  "trades": "trades.mp3",
+  "shotguns": "shotguns.mp3",
+  "lifetime": "lifetime.mp3"
+ }
+}
