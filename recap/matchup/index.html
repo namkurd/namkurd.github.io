@@ -297,6 +297,8 @@
   var PXN = {}, PXS = {}, PXB = {}, RP = {};   // RP: this week's real plays (how each big gain really happened)
   fetch('/data/players_slim.json').then(function (r) { return r.json(); }).then(function (d) { Object.keys(d).forEach(function (k) { if (d[k] && d[k].number != null) PXN[k] = d[k].number; }); }).catch(function () {});
   fetch('/data/tendencies.json').then(function (r) { return r.json(); }).then(function (d) { if (window.DTFRetro) DTFRetro.setData(d); }).catch(function () {});
+  var LK = {};   // hand-kept looks (hair, beard, gloves) by lower-case player name
+  fetch('/data/looks.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { LK = d || {}; }).catch(function () {});
   fetch('/data/builds.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { PXB = d || {}; }).catch(function () {});
   fetch('/data/skin.json').then(function (r) { return r.json(); }).then(function (d) { PXS = d || {}; }).catch(function () {});
   var NOT_A_PLAY = /scoring adjustment|stat correction|allowed/i;
@@ -599,7 +601,7 @@
     if (!window.DTFRetro || !DTFRetro.sprite) return;
     [].forEach.call($('cards').querySelectorAll('canvas.spr'), function (cv) {
       var sid = cv.getAttribute('data-sid'), b = PXB[sid] || [];
-      try { sprStops.push(DTFRetro.sprite(cv, { team: gameOf(sid).team, no: PXN[sid], skin: PXS[sid], ht: b[0], wt: b[1], pos: (NM[sid] || [])[1] || '', td: cv.getAttribute('data-td') === '1' })); } catch (e) {}
+      try { sprStops.push(DTFRetro.sprite(cv, { team: gameOf(sid).team, name: nameOf(sid), look: LK[String(nameOf(sid)).toLowerCase()], no: PXN[sid], skin: PXS[sid], ht: b[0], wt: b[1], pos: (NM[sid] || [])[1] || '', td: cv.getAttribute('data-td') === '1' })); } catch (e) {}
     });
   }
   if (window.MutationObserver) new MutationObserver(mountSprites).observe($('cards'), { childList: true });
@@ -628,7 +630,7 @@
     var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
     var topPlay = p && (p.side === 'L' || p.reel); if (!p || (!topPlay && !bigPlay(p))) return null;   // every league top-10 play gets one when there is no clip
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
-    var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid], ht: (PXB[q.sid] || [])[0], wt: (PXB[q.sid] || [])[1] } : null; };
+    var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid], ht: (PXB[q.sid] || [])[0], wt: (PXB[q.sid] || [])[1], name: nameOf(q.sid), look: LK[String(nameOf(q.sid)).toLowerCase()] } : null; };
     var rl0 = realOf(p, g.game), ppl = { main: one(p), mate: one(mate) };
     if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = { no: PXN[x[0]], skin: PXS[x[0]], ht: (PXB[x[0]] || [])[0], wt: (PXB[x[0]] || [])[1] }; });   // the players who really made the tackle wear their own numbers
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
