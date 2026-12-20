@@ -9,7 +9,7 @@ Put your own clips in this folder and list their file names under the cue. Sever
 | `fumble` | fumbles and forced fumbles |
 | `pick` / `pickSix` | interceptions / interception TDs |
 | `sack`, `safety` | sacks, safeties |
-| `fg` / `fgLong` | field goals / 50+ yard field goals |
+| `fg` / `fgLong` | field goals / 50+ yard field goals (a kick only ever gets a kicking call; calls start 2 s into the play) |
 | `fgMiss` | missed field goals |
 | `raiders` | a big play or TD by a Las Vegas player or in a Las Vegas game |
 | `tdLong` | touchdowns of 40+ yards ("he could go all the way") |

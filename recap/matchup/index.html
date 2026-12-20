@@ -771,6 +771,7 @@
   fetch('/audio/sfx/manifest.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.cues) { SFX.cues = d.cues; if (d.base) SFX.base = d.base; } }).catch(function () { /* no soundboard */ });
   function cueKeys(p, rl) {   // what happened and who: the keys to try, best first
     var lab = p.label || '', td = /\bTD\b/.test(lab), ym = /(\d+)\s*yd/.exec(lab), y = ym ? +ym[1] : 0, k = [], tm = (gameOf(p.sid) || {}).team, game = String((gameOf(p.sid) || {}).game || '');
+    if (/field goal/i.test(lab)) return /missed/i.test(lab) ? ['fgMiss'] : y >= 50 ? ['fgLong', 'fg'] : ['fg'];   // a kick only ever gets a kicking call
     var lv = (tm === 'LV' || (isDef(p.sid) && p.sid === 'LV')) && p.pts > 0;   // only good news for the Raiders
     if ((GG[p.sid] || GG[nameOf(p.sid)]) && (td || y >= 15)) k.push('goodGuy');
     if (/fumble/i.test(lab)) k.push('fumble');
@@ -799,7 +800,7 @@
       tell({ dtfMatchup: 'duck', ms: 3200 }); musicDuck(true); a.onended = function () { musicDuck(false); };
       a.addEventListener('loadedmetadata', function () { tell({ dtfMatchup: 'duck', ms: Math.round(a.duration * 1000) + 300 }); });
       var pr = a.play(); if (pr && pr.catch) pr.catch(function () { musicDuck(false); });
-    }, (delay || 1.2) * 1000);
+    }, ((delay || 1.2) + 2) * 1000);   // two seconds into the play, so the call lands on the action rather than over the setup
   }
   window.__reelDump = function () { return seq.map(function (s) { var p = s.m.plays[0]; return { gi: s.reel && s.reel.gi, who: s.reel && (p.side === 'A' ? s.reel.A : s.reel.B).name, vs: s.reel && (p.side === 'A' ? s.reel.B : s.reel.A).name, pl: nameOf(p.sid), lab: p.label, pts: p.pts, clk: p.clk, game: s.m.game }; }); };
 
