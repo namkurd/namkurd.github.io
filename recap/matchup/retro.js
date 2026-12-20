@@ -272,7 +272,7 @@
       var cov = TDF.cov || { COVER_3: .4, COVER_1: .2, COVER_2: .25, COVER_4: .15 }, sh = RL && RL.cov ? RL.cov : wpick(R, cov);
       var shk = /COVER_0/.test(sh) ? 'c0' : /COVER_1|^MAN/.test(sh) ? 'c1' : /COVER_4/.test(sh) ? 'c4' : /COVER_2|2_MAN|COVER_6/.test(sh) ? 'c2' : 'c3', twoHigh = shk === 'c2' || shk === 'c4';
       var recv = S.actors.filter(function (a2) { return a2.o && (a2.pos === 'wr' || a2.pos === 'te' || a2.pos === 'rb') && a2.p[0][1] <= los; }), mans = [], lbs = [], sfs = [];
-      var D = function (x, y, r, v, pos, cv) { var a2 = C(false, x, y, r, v, pos); a2.chase.cov = cv; if (cv.t === 'man') mans.push(a2); if (pos === 'lb') lbs.push(a2); if (pos === 'sf') sfs.push(a2); return a2; };
+      var cmp = clamp((109.2 - los) / 16, .22, 1), D = function (x, y, r, v, pos, cv) { if (cmp < 1) { x = los + (x - los) * cmp; if (cv.x != null) cv.x = los + (cv.x - los) * cmp; } var a2 = C(false, x, y, r, v, pos); a2.chase.cov = cv; if (cv.t === 'man') mans.push(a2); if (pos === 'lb') lbs.push(a2); if (pos === 'sf') sfs.push(a2); return a2; };
       var Z = function (x, y) { return { t: 'zone', x: x, y: y }; }, M = { t: 'man' }, side = function (y) { return y < 26.5 ? -1 : 1; }, press = R() < .45;
       var manish = shk === 'c0' || shk === 'c1', lbDepth = pkg === 'goal' ? 3.5 : 4.8;
       var lbYs = { base: [21.5, 26.5, 31.5], nickel: [22, 31], dime: [26.5], goal: [20.5, 24.8, 28.2, 32.5], '34': [24.2, 29] }[pkg].map(function (y) { return y + shf * .6; });
@@ -320,7 +320,8 @@
       if (ts === 'dive') { P(tk, te - 0.3, te + 0.08, 'dive'); P(tk, te + 0.08, 99, 'pile'); }
       else if (ts === 'ankle') { P(tk, te - 0.34, te + 0.06, 'dive'); P(tk, te + 0.06, 99, 'pile'); P(carrier, te - 0.06, te + 0.3, 'trip'); }
       else { P(tk, te - 0.38, te + 0.02, 'lunge'); P(tk, te + 0.02, 99, 'pile'); P(carrier, te - 0.12, te + 0.3, 'hit'); }
-      if (ts !== 'dive' && S.down && S.down.a === carrier) S.down.t = te + 0.3;
+      if (ts !== 'dive' && S.down && S.down.a === carrier) { S.down.t = te + 0.3; S.down.fwd = ts === 'ankle'; }
+      if (ts === 'dive' && S.down && S.down.a === carrier) S.down.fwd = true;
       (S.hits = S.hits || []).push({ t: te, x: c.x + 0.4, y: c.y }); (S.shake = S.shake || []).push({ t: te, a: ts === 'drive' ? 1.6 : .9 });
       if (RL && RL.tk && RL.tk.length) { tk.role = 'tk'; S.tkName = RL.tk.map(function (x) { return String(x[1] || '').toUpperCase(); }).filter(Boolean).join(' & '); S.tkT = te + 0.1; }
       if (gang && pool[1]) { var g2 = mk(pool[1], 0.2, -0.4, te + 0.2, te + 0.5); P(g2, te + 0.3, 99, 'pile'); if (RL && RL.tk && RL.tk[1]) g2.role = 'tk2'; }
@@ -392,7 +393,7 @@
       var caves = RB() < (RL && RL.bl != null ? (RL.bl >= 2 ? .6 : RL.bl === 1 ? .35 : .12) : (TDF.press != null ? clamp(TDF.press * 1.6, .12, .65) : .4)) * (playAct ? .8 : 1);   // the pocket caves in
       var pocket = caves ? 'flush' : br('pocket', [['sit', 3], ['climb', 2], ['slide', 2]]), qfwd = pocket === 'climb' ? 1.6 : 0, qlat = pocket === 'slide' ? pickb([-2.2, 2.2]) : pocket === 'flush' ? pickb([-1.8, 1.8]) : 0;
       var qb = A(true, [[0, qx, 26.5], [0.5, qd, 26.5], [tt, qd + qfwd, 26.5 + qlat], [te, qd + qfwd, 26.5 + qlat]], K.qb && !ourIsDef, 'qb'); qb.role = K.qb ? 'main' : 'mate';
-      if (playAct) { var fk = A(true, [[0, qx - 0.5, 26.5 + pick([-3, 3])], [0.3, qx + 0.8, 26.5], [0.65, los + 0.5, 26.5], [1.5, los + 3, 26.5 + pick([-4, 4])]], false, 'rb'); P(qb, 0.25, 0.65, 'stand'); }   // a play-action fake to the back
+      if (playAct) { var fk = A(true, [[0, qx - 0.5, 26.5 + pick([-3, 3])], [0.4, qx + 0.8, 26.5], [0.75, los + 0.5, 26.5], [1.5, los + 3, 26.5 + pick([-4, 4])]], false, 'rb'); S.pa = true; P(qb, 0.1, 0.52, 'hand'); P(fk, 0.16, 0.5, 'mesh'); P(qb, 0.52, 0.78, 'back'); }   // play action: the same mesh as a handoff, the ball stays in the quarterback's belly, he rips it out and drops   // a play-action fake to the back
       var wbuild = function (jb, rs) {
         var sf = { slant: .3, flat: .1, angle: .3, out: .7, curl: .9, dig: .65, post: .6, cross: .2, corner: .75, wheel: .35, go: .97 }[rt]; if (sf == null) sf = .6;
         var sx0 = Math.max(depthOf + 2, los + 1), sxs = sx0 + (cx - sx0) * sf, ts = 0.25 + (tc - 0.25) * .6, sys = ws + (rel === 'in' ? inw * 1.6 : rel === 'out' ? -inw * 1.6 : 0) * (1 - 0.3 * sf) * rs;
@@ -426,6 +427,7 @@
       if (caves) {   // the pocket caves in: the quarterback gets the ball away and takes the hit
         takeDef('dl', 26.5 + qlat * 5, function (x, y0) { return [[0, x, y0], [0.25, x, y0], [tt + 0.25, qd + qfwd - 0.8, 26.4 + qlat], [tt + 0.7, qd + qfwd - 1.6, 26.6 + qlat]]; }); P(qb, tt + 0.33, 99, 'down');
       }
+      if (playAct) S.actors.forEach(function (o2) { if (o2.o && o2.pos === 'ol') { P(o2, 0.3, 0.9, 'rblock'); P(o2, 0.9, 3.5, 'pblock'); } });   // the line fires out as if it is a run, then sets for pass protection
       P(qb, tt - 0.15, tt + 0.3, 'throw');
       var jump = y >= 18 && RB() < .65;   // a deep ball: the receiver leaps for it, the corner right there
       if (jump) { P(wr, tc - 0.25, tc + 0.28, 'leap'); if (cb1) P(cb1, tc - 0.25, tc + 0.28, 'leap'); } else P(wr, tc - 0.18, tc + 0.12, 'catch');
@@ -459,14 +461,14 @@
         path = [[0, qx2, 26.5], [0.45, qx2 - 1.2, 26.5], [1.0, los2 - 1, 26.5 + 8 * dr], [te2, endX2, clamp(26.5 + 8 * dr + (R() - .5) * 8, 4, 49)]];
         C(false, los2 + 1, 26.5 - 4 * dr, 0.45, 8.5, 'dl');   // a lineman breaks free and gives chase
       } else if (rtype === 'sweep') {
-        path = [[0, bx0, by0], [0.3, hx, 26.4], [0.75, los2 - 1.5, (26.4 + sy) / 2], [1.1, los2 + 1, sy], [te2, endX2, sy + (26.5 - sy) * .45]];
+        path = [[0, bx0, by0], [0.4, hx, 26.4], [0.75, los2 - 1.5, (26.4 + sy) / 2], [1.1, los2 + 1, sy], [te2, endX2, sy + (26.5 - sy) * .45]];
         takeOff('te', sy < 26 ? 31 : 22, function (x, y0) { return [[0, x, y0], [0.3, x, y0], [0.9, los2 + 1.5, sy + (sy < 26 ? 4 : -4)], [Math.max(te2, 1.5), endX2 - 4, sy + (26.5 - sy) * .45 + (sy < 26 ? 3 : -3)]]; });   // a lead blocker
       } else if (rtype === 'cut') {
-        path = [[0, bx0, by0], [0.3, hx, 26.4], [0.55, los2 + 0.5, 24]]; var n = Math.max(1, Math.floor(y2 / 9));
+        path = [[0, bx0, by0], [0.4, hx, 26.4], [0.55, los2 + 0.5, 24]]; var n = Math.max(1, Math.floor(y2 / 9));
         for (var i = 1; i <= n; i++) { var k = i / (n + 1); path.push([0.55 + (te2 - 0.55) * k, los2 + 0.5 + (endX2 - los2 - 0.5) * k, 26 + (i % 2 ? 4 * dr : -3 * dr)]); }
         path.push([te2, endX2, ex]);
       } else {   // straight through the middle, or a dive into the pile
-        path = [[0, bx0, by0], [0.3, hx, 26.4], [0.55, los2 + 0.5, 25 + dr], [te2, endX2, ex]];
+        path = [[0, bx0, by0], [0.4, hx, 26.4], [0.55, los2 + 0.5, 25 + dr], [te2, endX2, ex]];
       }
       var rb = A(true, path, !ourIsDef, rtype === 'scramble' || rtype === 'draw' ? 'qb' : posMap[mp] || 'rb'); rb.role = 'main';
       var fb = false;   // an I-formation: a fullback leads through the hole
@@ -485,8 +487,8 @@
       var rd = br('read', rtype === 'dive' ? [['press', 1]] : rtype === 'sweep' ? [['press', 2], ['bounce', 2], ['cutback', 1.5]] : [['press', 3], ['bounce', 1.5], ['cutback', 2]]);
       if (te2 > 1.3 && rd !== 'press') jog(rb, 0.7, Math.min(te2 - 0.25, 1.5), away * (rd === 'bounce' ? 3.2 : 2.6));
       S.evade = { a: rb, t1: te2 - 0.3 };   // the move is picked after the pursuit is simulated, where he actually meets a defender
-      S.ball = q2 ? { hold: [[0, 0.2, q2], [0.3, 99, rb]], fly: [[0.2, 0.3, 0.4, null, null, HELD, HELD]] } : { hold: [[0, 99, rb]], fly: [] };
-      if (q2) P(q2, 0.12, 0.42, 'hand');
+      S.ball = q2 ? { hold: [[0, 0.26, q2], [0.44, 99, rb]], fly: [[0.26, 0.44, 0.35, null, null, HELD - 0.4, HELD - 0.4]] } : { hold: [[0, 99, rb]], fly: [] };
+      if (q2) { P(q2, 0.1, 0.52, 'hand'); P(rb, 0.16, 0.5, 'mesh'); }   // the mesh: the quarterback rides the ball into the back's belly, the back closes his arms over it
       S.down = K.td ? null : { a: rb, t: te2 }; if (!K.td) wrap(rb, te2, y2 >= 8);
       if (K.td) { tdText(te2 + 0.05, null, K.two); celebrate(rb, te2, S.ball); slow(te2 - 0.5, te2, 0.5); } else { S.texts.push({ t: te2 + 0.05, s: y2 + ' YD RUN', big: true }); slow(tm - 0.15, tm + 0.25, 0.55); }
       S.end = te2 + (K.td ? 1.5 : 0.9); S.key = rb; S.keyEnd = te2;
@@ -605,8 +607,8 @@
       var c = a.chase, x = c.x, y = c.y, pa = [[0, x, y]], cv = c.cov, rr = cv ? (S.react != null ? S.react : 0.9) + c.r * 0.4 : c.r;
       for (var tt2 = 0.05; tt2 <= S.end + 0.1; tt2 += 0.05) {
         if (cv && tt2 <= rr) {   // before the ball is thrown: drop into a zone, shadow a man, or rush the passer
-          var gx, gy, sp = c.v * 0.05 * (cv.t === 'zone' ? 0.8 : 1);
-          if (cv.t === 'zone') { gx = cv.x; gy = cv.y; } else if (cv.t === 'blitz') { gx = S.qbx; gy = 26.5; } else { var tp = at(cv.tgt.p, tt2); gx = tp.x + 1.1; gy = tp.y + cv.ly; sp = c.v * 0.05 * 1.15; }
+          var gx, gy, sp = c.v * 0.05 * (cv.t === 'zone' ? 0.8 : 1), bite = S.pa && cv.t === 'zone' && a.pos === 'lb' && tt2 > .3 && tt2 < .95;   // play action: the linebackers bite on the run fake
+          if (bite) { gx = c.x + 2.2; gy = c.y; } else if (cv.t === 'zone') { gx = cv.x; gy = cv.y; } else if (cv.t === 'blitz') { gx = S.qbx; gy = 26.5; } else { var tp = at(cv.tgt.p, tt2); gx = tp.x + 1.1; gy = tp.y + cv.ly; sp = c.v * 0.05 * 1.15; }
           var ddx = gx - x, ddy = gy - y, dd2 = Math.sqrt(ddx * ddx + ddy * ddy); if (dd2 > 0.3) { var m2 = Math.min(sp, dd2); x += ddx / dd2 * m2; y += ddy / dd2 * m2; }
         } else if (tt2 - rr > 0) { var bb = ballAt(S, Math.max(0, tt2 - 0.3)), dx = bb.x - x, dy = bb.y - y, d = Math.sqrt(dx * dx + dy * dy) || 1; if (d > 1.6) { var mv = Math.min(c.v * 0.05, d - 1.6); x += dx / d * mv; y += dy / d * mv; } }
         pa.push([tt2, x, y]);
@@ -845,6 +847,14 @@
   // stamped onto the field, scaled by his real build when it is not the default
   function player(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall) {
     if (typeof document === 'undefined') return player0(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall);
+    var rot = 0, d0 = dir >= 0 ? 1 : -1;   // tackled and tackling bodies are the same rig as a standing player, tipped over about the feet
+    if (pose === 'down' || pose === 'dive' || pose === 'pile') {
+      var fwd = ph < 0, e1 = Math.min(1, Math.abs(ph)), sm = e1 * e1 * (3 - 2 * e1);
+      if (pose === 'down') { rot = (fwd ? 1 : -1) * d0 * 1.5 * sm; lift = Math.round(Math.sin(Math.PI * e1) * 3); pose = e1 < .55 ? 'stagger' : 'stand'; hasBall = hasBall && e1 > .0; }
+      else if (pose === 'dive') { rot = d0 * (0.9 + 0.5 * e1); lift = 4 - Math.round(e1 * 2); pose = 'swim'; }
+      else { rot = d0 * 1.5; lift = 0; pose = 'stand'; x += d0 * 3; }
+      ph = .5;
+    }
     var lean = 0, ln = LEANS[pose]; if (ln) { lean = dir * ln[1] * (0.3 + 0.7 * ph); pose = ln[0]; }
     if (!OFFC) { OFFC = document.createElement('canvas'); OFFS = document.createElement('canvas'); OFFF = document.createElement('canvas'); OFFG = document.createElement('canvas'); [OFFC, OFFS, OFFF, OFFG].forEach(function (c) { c.width = 72; c.height = 72; }); }
     var b = k.bs || { sx: 1, sy: 1 }, og = OFFC.getContext('2d'), sg = OFFS.getContext('2d'), fg = OFFF.getContext('2d');
@@ -857,7 +867,11 @@
     var w = Math.round(72 * b.sx), h = Math.round(72 * b.sy), px = Math.round(x - 36 * b.sx), py = Math.round(y - 54 * b.sy);
     g.fillStyle = '#00000030'; g.fillRect(Math.round(x) - 5, Math.round(y) - 1, 11, 3); g.fillStyle = '#0000003c'; g.fillRect(Math.round(x) - 4, Math.round(y), 9, 2); g.fillStyle = '#00000022'; g.fillRect(Math.round(x) - 3, Math.round(y) + 2, 7, 1);   // the shadow, under the outline
     var src = OFFF; if (lean) { var lg = OFFG.getContext('2d'); lg.clearRect(0, 0, 72, 72); lg.imageSmoothingEnabled = false; for (var rw = 0; rw < 72; rw++) lg.drawImage(OFFF, 0, rw, 72, 1, Math.round((54 - rw) * lean * 0.26), rw, 72, 1); src = OFFG; }   // a pixel-crisp lean: each row slides over
-    g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, 72, 72, px, py, w, h);
+    g.imageSmoothingEnabled = false;
+    if (rot) {
+      var sl = Math.min(1, Math.abs(rot) / 1.2); g.fillStyle = '#0000003a'; g.fillRect(Math.round(x) + (rot > 0 ? -3 : -22 * sl + 3), Math.round(y) - 1, Math.round(22 * sl) + 4, 3);
+      g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(rot); g.drawImage(src, 0, 0, 72, 72, Math.round(-36 * b.sx), Math.round(-54 * b.sy), w, h); g.restore();
+    } else g.drawImage(src, 0, 0, 72, 72, px, py, w, h);
     if (DUSTQ) { g.fillStyle = '#e4dcc080'; g.fillRect(Math.round(x) - DUSTQ * 7, Math.round(y) - 2, 2, 1); g.fillRect(Math.round(x) - DUSTQ * 9, Math.round(y) - 3, 1, 1); g.fillRect(Math.round(x) - DUSTQ * 11, Math.round(y) - 1, 1, 1); }
   }
   // a player, about 12 x 19 pixels, feet at (x, y). k = { shirt, helmet, stripe, pants, num, skin, no }
@@ -912,6 +926,7 @@
     else if (pose === 'flex') { var fl = Math.floor(t * 6) % 2; T = [0, -7]; lg = [[-14, 0], [14, 0]]; ar = [[92 + fl * 4, 88], [88 - fl * 4, 92]]; ex = fl ? 'yell' : 'grit'; }
     else if (pose === 'point') { var pu = Math.floor(t * 4) % 2; T = [-.6, -7]; lg = [[-12, 0], [12, 0]]; ar = [[-12, 24], [pu ? 160 : 140, 0]]; hd = [.6, -4.4]; ex = 'yell'; }
     else if (pose === 'signal') { var sg = Math.floor(t * 3) % 2; T = [0, -7]; lg = [[-16, 0], [18, 0]]; ar = [[-10, 40], [sg ? 160 : 145, 0]]; }
+    else if (pose === 'mesh') { running = true; th = t * 12; lg = [[22 * ss(th), -(14 + 36 * mx(0, cs(th + .5)))], [22 * ss(th + Math.PI), -(14 + 36 * mx(0, cs(th + Math.PI + .5)))]]; T = [3.6, -6.3]; hd = [1.2, -4]; ar = [[44, 100], [62, 84]]; ex = 'grit'; }
     else if (pose === 'ready') { var rb0 = Math.floor(t * 2.2) % 2 ? .3 : 0; T = [3, -6.4 + rb0]; hd = [1.5, -4]; lg = [[30, -46], [22, -40]]; ar = [[46, 44 - rb0 * 10], [38, 52]]; ex = 'grit'; }
     else if (pose === 'plane') { running = true; th = t * 18; lg = [[26 * ss(th), -(18 + 50 * mx(0, cs(th + .5)))], [26 * ss(th + Math.PI), -(18 + 50 * mx(0, cs(th + Math.PI + .5)))]]; T = [1.4 + ss(t * 5) * 1.2, -6.9]; ar = [[92, 4], [-88, 4]]; ex = 'yell'; }
     else if (pose === 'dab') { var db0 = Math.floor(t * 2.4) % 2; T = [1, -7]; hd = [1.6, -3.7]; lg = [[-10, 0], [10, 0]]; ar = db0 ? [[104, 104], [152, 0]] : [[152, 0], [104, 104]]; ex = 'yell'; }
@@ -1212,8 +1227,8 @@
     list.forEach(function (q) {
       var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? (/^(ol|dl|te)$/.test(q.a.pos || '') ? (t < S.snap * .72 ? 'ready' : 'set') : q.a.pos === 'qb' && q.a.o ? 'stand' : 'ready') : q.mv ? (vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
       var lift = 0, ph = 0;
-      S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { pose = e.p; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); } });
-      if (S.down && S.down.a === q.a && t >= S.down.t) pose = 'down';
+      S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { pose = e.p; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); if (pose === 'down') ph = Math.max(.001, (t - e.t0) / 0.3); } });
+      if (S.down && S.down.a === q.a && t >= S.down.t) { pose = 'down'; ph = (S.down.fwd ? -1 : 1) * Math.max(.001, (t - S.down.t) / 0.3); }
       player(g, X(q.x), Y(q.y), q.a.kit, q.a.o ? 1 : -1, pose, t / (S.tempo || 1), q.a.hl, lift, ph, holdAt(S.ball, t) === q.a);
     });
     if (S.posts) posts();
@@ -1304,13 +1319,13 @@
     var k = { sock: pc[0], tm: tm, shirt: pc[0], helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: lum(pc[0]) > .7 ? '#111111' : '#ffffff', skin: SKIN[o.skin != null ? o.skin : 2], no: o.no != null ? o.no : 1, logo: L, bs: buildScale({ ht: o.ht, wt: o.wt }, o.pos), look: lookOf({ name: o.name, look: o.look }, tm, o.pos, o.no, o.skin != null ? o.skin : 2, pc) };
     var g = cv.getContext('2d'), live = true, raf = 0, t0 = performance.now(), cyc = o.td ? [['run', 1.1], ['catch', .7], ['point', 1.4], ['dance', 1.4], ['flex', 1.1]] : [['run', 1.4], ['catch', .8], ['stand', .7], ['run', 1.0], ['cheer', 1.0]];
     var tot = cyc.reduce(function (a, c) { return a + c[1]; }, 0);
-    cv.width = 28; cv.height = 32; g.imageSmoothingEnabled = false;
+    cv.width = 44; cv.height = 52; g.imageSmoothingEnabled = false;
     (function tick(now) {
       if (!live) return; var t = ((now || performance.now()) - t0) / 1000, u = t % tot, i = 0, ph = 0;
       while (u > cyc[i][1]) { u -= cyc[i][1]; i++; } ph = u / cyc[i][1];
-      g.clearRect(0, 0, 28, 32); g.fillStyle = '#ffffff14'; g.fillRect(2, 30, 24, 2);
-      var run = cyc[i][0] === 'run', px = run ? 8 + Math.round(ph * 12) : 14;   // he jogs across the frame, then stays put
-      player(g, px, 29, k, 1, cyc[i][0], t, false, 0, ph, run);
+      g.clearRect(0, 0, 44, 52); g.fillStyle = '#ffffff14'; g.fillRect(4, 49, 36, 2);
+      var run = cyc[i][0] === 'run', px = run ? 12 + Math.round(ph * 20) : 22;   // he jogs across the frame, then stays put
+      player(g, px, 48, k, 1, cyc[i][0], t, false, 0, ph, run);
       raf = requestAnimationFrame(tick);
     })();
     return function () { live = false; cancelAnimationFrame(raf); };
