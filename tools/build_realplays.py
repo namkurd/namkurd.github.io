@@ -47,6 +47,13 @@ def main():
     weeks = {}
     for r in pbp:
         if r['season_type'] != 'REG' or r['play_type'] not in ('pass', 'run') or not r['posteam']: continue
+        if r['interception'] == '1' or r['fumble_lost'] == '1':   # a turnover, keyed by the defense that took it: where, and how far it came back
+            dtm = FIX.get(r['defteam'], r['defteam']); isint = r['interception'] == '1'
+            ry = num(r['return_yards']) if isint else num(r['fumble_recovery_1_yards'])
+            if ry is not None and (isint or r['fumble_recovery_1_team'] == r['defteam']):
+                weeks.setdefault(int(r['week']), {}).setdefault('D:' + dtm, []).append({'t': 'int' if isint else 'fum', 'ry': int(ry), 'ydl': int(num(r['yardline_100']) or 50), 'ay': int(num(r['air_yards']) or 0) if isint else 0,
+                    'td': int(r['touchdown'] == '1' and r['td_team'] == r['defteam']), 'q': int(r['qtr'] or 0), 'c': r['time'], 'o': FIX.get(r['posteam'], r['posteam']), 'd': dtm, 'ho': FIX.get(r['home_team'], r['home_team']), 'aw': FIX.get(r['away_team'], r['away_team']),
+                    'sc': [int(num(r['total_home_score']) or 0), int(num(r['total_away_score']) or 0)], 'dn': int(num(r['down']) or 0), 'tg': int(num(r['ydstogo']) or 0)})
         yg = num(r['yards_gained']); td = r['touchdown'] == '1' and r['td_team'] == r['posteam']
         if yg is None or (yg < 10 and not td): continue
         ispass = r['play_type'] == 'pass'
@@ -59,7 +66,7 @@ def main():
              'sg': int(r['shotgun'] == '1'), 'ho': FIX.get(r['home_team'], r['home_team']), 'aw': FIX.get(r['away_team'], r['away_team']), 'o': FIX.get(r['posteam'], r['posteam']),
              'sc': [int(num(r['total_home_score']) or 0), int(num(r['total_away_score']) or 0)]}
         if ispass:
-            e['p'] = 1; e['qb'] = g2s.get(r['passer_player_id'], '')
+            e['p'] = 1; e['qb'] = g2s.get(r['passer_player_id'], ''); e['qn'] = r['passer_player_name']; e['rc'] = [ex, r['receiver_player_name']]
             if SIDE.get(r['pass_location']): e['loc'] = SIDE[r['pass_location']]
             if r['air_yards']: e['ay'] = int(num(r['air_yards']) or 0)
             if r['yards_after_catch']: e['yac'] = int(num(r['yards_after_catch']) or 0)
