@@ -914,10 +914,16 @@
     return '#' + c.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
   }
   // build: a named player's real height and weight (data/builds.json) set his width and height; everyone else gets the build of his position
-  var ARCH = { qb: [1.02, 1.04], rb: [1.06, .95], wr: [.94, 1.02], te: [1.12, 1.06], ol: [1.22, 1.06], dl: [1.2, 1.05], lb: [1.08, 1.02], db: [.95, .98], cb: [.94, .98], s: [.97, .99] };
+  // a build: height scales the sprite; weight goes into the body itself, not a stretch of the whole figure (which widened the helmet): bulk thickens the torso and pads,
+  // and the big men (linemen, or anyone that heavy) carry a belly, as in Retro Bowl. Skill players stay sleek unless they really are big (a tight end, a DK Metcalf)
+  var ARCH = { qb: [1.04, .15, 0], rb: [.95, .3, 0], wr: [1.02, 0, 0], te: [1.06, .55, 0], ol: [1.06, 1, 1], dl: [1.05, 1, .8], lb: [1.02, .5, 0], db: [.98, 0, 0], cb: [.98, 0, 0], s: [.99, .1, 0], k: [1, 0, 0], p: [1, .1, 0] };
   function buildScale(who, pos) {
-    if (who && who.ht && who.wt) { var bmi = who.wt / (who.ht * who.ht) * 703; return { sx: clamp(1 + (bmi - 28) * 0.024, .86, 1.2), sy: clamp(1 + (who.ht - 72) * 0.015, .9, 1.11) }; }
-    var a = ARCH[String(pos || '').toLowerCase()]; return a ? { sx: a[0], sy: a[1] } : null;
+    var ps = String(pos || '').toLowerCase(), line = ps === 'ol' || ps === 'dl';
+    if (who && who.ht && who.wt) {
+      var bmi = who.wt / (who.ht * who.ht) * 703, bulk = clamp((bmi - 27.5) / 7, 0, 1), belly = clamp((who.wt - 285) / 45, 0, 1) * (line || who.wt >= 290 ? 1 : 0);
+      return { sx: 1, sy: clamp(1 + (who.ht - 72) * 0.015, .9, 1.11), bulk: bulk, belly: belly };
+    }
+    var a = ARCH[ps]; return a ? { sx: 1, sy: a[0], bulk: a[1], belly: a[2] } : null;
   }
   // a player's look: a curated entry from data/looks.json when there is one (hair, beard, gloves...), otherwise one that is made up but always the same for that player
   function lookOf(who, tm, pos, no, skinI, pc) {
@@ -1068,15 +1074,21 @@
     if (running && (Math.floor(t * 14)) % 2 === 0) DUSTQ = D;
     arm(ar[0][0], ar[0][1], farS, false); leg(lg[0][0], lg[0][1], far);
     var nsteps = Math.max(3, Math.round(Math.abs(T[1]))), q2;
-    for (q2 = 0; q2 <= nsteps; q2++) { var fr = q2 / nsteps, px = HIP[0] + (S[0] - HIP[0]) * fr, py = HIP[1] + (S[1] - HIP[1]) * fr, wd = Math.round(7 + 4 * Math.min(1, fr * 1.3)); F(fr < .16 ? k.pants : k.shirt, px - wd / 2, py - .5, wd, 1.5); if (fr >= .16) { F(shade(k.shirt, .76), px - wd / 2, py - .5, 3, 1.5); F(shade(k.shirt, 1.12), px + wd / 2 - 2, py - .5, 1, 1.5); } }
-    F(k.shirt, S[0] - 6, S[1] - 1, 12, 3); F(shade(k.shirt, 1.3), S[0] - 5, S[1] - 2, 10, 1); F(shade(k.shirt, .72), S[0] - 6, S[1] + 1, 12, 1); F(k.stripe, S[0] - 6, S[1] + 2, 12, 1);   // the shoulder pads: a lit crown, a shaded underside, a trim line
+    var BK = (k.bs && k.bs.bulk) || 0, BL = (k.bs && k.bs.belly) || 0;   // a slim, tapered torso (a V from the waist up) unless he is built big; a belly pushes out the front
+    for (q2 = 0; q2 <= nsteps; q2++) {
+      var fr = q2 / nsteps, px = HIP[0] + (S[0] - HIP[0]) * fr, py = HIP[1] + (S[1] - HIP[1]) * fr, wd = Math.round(5 + 3 * Math.min(1, fr * 1.25) + BK * 3.4), gut = BL > 0 && fr > .04 && fr < .6 ? Math.round(BL * 3.6 * Math.sin(Math.PI * (fr - .04) / .56)) : 0;
+      var lx = px - wd / 2 - (D < 0 ? gut : 0); wd += gut;   // the belly bulges toward the way he faces
+      F(fr < .16 ? k.pants : k.shirt, lx, py - .5, wd, 1.5); if (fr >= .16) { F(shade(k.shirt, .76), lx, py - .5, 2, 1.5); F(shade(k.shirt, 1.12), lx + wd - 2, py - .5, 1, 1.5); }
+    }
+    var PW = Math.round(9 + BK * 3), PX = S[0] - PW / 2;   // modern shoulder pads: low and close to the body, a lit crown, a shaded underside, a trim line
+    F(k.shirt, PX, S[1] - 1, PW, 2); F(shade(k.shirt, 1.3), PX + 1, S[1] - 1.5, PW - 2, 1); F(shade(k.shirt, .72), PX, S[1] + 1, PW, 1); F(k.stripe, PX + 1, S[1] + 2, PW - 2, 1);
     F(shade(k.pants, 1.2), HIP[0] - 3.5, HIP[1] - 1, 7, 1); F(k.stripe, HIP[0] - 3.5, HIP[1], 7, 1);
     var no = String(k.no), nw = no.length * 4 - 1, nx0 = (S[0] + HIP[0]) / 2 - nw / 2 + .5, ny0 = Math.min(S[1], HIP[1]) + 4;
     if (false) for (i = 0; i < no.length; i++) { var gl = DIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) F(k.num, nx0 + i * 4 + c, ny0 + r, 1, 1); }
     if (lk.towel) F('#f2f2f2', HIP[0] - 5.5, HIP[1] - 2, 2, 6);
     leg(lg[1][0], lg[1][1], k.pants);
     // the head IS the team's helmet (13 x 12, as on the Tecmo team-select screen); the face shows through the carved opening behind the mask
-    var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 6 - (helmetCanvas(k.tm, false).art ? 3 : 0), hy2 = Math.round(cy) - 6;   // the helmet art's mask reaches well forward, so the head sits back over the shoulders to keep him upright
+    var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 6 - (helmetCanvas(k.tm, false).art ? 5 : 0), hy2 = Math.round(cy) - 6;   // the helmet art's mask reaches well forward, so the head sits back over the shoulders to keep him upright
     F(lk.neck || shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck, or a turtleneck over it
     if (lk.roll) { F('#0a0a12', S[0] - 4, S[1] - 3, 8, 3); F(lk.roll === 'big' ? '#e6e6e0' : shade(k.shirt, 1.15), S[0] - 3, S[1] - 2.5, 6, 2); }   // a neck roll on the shoulder pads (a big 'washboard' one in white)
     var hcv = helmetCanvas(k.tm, false), ART = !!hcv.art, H0 = hx - 1, V0 = hy2 - (ART ? 2 : 1), HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (19 x 13 art, or the 17 x 12 stand-in), facing right
@@ -1525,5 +1537,5 @@
     })();
     return function () { live = false; cancelAnimationFrame(raf); };
   }
-  window.DTFRetro = { _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; return { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; }, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, setData: function (d) { DATA = d; }, scene: scene, play: play, frame: function (cv, S, t) { var g = cv.getContext("2d"); g.imageSmoothingEnabled = false; draw(g, S, t); }, kind: kind, W: W, H: H, _at: at, _ball: ballAt };
+  window.DTFRetro = { _bs: buildScale, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; return { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; }, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, setData: function (d) { DATA = d; }, scene: scene, play: play, frame: function (cv, S, t) { var g = cv.getContext("2d"); g.imageSmoothingEnabled = false; draw(g, S, t); }, kind: kind, W: W, H: H, _at: at, _ball: ballAt };
 })();
