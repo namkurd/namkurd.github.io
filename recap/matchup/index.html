@@ -248,6 +248,15 @@
   .side { background: linear-gradient(90deg, color-mix(in srgb, var(--a, #4fa3ff) 24%, var(--ink)), var(--ink) 70%); } .side.B { background: linear-gradient(90deg, color-mix(in srgb, var(--b, #ef6fb0) 24%, var(--ink)), var(--ink) 70%); }
   .card { background: linear-gradient(90deg, color-mix(in srgb, var(--a, #4fa3ff) 16%, var(--ink)), var(--ink) 60%); } .card.B { background: linear-gradient(90deg, color-mix(in srgb, var(--b, #ef6fb0) 16%, var(--ink)), var(--ink) 60%); }
   .tph { background: linear-gradient(90deg, #a77bf0, #4fa3ff 55%, #2fc4b2); text-shadow: 0 2px 0 #0006; }
+
+  /* the card: the photo takes the whole left column with the little sprite standing in front of it, bottom right; a smaller name leaves the room to the points */
+  .card .spr { position: absolute; right: 2px; bottom: 2px; width: 44px; height: 50px; margin: 0; align-self: auto; background: none; filter: drop-shadow(0 2px 2px #000a); pointer-events: none; }
+  .card .pl { font-size: 1.2rem; } .card .pts { font-size: 1.7rem; padding: 0 12px; line-height: 1.25; } .card .cum { font-size: 1.15rem; font-weight: 800; white-space: nowrap; } .card .wt { font-size: 1.15rem; }
+  .vid.on ~ #cards .card .pl { font-size: 1.05rem; } .vid.on ~ #cards .card .pts { font-size: 1.45rem; } .vid.on ~ #cards .card .cum { font-size: 1.05rem; } .vid.on ~ #cards .card .wt { font-size: 1rem; }
+  .vid.on ~ #cards .card .spr { width: 38px; height: 44px; } .vid.on ~ #cards .card { grid-template-columns: 8px 104px minmax(0, 1fr); } .vid.on ~ #cards .card .hs { width: 104px; }
+  .vid.rt ~ #cards .card .spr { display: none; }
+  .tph { background: linear-gradient(180deg, #232733, #14171d); border-bottom: 3px solid var(--gold); text-shadow: none; color: #fff; }
+  .tph.rl, .tph.rl.first { background: linear-gradient(180deg, #232733, #14171d); color: #fff; } .tph.rl em, .tph.rl.first em { color: #ffd23f; font-size: 1.35em; font-weight: 900; text-shadow: 0 2px 0 #000; }
 </style></head><body class="dtf-page">
 <div class="app"><div class="stage" id="stage">
   <div class="top"><a href="/recap/" id="back" aria-label="Back to the weekly recap">&larr; Recap</a><button class="ttl" id="ttl" aria-label="Pick a week and matchup">Matchup recap</button><span id="clock"></span></div>
@@ -525,7 +534,7 @@
   function card(p) {
     var t = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, def = isDef(p.sid), td = /\bTD\b|touchdown/i.test(p.label);
     var lab = p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim();
-    return '<div class="card in ' + p.side + (def ? '' : ' ws') + '"><i class="bar"></i><div class="hs' + (def ? ' def' : '') + '" style="background-image:url(\'' + shot(p.sid) + '\')"></div>' + (def ? '' : '<canvas class="spr" data-sid="' + p.sid + '" data-td="' + (td ? 1 : 0) + '"></canvas>') +
+    return '<div class="card in ' + p.side + '' + '"><i class="bar"></i><div class="hs' + (def ? ' def' : '') + '" style="background-image:url(\'' + shot(p.sid) + '\')">' + (def ? '' : '<canvas class="spr" data-sid="' + p.sid + '" data-td="' + (td ? 1 : 0) + '"></canvas>') + '</div>' +
       '<div class="tx"><div class="who">' + esc(t.name) + (def ? ' \u00b7 D/ST' : '') + '</div><div class="pl">' + esc(nameOf(p.sid)) + '</div>' +
       '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div>' + (tdWith(p) ? '<div class="lk">' + esc(tdWith(p)) + '</div>' : '') + '<div class="ptr"><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span>' + (p.cum != null ? '<span class="cum">' + f2(p.cum) + (p.tot ? ' in the game' : ' total') + '</span>' : '') + '</div></div></div>';
   }
@@ -762,21 +771,27 @@
       var me = meRoster(); return { m: m, fa: fa, fb: fb, gap: Math.abs(fa - fb), mine: !!me && (m.a.roster_id === me || m.b.roster_id === me) };
     }).sort(function (x, y) { return x.mine ? -1 : y.mine ? 1 : x.gap - y.gap; });   // yours first, then the closest finishes
     seq = []; mainN = 0; window.__reelGames = games;
+    var push = function (g, gi, ta, tb, own, e, k) {
+      var gm = gameOf(e[1]), c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
+      var play = { sid: e[1], side: own[e[1]], pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: weekTotal(e[1]), tot: true, sec: e[0], clk: clockAt(gm.game, e[0]), reel: true };
+      var m = { uid: 'r' + e[1] + ':' + e[0], sec: e[0], game: gm.game, plays: [play], clips: clips, film: play.film, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 };
+      seq.push({ m: m, dur: clips.length ? (g.mine ? 10 : 7.5) : BIGCARD, reel: { id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0 } });
+    };
+    var league = [];   // every other game's candidates: only plays with a clip that will really play, and the ten best of them
     games.forEach(function (g, gi) {
       var ta = teamOf(g.m.a.roster_id), tb = teamOf(g.m.b.roster_id); ta.final = ta.fin = g.fa; tb.final = tb.fin = g.fb;
       var own = {}; (g.m.a.starters || []).forEach(function (x) { own[x] = 'A'; }); (g.m.b.starters || []).forEach(function (x) { own[x] = 'B'; });
-      var ev = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && e[2] >= (g.mine ? 1.5 : 3); }).slice().sort(function (x, y) { return y[2] - x[2]; });
-      var want = g.mine ? 6 : 2, pick = [];
-      ev.forEach(function (e) { if (pick.length < want && !pick.some(function (q) { return q[1] === e[1] || Math.abs(q[0] - e[0]) < (g.mine ? 3 : 5); })) pick.push(e); });
+      var ev = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && e[2] >= (g.mine ? 1 : 3); }).slice().sort(function (x, y) { return y[2] - x[2]; });
+      if (!g.mine) { ev.forEach(function (e) { if (playableClips(CL[e[1] + ':' + e[0]]).length) league.push({ g: g, gi: gi, ta: ta, tb: tb, own: own, e: e }); }); return; }
+      var pick = [];   // your own game: up to ten of its plays, spread through the game
+      ev.forEach(function (e) { if (pick.length < 10 && !pick.some(function (q) { return q[1] === e[1] && Math.abs(q[0] - e[0]) < 60 || Math.abs(q[0] - e[0]) < 2; })) pick.push(e); });
       pick.sort(function (x, y) { return x[0] - y[0]; });
-      pick.forEach(function (e, k) {
-        var gm = gameOf(e[1]), c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
-        var play = { sid: e[1], side: own[e[1]], pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: weekTotal(e[1]), tot: true, sec: e[0], clk: clockAt(gm.game, e[0]), reel: true };
-        var m = { uid: 'r' + e[1] + ':' + e[0], sec: e[0], game: gm.game, plays: [play], clips: clips, film: play.film, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 };
-        seq.push({ m: m, dur: clips.length ? (g.mine ? 10 : 7.5) : BIGCARD, reel: { id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0 } });
-      });
-      if (g.mine && pick.length) seq.push({ m: { uid: 'card' + g.m.id, sec: 0, game: '', plays: [], clips: [], film: null, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 }, dur: 11, reel: { card: true, id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: true, g: g.m } });
+      pick.forEach(function (e, k) { push(g, gi, ta, tb, own, e, k); });
+      if (pick.length) seq.push({ m: { uid: 'card' + g.m.id, sec: 0, game: '', plays: [], clips: [], film: null, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 }, dur: 11, reel: { card: true, id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: true, g: g.m } });
     });
+    var top = [], used = {};
+    league.sort(function (x, y) { return y.e[2] - x.e[2]; }).forEach(function (c) { var key = c.e[1] + ':' + c.e[0]; if (top.length < 10 && !used[key] && !top.some(function (q) { return q.e[1] === c.e[1]; })) { used[key] = 1; top.push(c); } });
+    top.sort(function (x, y) { return x.gi - y.gi || x.e[0] - y.e[0]; }).forEach(function (c, k, arr) { push(c.g, c.gi, c.ta, c.tb, c.own, c.e, k && arr[k - 1].gi === c.gi ? 1 : 0); });
   }
 
   // ---- the soundboard: Berman-style calls laid over the plays (files in /audio/sfx/, listed in manifest.json; no files, no calls)
