@@ -33,17 +33,17 @@
   .top span { color: var(--cream); font-variant-numeric: tabular-nums; flex: none; min-width: 44px; text-align: right; }
   /* scoreboard: a black bar per side, cream score cell */
   .board { flex: none; padding: 0 10px; display: flex; flex-direction: column; gap: 3px; position: relative; }
-  .side { display: grid; grid-template-columns: 6px 34px 1fr auto; align-items: center; gap: 8px; background: var(--ink); border-bottom: 2px solid var(--gold); padding-right: 0; transition: background .3s; }
-  .side .bar { align-self: stretch; } .side.A .bar { background: var(--a); } .side.B .bar { background: var(--b); }
-  .side img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #1d2129; margin: 4px 0; }
-  .side .nm { min-width: 0; line-height: 1.05; }
-  .side .nm b { display: block; font-size: 1.35rem; font-weight: 900; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .side .nm small { display: block; font-size: .85rem; color: #e8eaf0aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
-  .side .sc { align-self: stretch; min-width: 86px; display: flex; align-items: center; justify-content: center; background: var(--cream); color: var(--ink); font-size: 1.9rem; font-weight: 900; font-variant-numeric: tabular-nums; padding: 0 10px; position: relative; }
-  .side .sc.bump { animation: bump .5s ease; }
-  .side.lead .sc { background: var(--gold); }
-  .side .dl { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 6px; font-size: 1.1rem; font-weight: 900; color: var(--gold); opacity: 0; white-space: nowrap; }
-  .side .dl.go { animation: dl 1.4s ease forwards; } .side .dl.neg { color: #ff6b6b; }
+  .hm { --c: var(--a); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: 1px 8px; padding: 6px 12px 7px; border: 1px solid color-mix(in srgb, var(--c) 55%, var(--line)); border-radius: 12px; color: var(--cream); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, #181b22), #181b22 70px); }
+  .hm-l, .hm-r { display: flex; align-items: baseline; gap: 8px; min-width: 0; } .hm-r { justify-content: flex-end; text-align: right; }
+  .hm-n { flex: 0 1 auto; min-width: 0; font-weight: 800; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hm-s { position: relative; font-weight: 800; font-size: 1.3rem; font-variant-numeric: tabular-nums; } .hm-s.lead { color: var(--gold); }
+  .hm-v { display: flex; flex-direction: column; align-items: center; line-height: 1.05; font-size: .62rem; font-weight: 800; color: var(--dim); } .hm-v i { white-space: nowrap; font-style: normal; font-size: .66rem; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; color: var(--cream); }
+  .hm-sm { font-size: .72rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; font-variant-numeric: tabular-nums; }
+  .hm-bw { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 5px; } .hm-p { flex: none; width: 2.6em; font-size: .78rem; font-weight: 800; font-variant-numeric: tabular-nums; } .hm-p:last-child { text-align: right; } .hm-p.g { color: #3fbf78; } .hm-p.r { color: #e5484d; } .hm-p.y { color: #f0b429; }
+  .hm-bar { position: relative; flex: 1; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--a) 0 50%, var(--b) 50% 100%); } .hm-bar i { position: absolute; left: 50%; top: -3px; width: 1px; height: 11px; background: var(--dim); }
+  .hm-dot { position: absolute; top: 50%; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; border-radius: 50%; background: var(--c); color: #111; font-size: .6rem; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #181b22; transition: left .9s ease; }
+  .hm-d { position: absolute; top: -.2em; font-style: normal; font-size: .72rem; font-weight: 900; color: var(--gold); background: #000a; border-radius: 8px; padding: 0 6px; white-space: nowrap; animation: hmd 1.6s ease forwards; } .hm-l .hm-d { left: 100%; margin-left: 6px; } .hm-r .hm-d { right: 100%; margin-right: 6px; } .hm-d.neg { color: #ff6b6b; }
+  @keyframes hmd { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.25); } 30% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
   @keyframes dl { 0% { opacity: 0; transform: translate(10px, -50%); } 20% { opacity: 1; transform: translate(0, -50%); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(0, -90%); } }
   .when { display: flex; justify-content: space-between; gap: 8px; background: #00000066; color: var(--cream); font-size: .95rem; letter-spacing: .08em; text-transform: uppercase; padding: 3px 10px; font-variant-numeric: tabular-nums; }
@@ -197,7 +197,7 @@
     .side .sc { min-width: 120px; font-size: 2.6rem; }
     .side.B { grid-template-columns: auto minmax(0, 1fr) 46px 8px; } .side.B .bar { order: 4; } .side.B img { order: 3; } .side.B .nm { order: 2; text-align: right; } .side.B .sc { order: 1; }
     .side.B .dl { right: auto; left: 100%; margin: 0 0 0 6px; }
-    .when { flex-basis: 100%; font-size: 1.1rem; padding: 4px 14px; }
+    .when { flex-basis: 100%; font-size: 1.1rem; padding: 4px 14px; } .hm { flex: 1 1 100%; } .hm-n { font-size: 1.4rem; } .hm-s { font-size: 1.8rem; }
     .seg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); grid-template-rows: minmax(0, 1fr) auto; column-gap: 18px; row-gap: 10px; padding: 12px 16px 10px; overflow: hidden; }
     .vid { grid-column: 1; grid-row: 1; height: 100%; width: auto; max-width: 100%; min-height: 0; justify-self: center; box-sizing: border-box; }
     #cards { grid-column: 1; grid-row: 2; width: 100%; max-width: 720px; justify-self: center; }
@@ -224,7 +224,7 @@
     .vid.on { grid-column: 1; grid-row: 1; align-self: start; justify-self: center; margin-top: 0; width: min(100%, calc((100cqh - 150px) * 16 / 9)); height: auto; }
     .vid.on ~ #cards { grid-column: 1; grid-row: 2; width: 100%; max-width: none; align-self: end; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 10px; }
     .vid.on ~ #cards > .tph { grid-column: 1 / -1; } .vid.on ~ #cards > .card:last-child { grid-column: 1 / -1; }
-    .vid.on ~ #cards .qp { margin-top: 0; align-self: stretch; display: flex; align-items: center; font-size: 1.05rem; }
+    .vid.on ~ #cards .wpc { margin-top: 0; align-self: stretch; } .vid.on ~ #cards .wpc svg { height: 60px; }
     .vid.on ~ .meanwhile { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
     .vid.on ~ #cards .card { min-height: 84px; } .vid.on ~ #cards .card .hs { min-height: 84px; }
     .vid.on ~ #cards .card .spr { width: 66px; height: 76px; }
@@ -258,14 +258,16 @@
   .tph { background: linear-gradient(180deg, #232733, #14171d); border-bottom: 3px solid var(--gold); text-shadow: none; color: #fff; }
   .tph.rl, .tph.rl.first { background: linear-gradient(180deg, #232733, #14171d); color: #fff; } .tph.rl em, .tph.rl.first em { color: #ffd23f; font-size: 1.35em; font-weight: 900; text-shadow: 0 2px 0 #000; }
   .tph.rl em.pop { animation: popsc .7s ease; } @keyframes popsc { 0% { transform: scale(1); } 35% { transform: scale(1.35); color: #7be08f; } 100% { transform: scale(1); } }
+  .card.hold .wt, .card.hold .lk, .card.hold .ptr { visibility: hidden; } .card.rev .wt, .card.rev .lk, .card.rev .ptr { animation: revp .5s ease both; }
+  @keyframes revp { 0% { opacity: 0; transform: translateY(6px) scale(.9); } 60% { transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
+  .wpc { margin-top: 8px; padding: 6px 10px 4px; background: #181b22; border: 1px solid var(--line); border-radius: 12px; }
+  .wph { display: flex; justify-content: space-between; align-items: baseline; font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: var(--dim); font-weight: 800; } .wph span { font-size: .9rem; letter-spacing: 0; }
+  .wpc svg { display: block; width: 100%; height: 74px; margin-top: 2px; } .wpc .ln { fill: none; stroke: var(--cream); stroke-width: 1.8; vector-effect: non-scaling-stroke; } .wpc .mid { stroke: var(--dim); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; } .wpc .mk { stroke: var(--gold); stroke-width: 2; vector-effect: non-scaling-stroke; } .wpc .dt { fill: var(--gold); stroke: #181b22; stroke-width: 1.5; }
+  .wpl { display: flex; justify-content: space-between; font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; opacity: .85; }
 </style></head><body class="dtf-page">
 <div class="app"><div class="stage" id="stage">
   <div class="top"><a href="/recap/" id="back" aria-label="Back to the weekly recap">&larr; Recap</a><button class="ttl" id="ttl" aria-label="Pick a week and matchup">Matchup recap</button><span id="clock"></span></div>
-  <div class="board" id="board">
-    <div class="side A" id="sA"><i class="bar"></i><img alt=""><div class="nm"><b></b><small></small></div><div class="sc"><em class="dl"></em><span>0.00</span></div></div>
-    <div class="side B" id="sB"><i class="bar"></i><img alt=""><div class="nm"><b></b><small></small></div><div class="sc"><em class="dl"></em><span>0.00</span></div></div>
-    <div class="when" id="when"><span id="wday"></span><b id="wgame"></b></div>
-  </div>
+  <div class="board" id="board"><div class="hm" id="hm"></div><div class="when" id="when"><span id="wday"></span><b id="wgame"></b></div></div>
   <div class="seg" id="seg" aria-live="polite">
     <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="384" height="216"></canvas><span class="src" id="vsrc"></span></div>
     <div id="cards"></div>
@@ -332,7 +334,7 @@
   var REEL = INREC && q('reel') === '1';   // the recap's "fastest two minutes": every game of the week, its biggest plays, one after another
   if (REEL) document.documentElement.classList.add('reel');
   function tell(o) { if (INREC && window.parent !== window) { o.dtfMatchup = o.dtfMatchup || 1; try { window.parent.postMessage(o, location.origin); } catch (e) { /* not embedded */ } } }
-  var league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = q('mode') === 'all' ? 'all' : 'big';
+  var WKL = '', league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = q('mode') === 'all' ? 'all' : 'big';
   var TL = null, CL = {}, NM = {}, users = {}, rosters = {};
   var TOPN = 10, mainN = 0, A = null, B = null, seq = [], idx = -1, paused = false, started = false, ended = false, timer = 0, clipWatch = 0;
 
@@ -469,17 +471,19 @@
     // warm up the first clips so the first cut is quick
     var first = seq.filter(function (s) { return s.m.clips.length; })[0]; if (first) prepare(first);
   }
-  function side(el, t) {
-    el.querySelector('img').src = t.av || '/shell/icons/favicon.svg'; el.querySelector('b').textContent = t.name; el.querySelector('small').textContent = t.team;
-  }
-  function drawBoard(a, b, dA, dB) {
-    side($('sA'), A); side($('sB'), B);
-    [['sA', a, dA], ['sB', b, dB]].forEach(function (x) {
-      var el = $(x[0]), sc = el.querySelector('.sc'), sp = sc.querySelector('span'), dl = sc.querySelector('.dl');
-      sp.textContent = f2(x[1]);
-      if (x[2]) { sc.classList.remove('bump'); dl.classList.remove('go'); void sc.offsetWidth; sc.classList.add('bump'); dl.textContent = sgn(x[2]); dl.classList.toggle('neg', x[2] < 0); dl.classList.add('go'); }
-    });
-    $('sA').classList.toggle('lead', a > b + 0.004); $('sB').classList.toggle('lead', b > a + 0.004);
+  function recOf(t) { var st = ((rosters[t.rid] || {}).settings) || {}; return '<span class="hm-k">H2H </span>' + (st.wins || 0) + '-' + (st.losses || 0); }
+  var lastWp = 50;
+  // the hub's collapsed matchup card: names and scores, record, win chance. A play's points pop in beside the side that scored them.
+  function drawBoard(a, b, dA, dB, wp) {
+    if (wp == null) wp = lastWp; lastWp = wp; wp = Math.max(1, Math.min(99, Math.round(wp)));
+    var pc = function (p) { return '<span class="hm-p ' + (p > 53 ? 'g' : p < 47 ? 'r' : 'y') + '">' + p + '%</span>'; }, lead = wp >= 50 ? A : B, pos = Math.max(8, Math.min(92, 100 - wp));
+    var chip = function (d) { return d ? '<em class="hm-d' + (d < 0 ? ' neg' : '') + '">' + sgn(d) + '</em>' : ''; };
+    $('hm').style.setProperty('--c', 'var(--a)');
+    $('hm').innerHTML = '<div class="hm-l"><span class="hm-n" style="color:var(--a)">' + esc(A.name) + '</span><span class="hm-s' + (a > b + .004 ? ' lead' : '') + '">' + f2(a) + chip(dA) + '</span></div>' +
+      '<span class="hm-v"><i>' + esc(WKL || 'Week ' + week) + '</i><span>VS</span></span>' +
+      '<div class="hm-r"><span class="hm-s' + (b > a + .004 ? ' lead' : '') + '">' + chip(dB) + f2(b) + '</span><span class="hm-n" style="color:var(--b)">' + esc(B.name) + '</span></div>' +
+      '<div class="hm-l hm-sm">' + recOf(A) + '</div><span></span><div class="hm-r hm-sm">' + recOf(B) + '</div>' +
+      '<div class="hm-bw">' + pc(wp) + '<div class="hm-bar"><i></i><span class="hm-dot" style="left:' + pos + '%;--c:' + (lead === A ? 'var(--a)' : 'var(--b)') + '">' + esc(lead.name.charAt(0).toUpperCase()) + '</span></div>' + pc(100 - wp) + '</div>';
   }
   var span = { t0: 0, t1: 1, max: 1 };
   function wx(sec) { return (sec - span.t0) / Math.max(1, span.t1 - span.t0) * 1000; }
@@ -525,17 +529,18 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitNames(); });   // the condensed font can arrive after the first card
   // a touchdown pass says who threw it or who caught it: the real play knows, and failing that the other half of the same score
   function tdWith(p) {
-    var lb = p.label || ''; if (!/\bTD\b/.test(lb) || isDef(p.sid)) return '';
-    var pass = /pass/i.test(lb), rec = /catch|rec/i.test(lb); if (!pass && !rec) return '';
+    var lb = p.label || ''; if (isDef(p.sid)) return '';
+    var pass = /pass|completion/i.test(lb), rec = /catch|rec/i.test(lb); if (!pass && !rec) return '';
     var game = (gameOf(p.sid) || {}).game, e = realOf(p, game);
     if (e && e.p) { var nm = rec ? e.qn : e.rc && e.rc[1]; if (nm) return (rec ? 'from ' : 'to ') + nm; }
+    if (!/\bTD\b/.test(lb)) return '';
     var hit = null; seq.forEach(function (s) { (s.m.plays || []).forEach(function (q) { if (!hit && q !== p && q.sid !== p.sid && Math.abs((q.sec || 0) - (p.sec || 0)) <= 3 && /\bTD\b/.test(q.label || '') && (rec ? /pass/i.test(q.label) : /catch|rec/i.test(q.label))) hit = q; }); });
     return hit ? (rec ? 'from ' : 'to ') + nameOf(hit.sid) : '';
   }
   function card(p) {
     var t = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, def = isDef(p.sid), td = /\bTD\b|touchdown/i.test(p.label);
     var lab = p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim();
-    return '<div class="card in ' + p.side + '' + '"><i class="bar"></i><div class="hs' + (def ? ' def' : '') + '" style="background-image:url(\'' + shot(p.sid) + '\')">' + (def ? '' : '<canvas class="spr" data-sid="' + p.sid + '" data-td="' + (td ? 1 : 0) + '"></canvas>') + '</div>' +
+    return '<div class="card in hold ' + p.side + '' + '"><i class="bar"></i><div class="hs' + (def ? ' def' : '') + '" style="background-image:url(\'' + shot(p.sid) + '\')">' + (def ? '' : '<canvas class="spr" data-sid="' + p.sid + '" data-td="' + (td ? 1 : 0) + '"></canvas>') + '</div>' +
       '<div class="tx"><div class="who">' + esc(t.name) + (def ? ' \u00b7 D/ST' : '') + '</div><div class="pl">' + esc(nameOf(p.sid)) + '</div>' +
       '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div>' + (tdWith(p) ? '<div class="lk">' + esc(tdWith(p)) + '</div>' : '') + '<div class="ptr"><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span>' + (p.cum != null ? '<span class="cum">' + f2(p.cum) + (p.tot ? ' in the game' : ' total') + '</span>' : '') + '</div></div></div>';
   }
@@ -671,18 +676,18 @@
       return fetch('https://archive-api.open-meteo.com/v1/archive' + q).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(use);
     }).catch(function () {});
   }
-  function retroOf(m, force) {   // force: the clip would not play, so the pixel replay stands in for it
-    if (!window.DTFRetro || m.group || m.clips.length && !force) return null;
+  function retroOf(m, force, any) {   // force: the clip would not play, so the pixel replay stands in for it
+    if (!window.DTFRetro || m.group && !any || m.clips.length && !force) return null;
     var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
-    var topPlay = p && (p.side === 'L' || p.reel); if (!p || (!topPlay && !bigPlay(p))) return null;   // every league top-10 play gets one when there is no clip
+    var topPlay = p && (p.side === 'L' || p.reel || any); if (!p || (!topPlay && !bigPlay(p))) return null;   // every league top-10 play gets one when there is no clip
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
     var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid], ht: (PXB[q.sid] || [])[0], wt: (PXB[q.sid] || [])[1], name: nameOf(q.sid), look: LK[String(nameOf(q.sid)).toLowerCase()] } : null; };
     var rl0 = realOf(p, g.game), ppl = { main: one(p), mate: one(mate) };
     if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = { no: PXN[x[0]], skin: PXS[x[0]], ht: (PXB[x[0]] || [])[0], wt: (PXB[x[0]] || [])[1] }; });   // the players who really made the tackle wear their own numbers
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, wx: wxFor(g.game), real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, wx: wxFor(g.game), real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', nm: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
-  function cardOrRetro(i) { var sc = retroOf(seq[i].m, true); if (sc) retroPlay(i, sc); else asCard(i); }   // a clip that will not play: the pixel replay, or just the card
+  function cardOrRetro(i) { var sc = retroOf(seq[i].m, true, true); if (sc) retroPlay(i, sc); else { $('vid').classList.remove('on', 'idle', 'rt'); asCard(i); } }   // a clip that will not play: the pixel replay, or just the card
   function retroPlay(i, sc) {
     $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held', 'idle');
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
@@ -708,64 +713,25 @@
     var before = i > 0 ? seq[i - 1].m.score : { A: 0, B: 0 };
     $('seg').classList.remove('lg'); cursor(i);
     // the score jumps by the smaller plays since the last card, then by this play
-    var dA = m.score.A - before.A, dB = m.score.B - before.B;
-    drawBoard(m.score.A, m.score.B, Math.abs(dA) > 0.004 ? dA : 0, Math.abs(dB) > 0.004 ? dB : 0);
+    var pa = 0, pb = 0; m.plays.forEach(function (q) { if (q.side === 'A') pa += q.pts; else if (q.side === 'B') pb += q.pts; });
+    var own = {}; Object.keys(A.ids || {}).forEach(function (k) { own[k] = 'A'; }); Object.keys(B.ids || {}).forEach(function (k) { own[k] = 'B'; });
+    var lp = m.plays[m.plays.length - 1], W = wpPlay(own, m.plays[0].sid, m.plays[0].sec, lp.sec);
+    drawBoard(m.score.A - pa, m.score.B - pb, 0, 0, W.pre);
+    s.tick = function (delay) { clearTimeout(s.tk); s.tk = setTimeout(function () { if (idx !== i) return; reveal(); drawBoard(m.score.A, m.score.B, Math.abs(pa) > 0.004 ? pa : 0, Math.abs(pb) > 0.004 ? pb : 0, W.post); $('wpc').innerHTML = wpHtml(W, 'post'); }, delay * 1000); };
     var g = m.game || '', clk = clockAt(m.game, m.sec);
     $('wday').textContent = dayAt(m.sec); $('wgame').textContent = (g ? g.replace('@', ' @ ') : '') + (clk ? ' \u00b7 ' + clk : '');
-    $('cards').innerHTML = (m.group ? groupCard(m) : m.plays.map(card).join('')) + (m.film && !m.clips.length ? '<a class="film" href="' + esc(m.film) + '" target="_blank" rel="noopener">\u25B6 Film of this play on YouTube</a>' : '');
+    $('cards').innerHTML = (m.group ? groupCard(m) : m.plays.map(card).join('')) + (m.film && !m.clips.length ? '<a class="film" href="' + esc(m.film) + '" target="_blank" rel="noopener">\u25B6 Film of this play on YouTube</a>' : '') + '<div class="wpc" id="wpc">' + wpHtml(W, 'pre') + '</div>';
     fitNames();
     $('mw').classList.remove('dense'); $('seg').classList.remove('cram'); smallMax = retroOf(m) ? SMALL_RETRO : SMALL_MAX; $('mw').innerHTML = smallHtml(m.before.ev); requestAnimationFrame(fitSeg);
     $('clock').textContent = (i + 1) + '/' + mainN;
+    s.tick(m.clips.length ? 4.6 : 1.8); sfxFor(i, s, m.clips.length ? 2 : 1.3);   // the same soundboard and commentary as the recap reel
+    if (i === 0) setTimeout(function () { if (idx === 0) voPlay(['g' + mid + 'm', 'g' + mid], 0); }, 3000);
     playOrCard(i, s);
   }
 
   // ---- the fastest two minutes: every game of the week in a row (your game first, then the closest), each one's biggest plays, a scoreboard banner and a one-liner
-  var QUIPS = {
-    tdLong: ['{L} could... go... all... the way! And he does! {Y} yards of pure joy!', 'Gone! {L} is gone! Somebody check the tape, nobody was home!', '{L} left the defense in the rearview, {Y} yards later!'],
-    tdRun: ['Rumblin\u2019, bumblin\u2019, stumblin\u2019... {L} is in for six!', '{L} punches it in, no doubt about it! Whoop!', '{L} said not today, and the end zone agrees!'],
-    tdCatch: ['Throw it up, {L} comes down with it! Whoop!', '{L} hauls it in for {Y}, touchdown, and the crowd goes bananas!', 'Whoop! {L} finds the end zone like he owns the lease!'],
-    tdPass: ['{L} lets it fly... and it\u2019s a touchdown! Just a bit outside, and in!', '{L} dials it up for {Y}, the lights go out!', 'Turn out the lights, the party\u2019s over! {L} to the end zone!'],
-    big: ['{L} breaks one for {Y}! Hold on to your lineups!', 'Off to the races, {L}! {Y} yards and the managers go nuts!', 'He could go all the way... or at least {Y} yards of it! {L}!'],
-    pick: ['Picked off! {L} takes it away, and the quarterback wants a word!', '{L} with the interception! Never saw it coming!', 'Gimme that! {L} steals it, and somebody owes him a sandwich!'],
-    fum: ['Fumble! The ball is out and {L} has it!', 'Loose ball! {L} jars it free, and the whole stadium gasps!', 'Fumble! {L} pounces, and the coach is not happy!'],
-    sack: ['{L} drops the quarterback! Somebody get that man a chair!', 'Sacked! {L} is in the backfield like a bad landlord!', '{L} with the big hit, and the QB feels it in the morning!'],
-    fg: ['{L} splits the uprights, right down the middle! Nothing but net!', 'It\u2019s good! {L} with the leg, and the place goes nuts!', '{L} nails it, three points, no sweat!'],
-    fgLong: ['Back... back... back... {L} from {Y}! It\u2019s good!', '{L} from {Y} yards, and the ball is still going! Wow!'],
-    any: ['{L} makes a play! That\u2019s the highlight, folks!', 'Here\u2019s {L}, and he has the ball!']
-  };
-  // a quarterback throws and scrambles; he does not "haul it in" or "leave the defense in the rearview"
-  var QQ = {
-    tdPass: ['{L} lets it fly... touchdown! Just a bit outside, and in!', '{L} dials it up, and somebody comes down with it for six!', 'Turn out the lights! {L} threads it for a score!', '{L} reads the defense, fires, and it\u2019s a touchdown!'],
-    tdLong: ['{L} airs it out for {Y} yards, and it\u2019s caught for six! What an arm!', '{L} launches it, {Y} yards through the air, touchdown!', 'He could... go... all... the way! Well, the ball did, {Y} yards from {L}!'],
-    tdRun: ['{L} tucks it and takes off! The quarterback runs it in!', 'Look out! {L} scrambles into the end zone!', '{L} keeps it himself, and he is in! Whoop!'],
-    big: ['{L} drops a dime for {Y} yards!', '{L} fires it downfield, and the chains are moving!', '{L} steps up, throws a strike, {Y} yards!'],
-    fg: ['{L} gets it done with the arm and the clock!'], any: ['{L} keeps the offense on schedule!', 'Steady from {L}, the points keep coming!']
-  };
   function hsh(str) { var h = 0; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
   function pickOf(a, h, n) { return a[(h >>> (n || 0)) % a.length]; }
-  // the call (what happened, in the Primetime voice) plus a tail that reads the game: who owns the play, what it did to the score, how late it was
-  function quip(p, r) {
-    var L = nameOf(p.sid).replace(/\s+(Jr|Sr|II|III|IV)\.?$/i, '').split(' ').pop(), lab = p.label || '', td = /\bTD\b/.test(lab), ym = /(\d+)\s*yd/.exec(lab), y = ym ? +ym[1] : 0, k, h = hsh(p.sid + ':' + p.sec);
-    if (isDef(p.sid)) L = 'The ' + nameOf(p.sid).replace(/\s*D\/ST$/i, '');
-    if (/interception|pick-six/i.test(lab)) k = 'pick'; else if (/fumble/i.test(lab)) k = 'fum'; else if (/sack/i.test(lab)) k = 'sack'; else if (/field goal/i.test(lab)) k = y >= 50 ? 'fgLong' : 'fg';
-    else if (td && y >= 40) k = 'tdLong'; else if (td && /run/i.test(lab)) k = 'tdRun'; else if (td && /catch|rec/i.test(lab)) k = 'tdCatch'; else if (td) k = 'tdPass'; else if (y >= 25) k = 'big'; else k = 'any';
-    var isQB = (NM[p.sid] || [])[1] === 'QB' && !isDef(p.sid);
-    if (isQB) { if (td) k = /run/i.test(lab) ? 'tdRun' : y >= 40 ? 'tdLong' : 'tdPass'; else if (y >= 25 && !/run/i.test(lab)) k = 'big'; else if (!/fumble|interception|sack/i.test(lab)) k = 'any'; }
-    var call = pickOf(isQB && QQ[k] ? QQ[k] : QUIPS[k], h).replace(/\{L\}/g, L).replace(/\{Y\}/g, y || 'a few');
-    if (!r) return call;
-    var own = p.side === 'A' ? r.A : r.B, opp = p.side === 'A' ? r.B : r.A, win = own.final > opp.final, gap = Math.abs(own.final - opp.final), pts = Math.abs(p.pts).toFixed(1), q4 = /^(Q4|OT)/.test(p.clk || ''), t = [];
-    if (p.pts >= 12) t.push(pts + ' fantasy points in one play. ' + own.name + ' just bought a boat.');
-    if (win && gap < 8) t.push(own.name + ' wins by ' + gap.toFixed(1) + '. Every one of those ' + pts + ' counted!');
-    if (!win && gap < 8) t.push('And ' + own.name + ' still loses by ' + gap.toFixed(1) + '. Somebody call a priest.');
-    if (!win && gap >= 8) t.push('Lovely for ' + own.name + ', who loses by ' + gap.toFixed(0) + ' anyway. Fantasy is cruel!');
-    if (win && gap >= 25) t.push(own.name + ' wins by ' + gap.toFixed(0) + ' and ' + opp.name + ' is checking flights.');
-    if (win && gap >= 8 && gap < 25) t.push(own.name + ' rolls, and ' + opp.name + ' is on the group chat blaming the kicker.');
-    if (q4) t.push('In the fourth quarter, with the lineup on the line!');
-    if (r.mine && !t.length) t.push('That\u2019s ' + pts + ' for ' + own.name + ', and your week looks different now.');
-    if (!t.length) t.push(own.name + ' gets ' + pts + ' for it. Take notes, ' + opp.name + '.');
-    if ((h >>> 3) % 3 === 0 && p.pts < 12 && !q4) return call;   // not every play needs a tail
-    return call + ' ' + pickOf(t, h, 5);
-  }
   function weekTotal(sid) { return (TL.ev || []).reduce(function (a, e) { return e[1] === sid ? a + e[2] : a; }, 0); }
   function buildReel(myId) {
     var gi = 0, games = matchups.map(function (m) {
@@ -778,7 +744,7 @@
       var play = { sid: e[1], side: own[e[1]], pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: weekTotal(e[1]), tot: true, sec: e[0], clk: clockAt(gm.game, e[0]), reel: true };
       var m = { uid: 'r' + e[1] + ':' + e[0], sec: e[0], game: gm.game, plays: [play], clips: clips, film: play.film, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 };
       var sb = { A: g.fa, B: g.fb }; (TL.ev || []).forEach(function (x) { if (own[x[1]] && x[0] >= e[0] && !NOT_A_PLAY.test(x[3] || '')) sb[own[x[1]]] -= x[2]; });   // the matchup score going into this play: the final, less everything from this play on
-      seq.push({ m: m, dur: clips.length ? (g.mine ? 10 : 7.5) : BIGCARD, reel: { id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0, sb: sb } });
+      seq.push({ m: m, dur: clips.length ? (g.mine ? 10 : 7.5) : BIGCARD, reel: { id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0, sb: sb, own: own } });
     };
     var league = [];   // every other game's candidates: only plays with a clip that will really play, and the ten best of them
     games.forEach(function (g, gi) {
@@ -847,19 +813,52 @@
     if (!paused) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () { SFX.gap = 0; }); }
     return true;
   }
+  // ---- win probability: from the scoring order of this matchup (the margin and how much of the week's scoring is still to come), the way the hub's win chance works
+  var WPC = {}, WPSD = 33;
+  function cdf(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
+  function wpOf(m, rem, last) { if (last) return m > 0.004 ? 100 : m < -0.004 ? 0 : 50; return 100 * cdf(m / (WPSD * Math.sqrt(Math.max(.03, rem)) + .8)); }
+  function wpModel(own) {
+    var key = Object.keys(own).join(','); if (WPC[key]) return WPC[key];
+    var ev = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || ''); }).slice().sort(function (x, y) { return x[0] - y[0]; });
+    var tot = ev.reduce(function (a, e) { return a + Math.abs(e[2]); }, 0) || 1, m = 0, done = 0, pts = [{ m: 0, wp: 50 }];
+    ev.forEach(function (e, i) { m += own[e[1]] === 'A' ? e[2] : -e[2]; done += Math.abs(e[2]); pts.push({ m: m, wp: wpOf(m, 1 - done / tot, i === ev.length - 1) }); });
+    return (WPC[key] = { ev: ev, pts: pts });
+  }
+  function wpPlay(own, sid, sec, sec2) {
+    var M = wpModel(own), k = -1, k2 = -1;
+    M.ev.forEach(function (e, i) { if (e[1] === sid && e[0] === sec) k = i; if (sec2 != null && e[0] <= sec2 && e[0] >= sec) k2 = i; });
+    if (k < 0) M.ev.forEach(function (e, i) { if (k < 0 && e[0] >= sec) k = i; }); if (k < 0) k = M.ev.length - 1; if (k2 < k) k2 = k;
+    return { M: M, k: k, pre: M.pts[k].wp, post: M.pts[Math.min(M.pts.length - 1, k2 + 1)].wp, k2: k2 };
+  }
+  var wpN = 0;
+  function wpHtml(W, mode) {   // pre: up to the moment before the play; post: through it; full: the whole game with the play marked
+    var P = W.M.pts, n = P.length, last = mode === 'pre' ? W.k : mode === 'post' ? W.k2 + 1 : n - 1, id = 'wc' + (++wpN);
+    var X = function (i) { return (n < 2 ? 0 : i / (n - 1) * 300); }, Y = function (v) { return 6 + (100 - v) / 100 * 72; }, d = '';
+    for (var i = 0; i <= last; i++) d += (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(P[i].wp).toFixed(1);
+    var area = d + 'L' + X(last).toFixed(1) + ',42L0,42Z', pm = W.k2 + 1, cur = P[last].wp, lead = cur >= 50 ? A : B;
+    var txt = mode === 'full' ? 'Win probability, whole game' : 'Win probability';
+    return '<div class="wph"><b>' + txt + '</b><span style="color:var(' + (cur >= 50 ? '--a' : '--b') + ')">' + esc(lead.name) + ' ' + Math.round(Math.max(cur, 100 - cur)) + '%</span></div>' +
+      '<svg viewBox="0 0 300 84" preserveAspectRatio="none"><defs><clipPath id="' + id + 'a"><rect x="0" y="0" width="300" height="42"/></clipPath><clipPath id="' + id + 'b"><rect x="0" y="42" width="300" height="42"/></clipPath></defs>' +
+      '<path d="' + area + '" fill="var(--a)" opacity=".38" clip-path="url(#' + id + 'a)"/><path d="' + area + '" fill="var(--b)" opacity=".38" clip-path="url(#' + id + 'b)"/>' +
+      '<line x1="0" x2="300" y1="42" y2="42" class="mid"/>' + (mode === 'full' ? '<line x1="' + X(pm).toFixed(1) + '" x2="' + X(pm).toFixed(1) + '" y1="2" y2="82" class="mk"/>' : '') +
+      '<path d="' + d + '" class="ln"/><circle cx="' + X(last).toFixed(1) + '" cy="' + Y(cur).toFixed(1) + '" r="3.4" class="dt"/></svg>' +
+      '<div class="wpl"><span style="color:var(--a)">' + esc(A.name) + '</span><span style="color:var(--b)">' + esc(B.name) + '</span></div>';
+  }
+  function reveal() { var c = $('cards').querySelector('.card.hold'); if (c) { c.classList.remove('hold'); c.classList.add('rev'); } }
   function goReel(i, s) {
     if (s.reel.card) return goCard(i, s);
     var m = s.m, p = m.plays[0], r = s.reel; A = r.A; B = r.B;
     var sb = r.sb || { A: A.final, B: B.final }, dl = { A: p.side === 'A' ? p.pts : 0, B: p.side === 'B' ? p.pts : 0 };
-    drawBoard(sb.A, sb.B);
+    var W = wpPlay(r.own, p.sid, p.sec), full = !r.mine, fwp = A.final > B.final ? 100 : A.final < B.final ? 0 : 50;
+    if (full) drawBoard(A.final, B.final, 0, 0, fwp); else drawBoard(sb.A, sb.B, 0, 0, W.pre);
     $('wday').textContent = r.mine ? 'Your game' : 'Game ' + (r.gi + 1) + ' of ' + r.n; $('seg').classList.add('lg'); $('wgame').textContent = (m.game ? m.game.replace('@', ' @ ') : '') + (p.clk ? ' \u00b7 ' + p.clk : '');
-    $('cards').innerHTML = '<div class="tph rl' + (r.first ? ' first' : '') + '"><span>' + esc(A.name) + ' <em id="tpa">' + f2(sb.A) + '</em> \u2013 <em id="tpb">' + f2(sb.B) + '</em> ' + esc(B.name) + '</span><b>' + (i + 1) + '/' + seq.length + '</b></div>' + card(p) + '<div class="qp in">' + esc(quip(p, r)) + '</div>';
-    fitNames(); $('mw').innerHTML = ''; $('clock').textContent = (i + 1) + '/' + seq.length;
+    $('cards').innerHTML = card(p) + '<div class="wpc" id="wpc"></div>';
+    fitNames(); $('mw').innerHTML = ''; $('clock').textContent = (i + 1) + '/' + seq.length; $('wpc').innerHTML = wpHtml(W, full ? 'full' : 'pre');
     if (r.first) { var vk = r.mine ? ['g' + r.id + 'm', 'g' + r.id] : ['g' + r.id]; if (r.gi === 0) setTimeout(function () { if (idx >= i && idx < i + 3) voPlay(vk, i); }, 6500); else voPlay(vk, i); }
-    s.tick = function (delay) {   // the score updates with the points the play scored
+    s.tick = function (delay) {   // the play ends: its details pop in, the score takes its points and the win chance moves
       clearTimeout(s.tk); s.tk = setTimeout(function () {
-        if (idx !== i) return; var a2 = sb.A + dl.A, b2 = sb.B + dl.B; drawBoard(a2, b2, dl.A, dl.B);
-        var ea = $('tpa'), eb = $('tpb'); if (ea) { ea.textContent = f2(a2); if (dl.A) ea.classList.add('pop'); } if (eb) { eb.textContent = f2(b2); if (dl.B) eb.classList.add('pop'); }
+        if (idx !== i) return; reveal(); if (full) return;
+        drawBoard(sb.A + dl.A, sb.B + dl.B, dl.A, dl.B, W.post); $('wpc').innerHTML = wpHtml(W, 'post');
       }, delay * 1000);
     }; s.tick(m.clips.length ? 4.6 : 2.2);
     sfxFor(i, s, m.clips.length ? 2 : 1.3); playOrCard(i, s);
@@ -903,7 +902,8 @@
   }
   function playOrCard(i, s) {
     var m = s.m;
-    if (started) $('vid').classList.add('on', 'idle'); else $('vid').classList.remove('on');   // the player stays where it is; with no video it just shows its idle screen
+    var rs = !m.clips.length ? (retroOf(m) || retroOf(m, true, true)) : null;
+    if (started && (m.clips.length || rs)) $('vid').classList.add('on', 'idle'); else $('vid').classList.remove('on', 'idle');   // no video and no pixel replay: no box at all
     // warm the next clip in the other player
     var nx = seq.slice(i + 1).filter(function (x) { return x.m.clips.length; })[0];
     if (m.clips.length) {
@@ -913,7 +913,7 @@
         playClip(i, rec);
         if (nx) prepare(nx, rec.slot);
       });
-    } else { var sc = retroOf(m); if (sc) retroPlay(i, sc); else asCard(i); if (nx && seq.indexOf(nx) - i <= 3) prepare(nx); }
+    } else { var sc = rs; if (sc) retroPlay(i, sc); else asCard(i); if (nx && seq.indexOf(nx) - i <= 3) prepare(nx); }
   }
   // ---- the smaller plays since the last screen: one line per player, what kind of plays and how much they added
   var SMALL_MAX = 5, SMALL_RETRO = 9, smallMax = SMALL_MAX;   // a pixel replay has room for more of them
