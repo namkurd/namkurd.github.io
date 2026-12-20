@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Approximate skin tone of each player, read off their Sleeper headshot (the cheeks), for the pixel replay's little players.
+"""Approximate skin tone of each player, read off their Sleeper headshot (the cheeks), for the pixel replay's little players: every skill player and everyone who appears in a real play.
 Writes data/skin.json { player_id: 0..5 } (0 lightest, 5 darkest). Incremental: players already in the file are kept, up to --max new ones a run."""
 import io, json, os, sys, statistics, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -34,6 +34,13 @@ def main():
     slim = json.load(open(os.path.join(HUB, "data", "players_slim.json")))
     have = json.load(open(OUT)) if os.path.exists(OUT) else {}
     want = [p for p, m in slim.items() if m.get("team") and m.get("position") in ("QB", "RB", "WR", "TE", "K") and p not in have]
+    # and everyone in a real play (passers, receivers, the defenders who made the tackle), so each wears his own skin in every replay
+    import glob
+    for f in sorted(glob.glob(os.path.join(HUB, "data", "realplays", "w*.json"))):
+        for k, v in json.load(open(f)).items():
+            for e in v:
+                for pid in [e.get("qb"), (e.get("rc") or [None])[0]] + [t[0] for t in e.get("tk") or []] + ([] if k.startswith("D:") else [k]):
+                    if pid and pid not in have and pid not in want: want.append(pid)
     want = want[:mx]
     with ThreadPoolExecutor(12) as ex:
         for pid, t in ex.map(tone, want):

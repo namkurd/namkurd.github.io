@@ -387,7 +387,7 @@
     return list.map(function (s) {
       if (s.type === 'intro') return s;
       if (s.type === 'clips') { s.want = 5; s.dur = Math.max(8, (s.dur || 17) - 3); return s; }
-      s.dur = Math.max(4, (s.dur || 8) - 2); return s;
+      s.dur = Math.max(4, (s.dur || 8) - 2 - (s.type === 'pod' ? 5 : 0)); return s;   // the podcast card runs five seconds shorter still
     });
   }
   window.addEventListener('message', function (e) {   // the matchup recap inside the page reports in
@@ -405,7 +405,7 @@
   function paused() { return userPaused || held; }
 
   function wk() { var m = /[?&]week=(\d+)/.exec(location.search); return m ? m[1] : ''; }
-  // the opener, then the selected manager's matchup highlights (the matchup recap, inside this page), then around the league, then the rest. The old "biggest plays" clips are dropped
+  // the opener, then the selected manager's every scoring play and the week's top 10 (the matchup recap, inside this page), then around the league, then the chat, the pod and the rest. The old "biggest plays" clips are dropped
   // (kept in the data only for the opener's thumbnails)
   function reorder(list) {
     var it = list.filter(function (x) { return x.type === 'intro'; }), cl = list.filter(function (x) { return x.type === 'clips'; }), fin = list.filter(function (x) { return x.type === 'finals'; }),
@@ -433,7 +433,7 @@
     voLoad(); var h = /#(\d+)/.exec(location.hash); startAt = h ? Number(h[1]) : null;
     $('cs').textContent = '\u00b7 ' + fmt(D.seconds || 0) + (D.generatedAt ? ' \u00b7 built ' + new Date(D.generatedAt).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' ET' : ''); $('cst').textContent = 'Ready'; $('go').disabled = false;
     segs = raw.filter(function (x) { return x.type === 'intro'; }); drawBars(raw.filter(function (x) { return x.type !== 'clips'; }).length);
-    if (segs[0]) (segs[0].rundown || []).forEach(function (x) { if (x.k === 'Play') { x.k = 'Fastest 3 minutes'; x.t = 'Every game of the week, biggest plays first' + (meName() ? ', ' + meName() + '\u2019s game up top' : ''); } });
+    if (segs[0]) (segs[0].rundown || []).forEach(function (x) { if (x.k === 'Play') { x.k = 'Fastest 3 minutes'; x.t = (meName() ? 'Every scoring play of ' + meName() + '\u2019s game, then the week\u2019s top 10' : 'The week\u2019s top 10 plays'); } });
     if (segs[0]) $('cvp').innerHTML = render(segs[0]);   // the start card is the opener itself, with the Watch button on it
     fitCover(); window.addEventListener('resize', fitCover); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCover);   // the opener can start right away; the clips are checked while it plays
     resolve().then(function () {

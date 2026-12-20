@@ -1,16 +1,22 @@
 {
-  "_note": "Looks that Sleeper does not publish, kept by hand. The only hair drawn is long hair or dreads ('hair': 'long' | 'dreads') with a colour (hc), poking out the back of the helmet; everyone else is just a helmet. Also: beard (0-3: none, stubble, full, goatee), glove, visor (1 clear, 2 tinted), shoe, towel, band. Keyed by lower-case player name.",
+  "_note": "Looks that Sleeper does not publish, kept by hand from sources (see README). Hair is drawn only as long hair or dreads ('hair': 'long' | 'dreads' | 'none') with a colour (hc). Also: beard (0-3: none, stubble, full, goatee), glove (colour, or null for bare hands), visor (0 none, 1 clear, 2 tinted), shoe (cleat colour), towel, band (headband colour), sleeve (true = jersey colour, a colour string, or false), sleeveArm ('left' | 'right', one arm only). Keyed by lower-case player name. Anything not set here is made up per player but always the same.",
   "trevor lawrence": {
     "hair": "long",
     "hc": "#d8b868"
   },
   "lamar jackson": {
     "hair": "dreads",
-    "hc": "#2d2420"
+    "hc": "#2d2420",
+    "visor": 1,
+    "glove": null,
+    "sleeve": false
   },
   "saquon barkley": {
     "hair": "dreads",
-    "hc": "#2d2420"
+    "hc": "#2d2420",
+    "visor": 1,
+    "sleeve": "#111111",
+    "sleeveArm": "left"
   },
   "joe burrow": {
     "hair": "long",
@@ -27,12 +33,17 @@
   "patrick mahomes": {
     "hair": "short",
     "hc": "#2d2420",
-    "beard": 3
+    "beard": 3,
+    "band": "#f2f2f2",
+    "sleeve": true,
+    "sleeveArm": "right",
+    "visor": 0
   },
   "derrick henry": {
-    "hair": "dreads",
+    "hair": "none",
     "hc": "#2d2420",
-    "beard": 2
+    "beard": 2,
+    "sleeve": true
   },
   "travis etienne": {
     "hair": "dreads",
@@ -44,6 +55,38 @@
   },
   "ja'marr chase": {
     "hair": "dreads",
-    "hc": "#2d2420"
+    "hc": "#2d2420",
+    "visor": 1
+  },
+  "travis kelce": {
+    "glove": "#ffd23f",
+    "shoe": "#ffd23f"
+  },
+  "justin jefferson": {
+    "glove": "#f2f2f2",
+    "visor": 1
+  },
+  "tyreek hill": {
+    "visor": 1,
+    "glove": "#f2f2f2"
+  },
+  "josh allen": {
+    "visor": 1
+  },
+  "george kittle": {
+    "glove": "#aa0000"
+  },
+  "a.j. brown": {
+    "sleeve": "#f2f2f2"
+  },
+  "dk metcalf": {
+    "visor": 2
+  },
+  "davante adams": {
+    "visor": 1
+  },
+  "travis hunter": {
+    "hair": "none",
+    "sleeve": false
   }
 }

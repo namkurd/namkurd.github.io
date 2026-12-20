@@ -1031,7 +1031,9 @@
     };
     var arm = function (a, b, col, near) {
       var sh = [S[0] + (near ? 1 : -1) * 0, S[1] + 1], el = JP(sh[0], sh[1], a, 5), hn = JP(el[0], el[1], a + b, 4.6), sk = near ? k.skin : shade(k.skin, .85);
-      LN(lk.sleeve ? col : sk, sh[0], sh[1], el[0], el[1], 2); LN(lk.sleeve ? col : sk, el[0], el[1], hn[0], hn[1], 2);
+      var sd = near === (D > 0) ? 'right' : 'left', sv = lk.sleeve && (!lk.sleeveArm || lk.sleeveArm === sd);   // a sleeve on both arms, or on one (sleeveArm 'left' | 'right'), in the jersey colour or its own
+      var svc = typeof lk.sleeve === 'string' ? (near ? lk.sleeve : shade(lk.sleeve, .85)) : col;
+      LN(sv ? svc : sk, sh[0], sh[1], el[0], el[1], 2); LN(sv ? svc : sk, el[0], el[1], hn[0], hn[1], 2);
       LN(col, sh[0], sh[1], sh[0] + (el[0] - sh[0]) * .45, sh[1] + (el[1] - sh[1]) * .45, 3);   // the jersey sleeve
       if (near) F(k.stripe, sh[0] + (el[0] - sh[0]) * .4 - .5, sh[1] + (el[1] - sh[1]) * .4 - .5, 2, 1);   // a sleeve stripe
       F(lk.glove || sk, hn[0] - 1, hn[1] - 1, 3, 3); if (lk.tape) F('#f4f4ee', el[0] + (hn[0] - el[0]) * .3 - 1, el[1] + (hn[1] - el[1]) * .3 - 1, 2, 1); return hn;
@@ -1058,8 +1060,12 @@
         F(hc, hb - 2, hh, 3, 4); F(hc, hb - 2 + g2, hh + 4, 3, 4); F(hc, hb - 2 + fl, hh + 8, 3, 3); F(hc, hb - 3 + fl * 1.4, hh + 11, 2, 2);   // a sheet of hair from under the helmet down to the pads
         F(hi, hb - 2, hh + 1, 1, 3); F(hi, hb - 2 + g2, hh + 5, 1, 2); F(lw, hb, hh + 1, 1, 4); F(lw, hb + g2, hh + 5, 1, 3); F(lw, hb - 1 + fl, hh + 9, 1, 2);
       } else {   // dreads: separate locks of different lengths with a light tip
-        [[0, 10, 0], [-1, 12, .5], [-2, 9, 1]].forEach(function (L2) { var lx0 = hb + L2[0] + g2 * (L2[2] ? 1 : .5) + Math.round(fl * L2[2] * .6); F(hc, lx0, hh, 1, L2[1]); F(lw, lx0, hh + 2, 1, 1); F(lw, lx0, hh + 5, 1, 1); F(hi, lx0, hh + L2[1] - 1, 1, 1); });
-        F(hc, hb - 1, hh - 1, 2, 2);
+        [[1, 4, 0], [0, 6, .25], [-1, 5, .55], [-2, 6, .85], [-3, 4, 1.15]].forEach(function (L2, li) {   // dreads: five short cords side by side, each twisted (light and dark every other pixel) with a lighter tip, the back ones swinging most
+          var lx0 = hb + L2[0] + Math.round((g2 + fl * .6) * L2[2]), c0 = li % 2 ? lw : hc;
+          for (var dy = 0; dy < L2[1]; dy++) F((dy + li) % 2 ? c0 : shade(c0, 1.1), lx0 + (dy > 3 ? Math.round(fl * L2[2] * .4) : 0), hh + dy, 1, 1);
+          F(hi, lx0 + Math.round(fl * L2[2] * .4), hh + L2[1] - 1, 1, 1);
+        });
+        F(hc, hb - 2, hh - 1, 4, 2);
       }
     }
     var stamp = function (gg, im) { if (D > 0) gg.drawImage(im, x + H0, y + V0); else { gg.save(); gg.translate(x, y); gg.scale(-1, 1); gg.drawImage(im, H0, V0); gg.restore(); } };

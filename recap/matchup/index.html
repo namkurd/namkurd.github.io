@@ -320,6 +320,7 @@
   fetch('/data/builds.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { PXB = d || {}; }).catch(function () {});
   fetch('/data/skin.json').then(function (r) { return r.json(); }).then(function (d) { PXS = d || {}; }).catch(function () {});
   var NOT_A_PLAY = /scoring adjustment|stat correction|allowed/i;
+  var SCORING = /\bTD\b|touchdown|pick-six|field goal|safety|2-?pt|two-point|conversion/i;   // a play that put points on the scoreboard
   var BIG = /\bTD\b|touchdown|interception|fumble|safety|blocked|-pt (pass|run|catch)|missed \d+ yd field goal/i;
   // shared with /recap and Rumble Central: clip id -> 1 plays here / 0 refused embedding
   var EMB = (function () { try { return JSON.parse(localStorage.getItem('rumbles.embed') || '{}') || {}; } catch (e) { return {}; } })();
@@ -684,7 +685,9 @@
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
     var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid], ht: (PXB[q.sid] || [])[0], wt: (PXB[q.sid] || [])[1], name: nameOf(q.sid), look: LK[String(nameOf(q.sid)).toLowerCase()] } : null; };
     var rl0 = realOf(p, g.game), ppl = { main: one(p), mate: one(mate) };
-    if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = { no: PXN[x[0]], skin: PXS[x[0]], ht: (PXB[x[0]] || [])[0], wt: (PXB[x[0]] || [])[1] }; });   // the players who really made the tackle wear their own numbers
+    var real = function (id, nm) { var n = PNM[id] || nm || ''; return { no: PXN[id], skin: PXS[id], ht: (PXB[id] || [])[0], wt: (PXB[id] || [])[1], name: n, look: LK[String(n).toLowerCase()] }; };   // a real player from the play-by-play: his own number, skin, build and look in every replay
+    if (!ppl.mate && rl0) { if (rl0.qb && rl0.qb !== p.sid) ppl.mate = real(rl0.qb, rl0.qn); else if (rl0.rc && rl0.rc[0] && rl0.rc[0] !== p.sid) ppl.mate = real(rl0.rc[0], rl0.rc[1]); }   // the real passer (or receiver) when no one in the matchup had him
+    if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = real(x[0], x[1]); });   // the players who really made the tackle
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
     return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, wx: wxFor(g.game), real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', nm: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
@@ -753,8 +756,9 @@
       var own = {}; (g.m.a.starters || []).forEach(function (x) { own[x] = 'A'; }); (g.m.b.starters || []).forEach(function (x) { own[x] = 'B'; });
       var ev = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && e[2] >= (g.mine ? 1 : 3); }).slice().sort(function (x, y) { return y[2] - x[2]; });
       if (!g.mine) { ev.forEach(function (e) { if (playableClips(CL[e[1] + ':' + e[0]]).length) league.push({ g: g, gi: gi, ta: ta, tb: tb, own: own, e: e }); }); return; }
-      var pick = [];   // your own game: up to ten of its plays, spread through the game
-      ev.forEach(function (e) { if (pick.length < 10 && !pick.some(function (q) { return q[1] === e[1] && Math.abs(q[0] - e[0]) < 60 || Math.abs(q[0] - e[0]) < 2; })) pick.push(e); });
+      var me = meRoster(), mySide = g.m.a.roster_id === me ? 'A' : 'B', pick = [];   // your own game: every one of your scoring plays (touchdowns, field goals, safeties, two-pointers), play by play
+      (TL.ev || []).filter(function (e) { return own[e[1]] === mySide && e[2] > 0 && SCORING.test(e[3] || '') && !NOT_A_PLAY.test(e[3] || ''); }).sort(function (x, y) { return y[2] - x[2]; })
+        .forEach(function (e) { if (!pick.some(function (q) { return Math.abs(q[0] - e[0]) < 2; })) pick.push(e); });   // a pass and its catch are one play: keep the bigger share
       pick.sort(function (x, y) { return x[0] - y[0]; });
       pick.forEach(function (e, k) { push(g, gi, ta, tb, own, e, k); });
       if (pick.length) seq.push({ m: { uid: 'card' + g.m.id, sec: 0, game: '', plays: [], clips: [], film: null, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 }, dur: 11, reel: { card: true, id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: true, g: g.m } });
@@ -802,7 +806,7 @@
       var pr = a.play(); if (pr && pr.catch) pr.catch(function () { musicDuck(false); });
     }, ((delay || 1.2) + 2) * 1000);   // two seconds into the play, so the call lands on the action rather than over the setup
   }
-  window.__reelDump = function () { return seq.map(function (s) { var p = s.m.plays[0]; return { gi: s.reel && s.reel.gi, who: s.reel && (p.side === 'A' ? s.reel.A : s.reel.B).name, vs: s.reel && (p.side === 'A' ? s.reel.B : s.reel.A).name, pl: nameOf(p.sid), lab: p.label, pts: p.pts, clk: p.clk, game: s.m.game }; }); };
+  window.__reelDump = function () { return seq.map(function (s) { var p = s.m.plays[0]; if (!p) return { gi: s.reel && s.reel.gi, card: true }; return { gi: s.reel && s.reel.gi, who: s.reel && (p.side === 'A' ? s.reel.A : s.reel.B).name, vs: s.reel && (p.side === 'A' ? s.reel.B : s.reel.A).name, pl: nameOf(p.sid), lab: p.label, pts: p.pts, clk: p.clk, game: s.m.game }; }); };
 
   // ---- the commentary: one recorded call per game (/audio/narr/w<week>/index.json lists them), laid over the reel; the long take plays for your own game
   var VO = { clips: null, a: null };
