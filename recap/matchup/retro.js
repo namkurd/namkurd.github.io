@@ -103,9 +103,17 @@
     g.fillStyle = shade(D[0], .42); g.fillRect(18, 14, 2, 4); g.fillRect(20, 16, 2, 2);   // the ear hole
     return c;
   }
+  // the helmets themselves: the art from the owner's helmet sheets (helmets.png: each team 46 x 31 for the banners, and the same shrunk to 19 x 13
+  // for a player's head, the dark behind the mask cleared so his face shows); the hand-drawn helmet above stands in until it loads
+  var HORD = ['ARI',  'ATL',  'BAL',  'BUF',  'CAR',  'CHI',  'CIN',  'CLE',  'DAL',  'DEN',  'DET',  'GB',  'HOU',  'IND',  'JAX',  'KC',  'LAC',  'LAR',  'LV',  'MIA',  'MIN',  'NE',  'NO',  'NYG',  'NYJ',  'PHI',  'PIT',  'SEA',  'SF',  'TB',  'TEN',  'WAS'], HATL = null;
+  if (typeof Image !== 'undefined') { HATL = new Image(); HATL.onload = function () { HATL.ok = true; HELMC = {}; }; HATL.src = '/recap/matchup/helmets.png'; }
+  function helmetArt(tm, big) {
+    var i = HORD.indexOf(tm); if (i < 0 || !HATL || !HATL.ok) return null;
+    var w = big ? 46 : 19, h = big ? 31 : 13, c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(HATL, i * 46, big ? 0 : 31, w, h, 0, 0, w, h); c.art = true; return c;
+  }
   function helmetCanvas(tm, big) {   // big: 34 x 24 for the banners; small: 17 x 12, a player's head. Both face right
-    var key = tm + (big ? 'L' : 'S') + (TS ? '+' : ''); if (HELMC[key]) return HELMC[key];
-    return HELMC[key] = big ? helmetBig(tm) : helmetSmall(tm);
+    var key = tm + (big ? 'L' : 'S') + (TS ? '+' : '') + (HATL && HATL.ok ? 'A' : ''); if (HELMC[key]) return HELMC[key];
+    return HELMC[key] = helmetArt(tm, big) || (big ? helmetBig(tm) : helmetSmall(tm));
   }
   var helmetIcon = function (tm) { return helmetCanvas(tm, true); };
 
@@ -1042,8 +1050,8 @@
     // the head IS the team's helmet (13 x 12, as on the Tecmo team-select screen); the face shows through the carved opening behind the mask
     var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 6, hy2 = Math.round(cy) - 6;
     F(shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck
-    var H0 = hx - 1, V0 = hy2 - 1, HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (17 x 12, facing right)
-    HP(k.skin, 11, 6, 4, 3); HP(shade(k.skin, .78), 11, 9, 3, 1);   // the face behind the mask, the jaw in shadow
+    var hcv = helmetCanvas(k.tm, false), ART = !!hcv.art, H0 = hx - 1, V0 = hy2 - (ART ? 2 : 1), HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (19 x 13 art, or the 17 x 12 stand-in), facing right
+    if (ART) { HP(k.skin, 12, 6, 5, 6); HP(shade(k.skin, .78), 12, 10, 5, 2); } else { HP(k.skin, 11, 6, 4, 3); HP(shade(k.skin, .78), 11, 9, 3, 1); }   // the face behind the mask, the jaw in shadow
     if (lk.hair === 'long' || lk.hair === 'dreads') {   // the only hair that shows: long hair or dreads, out the back of the helmet and over the shoulder pads, swinging with the stride
       var hh = Math.round(hy2) + 5, hb = hx - 1, g2 = running ? -1 : 0, fl = running ? -(1 + (Math.floor(t * 14) % 2)) : (Math.round(Math.sin(t * 2)) > 0 ? -1 : 0), hi = shade(hc, 1.4), lw = shade(hc, .7);
       if (lk.hair === 'long') {
@@ -1054,14 +1062,16 @@
         F(hc, hb - 1, hh - 1, 2, 2);
       }
     }
-    var hcv = helmetCanvas(k.tm, false), stamp = function (gg, im) { if (D > 0) gg.drawImage(im, x + H0, y + V0); else { gg.save(); gg.translate(x, y); gg.scale(-1, 1); gg.drawImage(im, H0, V0); gg.restore(); } };
-    stamp(g, hcv); if (hcv.mask) { if (MASKQ) MASKQ.push(function (gg) { stamp(gg, hcv.mask); }); else stamp(g, hcv.mask); }
+    var stamp = function (gg, im) { if (D > 0) gg.drawImage(im, x + H0, y + V0); else { gg.save(); gg.translate(x, y); gg.scale(-1, 1); gg.drawImage(im, H0, V0); gg.restore(); } };
+    if (ART) { if (MASKQ) MASKQ.push(function (gg) { stamp(gg, hcv); }); else stamp(g, hcv); }   // the art has its own rim: laid on after the ink outline, so the outline never runs round the mask
+    else { stamp(g, hcv); if (hcv.mask) { if (MASKQ) MASKQ.push(function (gg) { stamp(gg, hcv.mask); }); else stamp(g, hcv.mask); } }
     if (k.snow) { HP('#ffffff', 4, -1, 6, 1); HP('#e6eefc', 5, 0, 4, 1); }
-    HP(ex === 'shock' ? '#ffffff' : '#15151c', 14, 7); if (ex === 'grit') HP(shade(k.skin, .6), 13, 7);   // the eye; a furrowed brow when he is straining
-    if (lk.eyeblack) HP('#15151c', 13, 7);
-    if (ex === 'yell') { HP('#5a1414', 12, 9, 2, 1); HP('#ffffff', 13, 9); } else if (ex === 'shock') HP('#4a1010', 13, 9);
-    if (lk.beard && ex !== 'yell') HP(lk.beard > 1 ? shade(hc, 1.1) : shade(k.skin, .62), 12, 9, 2, 1);
-    if (lk.visor) HP(lk.visor === 2 ? '#1c2f66dd' : '#a9d4ffcc', 12, 7, 3, 1);
+    var FX = ART ? 1 : 0, FY = ART ? 0 : 0;   // the art's face sits a column further forward
+    HP(ex === 'shock' ? '#ffffff' : '#15151c', 14 + FX, 7); if (ex === 'grit') HP(shade(k.skin, .6), 13 + FX, 7);   // the eye; a furrowed brow when he is straining
+    if (lk.eyeblack) HP('#15151c', 13 + FX, 7);
+    if (ex === 'yell') { HP('#5a1414', 12 + FX, 10, 2, 1); HP('#ffffff', 13 + FX, 10); } else if (ex === 'shock') HP('#4a1010', 13 + FX, 10);
+    if (lk.beard && ex !== 'yell') HP(lk.beard > 1 ? shade(hc, 1.1) : shade(k.skin, .62), 12 + FX, 10 + FY, 2, 1);
+    if (lk.visor) HP(lk.visor === 2 ? '#1c2f66dd' : '#a9d4ffcc', 12 + FX, 7, 3, 1);
     arm(ar[1][0], ar[1][1], k.shirt, true);
     if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1, ay = cy - 12 + ab; R2(g, x, y, '#ffd23f', -4, ay, 9, 1); R2(g, x, y, '#ffd23f', -3, ay + 1, 7, 1); R2(g, x, y, '#ffd23f', -2, ay + 2, 5, 1); R2(g, x, y, '#ffd23f', -1, ay + 3, 3, 1); R2(g, x, y, '#ffd23f', 0, ay + 4, 1, 1); }
   }
@@ -1176,7 +1186,7 @@
     var HH = S.hud && S.hud.sc ? 22 : 12, bx = 6, by = HH + 24, bw = W - 12, bh = H - 11 - by - 14;
     g.fillStyle = '#0b2f1d'; g.fillRect(0, HH, W, H - HH - 11); g.fillStyle = '#12432a'; for (var i = 0; i < W; i += 16) g.fillRect(i, HH, 8, H - HH - 11);
     text(g, S.name || 'PLAY', W / 2, HH + 4, 1, '#ffffff', true);
-    if (S.offT && S.defT) { var hb = Math.round((S.intro + t) < 0.3 ? 0 : 0); g.imageSmoothingEnabled = false; [[S.offT, 6, 1], [S.defT, W - 6 - 40, -1]].forEach(function (hq) { var hi = helmetIcon(hq[0]); g.save(); if (hq[2] < 0) { g.translate(hq[1] + 40, 0); g.scale(-1, 1); g.drawImage(hi, 3, HH + 8); } else g.drawImage(hi, hq[1] + 3, HH + 8); g.restore(); }); }   // both teams' helmets, big, either side of the call
+    if (S.offT && S.defT) { var hb = Math.round((S.intro + t) < 0.3 ? 0 : 0); g.imageSmoothingEnabled = false; [[S.offT, 4, 1], [S.defT, W - 4, -1]].forEach(function (hq) { var hi = helmetIcon(hq[0]); g.save(); if (hq[2] < 0) { g.translate(hq[1], 0); g.scale(-1, 1); g.drawImage(hi, 0, HH + 5); } else g.drawImage(hi, hq[1], HH + 5); g.restore(); }); }   // both teams' helmets, big, either side of the call
     if (S.formation) text(g, S.formation, W / 2, HH + 13, 1, '#9fd0ff', true, true);
     if (S.note) text(g, S.note, W / 2, by + bh + 4, 1, '#ffd23f', true, true);
     g.fillStyle = '#e8f3e8'; g.fillRect(bx, by, bw, 1); g.fillRect(bx, by + bh, bw, 1); g.fillRect(bx, by, 1, bh); g.fillRect(bx + bw, by, 1, bh + 1);
