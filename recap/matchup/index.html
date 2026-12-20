@@ -530,16 +530,16 @@
   function retroOf(m) {
     if (!window.DTFRetro || m.group || m.clips.length) return null;
     var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
-    if (!p || !(BIG.test(p.label) || Math.abs(p.pts) >= 6)) return null;
+    if (!p || !(BIG.test(p.label) || Math.abs(p.pts) >= 4 || /(\d+)\s*yd/.test(p.label) && +/(\d+)\s*yd/.exec(p.label)[1] >= 15)) return null;
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
-    var turnover = /interception|fumble recovery|forced fumble|sack|pick-six|interception return/i.test(p.label) && def;
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { l: (g.game || '').replace('@', ' @ '), r: p.clk || '' });
+    var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { l: (g.game || '').replace('@', ' @ '), r: p.clk || '', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
   function retroPlay(i, sc) {
     $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held');
     $('vsrc').textContent = 'Pixel replay \u00b7 not real footage';
     retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
-    asCard(i, Math.max(RETRO, sc.end + 0.3));
+    asCard(i, Math.max(RETRO, (sc.dur || sc.end) + 0.5));
   }
   function stop() {
     clearTimers(); retroStop(); musicDuck(false); started = false; ended = false; idx = -1;
