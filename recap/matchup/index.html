@@ -813,16 +813,39 @@
     if (!paused) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () { SFX.gap = 0; }); }
     return true;
   }
-  // ---- win probability: from the scoring order of this matchup (the margin and how much of the week's scoring is still to come), the way the hub's win chance works
-  var WPC = {}, WPSD = 33;
+  // ---- win probability: Rumble Central's model (rbWinChance, as in the hub's matchup card): the gap now plus what each starter is still expected to add
+  // (the pregame projection blended with his pace, "still to come" following his game's clock), spread by sqrt(points to come)
+  var WPC = {}, WIN_SD = { QB: 2.05, RB: 2.25, WR: 2.3, TE: 2.25, K: 1.85, DEF: 2.7 };
   function cdf(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
-  function wpOf(m, rem, last) { if (last) return m > 0.004 ? 100 : m < -0.004 ? 0 : 50; return 100 * cdf(m / (WPSD * Math.sqrt(Math.max(.03, rem)) + .8)); }
+  function blendP(act, pre, rem) {
+    if (rem <= 0) return act;
+    var pace = pre > 0 ? Math.max(0, act / pre) : 0, floor, k;
+    if (rem > 0.75) { floor = 0.90; k = 1.75; } else if (rem <= 0.25) { floor = 0.15; k = 1.40; } else { floor = 0.40; k = 1.10; }
+    return act + rem * pre * (floor + (1 - floor) * Math.exp(-k * pace));
+  }
+  function wpRem(sid, t) {   // share of the game left for this player at second t
+    var g = (TL.g || {})[(TL.tg || {})[(TL.tm || {})[sid] || sid]];
+    if (!g) return 1; if (g.end != null && t >= g.end) return 0;
+    var c = g.clk; if (!c || !c.length || t < c[0][0]) return 1;
+    var lo = 0, hi = c.length - 1; while (lo < hi) { var m = (lo + hi + 1) >> 1; if (c[m][0] <= t) lo = m; else hi = m - 1; } return c[lo][1] / 1000;
+  }
   function wpModel(own) {
-    var key = Object.keys(own).join(','); if (WPC[key]) return WPC[key];
+    var key = Object.keys(own).sort().join(','); if (WPC[key]) return WPC[key];
+    var sids = Object.keys(own), evs = {};
+    (TL.ev || []).forEach(function (e) { if (own[e[1]]) (evs[e[1]] = evs[e[1]] || []).push(e); });
+    var at = function (t) {   // -> chance (0..100) that side A wins, at second t
+      var d = 0, v = 0;
+      sids.forEach(function (sid) {
+        var act = 0; (evs[sid] || []).forEach(function (e) { if (e[0] <= t) act += e[2]; });
+        var pos = isDef(sid) ? 'DEF' : (NM[sid] || [])[1], rf = wpRem(sid, t); if (pos === 'DEF' && rf < 1) rf = 0;
+        var pre = Math.max(0, +(TL.pre || {})[sid] || 0), rem = rf > 0 ? Math.max(0, blendP(act, pre, rf) - act) : 0, sd = (WIN_SD[pos] || 2.3) * Math.sqrt(rem), sg = own[sid] === 'A' ? 1 : -1;
+        d += sg * (act + rem); v += sd * sd;
+      });
+      return 100 * (v <= 0 ? (d > 0.004 ? 1 : d < -0.004 ? 0 : 0.5) : cdf(d / Math.sqrt(v)));
+    };
     var ev = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || ''); }).slice().sort(function (x, y) { return x[0] - y[0]; });
-    var tot = ev.reduce(function (a, e) { return a + Math.abs(e[2]); }, 0) || 1, m = 0, done = 0, pts = [{ m: 0, wp: 50 }];
-    ev.forEach(function (e, i) { m += own[e[1]] === 'A' ? e[2] : -e[2]; done += Math.abs(e[2]); pts.push({ m: m, wp: wpOf(m, 1 - done / tot, i === ev.length - 1) }); });
-    return (WPC[key] = { ev: ev, pts: pts });
+    var pts = [{ wp: at(ev.length ? ev[0][0] - 1 : 0) }]; ev.forEach(function (e) { pts.push({ wp: at(e[0]) }); });
+    return (WPC[key] = { ev: ev, pts: pts, at: at });
   }
   function wpPlay(own, sid, sec, sec2) {
     var M = wpModel(own), k = -1, k2 = -1;
