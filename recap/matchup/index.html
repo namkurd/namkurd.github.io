@@ -67,6 +67,11 @@
   .vid .src { z-index: 3; }
   .vid .retro { display: none; position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
   .vid.rt .retro { display: block; } .vid.rt .yt { display: none; }
+  .vid.rt .src { display: none; }
+  /* a pixel replay: the card shrinks to a slim strip so the picture gets the room, as large as a YouTube clip */
+  .vid.rt ~ #cards .card { grid-template-columns: 6px 44px minmax(0, 1fr); min-height: 0; } .vid.rt ~ #cards .card .hs { width: 44px; min-height: 0; }
+  .vid.rt ~ #cards .card .tx { padding: 4px 8px; gap: 0; } .vid.rt ~ #cards .card .who { font-size: .55rem; } .vid.rt ~ #cards .card .pl { font-size: .95rem; }
+  .vid.rt ~ #cards .card .wt { font-size: .62rem; } .vid.rt ~ #cards .card .pts { font-size: .7rem; margin-top: 1px; padding: 0 6px; } .vid.rt ~ #cards .card .cum { font-size: .65rem; } .vid.rt ~ #cards .card .td { font-size: .6rem; }
   .vid .src { position: absolute; left: 0; bottom: 0; background: #000000b0; color: var(--cream); font-size: .8rem; padding: 2px 8px; letter-spacing: .04em; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
   .card { background: var(--ink); border-bottom: 3px solid var(--gold); box-shadow: 0 8px 22px -10px #000; display: grid; grid-template-columns: 8px 110px minmax(0, 1fr); min-height: 130px; }
   .vid.on ~ #cards .card { grid-template-columns: 8px 80px minmax(0, 1fr); min-height: 96px; } .vid.on ~ #cards .card .hs { width: 80px; min-height: 96px; }
@@ -189,6 +194,9 @@
     .vid.on ~ #cards .card { grid-template-columns: 8px 76px minmax(0, 1fr); min-height: 0; } .vid.on ~ #cards .card .hs { width: 76px; min-height: 0; }
     .vid.on ~ #cards .card .tx { padding: 8px 12px; gap: 2px; }
     .vid.on ~ #cards .card .pl { font-size: 1.6rem; } .vid.on ~ #cards .card .wt { font-size: 1.1rem; } .vid.on ~ #cards .card .pts { font-size: 1.2rem; } .vid.on ~ #cards .card .cum { font-size: 1.1rem; }
+    .vid.rt ~ #cards .card { grid-template-columns: 6px 44px minmax(0, 1fr); min-height: 0; } .vid.rt ~ #cards .card .hs { width: 44px; min-height: 0; }
+    .vid.rt ~ #cards .card .tx { padding: 4px 8px; gap: 0; } .vid.rt ~ #cards .card .who { font-size: .6rem; } .vid.rt ~ #cards .card .pl { font-size: 1rem; } .vid.rt ~ #cards .card .wt { font-size: .66rem; } .vid.rt ~ #cards .card .pts { font-size: .75rem; margin-top: 1px; padding: 0 6px; } .vid.rt ~ #cards .card .cum { font-size: .7rem; }
+    .seg.cram .vid.rt { width: min(100%, calc((100cqh - 64px) * 16 / 9)); }
     .meanwhile .smh { font-size: 1rem; padding: 5px 12px; }
     .meanwhile .sm { grid-template-columns: 4px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 0; font-size: 1.25rem; padding: 6px 12px 6px 0; }
     .meanwhile .sm i { grid-row: 1 / span 2; } .meanwhile .sm b { grid-column: 2; grid-row: 1; overflow: hidden; text-overflow: ellipsis; } .meanwhile .sm em { grid-column: 3; grid-row: 1; }
@@ -526,18 +534,18 @@
   function clearTimers() { clearTimeout(timer); clearTimeout(clipWatch); timer = clipWatch = 0; }
   // ---- the pixel replay: a big play with no clip is re-enacted 8-bit style (retro.js) in the video frame. An illustration, labelled so.
   var retroEnd = null;
-  function retroStop() { if (retroEnd) { retroEnd(); retroEnd = null; } $('vid').classList.remove('rt'); }
+  function retroStop() { if (retroEnd) { retroEnd(); retroEnd = null; } $('vid').classList.remove('rt'); $('vid').style.borderColor = ''; }
   function retroOf(m) {
     if (!window.DTFRetro || m.group || m.clips.length) return null;
     var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
     if (!p || !(BIG.test(p.label) || Math.abs(p.pts) >= 4 || /(\d+)\s*yd/.test(p.label) && +/(\d+)\s*yd/.exec(p.label)[1] >= 15)) return null;
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { l: (g.game || '').replace('@', ' @ '), r: p.clk || '', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { l: (g.game || '').replace('@', ' @ '), r: p.clk || '', who: (p.side === 'A' ? A : B).name, col: getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
   function retroPlay(i, sc) {
     $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held');
-    $('vsrc').textContent = 'Pixel replay \u00b7 not real footage';
+    $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
     retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
     asCard(i, Math.max(RETRO, (sc.dur || sc.end) + 0.5));
   }
@@ -563,7 +571,7 @@
     $('wday').textContent = dayAt(m.sec); $('wgame').textContent = (g ? g.replace('@', ' @ ') : '') + (clk ? ' \u00b7 ' + clk : '');
     $('cards').innerHTML = (m.group ? groupCard(m) : m.plays.map(card).join('')) + (m.film && !m.clips.length ? '<a class="film" href="' + esc(m.film) + '" target="_blank" rel="noopener">\u25B6 Film of this play on YouTube</a>' : '');
     fitNames();
-    $('mw').classList.remove('dense'); $('seg').classList.remove('cram'); $('mw').innerHTML = smallHtml(m.before.ev); requestAnimationFrame(fitSeg);
+    $('mw').classList.remove('dense'); $('seg').classList.remove('cram'); smallMax = retroOf(m) ? SMALL_RETRO : SMALL_MAX; $('mw').innerHTML = smallHtml(m.before.ev); requestAnimationFrame(fitSeg);
     $('clock').textContent = (i + 1) + '/' + mainN;
     playOrCard(i, s);
   }
@@ -592,7 +600,7 @@
     } else { var sc = retroOf(m); if (sc) retroPlay(i, sc); else asCard(i); if (nx && seq.indexOf(nx) - i <= 3) prepare(nx); }
   }
   // ---- the smaller plays since the last screen: one line per player, what kind of plays and how much they added
-  var SMALL_MAX = 5;
+  var SMALL_MAX = 5, SMALL_RETRO = 9, smallMax = SMALL_MAX;   // a pixel replay has room for more of them
   function kindOf(lab) {
     var m = /^(-?\d+) yd (run|catch|pass|field goal)\b/i.exec(lab || '');
     if (m) return { k: m[2].toLowerCase(), y: +m[1] };
@@ -609,7 +617,7 @@
     });
     return order.filter(function (r) { return Math.abs(r.pts) >= 0.05; }).sort(function (a, b) { return Math.abs(b.pts) - Math.abs(a.pts); });
   }
-  function smallLines(ev) { var n = smallRows(ev).length; return Math.min(n, SMALL_MAX + (n > SMALL_MAX ? 1 : 0)); }
+  function smallLines(ev) { var n = smallRows(ev).length; return Math.min(n, smallMax + (n > smallMax ? 1 : 0)); }
   function kp(k) { var i = ['pass', 'run', 'catch', 'field goal'].indexOf(k); return i < 0 ? 9 : i; }
   function smallHtml(ev) {
     var rows = smallRows(ev); if (!rows.length) return '';
@@ -618,7 +626,7 @@
       if (KW[k]) return x.n + ' ' + KW[k][x.n === 1 ? 0 : 1] + (x.has && k !== 'field goal' ? ', ' + x.y + ' yds' : '');
       return (x.n > 1 ? x.n + '\u00d7 ' : '') + k;
     }
-    var shown = rows.slice(0, SMALL_MAX), rest = rows.slice(SMALL_MAX);
+    var shown = rows.slice(0, smallMax), rest = rows.slice(smallMax);
     var h = '<div class="smh">Since the last play</div>' + shown.map(function (r) {
       return '<div class="sm ' + r.side + '"><i></i><b>' + esc(nameOf(r.sid)) + '</b><span>' + esc(r.ks.slice().sort(function (x, y) { return kp(x) - kp(y); }).map(function (k) { return part(k, r.k[k]); }).join(' \u00b7 ')) + '</span><em class="' + (r.pts < 0 ? 'neg' : '') + '">' + sgn(r.pts) + '</em></div>';
     }).join('');

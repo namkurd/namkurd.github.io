@@ -12,6 +12,26 @@
     PHI: ['#004C54', '#A5ACAF'], PIT: ['#101820', '#FFB612'], SF: ['#AA0000', '#B3995D'], SEA: ['#002244', '#69BE28'], TB: ['#D50A0A', '#34302B'],
     TEN: ['#0C2340', '#4B92DB'], WAS: ['#5A1414', '#FFB612'] };
   function colors(t) { return TEAMC[t] || ['#dddddd', '#444444']; }
+  var HELM = { GB: '#FFB612', NO: '#D3BC8D', DAL: '#869397', LV: '#A5ACAF', SF: '#B3995D', IND: '#ECECEC', PIT: '#101820', PHI: '#004C54', TB: '#8f8a85', DEN: '#002244', LAC: '#FFC20E', JAX: '#101820', ATL: '#111111', CAR: '#101820', CIN: '#111111', NE: '#C0C4C8', NYJ: '#125740', WAS: '#5A1414', DET: '#B0B7BC', CHI: '#0B162A', HOU: '#03202F', MIA: '#FC4C02', ARI: '#111111', SEA: '#002244' };
+  function lum(h) { var n = parseInt(h.slice(1, 7), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; }
+  // team logos from Sleeper's CDN, loaded once: a 5-pixel one for the helmets, chunky bigger ones painted on the field
+  var LOGOS = {};
+  function logo(t, cb) {
+    var L = LOGOS[t];
+    if (!L) {
+      L = LOGOS[t] = { ok: false, cbs: [], img: new Image(), big: {} };
+      L.img.onload = function () { L.ok = true; var c = document.createElement('canvas'); c.width = 5; c.height = 5; var g = c.getContext('2d'); g.drawImage(L.img, 0, 0, 5, 5); L.small = c; L.cbs.forEach(function (f) { f(); }); L.cbs = []; };
+      L.img.src = 'https://sleepercdn.com/images/team_logos/nfl/' + t.toLowerCase() + '.png';
+    }
+    if (!L.ok && cb) L.cbs.push(cb);
+    return L;
+  }
+  function chunky(L, px, up) {   // the logo squeezed to px pixels and blown back up with hard edges
+    var key = px + 'x' + up; if (L.big[key]) return L.big[key];
+    var c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(L.img, 0, 0, px, px);
+    var o = document.createElement('canvas'); o.width = o.height = px * up; var g = o.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, px * up, px * up);
+    return L.big[key] = o;
+  }
 
   // ---- a 5x5 pixel font (rows of 5 bits, 16 = left)
   var FONT = { A: [14, 17, 31, 17, 17], B: [30, 17, 30, 17, 30], C: [15, 16, 16, 16, 15], D: [30, 17, 17, 17, 30], E: [31, 16, 30, 16, 31], F: [31, 16, 30, 16, 16], G: [15, 16, 19, 17, 15], H: [17, 17, 31, 17, 17], I: [31, 4, 4, 4, 31], J: [7, 2, 2, 18, 12], K: [18, 20, 24, 20, 18], L: [16, 16, 16, 16, 31], M: [17, 27, 21, 17, 17], N: [17, 25, 21, 19, 17], O: [14, 17, 17, 17, 14], P: [30, 17, 30, 16, 16], Q: [14, 17, 21, 18, 13], R: [30, 17, 30, 18, 17], S: [15, 16, 14, 1, 30], T: [31, 4, 4, 4, 4], U: [17, 17, 17, 17, 14], V: [17, 17, 17, 10, 4], W: [17, 17, 21, 27, 17], X: [17, 10, 4, 10, 17], Y: [17, 10, 4, 4, 4], Z: [31, 2, 4, 8, 31], 0: [14, 19, 21, 25, 14], 1: [4, 12, 4, 4, 14], 2: [30, 1, 14, 16, 31], 3: [30, 1, 6, 1, 30], 4: [18, 18, 31, 2, 2], 5: [31, 16, 30, 1, 30], 6: [14, 16, 30, 17, 14], 7: [31, 1, 2, 4, 4], 8: [14, 17, 14, 17, 14], 9: [14, 17, 15, 1, 14], '!': [4, 4, 4, 0, 4], "'": [4, 4, 0, 0, 0], '-': [0, 0, 14, 0, 0], '+': [0, 4, 14, 4, 0], '.': [0, 0, 0, 0, 4], ' ': [0, 0, 0, 0, 0], ':': [0, 4, 0, 4, 0], '@': [14, 17, 23, 22, 15], '&': [12, 18, 13, 18, 13] };
@@ -62,7 +82,9 @@
   function scene(lab, offT, defT, ourIsDef, hud) {
     var K = kind(lab); if (!K) return null;
     var R = rng(hash(lab + '|' + offT + defT)), pick = function (a) { return a[Math.floor(R() * a.length)]; };
-    var S = { actors: [], ball: [], texts: [], poses: [], off: colors(offT), def: colors(defT), end: 3.2, hud: hud || null, td: !!K.td || K.k === 'fg' };
+    var S = { actors: [], ball: [], texts: [], poses: [], off: colors(offT), def: colors(defT), end: 3.2, hud: hud || null, td: !!K.td || K.k === 'fg', offT: offT, defT: defT };
+    S.home = hud && hud.l ? String(hud.l).split('@')[1] : null; if (S.home) { S.home = S.home.trim(); logo(S.home, function () { S.fieldImg = null; }); }
+    var reField = function () { S.fieldImg = null; }; logo(offT, reField); logo(defT, reField);
     var A = function (o, p, hl) { var a = { o: o, p: p, hl: !!hl }; S.actors.push(a); return a; };
     var C = function (o, x, y, react, spd) { var a = { o: o, p: [[0, x, y]], chase: { x: x, y: y, r: react, v: spd } }; S.actors.push(a); return a; };
     var P = function (a, t0, t1, p) { S.poses.push({ a: a, t0: t0, t1: t1, p: p }); };
@@ -160,7 +182,7 @@
       S.end = te3 + (K.td ? 1.5 : 0.9);
     } else if (K.k === 'ret') {
       // a punt, kickoff or fumble run back: the returner (ours) catches it deep and the coverage is too late
-      if (ourIsDef) { var sw = S.off; S.off = S.def; S.def = sw; }   // a defender who scores: our team is the one returning
+      if (ourIsDef) { var sw = S.off; S.off = S.def; S.def = sw; sw = S.offT; S.offT = S.defT; S.defT = sw; }   // a defender who scores: our team is the one returning
       var ry = K.y, sx = K.td ? clamp(110 - ry, 6, 90) : clamp(100 - ry - 12, 8, 60), tcr = K.loose ? 0.5 : 0.9, ter = Math.min(3.0, tcr + 0.25 + ry * 0.024), endR = K.td ? 112.5 : sx + ry;
       var rz = [[0, sx, 26.5], [tcr, sx, 26.5], [tcr + (ter - tcr) * .35, sx + (endR - sx) * .35, 26.5 + 5 * pick([-1, 1])], [tcr + (ter - tcr) * .7, sx + (endR - sx) * .7, 24 + R() * 5], [ter, endR, K.td ? 22 + R() * 8 : 25]];
       var ret = A(true, rz, true);
@@ -233,6 +255,12 @@
       var x0 = X(z[0]), w = X(z[0] + 10) - x0, h = Y(53.3) - Y(0);
       g.fillStyle = '#ffffff1c'; for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) if (((xx + yy) % 14) < 4) g.fillRect(x0 + xx, Y(0) + yy, 1, 1);
     });
+    [[0, S.offT, -Math.PI / 2], [110, S.defT, Math.PI / 2]].forEach(function (z) {   // the team's name painted in its end zone, with its logo either side
+      var nm = String(z[1] || ''), tw = nm.length * 6 + 2, tcv = document.createElement('canvas'); tcv.width = tw; tcv.height = 7; text(tcv.getContext('2d'), nm, tw / 2, 1, 1, '#ffffffe6', true, true);
+      g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, (Y(0) + Y(53.3)) / 2); g.rotate(z[2]); g.imageSmoothingEnabled = false; g.scale(4.5, 4.5); g.drawImage(tcv, -tw / 2, -3.5); g.restore();
+      var L = LOGOS[z[1]]; if (L && L.ok) [8, 45.3].forEach(function (yy) { var im = chunky(L, 24, 2); g.drawImage(im, (X(z[0]) + X(z[0] + 10)) / 2 - im.width / 2, Y(yy) - im.height / 2); });
+    });
+    var HL = S.home && LOGOS[S.home]; if (HL && HL.ok) { var hm = chunky(HL, 32, 2); g.globalAlpha = .9; g.drawImage(hm, X(60) - hm.width / 2, Y(26.65) - hm.height / 2); g.globalAlpha = 1; }   // the home logo at midfield
     var rnd = 7; function r() { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; }
     for (var n = 0; n < fw * fh / 9; n++) { g.fillStyle = r() < .5 ? '#00000014' : '#ffffff12'; g.fillRect(Math.floor(r() * fw), Math.floor(r() * fh), 1, 1); }
     g.fillStyle = '#f4f4ee';
@@ -285,6 +313,7 @@
     // helmet with a shine, a stripe, and a face mask on the side they face
     R(k.helmet, -3, -18 + lo, 6, 5); R(shade(k.helmet, .7), -3, -14 + lo, 6, 1); R(shade(k.helmet, 1.6), dir > 0 ? -2 : 1, -17 + lo, 1, 1);
     R(k.stripe, -1, -18 + lo, 1, 3);
+    if (k.logo && k.logo.ok) { g.drawImage(k.logo.small, x + (dir > 0 ? -1 : -3), y - 17 + lo, 4, 4); }   // the team's logo on the helmet
     R(k.skin, dir > 0 ? 2 : -3, -16 + lo, 1, 2); R('#c8c8c8', dir > 0 ? 3 : -4, -16 + lo, 1, 3);
     if (hl && Math.floor(t * 4) % 2 === 0) { R('#ffd23f', -3, -25, 7, 1); R('#ffd23f', -2, -24, 5, 1); R('#ffd23f', -1, -23, 3, 1); R('#ffd23f', 0, -22, 1, 1); }   // our player: a blinking arrow
   }
@@ -303,7 +332,10 @@
     // players, back to front
     var list = S.actors.map(function (a, i) {
       var p = where(S, a, t);
-      if (!a.kit) a.kit = { shirt: a.o ? S.off[0] : '#f2f2f2', helmet: a.o ? S.off[1] === '#FFFFFF' ? '#e8e8e8' : S.off[1] : S.def[0], stripe: a.o ? S.off[0] : '#f2f2f2', pants: a.o ? S.off[1] : S.def[0], num: a.o ? '#ffffff' : S.def[0], skin: SKIN[(i * 7 + 3) % SKIN.length], no: [12, 81, 55, 64, 72, 77, 61, 88, 11, 26, 94, 52, 21, 33, 24, 98, 90, 50, 31, 43, 23, 8][i % 22] };
+      if (!a.kit) {
+        var tm = a.o ? S.offT : S.defT, pc = a.o ? S.off : S.def, home = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : a.o ? '#e6e6e6' : pc[0];
+        a.kit = { shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[(i * 7 + 3) % SKIN.length], no: [12, 81, 55, 64, 72, 77, 61, 88, 11, 26, 94, 52, 21, 33, 24, 98, 90, 50, 31, 43, 23, 8][i % 22], logo: LOGOS[tm] };
+      }
       return { a: a, x: p.x, y: p.y, mv: p.mv };
     }).sort(function (u, v) { return u.y - v.y; });
     list.forEach(function (q) {
@@ -333,7 +365,9 @@
       var col = x.flash && Math.floor(t * 6) % 2 ? '#ffffff' : '#ffd23f';
       text(g, x.s, W / 2, 22, Math.max(2, Math.min(3, Math.floor((W - 6) / (x.s.length * 6)))), col, true);
     });
-    if (S.hud && S.hud.cap) { g.fillStyle = '#0a0a12e8'; g.fillRect(0, H - 11, W, 11); g.fillStyle = '#ffd23f'; g.fillRect(0, H - 11, W, 1); text(g, S.hud.cap.slice(0, 41), 4, H - 8, 1, '#ffffff', false, true); }   // who and what
+    if (S.hud && S.hud.cap) { g.fillStyle = '#0a0a12e8'; g.fillRect(0, H - 11, W, 11); g.fillStyle = '#ffd23f'; g.fillRect(0, H - 11, W, 1); var wh = S.hud.who ? String(S.hud.who).toUpperCase().slice(0, 9) : '', ww = wh ? wh.length * 6 + 7 : 0;
+      if (wh) { g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(0, H - 10, ww, 10); text(g, wh, 4, H - 8, 1, '#ffffff', false, false); }
+      text(g, S.hud.cap.slice(0, Math.floor((W - ww - 8) / 6)), ww + 4, H - 8, 1, '#ffffff', false, true); }   // who and what
   }
 
   function play(canvas, S, isPaused) {
