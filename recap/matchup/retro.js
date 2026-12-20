@@ -60,10 +60,10 @@
   if (typeof fetch === 'function') fetch('/data/teamstyle.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) { TS = j; HELMC = {}; } }).catch(function () {});
   function helmetCanvas(tm, big) {   // big: 20 x 18 for banners; small: 13 x 12 to be a player's head. Faces right; the face is carved out (transparent) for a head to show through
     var key = tm + (big ? 'L' : 'S') + (TS ? '+' : ''); if (HELMC[key]) return HELMC[key];
-    var D = TEAMD[tm] || [HELM[tm] || colors(tm)[0], MOT.none, colors(tm)[1]], sh = D[0], pc = colors(tm), mk = TEAMH[tm] || '#e4e8ee', INK = '#0d1018';
-    var w = big ? 20 : 11, h = big ? 18 : 10, c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2; var g = c.getContext('2d'), x, y;
+    var D = TEAMD[tm] || [HELM[tm] || colors(tm)[0], MOT.none, colors(tm)[1]], sh = D[0], pc = colors(tm), mk = TEAMH[tm] || '#cfd5de', INK = '#0d1018';
+    var w = big ? 20 : 12, h = big ? 18 : 10, c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2; var g = c.getContext('2d'), x, y;
     var cx = (w - 1) * .46, cy = (h - 1) * .46, rx = (w - 1) * .5, ry = (h - 1) * .5;
-    var carveX = Math.round(w * .62), carveY = Math.round(h * .46), carveB = Math.round(h * .92);
+    var carveX = Math.round(w * (big ? .62 : .54)), carveY = Math.round(h * (big ? .46 : .36)), carveB = Math.round(h * .92);
     var inside = function (px, py) { if (px < 0 || py < 0 || px >= w || py >= h) return false; var dx = (px - cx) / rx, dy = (py - cy) / ry; if (py > h * .72 && px < w * .22) return false; if (px >= carveX && py >= carveY && py <= carveB) return false; return dx * dx + dy * dy <= 1.02; };
     var dome = function (px, py) { var dx = (px - cx) / rx, dy = (py - cy) / ry; return dx * dx + dy * dy <= 1.02 && !(py > h * .72 && px < w * .22); };
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (inside(x, y)) {
@@ -85,13 +85,13 @@
         var col = ch === 'a' ? D[2] : ch === 'b' ? D[3] || '#ffffff' : ch === 'c' ? D[6] || '#00a0e0' : null; if (col && inside(dx0 + rx2, dy0 + ry2)) { g.fillStyle = col; g.fillRect(dx0 + rx2 + 1, dy0 + ry2 + 1, 1, 1); } }
     }
     // ear hole
-    g.fillStyle = shade(sh, .45); g.fillRect(Math.round(w * .52) + 1, Math.round(h * .5) + 1, big ? 2 : 1, big ? 3 : 2);
+    g.fillStyle = shade(sh, .45); var ehx = Math.round(w * (big ? .52 : .4)); g.fillRect(ehx + 1, Math.round(h * .5) + 1, big ? 2 : 1, big ? 3 : 2);
     // ink outline
     for (y = -1; y <= h; y++) for (x = -1; x <= w; x++) if (!inside(x, y) && (inside(x - 1, y) || inside(x + 1, y) || inside(x, y - 1) || inside(x, y + 1))) { g.fillStyle = INK; g.fillRect(x + 1, y + 1, 1, 1); }
     // the mask: bars across the carved face and a bar down the front that sticks out past the shell
     var mx0 = carveX - 1, my0 = carveY, mb = carveB, mw = w - mx0;
-    g.fillStyle = INK; g.fillRect(mx0 + 1, my0 + 1, mw + 1, 1); g.fillRect(mx0 + 1, mb + 2, mw + 1, 1);
-    g.fillStyle = mk; var ys = big ? [my0 + 1, Math.round((my0 + mb) / 2) + 1, mb + 1] : [my0 + 1, mb]; ys.forEach(function (yy) { g.fillRect(mx0 + 1, yy, mw + 1, 1); }); g.fillRect(w, my0 + 1, 1, mb - my0 + 1); g.fillRect(mx0 + Math.round(mw * .45) + 1, my0 + 1, 1, mb - my0 + 1);
+    g.fillStyle = INK; if (big) g.fillRect(mx0 + 1, my0 + 1, mw + 1, 1); else g.fillRect(mx0 + 3, my0 + 1, mw - 1, 1); g.fillRect(mx0 + 1, mb + 2, mw + 1, 1);
+    g.fillStyle = mk; var ys = big ? [my0 + 1, Math.round((my0 + mb) / 2) + 1, mb + 1] : [mb]; ys.forEach(function (yy) { g.fillRect(mx0 + 1, yy, mw + 1, 1); }); if (!big) { g.fillStyle = shade(mk, .8); g.fillRect(mx0 + 3, my0 + 4, mw - 1, 1); g.fillStyle = mk; } g.fillRect(w, my0 + 1, 1, mb - my0 + 1); if (big) g.fillRect(mx0 + Math.round(mw * .45) + 1, my0 + 1, 1, mb - my0 + 1);
     g.fillStyle = INK; g.fillRect(w + 1, my0 + 1, 1, mb - my0 + 2);
     return HELMC[key] = c;
   }
@@ -218,6 +218,10 @@
         else if (kd === 'out') { q(0.95, d * .75, y); q(1.7, d * .75 + .5, y + so * 6); }
         else if (kd === 'dig') { q(1.0, d * .85 + 2, y); q(1.8, d * .85 + 3, y + iw * 8); q(2.6, d * .85 + 3.5, y + iw * 14); }
         else if (kd === 'curl') { q(1.0, d * .8, y); q(1.5, d * .8 - 2.2, y + iw * .8); }
+        else if (kd === 'comeback') { q(1.2, d + 1.5, y + so * 1); q(1.75, d - 3, y + so * 3.5); }
+        else if (kd === 'drag') { q(0.7, 2, y + iw * 3); q(1.6, 3, y + iw * 12); q(2.4, 3.5, y + iw * 20); }
+        else if (kd === 'whip') { q(0.5, 2.5, y + iw * 2.5); q(0.9, 2.8, y + iw * 3); q(1.5, 3, y + so * 5); }
+        else if (kd === 'stutter') { q(0.8, d * .35, y + so * .2); q(1.0, d * .35 + .4, y + so * .6); q(2.6, d + 17, y + so * 1.2); }
         else if (kd === 'flat') { q(0.9, 1, y + so * 4); q(1.7, 1.5, y + so * 9); }
         else if (kd === 'cross') { q(0.8, 3.5, y + iw * 5); q(1.8, 4.5, y + iw * 15); q(2.6, 5, y + iw * 22); }
         else if (kd === 'cross2') { q(1.0, 7, y + iw * 5); q(2.0, 8, y + iw * 15); q(2.8, 8.5, y + iw * 20); }
@@ -232,10 +236,13 @@
         verticals: { wide: 'go', slot: 'seam', far: 'go', te: 'seam', slot2: 'go', te2: 'seam' }, levels: { wide: 'dig', slot: 'cross', far: 'go', te: 'out', slot2: 'cross', te2: 'flat' },
         flood: { wide: 'go', slot: 'out', far: 'curl', te: 'flat', slot2: 'corner', te2: 'flat' }, stick: { te: 'stick', slot: 'flat', wide: 'go', far: 'curl', slot2: 'flat', te2: 'flat' },
         spacing: { wide: 'curl', slot: 'stick', far: 'curl', te: 'stick', slot2: 'stick', te2: 'stick' }, dagger: { slot: 'dig', wide: 'go', far: 'post', te: 'flat', slot2: 'seam', te2: 'flat' },
-        postwheel: { slot: 'post', wide: 'wheel', far: 'go', te: 'stick', slot2: 'wheel', te2: 'stick' }, screen: { wide: 'block', far: 'block', slot: 'block', te: 'block', slot2: 'block', te2: 'block' }
+        postwheel: { slot: 'post', wide: 'wheel', far: 'go', te: 'stick', slot2: 'wheel', te2: 'stick' },
+        yankee: { wide: 'post', far: 'dig', slot: 'seam', te: 'flat', slot2: 'drag', te2: 'flat' }, curlflat: { wide: 'curl', far: 'curl', slot: 'flat', slot2: 'flat', te: 'stick', te2: 'flat' },
+        drive: { wide: 'dig', far: 'go', slot: 'drag', slot2: 'stick', te: 'flat', te2: 'flat' }, sail: { wide: 'go', slot: 'corner', far: 'out', te: 'flat', slot2: 'out', te2: 'flat' },
+        snag: { wide: 'corner', slot: 'stick', far: 'flat', te: 'flat', slot2: 'curl', te2: 'stick' }, whipc: { wide: 'whip', slot: 'drag', far: 'comeback', te: 'stick', slot2: 'whip', te2: 'flat' }, screen: { wide: 'block', far: 'block', slot: 'block', te: 'block', slot2: 'block', te2: 'block' }
       }, CR = CONC[opt.concept] || null;
       var route = function (y, d, dy, pos, dx, tag) {   // a receiver who is not the target: the concept's route for his spot, or a random one
-        var kd = CR && CR[tag] ? CR[tag] : br('r' + Math.round(y), [['orig', 2], ['go', 1], ['curl', 1], ['out', 1], ['dig', 1]]);
+        var kd = CR && CR[tag] ? CR[tag] : br('r' + Math.round(y), [['go', 1], ['curl', 1], ['out', 1], ['dig', 1], ['comeback', .6], ['stutter', .5], ['drag', .5]]);
         A(true, rpath(kd, y, d, dx || 0), false, pos);
       };
       // the formation subtype decides where the skill players line up (the target keeps his own spot and nobody is stacked on him)
@@ -324,7 +331,10 @@
     var posMap = { QB: 'qb', RB: 'rb', WR: 'wr', TE: 'te' }, mp = hud && hud.pos || '';
     // how a scorer celebrates: arms up, a dance, or spiking the ball (the ball leaves his hands and bounces)
     var celebrate = function (a, t0, ball) {
-      var c = pick(['cheer', 'dance', 'flex', 'point', 'kneel', ball ? 'spike' : 'cheer', ball ? 'spike' : 'dance']);
+      var CEL = { qb: ['point', 'cradle', 'plane', 'pump', 'cheer'], rb: ['dance', 'flex', 'chest', 'pump', 'plane'], wr: ['dab', 'plane', 'dance', 'chest', 'pump', 'cradle'], te: ['flex', 'chest', 'clap', 'pump'], ol: ['flex', 'chest', 'clap'], dl: ['flex', 'chest', 'pump'], lb: ['flex', 'chest', 'plane', 'pump'], db: ['plane', 'dab', 'dance', 'chest'], sf: ['plane', 'dab', 'dance', 'chest'], k: ['cheer', 'point', 'flex', 'pump'], p: ['cheer', 'point'] };
+      var cl0 = CEL[a.pos] || ['cheer', 'dance', 'flex', 'point'], c = pick(cl0.concat(['kneel', ball ? 'spike' : 'cheer', ball ? 'spike' : 'cheer']));
+      var mates = S.actors.filter(function (z) { return z !== a && z.o === a.o && !z.chase && z.p.length; });   // his teammates join in a beat later
+      for (var mi = 0; mi < 4 && mates.length; mi++) { var mt = mates.splice(Math.floor(RB() * mates.length), 1)[0]; P(mt, t0 + 0.5 + RB() * 0.9, 99, pick(CEL[mt.pos] || ['cheer', 'flex'])); }
       if (c === 'spike' && ball) {
         var wp = at(a.p, t0 + 0.14), from = [wp.x + 0.6, wp.y], to = [wp.x + 3.4, wp.y + 1.4];
         ball.hold[ball.hold.length - 1][1] = t0 + 0.14; ball.fly.push([t0 + 0.14, t0 + 0.6, 4, from, to, 3.0, 0]); ball.rest = to;
@@ -386,9 +396,13 @@
         var sf = { slant: .3, flat: .1, angle: .3, out: .7, curl: .9, dig: .65, post: .6, cross: .2, corner: .75, wheel: .35, go: .97 }[rt]; if (sf == null) sf = .6;
         var sx0 = Math.max(depthOf + 2, los + 1), sxs = sx0 + (cx - sx0) * sf, ts = 0.25 + (tc - 0.25) * .6, sys = ws + (rel === 'in' ? inw * 1.6 : rel === 'out' ? -inw * 1.6 : 0) * (1 - 0.3 * sf) * rs;
         var pth = [[0, depthOf, ws], [0.25, sx0, ws], [ts, sxs, sys]];
+        if (['out', 'corner', 'post', 'dig', 'slant', 'curl'].indexOf(rt) >= 0 && brk === 'sharp') pth.push([ts + 0.07, sxs + (cx - sxs) * .06, sys + (rel === 'in' ? inw : -inw) * .3]);   // plants the outside foot and snaps off the route
+        if (['out', 'corner', 'post', 'dig'].indexOf(rt) >= 0 && brk === 'double') pth.push([ts + 0.12, sxs + (cx - sxs) * .12, sys + (rel === 'in' ? -inw : inw) * 2.2]);   // sells the other break first, then goes
+        if (rt === 'go' && gost === 'stutter') pth.splice(2, 0, [0.62, sx0 + (sxs - sx0) * .35, ws + side * .3], [0.8, sx0 + (sxs - sx0) * .4, ws + side * .7]);   // a stutter-step at the corner, then burns up the field
         if (jb) pth.push([ts + (tc - ts) * .45, sxs + (cx - sxs) * .3, sys - (rel === 'in' ? inw : -inw) * 1.1]);   // a head-and-shoulders fake before the break
         pth.push([tc, cx, cy]); return pth;
       };
+      var brk = br('brk', [['round', 2], ['sharp', 3], ['double', 1]]), gost = rt === 'go' ? br('gost', [['straight', 3], ['stutter', 1.4]]) : 'straight';
       var wjab = rt !== 'go' && rt !== 'flat' && br('jab', [[0, 3], [1, 1.3]]) ? 1 : 0, wpath;
       if (rt === 'screen') wpath = [[0, depthOf, ws], [0.4, los - 3, ws + (cy - ws) * .5], [tc, cx, cy]];
       else {
@@ -398,7 +412,9 @@
       if (yacm !== 'up' && te - tc > 0.3) wpath.push([tc + (te - tc) * .45, cx + (endX - cx) * .4, cy + awayD * 2.2]);   // after the catch he works away from the corner's leverage
       wpath.push([te, endX, ey]);
       var wr = A(true, wpath, !K.qb && !ourIsDef, posMap[rpos] || 'wr'); wr.role = K.qb ? 'mate' : 'main';
-      S.react = tt; S.concept = wpick(R, { slant: { mesh: 2, stick: 1.5, smash: 1 }, flat: { stick: 2, flood: 1.5 }, screen: { screen: 1 }, out: { smash: 2, flood: 1.5 }, curl: { smash: 2, spacing: 1.5 }, dig: { levels: 2, dagger: 1.5, mesh: 1 }, post: { dagger: 2, postwheel: 1.5, verticals: 1 }, go: { verticals: 2, flood: 1.2, smash: 1 }, cross: { mesh: 2, levels: 1.5 }, corner: { smash: 2, flood: 1.5 }, wheel: { postwheel: 2, flood: 1.5 }, angle: { stick: 2, spacing: 1.5 } }[rt] || { spacing: 1 });
+      S.react = tt; var cw = { slant: { mesh: 2, stick: 1.5, smash: 1 }, flat: { stick: 2, flood: 1.5 }, screen: { screen: 1 }, out: { smash: 2, flood: 1.5 }, curl: { smash: 2, spacing: 1.5 }, dig: { levels: 2, dagger: 1.5, mesh: 1 }, post: { dagger: 2, postwheel: 1.5, verticals: 1 }, go: { verticals: 2, flood: 1.2, smash: 1 }, cross: { mesh: 2, levels: 1.5 }, corner: { smash: 2, flood: 1.5 }, wheel: { postwheel: 2, flood: 1.5 }, angle: { stick: 2, spacing: 1.5 } }[rt] || { spacing: 1 };   // the concept leans on the depth of the catch: quick game, intermediate, deep shots
+      var tier = air <= 5 ? { stick: 3, mesh: 2, curlflat: 2, snag: 2, spacing: 1.5, screen: rt === 'screen' ? 3 : .2 } : air <= 13 ? { smash: 2, curlflat: 2, snag: 2, levels: 1.5, drive: 2, whipc: 1.2, spacing: 1 } : air <= 24 ? { dagger: 2, levels: 1.5, yankee: 2, drive: 1.5, sail: 2 } : { verticals: 3, postwheel: 2, yankee: 2, sail: 2, flood: 1.5 };
+      Object.keys(tier).forEach(function (kc) { cw[kc] = (cw[kc] || .3) * tier[kc]; }); S.concept = wpick(R, cw);
       line(los, Math.max(0.9, tt), algn === 'back' || playAct, fy, false, { concept: S.concept, T: tc, goal: K.td && y <= 3, qx: qx, skip: { back: 'rb', inline: 'te', slot: 'slot', wide: 'wide' }[algn], twoTE: twoTE && algn !== 'slot', form: form, avoid: ws, shot: shot });
       var cb1 = takeDef(algn === 'wide' ? 'db' : algn === 'slot' ? 'db' : 'lb', ws, function (x, y0) { return [[0, x, y0], [tc, cx + (dz ? 1.6 : -1.2), cy + (lev === 'in' ? inw : -inw) * (dz ? 0.6 : 1.1)], [te, endX - (K.td ? 6 : 1), ey - 1.2]]; });   // the man on him chases
       takeDef('sf', ey, function (x, y0) { return [[0, x, y0], [te, endX - (K.td ? 4 : 0.6), ey + (K.td ? 5 : -1.5)]]; });   // the safety closes in
@@ -411,7 +427,8 @@
       if (y - air >= 6) S.evade = { a: wr, t0: tc + 0.15, t1: te - 0.3 };
       S.ball = { hold: [[0, tt, qb], [tc, 99, wr]], fly: [[tt, tc, peakFor(ad * 0.8), null, null, RELEASE, HELD]] };
       S.down = K.td ? null : { a: wr, t: te }; if (!K.td) wrap(wr, te, y >= 12);
-      if (K.td) { tdText(te + 0.05, null, K.two); celebrate(wr, te, S.ball); slow(te - 0.5, te, 0.5); } else { S.texts.push({ t: te + 0.05, s: y + ' YD CATCH', big: true }); slow(tc - 0.2, tc + 0.2, 0.55); }
+      var yacN = Math.max(0, y - Math.round(air)); if (air >= 2 && te - tc > 0.45 && !K.two) S.texts.push({ t: tc + 0.05, s: Math.round(air) + ' YD IN THE AIR', big: true, until: te - 0.05 });   // where the catch is made: the air yards, then what he adds after it
+      if (K.td) { tdText(te + 0.05, null, K.two); celebrate(wr, te, S.ball); slow(te - 0.5, te, 0.5); } else { S.texts.push({ t: te + 0.05, s: yacN >= 2 ? y + ' YD (+' + yacN + ' YAC)' : y + ' YD CATCH', big: true }); slow(tc - 0.2, tc + 0.2, 0.55); }
       S.end = te + (K.td ? 1.5 : 0.9); S.key = wr; S.keyEnd = te;
       S.name = (playAct ? 'PLAY ACTION ' : '') + { screen: 'SCREEN PASS', flat: 'FLAT ROUTE', angle: 'ANGLE ROUTE', slant: 'SLANT', out: 'OUT ROUTE', curl: 'CURL ROUTE', dig: 'DIG ROUTE', post: 'POST ROUTE', cross: 'CROSSER', corner: 'CORNER ROUTE', wheel: 'WHEEL ROUTE', go: y >= 40 ? 'BOMB' : 'GO ROUTE' }[rt];
       S.formation = (FORMLAB[form] || (shot ? 'SHOTGUN TWINS' : 'UNDER CENTER')) + ' ' + (twoTE ? '12' : '11') + ' - ' + { back: 'BACK', inline: 'TIGHT END', slot: 'SLOT', wide: 'WIDE' }[algn] + ' / ' + String(S.concept).replace('postwheel', 'post-wheel').toUpperCase();
@@ -879,9 +896,17 @@
     else if (pose === 'flex') { var fl = Math.floor(t * 6) % 2; T = [0, -7]; lg = [[-14, 0], [14, 0]]; ar = [[92 + fl * 4, 88], [88 - fl * 4, 92]]; ex = fl ? 'yell' : 'grit'; }
     else if (pose === 'point') { var pu = Math.floor(t * 4) % 2; T = [-.6, -7]; lg = [[-12, 0], [12, 0]]; ar = [[-12, 24], [pu ? 160 : 140, 0]]; hd = [.6, -4.4]; ex = 'yell'; }
     else if (pose === 'signal') { var sg = Math.floor(t * 3) % 2; T = [0, -7]; lg = [[-16, 0], [18, 0]]; ar = [[-10, 40], [sg ? 160 : 145, 0]]; }
+    else if (pose === 'ready') { var rb0 = Math.floor(t * 2.2) % 2 ? .3 : 0; T = [3, -6.4 + rb0]; hd = [1.5, -4]; lg = [[30, -46], [22, -40]]; ar = [[46, 44 - rb0 * 10], [38, 52]]; ex = 'grit'; }
+    else if (pose === 'plane') { running = true; th = t * 18; lg = [[26 * ss(th), -(18 + 50 * mx(0, cs(th + .5)))], [26 * ss(th + Math.PI), -(18 + 50 * mx(0, cs(th + Math.PI + .5)))]]; T = [1.4 + ss(t * 5) * 1.2, -6.9]; ar = [[92, 4], [-88, 4]]; ex = 'yell'; }
+    else if (pose === 'dab') { var db0 = Math.floor(t * 2.4) % 2; T = [1, -7]; hd = [1.6, -3.7]; lg = [[-10, 0], [10, 0]]; ar = db0 ? [[104, 104], [152, 0]] : [[152, 0], [104, 104]]; ex = 'yell'; }
+    else if (pose === 'chest') { var ct = Math.floor(t * 5) % 2; T = [0, -7]; lg = [[-12, 0], [12, 0]]; ar = [[-8, 14], ct ? [34, 126] : [24, 132]]; ex = 'yell'; hd = [1.2, -4.3]; }
+    else if (pose === 'cradle') { var cr = ss(t * 5); T = [cr * 1.2, -7]; lg = [[-8, 0], [10, 0]]; ar = [[46 + cr * 8, 76], [40 - cr * 8, 82]]; ex = 'yell'; }
+    else if (pose === 'clap') { var cl = Math.floor(t * 6) % 2; T = [0, -7]; lg = [[-8, 0], [8, 0]]; ar = [[66 + cl * 12, 84], [72 + cl * 10, 78]]; ex = 'yell'; }
+    else if (pose === 'pump') { var pm = Math.floor(t * 5) % 2; T = [0, -7]; lg = [[-12, 0], [12, 0]]; ar = [[-10, 24], [pm ? 168 : 138, pm ? 0 : 40]]; ex = 'yell'; }
+    else if (pose === 'stretch') { var st = ss(t * 3); T = [st * 1.6, -7]; lg = [[-16, 0], [16, 0]]; ar = [[164, 0], [172, 0]]; }
     else if (pose === 'stagger') { var sk = ss(t * 12); T = [-2.4, -6.7]; lg = [[24 + sk * 8, -20], [-20 - sk * 8, -30]]; ar = [[-76, 20], [116, 24]]; ex = 'shock'; }
     // proportions: a team helmet for a head (about a third of the height), broad shoulder pads tapering to a narrow waist, thick thighs, long shins, real hands
-    T = [T[0] * 1.15, T[1] * 1.3]; hd = [hd[0] * .4 + .8, -3.6 + (hd[1] + 4) * .4];
+    T = [T[0] * 1.15, T[1] * 1.3]; hd = [hd[0] * .4 + .6, -6.4 + (hd[1] + 4) * .4];
     var K0 = JP(0, 0, lg[0][0], 5.3), F0 = JP(K0[0], K0[1], lg[0][0] + lg[0][1], 5.5), K1 = JP(0, 0, lg[1][0], 5.3), F1 = JP(K1[0], K1[1], lg[1][0] + lg[1][1], 5.5);
     var hy = -Math.max(F0[1], F1[1]); hy = Math.max(-12, Math.min(-3, hy));
     var S = [T[0], hy + T[1]], HIP = [0, hy], CC = [S[0] + hd[0], S[1] + hd[1]];
@@ -892,7 +917,7 @@
       F(near ? SH : shade(SH, .78), ft[0] - 1.5, ft[1] - 2, 5, 2); if (near) { F('#ffffff66', ft[0] + 1.5, ft[1] - 2, 1, 1); F(shade(SH, .5), ft[0] - 1.5, ft[1] - 1, 5, 1); }
     };
     var arm = function (a, b, col, near) {
-      var sh = [S[0] + (near ? 1 : -1) * 0, S[1] + 1], el = JP(sh[0], sh[1], a, 4), hn = JP(el[0], el[1], a + b, 3.7), sk = near ? k.skin : shade(k.skin, .85);
+      var sh = [S[0] + (near ? 1 : -1) * 0, S[1] + 1], el = JP(sh[0], sh[1], a, 5), hn = JP(el[0], el[1], a + b, 4.6), sk = near ? k.skin : shade(k.skin, .85);
       LN(lk.sleeve ? col : sk, sh[0], sh[1], el[0], el[1], 2); LN(lk.sleeve ? col : sk, el[0], el[1], hn[0], hn[1], 2);
       LN(col, sh[0], sh[1], sh[0] + (el[0] - sh[0]) * .45, sh[1] + (el[1] - sh[1]) * .45, 3);   // the jersey sleeve
       F(lk.glove || sk, hn[0] - 1, hn[1] - 1, 3, 3); if (lk.tape) F('#f4f4ee', el[0] + (hn[0] - el[0]) * .3 - 1, el[1] + (hn[1] - el[1]) * .3 - 1, 2, 1); return hn;
@@ -914,19 +939,20 @@
     else if (lk.hair === 'dreads') { F(hc, hx - 1, hy2 + 7, 3, 3); F(hc, hx - 2, hy2 + 8, 1, 5 + wob); F(hc, hx, hy2 + 9, 1, 4 - wob); F(hc, hx + 1, hy2 + 9, 1, 3 + wob); }
     else if (lk.hair === 'long') { F(hc, hx - 1, hy2 + 6, 3, 8); F(hc, hx - 2 - wob, hy2 + 10, 1, 3); }
     else if (lk.hair === 'short' || lk.hair === 'buzz') F(hc, hx, hy2 + 8, 3, 2);
-    F(k.skin, hx + 7, hy2 + 5, 4, 5);   // the face behind the mask
+    F(shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck
+    F(k.skin, hx + 6, hy2 + 4, 5, 6);   // the face behind the mask
     var hcv = helmetCanvas(k.tm, false);
     if (D > 0) g.drawImage(hcv, x + hx - 1, y + hy2 - 1); else { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(hcv, hx - 1, hy2 - 1); g.restore(); }
     if (k.snow) { F('#ffffff', hx + 2, hy2 - 1, 6, 1); F('#e6eefc', hx + 3, hy2 - 2, 4, 1); }
-    F('#ffffff', hx + 9, hy2 + 6, 1, 2); F(ex === 'shock' ? '#ffffff' : '#15151c', hx + 10, hy2 + 6, 1, 2); if (ex === 'shock') F('#15151c', hx + 10, hy2 + 7, 1, 1);   // a big eye
-    if (ex === 'grit') F('#15151c', hx + 9, hy2 + 5, 2, 1);
-    if (lk.eyeblack) F('#15151c', hx + 9, hy2 + 8, 2, 1);
-    if (ex === 'yell') { F('#5a1414', hx + 9, hy2 + 8, 2, 2); F('#ffffff', hx + 9, hy2 + 8, 2, 1); } else if (ex === 'grit') F('#f4f4ee', hx + 9, hy2 + 9, 2, 1); else if (ex === 'shock') F('#4a1010', hx + 10, hy2 + 9, 1, 1); else F(shade(k.skin, .7), hx + 9, hy2 + 9, 2, 1);
-    if (lk.beard) F(shade(hc, 1.1), hx + 7, hy2 + 8, 4, 1 + (lk.beard > 1 ? 1 : 0));
-    if (lk.visor) { F(lk.visor === 2 ? '#1c2f66cc' : '#a9d4ffcc', hx + 7, hy2 + 6, 4, 2); F('#ffffff', hx + 9, hy2 + 6, 1, 1); }
+    F('#ffffff', hx + 8, hy2 + 5, 2, 1); F(ex === 'shock' ? '#ffffff' : '#15151c', hx + 9, hy2 + 5, 1, 2); if (ex === 'shock') F('#15151c', hx + 9, hy2 + 6, 1, 1);   // a big eye
+    if (ex === 'grit') F('#15151c', hx + 8, hy2 + 4, 3, 1);
+    if (lk.eyeblack) F('#15151c', hx + 8, hy2 + 7, 2, 1);
+    if (ex === 'yell') { F('#5a1414', hx + 8, hy2 + 8, 3, 1); F('#ffffff', hx + 8, hy2 + 8, 3, 1); F('#5a1414', hx + 9, hy2 + 8, 1, 1); } else if (ex === 'grit') F('#f4f4ee', hx + 8, hy2 + 8, 3, 1); else if (ex === 'shock') F('#4a1010', hx + 9, hy2 + 8, 1, 1); else F(shade(k.skin, .7), hx + 9, hy2 + 8, 2, 1);
+    if (lk.beard && ex !== 'yell') F(lk.beard > 1 ? shade(hc, 1.1) : shade(k.skin, .72), hx + 7, hy2 + 8, 4, 1);
+    if (lk.visor) { F(lk.visor === 2 ? '#1c2f66cc' : '#a9d4ffcc', hx + 7, hy2 + 4, 5, 3); F('#ffffffcc', hx + 8, hy2 + 4, 1, 1); }
     if (lk.band) F(lk.band, hx + 1, hy2 + 3, 8, 1);
     arm(ar[1][0], ar[1][1], k.shirt, true);
-    if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1, ay = cy - 11 + ab; R2(g, x, y, '#ffd23f', -4, ay, 9, 1); R2(g, x, y, '#ffd23f', -3, ay + 1, 7, 1); R2(g, x, y, '#ffd23f', -2, ay + 2, 5, 1); R2(g, x, y, '#ffd23f', -1, ay + 3, 3, 1); R2(g, x, y, '#ffd23f', 0, ay + 4, 1, 1); }
+    if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1, ay = cy - 12 + ab; R2(g, x, y, '#ffd23f', -4, ay, 9, 1); R2(g, x, y, '#ffd23f', -3, ay + 1, 7, 1); R2(g, x, y, '#ffd23f', -2, ay + 2, 5, 1); R2(g, x, y, '#ffd23f', -1, ay + 3, 3, 1); R2(g, x, y, '#ffd23f', 0, ay + 4, 1, 1); }
   }
   function R2(g, x, y, c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, Math.round(y + b), w, h); }
   function playerGround(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall) {
@@ -1172,7 +1198,7 @@
     });
     list.sort(function (u, v) { return u.y - v.y; });
     list.forEach(function (q) {
-      var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? 'set' : q.mv ? (vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
+      var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? (/^(ol|dl|te)$/.test(q.a.pos || '') || (q.a.pos === 'rb' && q.a.o && false) ? 'set' : q.a.pos === 'qb' && q.a.o ? 'stand' : 'ready') : q.mv ? (vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
       var lift = 0, ph = 0;
       S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { pose = e.p; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); } });
       if (S.down && S.down.a === q.a && t >= S.down.t) pose = 'down';
