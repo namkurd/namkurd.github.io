@@ -503,8 +503,24 @@
     var n = parseInt(hex.slice(1, 7), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(function (v) { return Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))); });
     return '#' + c.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
   }
+  // build: a named player's real height and weight (data/builds.json) set his width and height; everyone else gets the build of his position
+  var ARCH = { qb: [1.02, 1.04], rb: [1.06, .95], wr: [.94, 1.02], te: [1.12, 1.06], ol: [1.22, 1.06], dl: [1.2, 1.05], lb: [1.08, 1.02], db: [.95, .98], cb: [.94, .98], s: [.97, .99] };
+  function buildScale(who, pos) {
+    if (who && who.ht && who.wt) { var bmi = who.wt / (who.ht * who.ht) * 703; return { sx: clamp(1 + (bmi - 28) * 0.024, .86, 1.2), sy: clamp(1 + (who.ht - 72) * 0.015, .9, 1.11) }; }
+    var a = ARCH[String(pos || '').toLowerCase()]; return a ? { sx: a[0], sy: a[1] } : null;
+  }
+  var OFFC = null;
+  function player(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall) {   // drawn to a small buffer and scaled when the player's build is not the default
+    var b = k.bs;
+    if (!b || (Math.abs(b.sx - 1) < .03 && Math.abs(b.sy - 1) < .03) || typeof document === 'undefined') return player0(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall);
+    if (!OFFC) { OFFC = document.createElement('canvas'); OFFC.width = 72; OFFC.height = 72; }
+    var og = OFFC.getContext('2d'); og.clearRect(0, 0, 72, 72); og.imageSmoothingEnabled = false;
+    player0(og, 36, 54, k, dir, pose, t, hl, lift, ph, hasBall);
+    var w = Math.round(72 * b.sx), h = Math.round(72 * b.sy);
+    g.imageSmoothingEnabled = false; g.drawImage(OFFC, 0, 0, 72, 72, Math.round(x - 36 * b.sx), Math.round(y - 54 * b.sy), w, h);
+  }
   // a player, about 12 x 19 pixels, feet at (x, y). k = { shirt, helmet, stripe, pants, num, skin, no }
-  function player(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall) {
+  function player0(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall) {
     var R = function (c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
     R('#00000040', -6, -1, 12, 3); R('#00000030', -4, 1, 8, 1);   // shadow
     if (pose === 'cheer' || pose === 'dance') y -= Math.round(Math.abs(Math.sin(t * 9)) * 3);   // a hop
@@ -640,7 +656,7 @@
         var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
         var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
         if (who.no != null) S.used[a.o ? 't' : 'f'][who.no] = 1;
-        a.kit = { shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm] };
+        a.kit = { shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm], bs: buildScale(who, a.pos) };
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv };
     }).sort(function (u, v) { return u.y - v.y; });
