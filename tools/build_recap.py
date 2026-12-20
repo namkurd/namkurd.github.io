@@ -693,8 +693,30 @@ def build(week, src, asof):
     if mr:
         coming.append(mr)
     coming.sort(key=lambda c: c['days'])
-    if coming:
-        segs.append({'type': 'coming', 'dur': 8, 'title': 'Coming up', 'items': coming[:3]})
+    for d in lg.get('keyDates') or []:   # the title game is always worth a line while the playoffs are on
+        days = (dt.date.fromisoformat(d['date']) - asof).days
+        if d['id'] == 'championship' and 0 <= days <= 30:
+            coming.append({'label': d['label'], 'when': dt.date.fromisoformat(d['date']).strftime('%a %b %-d'), 'days': days, 'kind': d['id']})
+    coming.sort(key=lambda c: c['days'])
+    games, byes = [], []
+    try:   # the playoff bracket Sleeper has now (round one games and who has a bye), each game with the stretch of the podcast that talks about it
+        import urllib.request
+        lid = lg.get('league_id')
+        br = json.load(urllib.request.urlopen(urllib.request.Request('https://api.sleeper.app/v1/league/%s/winners_bracket' % lid, headers={'User-Agent': 'dtf-club-hub'}), timeout=30))
+        cues = local_transcript((load('podcast.json') or {}).get('videoId')) if (load('podcast.json') or {}).get('videoId') else None
+        for m in br:
+            if m.get('r') == 1 and m.get('t1') in names and m.get('t2') in names:
+                g = {'a': names[m['t1']], 'b': names[m['t2']], 'rd': 'Round 1'}
+                q = pod_quote(cues, {g['a']: 1, g['b']: 1}) if cues else None
+                if q:
+                    g['ctx'] = {'quote': tidy_names(q['quote']), 'at': q['at'], 'url': 'https://www.youtube.com/watch?v=%s&t=%ds' % (load('podcast.json')['videoId'], q['at'])}
+                games.append(g)
+            elif m.get('r') == 2 and m.get('t1') in names and not m.get('t2'):
+                byes.append(names[m['t1']])
+    except Exception as e:
+        print('bracket: %s' % e, file=sys.stderr)
+    if coming or games:
+        segs.append({'type': 'coming', 'dur': 6 + 4 * len(games) + 2 * len(coming[:3]), 'title': 'Coming up', 'items': coming[:3], **({'games': games, 'byes': byes} if games else {})})
 
     # ---- plain-words headlines, the rundown on the opener, and how long each card holds (by how much there is to read)
     def names_and(rows):
@@ -768,7 +790,7 @@ def build(week, src, asof):
         if t == 'records': return 3 + sum(1.8 + words(x['name']) / 5.0 for x in sg['items'])   # name, new value, holder, what it was
         if t == 'lifetime': return 3 + 1.4 * len(sg['items'])
         if t == 'standings': return 4 + 0.6 * len(sg['rows']) + (2 if sg.get('head') else 0)
-        if t == 'coming': return 3 + 2 * len(sg['items'])
+        if t == 'coming': return 3 + 2 * len(sg['items']) + 4 * len(sg.get('games') or [])
         if t == 'clinch': return 7
         return sg['dur']
     for sg in segs:

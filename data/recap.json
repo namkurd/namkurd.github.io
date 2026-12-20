@@ -2,7 +2,7 @@
  "schema": 1,
  "season": 2026,
  "week": 14,
- "seconds": 147,
+ "seconds": 160,
  "segments": [
   {
    "type": "intro",
@@ -2775,8 +2775,43 @@
    ],
    "head": "Steven climbs 1 in career h2h wins",
    "id": 8
+  },
+  {
+   "type": "coming",
+   "dur": 13,
+   "title": "Coming up",
+   "items": [
+    {
+     "label": "Championship",
+     "when": "Thu Dec 31",
+     "days": 11,
+     "kind": "championship"
+    }
+   ],
+   "games": [
+    {
+     "a": "Jake",
+     "b": "Haan",
+     "rd": "Round 1"
+    },
+    {
+     "a": "Ryan",
+     "b": "Stephanie",
+     "rd": "Round 1",
+     "ctx": {
+      "quote": "…three and six seeds, three versus six seeds will play each other. And Stephanie by way of finishing in the third spot gets to decide whether she will play the five seed or the six seed. It's a decision of Haan versus Ryan. Uh…",
+      "at": 620,
+      "url": "https://www.youtube.com/watch?v=IlC4yTSqzQ8&t=620s"
+     }
+    }
+   ],
+   "byes": [
+    "Ben",
+    "Steven"
+   ],
+   "id": 9
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=14",
- "generatedAt": "2026-12-20T02:53:04Z"
+ "generatedAt": "2026-12-20T03:55:31Z"
 }

@@ -47,6 +47,18 @@
   .fl { opacity: 0; animation: flip .35s ease forwards; transform-origin: 50% 50%; }
   @media (prefers-reduced-motion: reduce) { .in, .fl, .seg { animation: none !important; opacity: 1 !important; } .wpb .a { transition: none !important; } }
   /* header: every card opens with a red title bar */
+  /* each section has its own colour: the header bar, its rule and the little tags take it */
+  .seg { --ac: #f0914a; }
+  .seg.t-finals { --ac: #3fb56b; } .seg.t-slack { --ac: #a77bf0; } .seg.t-pod { --ac: #ef6fb0; } .seg.t-game { --ac: #f0914a; } .seg.t-trades { --ac: #2fc4b2; } .seg.t-shotguns { --ac: #ef5b5b; }
+  .seg.t-lifetime { --ac: #e8b33a; } .seg.t-coming { --ac: #4fa3ff; } .seg.t-race, .seg.t-clinch { --ac: #5fd0ff; } .seg.t-records { --ac: #ffcf5a; } .seg.t-standings { --ac: #8ad06b; }
+  .seg { --gold: var(--ac); }
+  .seg .hdr { background: linear-gradient(90deg, color-mix(in srgb, var(--ac) 38%, #181b22), #181b22 78%); border-top-color: color-mix(in srgb, var(--ac) 50%, transparent); border-bottom-color: var(--ac); }
+  .seg .hdr i { color: var(--ac); } .seg .hk { background: color-mix(in srgb, var(--ac) 30%, #181b22) !important; color: #fff; } .seg .cd { border-color: var(--ac); } .seg .cd .cn { color: var(--ac); }
+  .pg { background: var(--ink); border-left: 4px solid var(--ac); padding: 8px 12px; } .pgt { display: flex; align-items: baseline; justify-content: center; gap: 10px; font-size: 1.5rem; text-transform: uppercase; } .pgt em { font-style: normal; color: var(--ac); font-size: .85rem; font-weight: 800; }
+  .pgc { margin: 6px 0 0; font-size: .85rem; line-height: 1.25; color: #c9cedb; } .pgc a { color: var(--ac); text-decoration: none; font-weight: 800; white-space: nowrap; }
+  .pgb { background: var(--ink); border: 1px solid var(--line); padding: 6px 12px; font-size: .95rem; } .pgb .hk { display: inline-block; padding: 1px 8px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 900; margin-right: 6px; }
+  .seg.t-coming .hdr, .seg.t-coming .pg, .seg.t-coming .pgb { grid-column: 1 / -1; }
+  .seg.t-coming .cd { padding: 10px 14px; } .seg.t-coming .cd .cn { font-size: 2rem; margin: 4px 0; }
   .hdr { background: linear-gradient(180deg, var(--red), var(--red2)); border-top: 2px solid #ff8a8f55; border-bottom: 3px solid var(--gold); box-shadow: 0 6px 16px -8px #000; }
   .hdr .ht { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px 5px; }
   .hdr b { display: block; min-width: 0; font-size: 1.6rem; font-weight: 900; text-transform: uppercase; letter-spacing: .02em; line-height: 1.05; text-shadow: 0 2px 0 #0006; }
@@ -791,7 +803,9 @@
         '<div class="col"><div class="sgrp in"' + ds(1) + '>Clinching</div>' + (cl.length ? cl.map(one).join('') : '<div class="sc none in"' + ds(2) + '>Nobody can clinch this week</div>') + '</div>' +
         '<div class="col"><div class="sgrp red in"' + ds(3) + '>Elimination</div>' + (el.length ? el.map(function (x, i) { return one(x, i + 3); }).join('') : '<div class="sc none in"' + ds(4) + '>Nobody can be eliminated this week</div>') + '</div>';
     }
-    if (s.type === 'coming') return hdr('Coming up', '', '') + (s.items || []).map(function (x, i) {
+    if (s.type === 'coming') return hdr('Coming up', (s.games && s.games.length) ? 'Playoffs: round one' : '', '') + (s.games || []).map(function (g, i) {
+      return '<div class="pg in"' + ds(i + 1) + '><div class="pgt"><b>' + esc(g.a) + '</b><em>vs</em><b>' + esc(g.b) + '</b></div>' + (g.ctx ? '<p class="pgc">On the pod: \u201c' + esc(g.ctx.quote) + '\u201d <a href="' + esc(g.ctx.url) + '" target="_blank" rel="noopener">' + fmt(g.ctx.at) + ' \u2197</a></p>' : '') + '</div>';
+    }).join('') + ((s.byes || []).length ? '<div class="pgb in"' + ds(5) + '><span class="hk">First-round byes</span> ' + s.byes.map(esc).join(' \u00b7 ') + '</div>' : '') + (s.items || []).map(function (x, i) {
       var big = x.days === 0 ? 'TODAY' : x.days === 1 ? 'TOMORROW' : x.days + ' DAYS';
       return '<div class="cd in' + (x.days <= 3 ? ' hot' : '') + '"' + ds(i + 1) + '><span class="hk">' + esc(x.label) + '</span><div class="cn"' + (x.days > 1 ? ' data-count="' + x.days + '"' : '') + '>' + big + '</div><div class="cw">' + esc(x.when) + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</div></div>';
     }).join('');
