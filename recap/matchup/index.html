@@ -770,7 +770,7 @@
   fetch('/audio/sfx/manifest.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.cues) { SFX.cues = d.cues; if (d.base) SFX.base = d.base; } }).catch(function () { /* no soundboard */ });
   function cueKeys(p, rl) {   // what happened and who: the keys to try, best first
     var lab = p.label || '', td = /\bTD\b/.test(lab), ym = /(\d+)\s*yd/.exec(lab), y = ym ? +ym[1] : 0, k = [], tm = (gameOf(p.sid) || {}).team, game = String((gameOf(p.sid) || {}).game || '');
-    var lv = tm === 'LV' || (isDef(p.sid) && p.sid === 'LV') || (/(^|@)LV($|@)/.test(game) && td);
+    var lv = (tm === 'LV' || (isDef(p.sid) && p.sid === 'LV')) && p.pts > 0;   // only good news for the Raiders
     if ((GG[p.sid] || GG[nameOf(p.sid)]) && (td || y >= 15)) k.push('goodGuy');
     if (/fumble/i.test(lab)) k.push('fumble');
     if (/interception|pick-six/i.test(lab)) { if (td) k.push('pickSix'); k.push('pick'); }
