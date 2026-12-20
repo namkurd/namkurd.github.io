@@ -77,6 +77,10 @@
   .vid .src { position: absolute; left: 0; bottom: 0; background: #000000b0; color: var(--cream); font-size: .8rem; padding: 2px 8px; letter-spacing: .04em; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
   .card { background: var(--ink); border-bottom: 3px solid var(--gold); box-shadow: 0 8px 22px -10px #000; display: grid; grid-template-columns: 8px 110px minmax(0, 1fr); min-height: 130px; }
   .vid.on ~ #cards .card { grid-template-columns: 8px 80px minmax(0, 1fr); min-height: 96px; } .vid.on ~ #cards .card .hs { width: 80px; min-height: 96px; }
+  /* a little animated sprite of the player beside his photo */
+  .card.ws { grid-template-columns: 8px auto auto minmax(0, 1fr) !important; }
+  .card .spr { width: 56px; height: 64px; align-self: end; margin: 0 2px 4px 4px; image-rendering: pixelated; image-rendering: crisp-edges; background: radial-gradient(ellipse at 50% 95%, #ffffff14, transparent 70%); }
+  
   .card .bar { background: var(--a); } .card.B .bar { background: var(--b); } .card.L .bar { background: var(--gold); }
   .tph { align-self: stretch; background: linear-gradient(180deg, var(--red), var(--red2)); border-bottom: 3px solid var(--gold); padding: 5px 12px; font-size: 1.25rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
   html.reel .worm { display: none; }
@@ -215,6 +219,17 @@
     .vid.on ~ #cards .card .pl { font-size: 1.6rem; } .vid.on ~ #cards .card .wt { font-size: 1.1rem; } .vid.on ~ #cards .card .pts { font-size: 1.2rem; } .vid.on ~ #cards .card .cum { font-size: 1.1rem; }
     .vid.rt ~ #cards .card { grid-template-columns: 6px 44px minmax(0, 1fr); min-height: 0; } .vid.rt ~ #cards .card .hs { width: 44px; min-height: 0; }
     .vid.rt ~ #cards .card .tx { padding: 4px 8px; gap: 0; } .vid.rt ~ #cards .card .who { font-size: .6rem; } .vid.rt ~ #cards .card .pl { font-size: 1rem; } .vid.rt ~ #cards .card .wt { font-size: .66rem; } .vid.rt ~ #cards .card .pts { font-size: .75rem; margin-top: 1px; padding: 0 6px; } .vid.rt ~ #cards .card .cum { font-size: .7rem; }
+    /* the player gets the room: as big as the column allows, and the play's card (photo, sprite, points) and the call sit in a band right below it */
+    .seg:has(.vid.on) { grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); grid-template-rows: minmax(0, 1fr) auto; }
+    .vid.on { grid-column: 1; grid-row: 1; align-self: start; justify-self: center; margin-top: 0; width: min(100%, calc((100cqh - 150px) * 16 / 9)); height: auto; }
+    .vid.on ~ #cards { grid-column: 1; grid-row: 2; width: 100%; max-width: none; align-self: end; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 10px; }
+    .vid.on ~ #cards > .tph { grid-column: 1 / -1; } .vid.on ~ #cards > .card:last-child { grid-column: 1 / -1; }
+    .vid.on ~ #cards .qp { margin-top: 0; align-self: stretch; display: flex; align-items: center; font-size: 1.05rem; }
+    .vid.on ~ .meanwhile { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+    .vid.on ~ #cards .card { min-height: 84px; } .vid.on ~ #cards .card .hs { min-height: 84px; }
+    .vid.on ~ #cards .card .spr { width: 66px; height: 76px; }
+    html.reel .seg:has(.vid.on) { grid-template-columns: minmax(0, 1fr); } html.reel .vid.on ~ .meanwhile { display: none; }
+    html.reel .vid.on { width: min(100%, calc((100cqh - 138px) * 16 / 9)); }
     .meanwhile .smh { font-size: 1rem; padding: 5px 12px; }
     .meanwhile .sm { grid-template-columns: 4px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 0; font-size: 1.25rem; padding: 6px 12px 6px 0; }
     .meanwhile .sm i { grid-row: 1 / span 2; } .meanwhile .sm b { grid-column: 2; grid-row: 1; overflow: hidden; text-overflow: ellipsis; } .meanwhile .sm em { grid-column: 3; grid-row: 1; }
@@ -501,7 +516,7 @@
   function card(p) {
     var t = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, def = isDef(p.sid), td = /\bTD\b|touchdown/i.test(p.label);
     var lab = p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim();
-    return '<div class="card in ' + p.side + '"><i class="bar"></i><div class="hs' + (def ? ' def' : '') + '" style="background-image:url(\'' + shot(p.sid) + '\')"></div>' +
+    return '<div class="card in ' + p.side + (def ? '' : ' ws') + '"><i class="bar"></i><div class="hs' + (def ? ' def' : '') + '" style="background-image:url(\'' + shot(p.sid) + '\')"></div>' + (def ? '' : '<canvas class="spr" data-sid="' + p.sid + '" data-td="' + (td ? 1 : 0) + '"></canvas>') +
       '<div class="tx"><div class="who">' + esc(t.name) + (def ? ' \u00b7 D/ST' : '') + '</div><div class="pl">' + esc(nameOf(p.sid)) + '</div>' +
       '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div>' + (tdWith(p) ? '<div class="lk">' + esc(tdWith(p)) + '</div>' : '') + '<div class="ptr"><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span>' + (p.cum != null ? '<span class="cum">' + f2(p.cum) + (p.tot ? ' in the game' : ' total') + '</span>' : '') + '</div></div></div>';
   }
@@ -578,6 +593,16 @@
   function clearTimers() { clearTimeout(timer); clearTimeout(clipWatch); timer = clipWatch = 0; }
   // ---- the pixel replay: a big play with no clip is re-enacted 8-bit style (retro.js) in the video frame. An illustration, labelled so.
   var retroEnd = null;
+  var sprStops = [];   // the animated sprites on the play card: restarted whenever the card is redrawn
+  function mountSprites() {
+    sprStops.forEach(function (f) { f(); }); sprStops = [];
+    if (!window.DTFRetro || !DTFRetro.sprite) return;
+    [].forEach.call($('cards').querySelectorAll('canvas.spr'), function (cv) {
+      var sid = cv.getAttribute('data-sid'), b = PXB[sid] || [];
+      try { sprStops.push(DTFRetro.sprite(cv, { team: gameOf(sid).team, no: PXN[sid], skin: PXS[sid], ht: b[0], wt: b[1], pos: (NM[sid] || [])[1] || '', td: cv.getAttribute('data-td') === '1' })); } catch (e) {}
+    });
+  }
+  if (window.MutationObserver) new MutationObserver(mountSprites).observe($('cards'), { childList: true });
   function retroStop() { if (retroEnd) { retroEnd(); retroEnd = null; } $('vid').classList.remove('rt'); $('vid').style.borderColor = ''; }
   // the fantasy matchup as the pixel replay's second scoreboard row: each side's score just before this play and just after it
   function fantasyBar(m) {
