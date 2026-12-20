@@ -1,0 +1,11 @@
+{
+  "_note": "Looks that Sleeper does not publish, kept by hand: hair (short, buzz, long, dreads, afro, none), hc (hair colour), beard (0-3: none, stubble, full, goatee), glove, visor (1 clear, 2 tinted), shoe, towel, band. Keyed by lower-case player name. Anyone not listed gets a look generated from their name, the same every time.",
+  "trevor lawrence": { "hair": "long", "hc": "#d8b868" },
+  "lamar jackson": { "hair": "dreads", "hc": "#2d2420" },
+  "saquon barkley": { "hair": "dreads", "hc": "#2d2420" },
+  "joe burrow": { "hair": "long", "hc": "#4a3320" },
+  "aidan hutchinson": { "hair": "long", "hc": "#d8b868" },
+  "t.j. watt": { "hair": "long", "hc": "#8a6a3a" },
+  "patrick mahomes": { "hair": "short", "hc": "#2d2420", "beard": 3 },
+  "derrick henry": { "hair": "short", "hc": "#2d2420", "beard": 2 }
+}

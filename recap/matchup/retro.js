@@ -106,6 +106,16 @@
     // everything decided AFTER the snap comes from RB, which is re-rolled for every viewing, so the plays share a start and then branch.
     var RB = rng((hash(lab + '|' + offT + defT + 'b') + (salt != null ? salt : Math.floor(Math.random() * 1e9))) >>> 0), pickb = function (a) { return a[Math.floor(RB() * a.length)]; };
     var DEC = {}, br = function (name, opts) { var tot = 0, i; for (i = 0; i < opts.length; i++) tot += opts[i][1]; var r = RB() * tot, v = opts[0][0]; for (i = 0; i < opts.length; i++) { r -= opts[i][1]; if (r <= 0) { v = opts[i][0]; break; } } DEC[name] = v; return v; };   // a branch point: later ones are weighted by earlier ones
+    var FORMLAB = { spread: 'SHOTGUN SPREAD', trips: 'SHOTGUN TRIPS', bunch: 'BUNCH', empty: 'EMPTY', pistol: 'PISTOL', iform: 'I-FORM', strong: 'SINGLEBACK STRONG', weak: 'SINGLEBACK WEAK' };
+    var pickForm = function (shot, twoTE, canEmpty) {   // the formation subtype, set before the snap (the same every time for a given play)
+      if (twoTE) return shot ? 'base' : 'strong';
+      return shot ? wpick(R, { spread: 3, trips: 2.2, bunch: 1.2, pistol: 1.3, base: 1.2, empty: canEmpty ? .8 : 0 }) : wpick(R, { strong: 3, weak: 1.5, iform: 1.2, bunch: .5 });
+    };
+    var FORMLAB = { spread: 'SHOTGUN SPREAD', trips: 'SHOTGUN TRIPS', bunch: 'BUNCH', empty: 'EMPTY', pistol: 'PISTOL', iform: 'I-FORM', strong: 'SINGLEBACK STRONG', weak: 'SINGLEBACK WEAK' };
+    var pickForm = function (shot, twoTE, canEmpty) {   // the formation subtype, set before the snap (the same every time for a given play)
+      if (twoTE) return shot ? 'base' : 'strong';
+      return shot ? wpick(R, { spread: 3, trips: 2.2, bunch: 1.2, pistol: 1.3, base: 1.2, empty: canEmpty ? .8 : 0 }) : wpick(R, { strong: 3, weak: 1.5, iform: 1.2, bunch: .5 });
+    };
     var TO = DATA && DATA.teams[offT] || {}, TDF = DATA && DATA.teams[defT] || {}, PL = DATA && DATA.players || {}, ids = hud && hud.ids || {}, pm = PL[ids.main] || {}, mm = PL[ids.mate] || {};
     var S = { actors: [], ball: [], texts: [], poses: [], fx: [], name: 'PLAY', off: colors(offT), def: colors(defT), end: 3.2, hud: hud || null, td: !!K.td || K.k === 'fg', offT: offT, defT: defT, dec: DEC };
     S.rebuild = function () { return scene(lab, offT, defT, ourIsDef, hud, Math.floor(Math.random() * 1e9)); };
@@ -126,23 +136,36 @@
       var nearY = fy < 26 ? 40 : 13, slotY = nearY < 26 ? 19.5 : 33.5;
       [23.3, 24.9, 26.5, 28.1, 29.7].forEach(function (y, i) { A(true, [[0, los - 1, y], [0.25, los - 1, y], [t1, blk ? los + 0.8 : los - 1.6, y + (i - 2) * .25], [3.5, blk ? los + 3 : los - 2, y + (i - 2) * .35]], false, 'ol'); });
       [24.1, 25.7, 27.3, 28.9].forEach(function (y, i) { A(false, [[0, los + 1, y], [0.25, los + 1, y], [t1, blk ? los + 1.9 : los - 0.4, y + (i - 1.5) * .4], [3.5, blk ? los + 4 : los - 1, y + (i - 1.5) * .6]], false, 'dl'); });
-      var route = function (y, d, dy, pos) {   // each non-target receiver runs a route of his own, a different one each time
-        var kd = br('r' + Math.round(y), [['orig', 2], ['go', 1], ['curl', 1], ['out', 1], ['in', 1]]), st = [[0, los - 1, y], [0.25, los - 1, y]], so = y < 26.5 ? -1 : 1;
+      var route = function (y, d, dy, pos, dx) {   // each non-target receiver runs a route of his own, a different one each time
+        var kd = br('r' + Math.round(y), [['orig', 2], ['go', 1], ['curl', 1], ['out', 1], ['in', 1]]), st = [[0, los - 1 - (dx || 0), y], [0.25, los - 1 - (dx || 0), y]], so = y < 26.5 ? -1 : 1;
         if (kd === 'go') st.push([1.7, los + d + 5, y + dy * .3]); else if (kd === 'curl') st.push([1.0, los + d, y + dy * .5], [1.7, los + d - 2.5, y + dy * .7]);
         else if (kd === 'out') st.push([0.95, los + d * .75, y], [1.7, los + d * .75 + 0.5, y + so * 6]); else if (kd === 'in') st.push([0.95, los + d * .75, y], [1.7, los + d * .75 + 1.5, y + (26.5 - y) * .55]);
         else st.push([1.6, los + d, y + dy]);
         A(true, st, false, pos);
       };
-      if (opt.skip !== 'te') { var tey = opt.teY || 31.5; route(tey, 9, 3.5, 'te'); }   // the tight end
-      if (opt.twoTE) route(21.5, 7, -3, 'te');   // 12 personnel: a second tight end
-      else if (opt.skip !== 'slot') route(slotY, 8, (26.5 - slotY) * .5, 'wr');   // the slot receiver
-      route(fy, 14, (26.5 - fy) * .2, 'wr');   // the far receiver
-      if (opt.skip !== 'wide') route(nearY, 12, (26.5 - nearY) * .15, 'wr');   // the near receiver
-      if (!rb) A(true, [[0, los - 6, 28], [0.25, los - 6, 28], [1, los - 3, 22]], false, 'rb');   // the back, staying in to block
+      // the formation subtype decides where the skill players line up (the target keeps his own spot and nobody is stacked on him)
+      var form = opt.form || 'base', av = opt.avoid, mir = function (y) { return 53 - y; }, inwd = nearY < 26 ? 1 : -1, tey = opt.teY || 31.5, slot2Y = null;
+      var fix = function (y) { if (av != null && Math.abs(y - av) < 2.6) y = av + (y >= av ? 1 : -1) * 3.2; return clamp(y, 3, 50); };
+      var put = function (tag, y, d, pos, dx) { if (opt.skip === tag) return; route(fix(y), d, (26.5 - y) * .2, pos || 'wr', dx); };
+      if (form === 'spread') { slot2Y = mir(slotY); put('slot', slotY, 8); put('te', slot2Y, 8); }
+      else if (form === 'trips') { slot2Y = (nearY + slotY) / 2; put('slot', slotY, 8); put('te', slot2Y, 7, 'wr', 1); }
+      else if (form === 'bunch') { slot2Y = nearY + inwd * 3.2; put('slot', nearY + inwd * 1.6, 8, 'wr', 2); put('te', slot2Y, 7, 'wr', 1); }
+      else if (form === 'empty') { slot2Y = mir(slotY); put('slot', slotY, 8); put('te', slot2Y, 8); route(fix(tey), 9, 3.5, 'te', 1); }
+      else {
+        if (opt.skip !== 'te') { if (form === 'weak') tey = 21.5; route(fix(tey), 9, 3.5, 'te'); }   // the tight end: strong side, or weak
+        if (opt.twoTE) route(21.5, 7, -3, 'te');   // 12 personnel: a second tight end
+        else if (opt.skip !== 'slot') route(fix(slotY), 8, (26.5 - slotY) * .5, 'wr');
+      }
+      route(fix(fy), 14, (26.5 - fy) * .2, 'wr');   // the far receiver
+      if (opt.skip !== 'wide') route(fix(nearY), 12, (26.5 - nearY) * .15, 'wr');   // the near receiver
+      if (form === 'iform') A(true, [[0, los - 4.5, 26.5], [0.25, los - 4.5, 26.5], [0.9, los + 0.5, 26.5], [3.5, los + 3, 26.5]], false, 'rb');   // the fullback
+      var rbx = form === 'pistol' ? los - 7 : form === 'iform' ? los - 7.5 : opt.shot ? los - 5 : los - 6, rby = form === 'pistol' || form === 'iform' ? 26.5 : opt.shot ? 26.5 + 2.7 * (nearY < 26 ? 1 : -1) : form === 'weak' ? 25.3 : 28;
+      if (!rb && form !== 'empty') A(true, [[0, rbx, rby], [0.25, rbx, rby], [1, los - 3, rby - 5]], false, 'rb');   // the back, staying in to block
       // the defense: a coverage shell (one-high, two-high or none, from the team's real mix), two linebackers, three corners
       var cov = TDF.cov || { COVER_3: .4, COVER_1: .2, COVER_2: .25, COVER_4: .15 }, sh = RL && RL.cov ? RL.cov : wpick(R, cov), two = /COVER_(2|4|6)|2_MAN/.test(sh), zero = sh === 'COVER_0';
       S.shell = two ? 'TWO-HIGH' : zero ? 'ZERO BLITZ LOOK' : 'SINGLE-HIGH';
-      C(false, los + 5, 21, 0.55, 6.5, 'lb'); C(false, los + 5, 32, 0.6, 6.5, 'lb');
+      var lbA = 21, lbB = 32; if (slot2Y != null) { if (Math.abs(slot2Y - 21) < Math.abs(slot2Y - 32)) { C(false, los + 5, slot2Y, 0.65, 7, 'db'); lbA = null; } else { C(false, los + 5, slot2Y, 0.65, 7, 'db'); lbB = null; } }   // an extra receiver brings a nickel back on
+      if (lbA != null) C(false, los + 5, lbA, 0.55, 6.5, 'lb'); if (lbB != null) C(false, los + 5, lbB, 0.6, 6.5, 'lb');
       C(false, los + 6, fy, 0.8, 7, 'db'); C(false, los + 6, nearY, 0.8, 7, 'db'); C(false, los + 5, slotY, 0.7, 7, 'db');
       if (two) { C(false, los + 14, 14, 0.7, 7.5, 'sf'); C(false, los + 14, 39, 0.7, 7.5, 'sf'); }
       else if (zero) { C(false, los + 5, 18, 0.5, 7, 'sf'); C(false, los + 5, 35, 0.5, 7, 'sf'); }
@@ -215,6 +238,7 @@
       var paP = qp.pa != null ? qp.pa : TO.pa != null ? TO.pa : .2, playAct = RL ? !!RL.pa : !shot && R() < paP * 1.6 || shot && R() < paP * .5;   // play action fakes the handoff
       if (!RL && (rt === 'screen' || y > 30)) playAct = playAct && y > 14;
       var twoTE = RL && RL.pers ? /2 TE/.test(RL.pers) && algn !== 'inline' : TO.p12 != null && R() < TO.p12 * 0.9 && algn !== 'inline';
+      var form = pickForm(shot, twoTE, algn !== 'back'); if (form === 'pistol') { qx = los - 4; qd = los - 6.5; }
       var cx = los + air, cy = ws + (26.5 - ws) * .1, dz = RL && RL.mz ? RL.mz === 'zone' : (TDF.man != null ? TDF.man : .35) < .5 && R() > (TDF.man != null ? TDF.man : .35) * 1.2;   // dz: the defense is playing zone
       if (rt === 'screen') { cx = los - 1.5; cy = ws + (26.5 - ws) * .45; }
       else if (rt === 'flat') { cx = los + 1.5; cy = clamp(ws + side * 6, 4, 49); }
@@ -257,7 +281,7 @@
       if (yacm !== 'up' && te - tc > 0.3) wpath.push([tc + (te - tc) * .45, cx + (endX - cx) * .4, cy + awayD * 2.2]);   // after the catch he works away from the corner's leverage
       wpath.push([te, endX, ey]);
       var wr = A(true, wpath, !K.qb && !ourIsDef, posMap[rpos] || 'wr'); wr.role = K.qb ? 'mate' : 'main';
-      line(los, 0.9, algn === 'back' || playAct, fy, false, { skip: { back: 'rb', inline: 'te', slot: 'slot', wide: 'wide' }[algn], twoTE: twoTE && algn !== 'slot' });
+      line(los, 0.9, algn === 'back' || playAct, fy, false, { skip: { back: 'rb', inline: 'te', slot: 'slot', wide: 'wide' }[algn], twoTE: twoTE && algn !== 'slot', form: form, avoid: ws, shot: shot });
       var cb1 = takeDef(algn === 'wide' ? 'db' : algn === 'slot' ? 'db' : 'lb', ws, function (x, y0) { return [[0, x, y0], [tc, cx + (dz ? 1.6 : -1.2), cy + (lev === 'in' ? inw : -inw) * (dz ? 0.6 : 1.1)], [te, endX - (K.td ? 6 : 1), ey - 1.2]]; });   // the man on him chases
       takeDef('sf', ey, function (x, y0) { return [[0, x, y0], [te, endX - (K.td ? 4 : 0.6), ey + (K.td ? 5 : -1.5)]]; });   // the safety closes in
       if (caves) {   // the pocket caves in: the quarterback gets the ball away and takes the hit
@@ -272,7 +296,7 @@
       if (K.td) { tdText(te + 0.05, null, K.two); celebrate(wr, te, S.ball); slow(te - 0.5, te, 0.5); } else { S.texts.push({ t: te + 0.05, s: y + ' YD CATCH', big: true }); slow(tc - 0.2, tc + 0.2, 0.55); }
       S.end = te + (K.td ? 1.5 : 0.9); S.key = wr; S.keyEnd = te;
       S.name = (playAct ? 'PLAY ACTION ' : '') + { screen: 'SCREEN PASS', flat: 'FLAT ROUTE', angle: 'ANGLE ROUTE', slant: 'SLANT', out: 'OUT ROUTE', curl: 'CURL ROUTE', dig: 'DIG ROUTE', post: 'POST ROUTE', cross: 'CROSSER', corner: 'CORNER ROUTE', wheel: 'WHEEL ROUTE', go: y >= 40 ? 'BOMB' : 'GO ROUTE' }[rt];
-      S.formation = (S.shell ? S.shell + ' D - ' : '') + (shot ? 'SHOTGUN' : 'UNDER CENTER') + ' ' + (twoTE ? '12' : '11') + ' PERS - ' + { back: 'BACK', inline: 'TIGHT END', slot: 'SLOT', wide: 'WIDE' }[algn];
+      S.formation = (S.shell ? S.shell + ' D - ' : '') + (FORMLAB[form] || (shot ? 'SHOTGUN TWINS' : 'UNDER CENTER')) + ' ' + (twoTE ? '12' : '11') + ' PERS - ' + { back: 'BACK', inline: 'TIGHT END', slot: 'SLOT', wide: 'WIDE' }[algn];
       S.note = (TO.sg != null ? Math.round(TO.sg * 100) + '% OF ' + offT + ' SNAPS ARE SHOTGUN' : '');
     } else if (K.k === 'run') {
       var y2 = K.y, los2 = RL ? clamp(110 - RL.ydl, 14, 108) : K.td ? 110 - y2 : clamp(100 - y2 - 12, 20, 60), te2 = Math.min(2.7, dur(y2, 0.9, 0.03)), endX2 = K.td ? 112.5 : los2 + y2;
@@ -284,9 +308,10 @@
       if (rtype === 'sweep' || rtype === 'scramble' || rtype === 'draw') te2 = Math.min(2.8, Math.max(te2, 1.5 + y2 * 0.03));
       var rl = pm.rloc && pm.rloc.left + pm.rloc.right > 0 ? pm.rloc.left / (pm.rloc.left + pm.rloc.right) : .5, runLeft = RL && RL.loc && RL.loc !== 'M' ? RL.loc === 'L' : R() < rl;
       var sgun = RL ? !!RL.sg : R() < (pm.sgr != null ? pm.sgr : TO.sgr != null ? TO.sgr : .4), qx2 = sgun ? los2 - 5 : los2 - 3, sy = runLeft ? 8 : 45, dr = runLeft ? -1 : 1;   // he really runs to one side more
+      var twoR = RL && RL.pers ? /2 TE/.test(RL.pers) : TO.p12 != null && R() < TO.p12, form = pickForm(sgun, twoR, false); if (form === 'bunch' || form === 'trips') form = sgun ? 'spread' : 'strong'; if (form === 'pistol') qx2 = los2 - 4;
       var q2 = rtype === 'scramble' || rtype === 'draw' ? null : A(true, [[0, qx2, 26.5], [0.3, qx2 - 0.5, 26.2]], false, 'qb');
       var path, tm = clamp(0.55 + (te2 - 0.55) * 0.4, 0.85, 1.4), ex = K.td ? 20 + RB() * 12 : 26 + (RB() - .5) * 8;
-      var hx = qx2 + 1.2, bx0 = sgun ? qx2 + 0.2 : los2 - 6, by0 = sgun ? 26.5 + 2.7 * dr : 26.5;   // where the handoff happens, and where the back starts (beside the QB in shotgun)
+      var hx = qx2 + 1.2, bx0 = form === 'pistol' || form === 'iform' ? los2 - 7.5 : sgun ? qx2 + 0.2 : los2 - 6, by0 = form === 'pistol' || form === 'iform' ? 26.5 : sgun ? 26.5 + 2.7 * dr : 26.5;   // where the handoff happens, and where the back starts (beside the QB in shotgun)
       if (rtype === 'draw') {
         path = [[0, qx2, 26.5], [0.45, qx2 - 0.8, 26.5], [0.9, los2 + 0.5, 26 + dr], [te2, endX2, ex]];   // a designed QB run: a draw up the middle
       } else if (rtype === 'scramble') {
@@ -303,9 +328,9 @@
         path = [[0, bx0, by0], [0.3, hx, 26.4], [0.55, los2 + 0.5, 25 + dr], [te2, endX2, ex]];
       }
       var rb = A(true, path, !ourIsDef, rtype === 'scramble' || rtype === 'draw' ? 'qb' : posMap[mp] || 'rb'); rb.role = 'main';
-      var fb = !sgun && rtype !== 'scramble' && rtype !== 'draw' && R() < .25;   // an I-formation: a fullback leads through the hole
+      var fb = false;   // an I-formation: a fullback leads through the hole
       if (fb) takeOff('wr', 19.5, function () { return [[0, los2 - 4, 24.5], [0.3, los2 - 4, 24.5], [0.75, los2 + 1, 25 + dr], [Math.max(te2 * 0.8, 1.15), los2 + 5, 25 + dr * 1.5]]; });   // the slot receiver is a fullback here
-      line(los2, rtype === 'scramble' || rtype === 'draw' ? 0.9 : 0.7, rtype === 'scramble' || rtype === 'draw' ? false : true, null, rtype !== 'scramble' && rtype !== 'draw', { twoTE: RL && RL.pers ? /2 TE/.test(RL.pers) : TO.p12 != null && R() < TO.p12 });
+      line(los2, rtype === 'scramble' || rtype === 'draw' ? 0.9 : 0.7, rtype === 'scramble' || rtype === 'draw' ? false : true, null, rtype !== 'scramble' && rtype !== 'draw', { twoTE: twoR, form: form, shot: sgun });
       var mid = at(path, tm);
       takeDef('lb', mid.y + 2, function (x, y0) { return [[0, x, y0], [tm, mid.x + 0.5, mid.y + 0.6], [tm + 0.35, mid.x + 1, mid.y + 2.2]]; });   // the linebacker dives and misses
       takeDef('sf', 21, function (x, y0) { return [[0, x, y0], [te2, endX2 - (K.td ? 5 : 0.8), K.td ? 21 : 24]]; });
@@ -319,7 +344,7 @@
       if (K.td) { tdText(te2 + 0.05, null, K.two); celebrate(rb, te2, S.ball); slow(te2 - 0.5, te2, 0.5); } else { S.texts.push({ t: te2 + 0.05, s: y2 + ' YD RUN', big: true }); slow(tm - 0.15, tm + 0.25, 0.55); }
       S.end = te2 + (K.td ? 1.5 : 0.9); S.key = rb; S.keyEnd = te2;
       S.name = { dive: 'GOAL LINE DIVE', inside: 'INSIDE RUN', cut: 'CUTBACK RUN', sweep: mp === 'WR' || mp === 'TE' ? 'END AROUND' : 'SWEEP', break: 'POWER RUN', scramble: 'QB SCRAMBLE', draw: 'QB DRAW' }[rtype];
-      S.formation = (sgun ? 'SHOTGUN' : fb ? 'I-FORM' : 'SINGLEBACK') + ' - ' + (rtype === 'sweep' ? 'OUTSIDE' : rtype === 'cut' ? 'OFF TACKLE' : 'BETWEEN THE TACKLES');
+      S.formation = (FORMLAB[form] || (sgun ? 'SHOTGUN TWINS' : 'SINGLEBACK')) + ' - ' + (rtype === 'sweep' ? 'OUTSIDE' : rtype === 'cut' ? 'OFF TACKLE' : 'BETWEEN THE TACKLES');
       S.note = gk && gp ? Math.round((gp[gk] || 0) * 100) + '% OF RUNS GO TO THE ' + gk.toUpperCase() : '';
     } else if (K.k === 'fg') {
       var spot = 120 - K.y, kt = 0.55, fl = 0.8 + K.y * 0.012, fy2 = 26.5 + pick([-3, 0, 3]);
@@ -570,6 +595,19 @@
     if (who && who.ht && who.wt) { var bmi = who.wt / (who.ht * who.ht) * 703; return { sx: clamp(1 + (bmi - 28) * 0.024, .86, 1.2), sy: clamp(1 + (who.ht - 72) * 0.015, .9, 1.11) }; }
     var a = ARCH[String(pos || '').toLowerCase()]; return a ? { sx: a[0], sy: a[1] } : null;
   }
+  // a player's look: a curated entry from data/looks.json when there is one (hair, beard, gloves...), otherwise one that is made up but always the same for that player
+  function lookOf(who, tm, pos, no, skinI, pc) {
+    var L = who && who.look || {}, h = hash(String(who && who.name || tm + '|' + no + '|' + pos)), r = rng(h), pk = function (a) { return a[Math.floor(r() * a.length)]; }, ps = String(pos || '').toLowerCase(), line = ps === 'ol' || ps === 'dl';
+    var dark = skinI >= 3, hcs = dark ? ['#2d2420', '#2d2420', '#2d2420', '#2a1c12', '#3a2a1a'] : ['#2d2420', '#2a1c12', '#4a3320', '#6b4a28', '#8a6a3a', '#d8b868'];
+    var o = { hair: pk(['short', 'short', 'short', 'none', 'buzz', 'dreads', 'long', 'afro']), hc: pk(hcs), beard: r() < .38 ? pk([1, 2, 2, 3]) : 0 };
+    if (line && o.hair === 'afro') o.hair = 'short';
+    o.glove = r() < (line ? .7 : ps === 'qb' || ps === 'k' || ps === 'p' ? .1 : .62) ? pk(['#111111', '#f2f2f2', pc[1], pc[1]]) : null;
+    o.visor = r() < (ps === 'qb' ? .1 : line ? .03 : .15) ? (r() < .7 ? 2 : 1) : 0;
+    o.shoe = pk(['#111111', '#111111', '#111111', '#f2f2f2', '#f2f2f2', pc[1]]);
+    o.towel = ps === 'qb' && r() < .4; o.band = !line && r() < .12 ? pk([pc[1], '#f2f2f2', '#111111']) : null;
+    for (var key in L) o[key] = L[key];
+    return o;
+  }
   var OFFC = null, OFFS = null, OFFF = null, DUSTQ = null;
   // every player is drawn to a small buffer, given a clean one-pixel ink outline (the thing that makes pixel art read as a character), then
   // stamped onto the field, scaled by his real build when it is not the default
@@ -590,7 +628,7 @@
   }
   // a player, about 12 x 19 pixels, feet at (x, y). k = { shirt, helmet, stripe, pants, num, skin, no }
   function player0(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall) {
-    var R = function (c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
+    var R = function (c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); }, lk = k.look || {}, SH = lk.shoe || '#111111';
     if (pose === 'cheer' || pose === 'dance') y -= Math.round(Math.abs(Math.sin(t * 9)) * 3);   // a hop
     if (lift) y -= lift;
     if (pose === 'spin') { dir = Math.floor(t * 14) % 2 ? dir : -dir; pose = 'run'; lift = (lift || 0) + 1; }   // a spin move: he whirls, facing flips
@@ -600,7 +638,7 @@
     if (pose === 'leap') pose = 'catch';
     if (pose === 'down' || pose === 'dive' || pose === 'pile') {   // tackled: flat on the grass, helmet first (a tackler launches off the ground, then lies across the carrier)
       if (pose === 'dive') y -= 5; else if (pose === 'pile') y -= 3;
-      R(k.pants, -5 * dir - (dir < 0 ? 3 : 0), -4, 5, 3); R(k.shirt, -1 + (dir < 0 ? -2 : 0), -5, 6, 4); R(k.helmet, dir > 0 ? 5 : -8, -5, 4, 4); R('#111111', dir > 0 ? -9 : 6, -3, 3, 2);
+      R(k.pants, -5 * dir - (dir < 0 ? 3 : 0), -4, 5, 3); R(k.shirt, -1 + (dir < 0 ? -2 : 0), -5, 6, 4); R(k.helmet, dir > 0 ? 5 : -8, -5, 4, 4); R(SH, dir > 0 ? -9 : 6, -3, 3, 2);
       if (pose === 'dive') R(k.skin, dir > 0 ? 9 : -12, -4, 3, 1);   // arms reaching to wrap up
       return;
     }
@@ -610,41 +648,45 @@
     if (pose === 'throw') { lx = ph < .15 ? 0 : ph < .34 ? -dir * 2 : ph < .5 ? dir : dir * 3; bob = ph > .34 && ph < .6 ? -1 : 0; }
     else if (pose === 'catch') lx = 0;
     // legs: socks in the helmet colour, black shoes; a four-frame stride
-    if (pose === 'set') { R(k.pants, -4, -4, 3, 3); R(k.pants, 1, -4, 3, 3); R('#111111', -5, -1, 3, 1); R('#111111', 2, -1, 3, 1); }
+    if (pose === 'set') { R(k.pants, -4, -4, 3, 3); R(k.pants, 1, -4, 3, 3); R(SH, -5, -1, 3, 1); R(SH, 2, -1, 3, 1); }
     else if (running) {
       var SA = (bpd ? [2, 0, -2, 0] : [3, 0, -3, 0])[f4] * dir, SB = -SA, LA = f4 % 2 ? 2 : 0, LB = f4 % 2 ? 2 : 0;
       R(k.helmet, -3 + SA, -4 - LA, 2, 3); R(k.helmet, 1 + SB, -4 - LB, 2, 3);
-      R('#111111', -3 + SA + (dir > 0 ? 0 : -1) + (SA * dir > 0 ? dir : 0), -1 - LA, 3, 1); R('#111111', 1 + SB + (dir > 0 ? 0 : -1) + (SB * dir > 0 ? dir : 0), -1 - LB, 3, 1);
+      R(SH, -3 + SA + (dir > 0 ? 0 : -1) + (SA * dir > 0 ? dir : 0), -1 - LA, 3, 1); R(SH, 1 + SB + (dir > 0 ? 0 : -1) + (SB * dir > 0 ? dir : 0), -1 - LB, 3, 1);
     }
-    else if (pose === 'kick') { R(k.helmet, -3 - dir, -4, 2, 3); R('#111111', -3 - dir + (dir > 0 ? 0 : -1), -1, 3, 1); R(k.helmet, dir > 0 ? 1 : -8, -7, 8, 2); R('#111111', dir > 0 ? 8 : -10, -8, 2, 3); }   // the kicking leg swung through, straight out in front
-    else if (pose === 'kneel') { R(k.pants, -4, -4, 8, 3); R('#111111', dir > 0 ? -7 : 4, -2, 3, 1); R(k.helmet, -3, -3, 6, 1); }
+    else if (pose === 'kick') { R(k.helmet, -3 - dir, -4, 2, 3); R(SH, -3 - dir + (dir > 0 ? 0 : -1), -1, 3, 1); R(k.helmet, dir > 0 ? 1 : -8, -7, 8, 2); R(SH, dir > 0 ? 8 : -10, -8, 2, 3); }   // the kicking leg swung through, straight out in front
+    else if (pose === 'kneel') { R(k.pants, -4, -4, 8, 3); R(SH, dir > 0 ? -7 : 4, -2, 3, 1); R(k.helmet, -3, -3, 6, 1); }
     else if (pose === 'throw') {   // a real throwing base: feet set, the front foot steps into it, the back foot comes off the ground in the follow-through
       var fs = ph < .2 ? 2 : 4, bl = ph > .5 ? 3 : 0;
-      R(k.helmet, -4 - (dir > 0 ? 0 : 0) * 0, -4 - bl, 2, 3); R('#111111', -4 + (dir > 0 ? 0 : -1), -1 - bl, 3, 1);
-      R(k.helmet, (dir > 0 ? fs - 1 : -fs - 1), -4, 2, 3); R('#111111', (dir > 0 ? fs - 1 : -fs - 2), -1, 3, 1);
+      R(k.helmet, -4 - (dir > 0 ? 0 : 0) * 0, -4 - bl, 2, 3); R(SH, -4 + (dir > 0 ? 0 : -1), -1 - bl, 3, 1);
+      R(k.helmet, (dir > 0 ? fs - 1 : -fs - 1), -4, 2, 3); R(SH, (dir > 0 ? fs - 1 : -fs - 2), -1, 3, 1);
     }
     else {
-      R(k.helmet, -3, -4, 2, 3); R(k.helmet, 1, -4, 2, 3); R('#111111', -3 + (dir > 0 ? 0 : -1), -1, 3, 1); R('#111111', 1 + (dir > 0 ? 0 : -1), -1, 3, 1);
+      R(k.helmet, -3, -4, 2, 3); R(k.helmet, 1, -4, 2, 3); R(SH, -3 + (dir > 0 ? 0 : -1), -1, 3, 1); R(SH, 1 + (dir > 0 ? 0 : -1), -1, 3, 1);
     }
     if (running && f4 % 2 === 0) DUSTQ = dir;   // dust kicked up behind a sprinter (drawn outside the outline)
     var RU = function (c, a, b2, w, h) { R(c, a + lx, b2 + bob, w, h); };
+    var RS = function (a, b2, w, h) {   // an arm, with the glove on the hand end
+      RU(k.skin, a, b2, w, h); var gv = lk.glove; if (!gv) return;
+      if (w >= 3 && h <= 2) RU(gv, dir > 0 ? a + w - 1 : a, b2, 1, h); else if (b2 < -14) RU(gv, a, b2, w, Math.min(2, h)); else if (h >= 2) RU(gv, a, b2 + h - 1, w, 1);
+    };
     R(k.pants, -4, -7 + lo, 8, 3); R(shade(k.pants, .75), 2, -7 + lo, 2, 3); R(k.stripe, dir > 0 ? 1 : -3, -7 + lo, 2, 3); R(shade(k.pants, 1.3), -4, -7 + lo, 8, 1);   // pants with a side stripe and a belt line
     // the jersey: broad shoulder pads tapering to a trim waist, shaded on the far side, a lit top edge
     RU(k.shirt, -5, -14 + lo, 10, 3); RU(k.shirt, -4, -11 + lo, 8, 4); RU(shade(k.shirt, .7), 2, -14 + lo, 3, 7); RU(shade(k.shirt, 1.3), -5, -14 + lo, 10, 1); RU(shade(k.shirt, .8), -4, -8 + lo, 8, 1);
     var no = String(k.no); for (var i = 0; i < no.length; i++) { var gl = DIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) RU(k.num, -3 + i * 4 - (no.length === 1 ? -2 : 0) + c, -12 + lo + r, 1, 1); }
     // arms: swinging when running, down at the ground in a stance
-    var a1 = [-2, 0, 2, 0][f4], a2 = -a1, RD0 = function (c, dx, dy, w, h) { RU(c, dir > 0 ? dx : 1 - dx - w, dy, w, h); };
-    if (pose === 'set') { RU(k.skin, -6, -11 + lo, 1, 5); RU(k.skin, 5, -11 + lo, 1, 5); }
-    else if (pose === 'dance') { var dl = Math.floor(t * 5) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, -6, dl ? -20 : -14, 1, dl ? 7 : 3); RU(k.skin, 5, dl ? -14 : -20, 1, dl ? 3 : 7); }   // arms pumping
-    else if (pose === 'kick') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, dir > 0 ? -7 : 6, -12, 1, 4); RU(k.skin, dir > 0 ? 6 : -7, -14, 1, 3); }   // arms out for balance
-    else if (pose === 'flex') { RU(k.shirt, -8, -13, 3, 2); RU(k.shirt, 5, -13, 3, 2); RU(k.skin, -8, -17, 1, 4); RU(k.skin, 7, -17, 1, 4); if (Math.floor(t * 6) % 2) { RU(k.skin, -9, -18, 1, 2); RU(k.skin, 8, -18, 1, 2); } }   // both biceps
-    else if (pose === 'point') { var pu = Math.floor(t * 4) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, dir > 0 ? 5 : -6, pu ? -23 : -19, 1, pu ? 10 : 6); RU(k.skin, dir > 0 ? -6 : 5, -11, 1, 3); }   // finger to the sky, pumping
-    else if (pose === 'kneel') { var kp = Math.floor(t * 3) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, -6, kp ? -19 : -15, 1, kp ? 6 : 3); RU(k.skin, 5, kp ? -19 : -15, 1, kp ? 6 : 3); }
-    else if (pose === 'cheer') { var ch = Math.floor(t * 6) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, -6, ch ? -20 : -18, 1, ch ? 7 : 5); RU(k.skin, 5, ch ? -18 : -20, 1, ch ? 5 : 7); }
+    var a1 = [-2, 0, 2, 0][f4], a2 = -a1, RD0 = function (c, dx, dy, w, h) { RU(c, dir > 0 ? dx : 1 - dx - w, dy, w, h); }, RD0S = function (dx, dy, w, h) { RS(dir > 0 ? dx : 1 - dx - w, dy, w, h); };
+    if (pose === 'set') { RS(-6, -11 + lo, 1, 5); RS(5, -11 + lo, 1, 5); }
+    else if (pose === 'dance') { var dl = Math.floor(t * 5) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RS(-6, dl ? -20 : -14, 1, dl ? 7 : 3); RS(5, dl ? -14 : -20, 1, dl ? 3 : 7); }   // arms pumping
+    else if (pose === 'kick') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RS(dir > 0 ? -7 : 6, -12, 1, 4); RS(dir > 0 ? 6 : -7, -14, 1, 3); }   // arms out for balance
+    else if (pose === 'flex') { RU(k.shirt, -8, -13, 3, 2); RU(k.shirt, 5, -13, 3, 2); RS(-8, -17, 1, 4); RS(7, -17, 1, 4); if (Math.floor(t * 6) % 2) { RS(-9, -18, 1, 2); RS(8, -18, 1, 2); } }   // both biceps
+    else if (pose === 'point') { var pu = Math.floor(t * 4) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RS(dir > 0 ? 5 : -6, pu ? -23 : -19, 1, pu ? 10 : 6); RS(dir > 0 ? -6 : 5, -11, 1, 3); }   // finger to the sky, pumping
+    else if (pose === 'kneel') { var kp = Math.floor(t * 3) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RS(-6, kp ? -19 : -15, 1, kp ? 6 : 3); RS(5, kp ? -19 : -15, 1, kp ? 6 : 3); }
+    else if (pose === 'cheer') { var ch = Math.floor(t * 6) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RS(-6, ch ? -20 : -18, 1, ch ? 7 : 5); RS(5, ch ? -18 : -20, 1, ch ? 5 : 7); }
     else if (pose === 'catch') {   // hands up and out for it, then tucked in once it arrives
       RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2);
-      if (ph < .6) { RU(k.skin, dir > 0 ? 5 : -6, -20, 1, 7); RU(k.skin, dir > 0 ? 6 : -7, -21, 1, 3); RU(k.skin, dir > 0 ? 3 : -4, -19, 1, 5); }
-      else { RU(k.skin, dir > 0 ? 3 : -4, -12, 2, 1); RU(k.skin, dir > 0 ? -6 : 5, -11, 1, 3); }
+      if (ph < .6) { RS(dir > 0 ? 5 : -6, -20, 1, 7); RS(dir > 0 ? 6 : -7, -21, 1, 3); RS(dir > 0 ? 3 : -4, -19, 1, 5); }
+      else { RS(dir > 0 ? 3 : -4, -12, 2, 1); RS(dir > 0 ? -6 : 5, -11, 1, 3); }
     }
     else if (pose === 'throw') {   // gather at the chest, cock the ball behind the ear with the other arm pointing at the target, snap it over the top, follow through across the body
       var RD = function (c, dx, dy, w, h) { RU(c, dir > 0 ? dx : 1 - dx - w, dy, w, h); }, sk = k.skin;
@@ -656,15 +698,25 @@
       else if (ph < .6) { RD(sk, 3, -17, 2, 3); RD(sk, 3, -14, 2, 3); RD(sk, -3, -13, 2, 3); }
       else { RD(sk, 1, -12, 2, 4); RD(sk, -2, -9, 3, 2); RD(sk, -3, -12, 2, 3); }
     }
-    else if (pose === 'stiff') { RU(k.skin, dir > 0 ? 5 : -9, -12, 4, 1); RU(k.shirt, dir > 0 ? -6 : 5, -13, 1, 2); RU(k.skin, dir > 0 ? -6 : 5, -11 + a2, 1, 3); }   // the stiff arm
-    else if (pose === 'hand') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RD0(k.skin, 1, -12, 6, 2); RD0(k.skin, -3, -11, 3, 2); }   // the handoff: the ball arm out to the back's belly
-    else if (hasBall) { RD0(k.shirt, -1, -13, 3, 2); RD0(k.skin, 1, -12, 3, 2); RD0(k.skin, -4, -11 + (running ? a1 : 0), 1, 3); }   // the ball tucked high and tight, the free arm pumping
-    else { RU(k.shirt, -6, -13 + lo, 1, 2); RU(k.shirt, 5, -13 + lo, 1, 2); RU(k.skin, -6, -11 + lo + a1, 1, 3); RU(k.skin, 5, -11 + lo + a2, 1, 3); }
+    else if (pose === 'stiff') { RS(dir > 0 ? 5 : -9, -12, 4, 1); RU(k.shirt, dir > 0 ? -6 : 5, -13, 1, 2); RS(dir > 0 ? -6 : 5, -11 + a2, 1, 3); }   // the stiff arm
+    else if (pose === 'hand') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RD0S(1, -12, 6, 2); RD0S(-3, -11, 3, 2); }   // the handoff: the ball arm out to the back's belly
+    else if (hasBall) { RD0(k.shirt, -1, -13, 3, 2); RD0S(1, -12, 3, 2); RD0S(-4, -11 + (running ? a1 : 0), 1, 3); }   // the ball tucked high and tight, the free arm pumping
+    else { RU(k.shirt, -6, -13 + lo, 1, 2); RU(k.shirt, 5, -13 + lo, 1, 2); RS(-6, -11 + lo + a1, 1, 3); RS(5, -11 + lo + a2, 1, 3); }
     // helmet: rounded, with a shine, a centre stripe, the team logo and a face mask on the side he faces; a dash of eye black
     RU(k.helmet, -2, -19 + lo, 4, 1); RU(k.helmet, -3, -18 + lo, 6, 4); RU(shade(k.helmet, .65), -3, -14 + lo, 6, 1); RU(shade(k.helmet, .8), dir > 0 ? -3 : 1, -18 + lo, 2, 4); RU(shade(k.helmet, 1.7), dir > 0 ? -1 : 0, -18 + lo, 1, 1);
     RU(k.stripe, -1, -19 + lo, 1, 4);
     if (k.logo && k.logo.ok) { g.drawImage(k.logo.small, x + lx + (dir > 0 ? -1 : -3), y - 17 + lo + bob, 4, 4); }
     RU(k.skin, dir > 0 ? 2 : -3, -16 + lo, 1, 2); RU('#2a2a30', dir > 0 ? 2 : -3, -16 + lo, 1, 1); RU('#d4d8e0', dir > 0 ? 3 : -4, -17 + lo, 1, 4); RU('#9ba1ad', dir > 0 ? 2 : -3, -14 + lo, 2, 1);
+    // hair out the back of the helmet, a beard at the chin, a visor, a towel, a headband
+    var bk = dir > 0 ? -4 : 3, hc = lk.hc || '#2d2420', sw = running ? (f4 % 2 ? 1 : 0) : Math.round(Math.sin(t * 2));
+    if (lk.hair === 'dreads') { RU(hc, bk - (dir > 0 ? 0 : 0), -17 + lo, 1, 3); RU(hc, bk + (dir > 0 ? -1 : 1) * sw, -14 + lo, 1, 4); RU(hc, bk + (dir > 0 ? 1 : -1), -15 + lo, 1, 3); }
+    else if (lk.hair === 'long') { RU(hc, bk, -17 + lo, 1, 5); RU(hc, bk + (dir > 0 ? -1 : 1) * sw, -13 + lo, 1, 2); }
+    else if (lk.hair === 'afro') { RU(hc, bk, -17 + lo, 1, 3); RU(hc, bk + (dir > 0 ? 0 : 0), -14 + lo, 1, 1); }
+    else if (lk.hair === 'short') RU(hc, bk, -15 + lo, 1, 2);
+    if (lk.beard) { var bc = shade(lk.hc || '#2d2420', 1.1), fx = dir > 0 ? 2 : -3; RU(bc, fx, -15 + lo, 1, 1); if (lk.beard >= 2) RU(bc, dir > 0 ? 1 : -2, -14 + lo, 2, 1); if (lk.beard === 2) RU(bc, dir > 0 ? 0 : -1, -15 + lo, 1, 1); }
+    if (lk.visor) { RU(lk.visor === 2 ? '#1c2f66' : '#a9d4ff', dir > 0 ? 0 : -3, -16 + lo, 3, 2); RU('#ffffff', dir > 0 ? 1 : -2, -16 + lo, 1, 1); }
+    if (lk.band) RU(lk.band, -3, -17 + lo, 6, 1);
+    if (lk.towel) RU('#f2f2f2', dir > 0 ? -5 : 4, -9 + lo, 2, 4);
     if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1; R('#ffd23f', -3, -25 + ab, 7, 1); R('#ffd23f', -2, -24 + ab, 5, 1); R('#ffd23f', -1, -23 + ab, 3, 1); R('#ffd23f', 0, -22 + ab, 1, 1); }   // our player: a blinking arrow
   }
 
@@ -728,7 +780,7 @@
         var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
         var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
         if (who.no != null) S.used[a.o ? 't' : 'f'][who.no] = 1;
-        a.kit = { shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm], bs: buildScale(who, a.pos) };
+        a.kit = { shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm], bs: buildScale(who, a.pos), look: lookOf(who, tm, a.pos || (a.o ? 'wr' : 'db'), no, who.skin != null ? who.skin : 2, pc) };
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv };
     }).sort(function (u, v) { return u.y - v.y; });
@@ -816,7 +868,7 @@
   // a little animated mascot of one player: his team's colours, number, skin tone and build, looping through a run, a catch and a celebration
   function sprite(cv, o) {
     var tm = o.team || '', pc = colors(tm), home = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : '#e6e6e6', L = tm ? logo(tm) : null;
-    var k = { shirt: pc[0], helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: lum(pc[0]) > .7 ? '#111111' : '#ffffff', skin: SKIN[o.skin != null ? o.skin : 2], no: o.no != null ? o.no : 1, logo: L, bs: buildScale({ ht: o.ht, wt: o.wt }, o.pos) };
+    var k = { shirt: pc[0], helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: lum(pc[0]) > .7 ? '#111111' : '#ffffff', skin: SKIN[o.skin != null ? o.skin : 2], no: o.no != null ? o.no : 1, logo: L, bs: buildScale({ ht: o.ht, wt: o.wt }, o.pos), look: lookOf({ name: o.name, look: o.look }, tm, o.pos, o.no, o.skin != null ? o.skin : 2, pc) };
     var g = cv.getContext('2d'), live = true, raf = 0, t0 = performance.now(), cyc = o.td ? [['run', 1.1], ['catch', .7], ['point', 1.4], ['dance', 1.4], ['flex', 1.1]] : [['run', 1.4], ['catch', .8], ['stand', .7], ['run', 1.0], ['cheer', 1.0]];
     var tot = cyc.reduce(function (a, c) { return a + c[1]; }, 0);
     cv.width = 28; cv.height = 32; g.imageSmoothingEnabled = false;

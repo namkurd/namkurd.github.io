@@ -2,7 +2,7 @@
  "schema": 1,
  "season": 2026,
  "week": 14,
- "seconds": 160,
+ "seconds": 174,
  "segments": [
   {
    "type": "intro",
@@ -2487,7 +2487,7 @@
   },
   {
    "type": "pod",
-   "dur": 12,
+   "dur": 26,
    "title": "The podcast",
    "ep": 57,
    "name": "The Johan Santana Episode ️",
@@ -2512,6 +2512,16 @@
      "topic": "Stephanie picks Ryan",
      "quote": "So I'm going to pick playing Ryan in my matchup. I don't think that's a surprise. I don't think it should be a surprise.",
      "at": 1165
+    },
+    {
+     "topic": "Dark money in the league",
+     "quote": "there's definitely some outside influence leading to these sorts of decisions in the league. Dark money infiltrating. There's dark money in this league.",
+     "at": 2320
+    },
+    {
+     "topic": "Best betting value is Haan",
+     "quote": "I do think that the best value is Haan. Uh, I look at this, I see him playing Jake this week. I don't think he should be concerned about that at all.",
+     "at": 2640
     }
    ],
    "id": 6
@@ -2813,5 +2823,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=14",
- "generatedAt": "2026-12-20T03:55:31Z"
+ "generatedAt": "2026-12-20T04:27:43Z"
 }
