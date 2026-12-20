@@ -3,14 +3,6 @@
  "windowDays": 7,
  "topics": [
   {
-   "title": "Lamp has a loaded team, and this league has an unhealthy…",
-   "needs_summary": true,
-   "channel": "gameday",
-   "messages": 39,
-   "people": 9,
-   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797184929915129"
-  },
-  {
    "title": "Week 14 Standings *Sent using* Claude",
    "needs_summary": true,
    "channel": "standings",
@@ -51,6 +43,14 @@
    "href": "https://dtf-club.slack.com/archives/CCP19EKST/p1797346581907859"
   },
   {
+   "title": "Very tight battle for the 4 seed, and safety from facing…",
+   "needs_summary": true,
+   "channel": "gameday",
+   "messages": 12,
+   "people": 4,
+   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797205020872499"
+  },
+  {
    "title": "you got my hopes up but this steph picked ry",
    "needs_summary": true,
    "channel": "gameday",
@@ -65,7 +65,15 @@
    "messages": 9,
    "people": 4,
    "href": "https://dtf-club.slack.com/archives/CCH72430F/p1797609192214429"
+  },
+  {
+   "title": "We’ve got ourselves a ballgame folks",
+   "needs_summary": true,
+   "channel": "gameday",
+   "messages": 8,
+   "people": 3,
+   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797790784649419"
   }
  ],
- "generatedAt": "2026-12-19T09:36:03Z"
+ "generatedAt": "2026-12-20T22:44:38Z"
 }
