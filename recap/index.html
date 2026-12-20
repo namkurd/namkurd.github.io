@@ -354,8 +354,9 @@
   }
   window.addEventListener('message', function (e) {   // the matchup recap inside the page reports in
     if (e.origin !== location.origin || !e.data || !cur || cur.type !== 'matchup') return; var c = e.data.dtfMatchup;
-    if (c === 'ready') { cur.dur = Math.max(40, e.data.n * 4.6); if (paused()) applyPause(); }
+    if (c === 'ready') { cur.dur = Math.max(40, e.data.secs || e.data.n * 4.6); if (paused()) applyPause(); }
     else if (c === 'prog') { var f = e.data.n ? e.data.i / e.data.n : 0; elapsed = f * cur.dur; var b = $('bars').children[idx]; if (b) b.firstChild.style.width = Math.min(100, f * 100) + '%'; clock(); }
+    else if (c === 'duck') { var ma = MUSIC.a; if (ma && !muted) { mFade(ma, MUSIC.vol * .3, 250); clearTimeout(MUSIC.dk); MUSIC.dk = setTimeout(function () { if (MUSIC.a === ma && !muted) mFade(ma, mVol(), 700); }, e.data.ms || 3000); } }
     else if (c === 'done') go(idx + 1);
   });
   var D = null, raw = [], segs = [], idx = -1, userPaused = false, held = false, elapsed = 0, last = 0, yt = null, ytApi = null, started = false, ended = false, cur = null;
@@ -826,13 +827,13 @@
     });
   }
   function musicStart() {   // a random track (the main theme included, never the one that just played)
-    var old = MUSIC.a, k; do { k = 1 + Math.floor(Math.random() * MUSIC.n); } while (k === MUSIC.cur && MUSIC.n > 2);
-    if (k === 1 && old && MUSIC.mode === 'intro' && !old._gone) {   // the theme is already playing under the start card: let it carry on, no restart
-      MUSIC.cur = 1; MUSIC.mode = 'recap'; old.loop = false; old.onended = function () { if (MUSIC.a === old && started && !ended) musicStart(); }; mFade(old, mVol(), 700); return;
+    var old = MUSIC.a, k = 1;   // the main theme, on a loop, for the whole recap
+    if (old && MUSIC.mode === 'intro' && !old._gone) {   // the theme is already playing under the start card: let it carry on, no restart
+      MUSIC.cur = 1; MUSIC.mode = 'recap'; old.loop = true; old.onended = function () { if (MUSIC.a === old && started && !ended) musicStart(); }; mFade(old, mVol(), 700); return;
     }
     if (old) { mFade(old, 0, 700, function () { old.pause(); old._gone = true; }); }
     MUSIC.cur = k;
-    var a = new Audio(mTrack(k)); a.volume = 0; a.muted = muted; (MUSIC.all = MUSIC.all || []).push(a); a.onended = function () { if (MUSIC.a === a && started && !ended) musicStart(); };
+    var a = new Audio(mTrack(k)); a.loop = true; a.volume = 0; a.muted = muted; (MUSIC.all = MUSIC.all || []).push(a); a.onended = function () { if (MUSIC.a === a && started && !ended) musicStart(); };
     MUSIC.a = a; MUSIC.mode = 'recap';
     var p = a.play(); if (p && p.then) p.then(function () { if (MUSIC.a === a) mFade(a, mVol(), 900); if (paused()) a.pause(); }, function () { /* blocked */ });
   }

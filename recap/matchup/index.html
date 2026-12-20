@@ -356,7 +356,7 @@
     A.ids = {}; B.ids = {}; (m.a.starters || []).forEach(function (p) { A.ids[p] = 1; }); (m.b.starters || []).forEach(function (p) { B.ids[p] = 1; });
     A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points;
     build(); if (REEL) buildReel(id); drawCover(); drawBoard(0, 0); drawWorm();
-    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
+    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? seq.reduce(function (t, x) { return t + (x.reel && x.reel.mine ? 7 : 4.6); }, 0) : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
     var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
   }
   function build() {
@@ -629,53 +629,98 @@
 
   // ---- the fastest two minutes: every game of the week in a row (your game first, then the closest), each one's biggest plays, a scoreboard banner and a one-liner
   var QUIPS = {
-    tdLong: ['{L} could... go... all... the way! And he does!', '{L}, gone! Somebody call a search party!', 'See you later, {L}! Nobody is catching that!', '{L} left the defense in the rearview!'],
-    tdRun: ['{L} bulls into the end zone!', 'Rumblin\u2019, stumblin\u2019... {L} is in!', '{L} punches it in, no doubt about it!', '{L} said not today, and scored!'],
-    tdCatch: ['Throw it up! {L} comes down with it!', '{L} hauls it in, touchdown!', 'Whoop! {L} finds the end zone!', '{L} just got paid, six!'],
-    tdPass: ['{L} lets it fly... touchdown!', '{L} dials it up, and it\u2019s a score!', 'Lights out! {L} to the end zone!'],
-    big: ['{L} breaks one! Hold on to your lineups!', 'Off to the races, {L}!', '{L} with the big gain, and the managers go nuts!'],
-    pick: ['Picked off! {L} takes it away!', '{L} with the interception! Never saw it coming!', 'Gimme that! {L} steals it!'],
-    fum: ['The ball is out! {L} has it!', '{L} jars it loose!', 'Fumble! {L} pounces on it!'],
-    sack: ['{L} drops the quarterback!', 'Sacked! {L} is in the backfield!', '{L} with the big hit, and the QB feels it!'],
-    fg: ['{L} splits the uprights!', 'It\u2019s good! {L} from way out!', '{L} nails it, right down the middle!'],
-    any: ['{L} makes a play!', 'Here\u2019s {L}, big time!']
+    tdLong: ['{L} could... go... all... the way! And he does! {Y} yards of pure joy!', 'Gone! {L} is gone! Somebody check the tape, nobody was home!', '{L} left the defense in the rearview, {Y} yards later!'],
+    tdRun: ['Rumblin\u2019, bumblin\u2019, stumblin\u2019... {L} is in for six!', '{L} punches it in, no doubt about it! Whoop!', '{L} said not today, and the end zone agrees!'],
+    tdCatch: ['Throw it up, {L} comes down with it! Whoop!', '{L} hauls it in for {Y}, touchdown, and the crowd goes bananas!', 'Whoop! {L} finds the end zone like he owns the lease!'],
+    tdPass: ['{L} lets it fly... and it\u2019s a touchdown! Just a bit outside, and in!', '{L} dials it up for {Y}, the lights go out!', 'Turn out the lights, the party\u2019s over! {L} to the end zone!'],
+    big: ['{L} breaks one for {Y}! Hold on to your lineups!', 'Off to the races, {L}! {Y} yards and the managers go nuts!', 'He could go all the way... or at least {Y} yards of it! {L}!'],
+    pick: ['Picked off! {L} takes it away, and the quarterback wants a word!', '{L} with the interception! Never saw it coming!', 'Gimme that! {L} steals it, and somebody owes him a sandwich!'],
+    fum: ['Fumble! The ball is out and {L} has it!', 'Loose ball! {L} jars it free, and the whole stadium gasps!', 'Fumble! {L} pounces, and the coach is not happy!'],
+    sack: ['{L} drops the quarterback! Somebody get that man a chair!', 'Sacked! {L} is in the backfield like a bad landlord!', '{L} with the big hit, and the QB feels it in the morning!'],
+    fg: ['{L} splits the uprights, right down the middle! Nothing but net!', 'It\u2019s good! {L} with the leg, and the place goes nuts!', '{L} nails it, three points, no sweat!'],
+    fgLong: ['Back... back... back... {L} from {Y}! It\u2019s good!', '{L} from {Y} yards, and the ball is still going! Wow!'],
+    any: ['{L} makes a play! That\u2019s the highlight, folks!', 'Here\u2019s {L}, and he has the ball!']
   };
-  function quip(p) {
-    var L = nameOf(p.sid).replace(/\s+(Jr|Sr|II|III|IV)\.?$/i, '').split(' ').pop(), lab = p.label || '', td = /\bTD\b/.test(lab), ym = /(\d+)\s*yd/.exec(lab), y = ym ? +ym[1] : 0, k;
+  function hsh(str) { var h = 0; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
+  function pickOf(a, h, n) { return a[(h >>> (n || 0)) % a.length]; }
+  // the call (what happened, in the Primetime voice) plus a tail that reads the game: who owns the play, what it did to the score, how late it was
+  function quip(p, r) {
+    var L = nameOf(p.sid).replace(/\s+(Jr|Sr|II|III|IV)\.?$/i, '').split(' ').pop(), lab = p.label || '', td = /\bTD\b/.test(lab), ym = /(\d+)\s*yd/.exec(lab), y = ym ? +ym[1] : 0, k, h = hsh(p.sid + ':' + p.sec);
     if (isDef(p.sid)) L = 'The ' + nameOf(p.sid).replace(/\s*D\/ST$/i, '');
-    if (/interception|pick-six/i.test(lab)) k = 'pick'; else if (/fumble/i.test(lab)) k = 'fum'; else if (/sack/i.test(lab)) k = 'sack'; else if (/field goal/i.test(lab)) k = 'fg';
+    if (/interception|pick-six/i.test(lab)) k = 'pick'; else if (/fumble/i.test(lab)) k = 'fum'; else if (/sack/i.test(lab)) k = 'sack'; else if (/field goal/i.test(lab)) k = y >= 50 ? 'fgLong' : 'fg';
     else if (td && y >= 40) k = 'tdLong'; else if (td && /run/i.test(lab)) k = 'tdRun'; else if (td && /catch|rec/i.test(lab)) k = 'tdCatch'; else if (td) k = 'tdPass'; else if (y >= 25) k = 'big'; else k = 'any';
-    var a = QUIPS[k], h = 0, str = p.sid + ':' + p.sec; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-    return a[h % a.length].replace(/\{L\}/g, L);
+    var call = pickOf(QUIPS[k], h).replace(/\{L\}/g, L).replace(/\{Y\}/g, y || 'a few');
+    if (!r) return call;
+    var own = p.side === 'A' ? r.A : r.B, opp = p.side === 'A' ? r.B : r.A, win = own.final > opp.final, gap = Math.abs(own.final - opp.final), pts = Math.abs(p.pts).toFixed(1), q4 = /^(Q4|OT)/.test(p.clk || ''), t = [];
+    if (p.pts >= 12) t.push(pts + ' fantasy points in one play. ' + own.name + ' just bought a boat.');
+    if (win && gap < 8) t.push(own.name + ' wins by ' + gap.toFixed(1) + '. Every one of those ' + pts + ' counted!');
+    if (!win && gap < 8) t.push('And ' + own.name + ' still loses by ' + gap.toFixed(1) + '. Somebody call a priest.');
+    if (!win && gap >= 8) t.push('Lovely for ' + own.name + ', who loses by ' + gap.toFixed(0) + ' anyway. Fantasy is cruel!');
+    if (win && gap >= 25) t.push(own.name + ' wins by ' + gap.toFixed(0) + ' and ' + opp.name + ' is checking flights.');
+    if (win && gap >= 8 && gap < 25) t.push(own.name + ' rolls, and ' + opp.name + ' is on the group chat blaming the kicker.');
+    if (q4) t.push('In the fourth quarter, with the lineup on the line!');
+    if (r.mine && !t.length) t.push('That\u2019s ' + pts + ' for ' + own.name + ', and your week looks different now.');
+    if (!t.length) t.push(own.name + ' gets ' + pts + ' for it. Take notes, ' + opp.name + '.');
+    if ((h >>> 3) % 3 === 0 && p.pts < 12 && !q4) return call;   // not every play needs a tail
+    return call + ' ' + pickOf(t, h, 5);
   }
   function buildReel(myId) {
     var gi = 0, games = matchups.map(function (m) {
       var fa = m.a.custom_points != null ? m.a.custom_points : m.a.points, fb = m.b.custom_points != null ? m.b.custom_points : m.b.points;
-      return { m: m, fa: fa, fb: fb, gap: Math.abs(fa - fb), mine: m.id === myId };
+      var me = meRoster(); return { m: m, fa: fa, fb: fb, gap: Math.abs(fa - fb), mine: !!me && (m.a.roster_id === me || m.b.roster_id === me) };
     }).sort(function (x, y) { return x.mine ? -1 : y.mine ? 1 : x.gap - y.gap; });   // yours first, then the closest finishes
     seq = []; mainN = 0;
     games.forEach(function (g, gi) {
       var ta = teamOf(g.m.a.roster_id), tb = teamOf(g.m.b.roster_id); ta.final = ta.fin = g.fa; tb.final = tb.fin = g.fb;
       var own = {}; (g.m.a.starters || []).forEach(function (x) { own[x] = 'A'; }); (g.m.b.starters || []).forEach(function (x) { own[x] = 'B'; });
-      var ev = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && e[2] >= 3; }).slice().sort(function (x, y) { return y[2] - x[2]; });
-      var want = g.mine ? 3 : 2, pick = [];
-      ev.forEach(function (e) { if (pick.length < want && !pick.some(function (q) { return q[1] === e[1] || Math.abs(q[0] - e[0]) < 5; })) pick.push(e); });
+      var ev = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && e[2] >= (g.mine ? 1.5 : 3); }).slice().sort(function (x, y) { return y[2] - x[2]; });
+      var want = g.mine ? 6 : 2, pick = [];
+      ev.forEach(function (e) { if (pick.length < want && !pick.some(function (q) { return q[1] === e[1] || Math.abs(q[0] - e[0]) < (g.mine ? 3 : 5); })) pick.push(e); });
       pick.sort(function (x, y) { return x[0] - y[0]; });
       pick.forEach(function (e, k) {
         var gm = gameOf(e[1]), c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
         var play = { sid: e[1], side: own[e[1]], pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: null, sec: e[0], clk: clockAt(gm.game, e[0]), reel: true };
         var m = { uid: 'r' + e[1] + ':' + e[0], sec: e[0], game: gm.game, plays: [play], clips: clips, film: play.film, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 };
-        seq.push({ m: m, dur: clips.length ? 4.5 : BIGCARD, reel: { gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0 } });
+        seq.push({ m: m, dur: clips.length ? (g.mine ? 7 : 4.5) : BIGCARD, reel: { gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0 } });
       });
     });
+  }
+
+  // ---- the soundboard: Berman-style calls laid over the plays (files in /audio/sfx/, listed in manifest.json; no files, no calls)
+  var SFX = { cues: {}, base: '/audio/sfx/', last: '', gap: 0 };
+  fetch('/audio/sfx/manifest.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.cues) { SFX.cues = d.cues; if (d.base) SFX.base = d.base; } }).catch(function () { /* no soundboard */ });
+  function cueKeys(p, rl) {   // what happened and who: the keys to try, best first
+    var lab = p.label || '', td = /\bTD\b/.test(lab), ym = /(\d+)\s*yd/.exec(lab), y = ym ? +ym[1] : 0, k = [], tm = (gameOf(p.sid) || {}).team, game = String((gameOf(p.sid) || {}).game || '');
+    var lv = tm === 'LV' || (isDef(p.sid) && p.sid === 'LV') || (/(^|@)LV($|@)/.test(game) && td);
+    if (/fumble/i.test(lab)) k.push('fumble');
+    if (/interception|pick-six/i.test(lab)) { if (td) k.push('pickSix'); k.push('pick'); }
+    if (/sack/i.test(lab)) k.push('sack');
+    if (/safety/i.test(lab)) k.push('safety');
+    if (/field goal/i.test(lab)) { if (y >= 50) k.push('fgLong'); k.push('fg'); }
+    if (lv && (td || y >= 20)) k.push('raiders');
+    if (td && y >= 40) k.push('tdLong'); if (td && /run/i.test(lab)) k.push('tdRun'); if (td) k.push('td', 'whoop'); if (y >= 30) k.push('bigGain');
+    k.push('any'); return k;
+  }
+  function sfxFor(i, s, delay) {
+    var p = s.m.plays[0], keys = cueKeys(p), pickK = null, now = Date.now();
+    if (now < SFX.gap) return;
+    for (var j = 0; j < keys.length; j++) { var l = SFX.cues[keys[j]]; if (l && l.length && keys[j] !== SFX.last) { pickK = keys[j]; break; } }
+    if (!pickK) return;
+    var l = SFX.cues[pickK], f = l[Math.floor(Math.random() * l.length)];
+    setTimeout(function () {
+      if (idx !== i || paused || muted) return;
+      var a = new Audio(/^(\/|https?:)/.test(f) ? f : SFX.base + f); a.volume = 1; a.muted = false; SFX.last = pickK; SFX.gap = Date.now() + 2500;
+      tell({ dtfMatchup: 'duck', ms: 3200 }); musicDuck(true); a.onended = function () { musicDuck(false); };
+      var pr = a.play(); if (pr && pr.catch) pr.catch(function () { musicDuck(false); });
+    }, (delay || 1.2) * 1000);
   }
   function goReel(i, s) {
     var m = s.m, p = m.plays[0], r = s.reel; A = r.A; B = r.B;
     drawBoard(A.final, B.final);
     $('wday').textContent = r.mine ? 'Your game' : 'Game ' + (r.gi + 1) + ' of ' + r.n; $('seg').classList.add('lg'); $('wgame').textContent = (m.game ? m.game.replace('@', ' @ ') : '') + (p.clk ? ' \u00b7 ' + p.clk : '');
-    $('cards').innerHTML = '<div class="tph rl' + (r.first ? ' first' : '') + '"><span>' + esc(A.name) + ' <em>' + f2(A.final) + '</em> \u2013 <em>' + f2(B.final) + '</em> ' + esc(B.name) + '</span><b>' + (i + 1) + '/' + seq.length + '</b></div>' + card(p) + '<div class="qp in">' + esc(quip(p)) + '</div>';
+    $('cards').innerHTML = '<div class="tph rl' + (r.first ? ' first' : '') + '"><span>' + esc(A.name) + ' <em>' + f2(A.final) + '</em> \u2013 <em>' + f2(B.final) + '</em> ' + esc(B.name) + '</span><b>' + (i + 1) + '/' + seq.length + '</b></div>' + card(p) + '<div class="qp in">' + esc(quip(p, r)) + '</div>';
     fitNames(); $('mw').innerHTML = ''; $('clock').textContent = (i + 1) + '/' + seq.length;
-    playOrCard(i, s);
+    sfxFor(i, s, m.clips.length ? 2 : 1.3); playOrCard(i, s);
   }
   function goTop(i, s) {   // a league top-10 screen: the matchup's final stays on the board
     var m = s.m, p = m.plays[0], last = mainN ? seq[mainN - 1].m.score : { A: 0, B: 0 };
@@ -750,7 +795,7 @@
     if (muted) rec.p.mute(); else { rec.p.unMute(); rec.p.setVolume(100); }
   }
   function playClip(i, rec) {
-    var c = rec.c, len = Math.min(REEL ? 4.5 : CLIPMAX, Math.max(3, ((c.e || 15) - (c.s || 0)) * CLIPCUT));
+    var c = rec.c, len = Math.min(REEL ? (seq[i] && seq[i].reel && seq[i].reel.mine ? 7 : 4.5) : CLIPMAX, Math.max(3, ((c.e || 15) - (c.s || 0)) * CLIPCUT));
     $('vid').classList.add('on'); $('vid').classList.remove('held', 'idle'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); });   // shown once it is really playing (below)
     $('vsrc').textContent = c.c || '';
     rec.playing = true; rec.stopAt = (c.s || 0) + len; var began = false;

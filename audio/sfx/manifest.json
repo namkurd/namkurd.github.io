@@ -1,0 +1,8 @@
+{
+  "base": "/audio/sfx/",
+  "cues": {
+    "fumble": [], "pick": [], "pickSix": [], "sack": [], "safety": [],
+    "fg": [], "fgLong": [], "raiders": [],
+    "td": [], "tdLong": [], "tdRun": [], "whoop": [], "bigGain": [], "any": []
+  }
+}
