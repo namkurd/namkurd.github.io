@@ -149,9 +149,11 @@
         var sx = a.chase ? a.chase.x : a.p[0][1], sy = a.chase ? a.chase.y : a.p[0][2]; a.chase = null; a.taken = true;
         a.p = [[0, sx, sy], [Math.max(t0 - 0.6, 0.4), sx + (c.x + 3.5 - sx) * 0.55, sy + (c.y - sy) * 0.55], [t0, c.x + ex, c.y + ey2], [t1, c.x + ex - 1, c.y + ey2 + 0.3]]; return a;
       };
+      if (RL && RL.tk && RL.tk.length) gang = RL.tk.length > 1;   // the real tackle: one man or two
       var tk = pool[0] ? mk(pool[0], 0.9, 0.2, te - 0.06, te + 0.45) : A(false, [[0, c.x + 12, c.y + 5], [te - 0.06, c.x + 0.9, c.y + 0.2], [te + 0.45, c.x - 0.1, c.y + 0.5]], false, 'db');
       P(tk, te - 0.3, te + 0.08, 'dive'); P(tk, te + 0.08, 99, 'pile');
-      if (gang && pool[1]) { var g2 = mk(pool[1], 0.2, -0.4, te + 0.2, te + 0.5); P(g2, te + 0.3, 99, 'pile'); }
+      if (RL && RL.tk && RL.tk.length) { tk.role = 'tk'; S.tkName = RL.tk.map(function (x) { return String(x[1] || '').toUpperCase(); }).filter(Boolean).join(' & '); S.tkT = te + 0.1; }
+      if (gang && pool[1]) { var g2 = mk(pool[1], 0.2, -0.4, te + 0.2, te + 0.5); P(g2, te + 0.3, 99, 'pile'); if (RL && RL.tk && RL.tk[1]) g2.role = 'tk2'; }
       carrier.p.push([te + 0.45, c.x - 0.8, c.y]); S.fx.push({ t: te, x: c.x + 0.4, y: c.y + 0.3 }); if (gang) (S.shake = S.shake || []).push({ t: te, a: 1 });
       return tk;
     };
@@ -328,10 +330,14 @@
         if (K.safe) { S.tdT = hit; S.texts.push({ t: hit, s: 'SAFETY!', big: true, flash: true }); P(rush, hit + 0.2, 99, 'cheer'); S.end = hit + 1.9; }
         else { S.texts.push({ t: hit, s: 'SACK!', big: true, flash: true }); S.end = hit + 1.3; }
       } else {   // a fumble: stripped from behind, punched out from the side, or dropped in a botched handoff; the ball bounces loose and everybody dives
-        var fv = K.off ? pick(['strip', 'punch', 'mesh']) : pick(['strip', 'punch']), sd = hc.y > 26.5 ? -1 : 1;
+        var fv = pick(['strip', 'punch', 'gang']), sd = hc.y > 26.5 ? -1 : 1;
         var l1 = [hc.x + 3.2, hc.y + 2.4 * sd], l2 = [l1[0] + 2.4, l1[1] + 1.6 * sd], l3 = [l2[0] + 1.3, l2[1] + 0.7 * sd];
         if (fv === 'punch') P(rush, hit - 0.34, hit - 0.04, 'throw');   // the swipe at the ball
-        if (fv === 'mesh') { l1 = [hc.x + 1.2, hc.y + 1.6 * sd]; l2 = [l1[0] + 1.6, l1[1] + 1.1 * sd]; l3 = [l2[0] + .8, l2[1] + .5 * sd]; }
+        if (fv === 'gang') {   // two tacklers: one high, one low, and the ball squirts out sideways
+          l1 = [hc.x + 0.6, hc.y + 3.4 * sd]; l2 = [l1[0] + 0.9, l1[1] + 1.8 * sd]; l3 = [l2[0] + .6, l2[1] + .8 * sd];
+          var hi = takeDef('db', hc.y - 3 * sd, function (x, y0) { return [[0, x, y0], [hit - 0.5, hc.x + 4, hc.y - 3 * sd], [hit - 0.05, hc.x + 0.7, hc.y - 0.6 * sd], [hit + 0.5, hc.x + 0.2, hc.y - 0.2 * sd]]; });
+          if (hi) { P(hi, hit - 0.3, hit + 0.05, 'dive'); P(hi, hit + 0.05, 99, 'pile'); }
+        }
         var tb = hit + 0.5, tc2 = tb + 0.45, td2 = tc2 + 0.32, tr = td2 + 0.5;   // pops up, bounces twice, then the dive for it
         var rec = takeDef('lb', l3[1], function (x, y0) { return [[0, x, y0], [hit - 0.2, hc.x + 3, hc.y + 4.5 * sd], [tr - 0.35, l3[0] - 1.2, l3[1] - 0.4 * sd], [tr + 0.1, l3[0] + 0.1, l3[1]], [tr + 0.9, l3[0] + 0.2, l3[1] + 0.2]]; });
         var rec2 = takeOff('te', l3[1] > 26.5 ? 31 : 22, function (x, y0) { return [[0, x, y0], [hit + 0.1, hc.x + 2, hc.y - 3 * sd], [tr - 0.3, l3[0] - 1.8, l3[1] + 1.3 * sd], [tr + 0.2, l3[0] - 0.6, l3[1] + 0.9 * sd], [tr + 0.9, l3[0] - 0.5, l3[1] + 1 * sd]]; });
@@ -342,7 +348,7 @@
         S.fx.push({ t: tr, x: l3[0], y: l3[1] }); S.shake = (S.shake || []).concat([{ t: hit, a: 2 }, { t: tr, a: 1.4 }]);
         S.texts.push({ t: hit, s: 'FUMBLE!', big: true, flash: true }); S.texts.push({ t: tr + 0.2, s: 'RECOVERED!', big: true });
         S.end = tr + 1.5; slow(hit - 0.1, hit + 0.4, 0.45); S.tdT = tr;
-        S.name = fv === 'mesh' ? 'BOTCHED HANDOFF' : fv === 'punch' ? 'PUNCHED OUT' : 'STRIPPED!';
+        S.name = fv === 'gang' ? 'GANG TACKLE - RIPPED OUT' : fv === 'punch' ? 'PUNCHED OUT' : 'STRIPPED!';
       }
     }
     if (!S.key) { S.key = carrier; S.keyEnd = hit; S.name = K.safe ? 'PASS - BLITZ' : K.k === 'sack' ? 'PASS - BLITZ' : S.name !== 'PLAY' ? S.name : 'RUN - FUMBLE'; }
@@ -613,6 +619,7 @@
       if (S.formation) text(g, S.formation, W / 2, HH + (dd ? 13 : 4), 1, '#9fd0ff', true, true);
       g.globalAlpha = 1;
     }
+    if (S.tkName && t >= S.tkT && t < S.end) { var tl = 'TACKLE: ' + S.tkName; g.fillStyle = '#0a0a12b0'; g.fillRect(0, H - 34, W, 10); text(g, tl.slice(0, 40), W / 2, H - 32, 1, '#ffffff', true, true); }   // who made it, for real
     // the broadcast bars: the game up top, then the fantasy matchup, with this play's points counting up when it scores
     g.fillStyle = '#0a0a12e8'; g.fillRect(0, 0, W, 12); g.fillStyle = '#ffd23f'; g.fillRect(0, HH, W, 1);
     if (S.hud) { text(g, S.hud.l || '', 4, 3, 1, '#ffffff', false, true); text(g, S.hud.r || '', W - 4 - ((S.hud.r || '').length * 6 - 1), 3, 1, '#ffd23f', false, true); }
