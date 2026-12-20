@@ -275,9 +275,9 @@
   function f2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
   function sgn(x) { return (x >= 0 ? '+' : '\u2212') + f2(Math.abs(x)); }
 
-  var EMB = /[?&]embed=1/.test(location.search);   // inside the weekly recap: no chrome, no music of its own, starts at once, tells the recap when it is done
-  if (EMB) document.documentElement.classList.add('emb');
-  function tell(o) { if (EMB && window.parent !== window) { o.dtfMatchup = o.dtfMatchup || 1; try { window.parent.postMessage(o, location.origin); } catch (e) { /* not embedded */ } } }
+  var INREC = /[?&]embed=1/.test(location.search);   // inside the weekly recap: no chrome, no music of its own, starts at once, tells the recap when it is done
+  if (INREC) document.documentElement.classList.add('emb');
+  function tell(o) { if (INREC && window.parent !== window) { o.dtfMatchup = o.dtfMatchup || 1; try { window.parent.postMessage(o, location.origin); } catch (e) { /* not embedded */ } } }
   var league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = q('mode') === 'all' ? 'all' : 'big';
   var TL = null, CL = {}, NM = {}, users = {}, rosters = {};
   var TOPN = 10, mainN = 0, A = null, B = null, seq = [], idx = -1, paused = false, started = false, ended = false, timer = 0, clipWatch = 0;
@@ -352,7 +352,7 @@
     A.ids = {}; B.ids = {}; (m.a.starters || []).forEach(function (p) { A.ids[p] = 1; }); (m.b.starters || []).forEach(function (p) { B.ids[p] = 1; });
     A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points;
     build(); drawCover(); drawBoard(0, 0); drawWorm();
-    if (EMB && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length }); begin(); }, 0); else if (EMB && !seq.length) tell({ dtfMatchup: 'done' });
+    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
     var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
   }
   function build() {
@@ -565,13 +565,13 @@
   function retroOf(m, force) {   // force: the clip would not play, so the pixel replay stands in for it
     if (!window.DTFRetro || m.group || m.clips.length && !force) return null;
     var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
-    if (!p || !bigPlay(p)) return null;
+    var topPlay = p && p.side === 'L'; if (!p || (!topPlay && !bigPlay(p))) return null;   // every league top-10 play gets one when there is no clip
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
     var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid] } : null; };
     var rl0 = realOf(p, g.game), ppl = { main: one(p), mate: one(mate) };
     if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = { no: PXN[x[0]], skin: PXS[x[0]] }; });   // the players who really made the tackle wear their own numbers
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#ffd23f' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#ffd23f' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
   function cardOrRetro(i) { var sc = retroOf(seq[i].m, true); if (sc) retroPlay(i, sc); else asCard(i); }   // a clip that will not play: the pixel replay, or just the card
   function retroPlay(i, sc) {
@@ -674,7 +674,7 @@
   function asCard(i, base) { var s = seq[i], d = (base || cardDur(s.m)) + Math.min(1, 0.25 * Math.max(0, smallLines(s.m.before.ev) - 1)); s.dur = d; if (!paused) timer = setTimeout(function () { go(i + 1); }, d * 1000); }
   // the clip's own sound plays when sound is on (the speaker button), with the music turned down under it
   function clipSound(rec) {
-    if (EMB) { rec.sound = false; rec.p.mute(); return; }   // the recap's own music plays under it
+    if (INREC) { rec.sound = false; rec.p.mute(); return; }   // the recap's own music plays under it
     rec.sound = !muted;
     if (muted) rec.p.mute(); else { rec.p.unMute(); rec.p.setVolume(100); }
   }
@@ -698,7 +698,7 @@
     clipWatch = setTimeout(function () { if (idx === i && !began && !paused) { $(rec.slot).classList.remove('show'); try { rec.p.pauseVideo(); } catch (e) { /* gone */ } $('vid').classList.remove('on'); cardOrRetro(i); } }, START_WAIT * 1000);
   }
   function finish() {
-    if (EMB) { ended = true; musicStop(); tell({ dtfMatchup: 'done' }); return; }
+    if (INREC) { ended = true; musicStop(); tell({ dtfMatchup: 'done' }); return; }
     ended = true; musicStop(); cursor(mainN);
     if (seq.length === mainN) drawBoard(A.fin, B.fin, A.fin - (mainN ? seq[mainN - 1].m.score.A : 0), B.fin - (mainN ? seq[mainN - 1].m.score.B : 0));
     setTimeout(function () { if (ended) showEnd(); }, 1500);
@@ -788,7 +788,7 @@
   }
   function musicPause() { var a = MUSIC.a; if (!a || MUSIC.mode !== 'recap') return; if (paused) a.pause(); else { var p = a.play(); if (p && p.catch) p.catch(function () { /* needs a tap */ }); } }
   function musicIntro() {
-    if (EMB) return;
+    if (INREC) return;
     if (MUSIC.a || started) return;
     var a = new Audio(mTrack(1)); a.loop = true; a.volume = 0; a.muted = muted; MUSIC.all.push(a); MUSIC.a = a; MUSIC.mode = 'intro';
     var p = a.play();
@@ -799,7 +799,7 @@
     });
   }
   function musicStart() {
-    if (EMB) return;   // a random track (the main theme included, never the one that just played)
+    if (INREC) return;   // a random track (the main theme included, never the one that just played)
     var old = MUSIC.a, k; do { k = 1 + Math.floor(Math.random() * MUSIC.n); } while (k === MUSIC.cur && MUSIC.n > 2);
     if (k === 1 && old && MUSIC.mode === 'intro' && !old._gone) {   // the theme is already playing under the start card: let it carry on, no restart
       MUSIC.cur = 1; MUSIC.mode = 'recap'; old.loop = false; old.onended = function () { if (MUSIC.a === old && started && !ended) musicStart(); }; mFade(old, mVol(), 700); return;
