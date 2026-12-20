@@ -171,10 +171,10 @@
     // everything decided AFTER the snap comes from RB, which is re-rolled for every viewing, so the plays share a start and then branch.
     var RB = rng((hash(lab + '|' + offT + defT + 'b') + (salt != null ? salt : Math.floor(Math.random() * 1e9))) >>> 0), pickb = function (a) { return a[Math.floor(RB() * a.length)]; };
     var DEC = {}, br = function (name, opts) { var tot = 0, i; for (i = 0; i < opts.length; i++) tot += opts[i][1]; var r = RB() * tot, v = opts[0][0]; for (i = 0; i < opts.length; i++) { r -= opts[i][1]; if (r <= 0) { v = opts[i][0]; break; } } DEC[name] = v; return v; };   // a branch point: later ones are weighted by earlier ones
-    var FORMLAB = { twins: 'SHOTGUN TWINS', stack: 'STACKS', quads: 'QUADS', spread: 'SHOTGUN SPREAD', trips: 'SHOTGUN TRIPS', bunch: 'BUNCH', empty: 'EMPTY', pistol: 'PISTOL', iform: 'I-FORM', strong: 'SINGLEBACK STRONG', weak: 'SINGLEBACK WEAK' };
+    var FORMLAB = { splitb: 'SPLIT BACKS', twins: 'SHOTGUN TWINS', stack: 'STACKS', quads: 'QUADS', spread: 'SHOTGUN SPREAD', trips: 'SHOTGUN TRIPS', bunch: 'BUNCH', empty: 'EMPTY', pistol: 'PISTOL', iform: 'I-FORM', strong: 'SINGLEBACK STRONG', weak: 'SINGLEBACK WEAK' };
     var pickForm = function (shot, twoTE, canEmpty) {   // the formation subtype, set before the snap (the same every time for a given play)
       if (twoTE) return shot ? 'base' : 'strong';
-      return shot ? wpick(R, { spread: 2.4, twins: 1.8, stack: 1, quads: .8, trips: 2, bunch: 1.2, pistol: 1.3, base: 1.2, empty: canEmpty ? .8 : 0 }) : wpick(R, { strong: 3, weak: 1.5, iform: 1.2, bunch: .5 });
+      return shot ? wpick(R, { spread: 2.4, twins: 1.8, stack: 1, quads: .8, trips: 2, bunch: 1.2, pistol: 1.3, base: 1.2, empty: canEmpty ? .8 : 0 }) : wpick(R, { strong: 3, weak: 1.5, iform: 1.4, splitb: 1.3, bunch: .5 });
     };
     var FORMLAB = { twins: 'SHOTGUN TWINS', stack: 'STACKS', quads: 'QUADS', spread: 'SHOTGUN SPREAD', trips: 'SHOTGUN TRIPS', bunch: 'BUNCH', empty: 'EMPTY', pistol: 'PISTOL', iform: 'I-FORM', strong: 'SINGLEBACK STRONG', weak: 'SINGLEBACK WEAK' };
     var pickForm = function (shot, twoTE, canEmpty) {   // the formation subtype, set before the snap (the same every time for a given play)
@@ -264,7 +264,8 @@
       route(fix(fy), 14, (26.5 - fy) * .2, 'wr', 0, 'far');   // the far receiver
       if (opt.skip !== 'wide') route(fix(nearY), 12, (26.5 - nearY) * .15, 'wr', 0, 'wide');   // the near receiver
       if (form === 'iform') A(true, [[0, los - 4.5, 26.5], [0.25, los - 4.5, 26.5], [0.9, los + 0.5, 26.5], [3.5, los + 3, 26.5]], false, 'rb');   // the fullback
-      var rbx = form === 'pistol' ? los - 7 : form === 'iform' ? los - 7.5 : opt.shot ? los - 5 : los - 6, rby = form === 'pistol' || form === 'iform' ? 26.5 : opt.shot ? 26.5 + 2.7 * (nearY < 26 ? 1 : -1) : form === 'weak' ? 25.3 : 28;
+      if (form === 'splitb') A(true, [[0, los - 5.5, 29.3], [0.25, los - 5.5, 29.3], [0.9, los - 2.5, 29.8], [3.5, los + 1, 31]], false, 'rb');   // the second back, split wide of the quarterback
+      var rbx = form === 'pistol' ? los - 7 : form === 'iform' ? los - 7.5 : form === 'splitb' ? los - 5.5 : opt.shot ? los - 5 : los - 6, rby = form === 'pistol' || form === 'iform' ? 26.5 : form === 'splitb' ? 23.7 : opt.shot ? 26.5 + 2.7 * (nearY < 26 ? 1 : -1) : form === 'weak' ? 25.3 : 28;
       if (!rb && form !== 'empty') A(true, [[0, rbx, rby], [0.25, rbx, rby], [1, los - 3, rby - 5]], false, 'rb');   // the back, staying in to block
       // the coverage: the team's real mix of looks. Zone defenders drop to landmarks, man defenders shadow a receiver, blitzers come after the passer;
       // all of it is visible before the ball is thrown, and then everyone closes on the ball
@@ -386,7 +387,7 @@
       var awayD = lev === 'in' ? -inw : inw, yacm = br('yac', y - air < 3 ? [['up', 6], ['away', 2]] : [['up', 3], ['away', 3], ['back', 1.5]]);
       var ey = clamp(cy + (yacm === 'up' ? awayD * (0.5 + RB() * 2) : yacm === 'away' ? awayD * (4 + RB() * 2) : -awayD * (3 + RB() * 2)), K.td ? 10 : 4, K.td ? 43 : 49);
       var ad = Math.sqrt((cx - qd) * (cx - qd) + (cy - 26.5) * (cy - 26.5));
-      var tt = 1.0 + clamp(air, 0, 35) * 0.012, tc = tt + 0.3 + ad * 0.012, te = Math.min(3.3, tc + 0.15 + Math.max(0, y - air) * 0.028 + Math.abs(ey - cy) * 0.02);
+      var tt = 1.0 + clamp(air, 0, 35) * 0.012, tc = tt + 0.3 + ad * 0.012, te = Math.min(5.6, tc + 0.3 + Math.max(0, y - air) * 0.058 + Math.abs(ey - cy) * 0.03);   // after the catch he runs at a believable speed (about 8 yards a second)
       var endX = K.td ? 112.5 : los + y;
       var caves = RB() < (RL && RL.bl != null ? (RL.bl >= 2 ? .6 : RL.bl === 1 ? .35 : .12) : (TDF.press != null ? clamp(TDF.press * 1.6, .12, .65) : .4)) * (playAct ? .8 : 1);   // the pocket caves in
       var pocket = caves ? 'flush' : br('pocket', [['sit', 3], ['climb', 2], ['slide', 2]]), qfwd = pocket === 'climb' ? 1.6 : 0, qlat = pocket === 'slide' ? pickb([-2.2, 2.2]) : pocket === 'flush' ? pickb([-1.8, 1.8]) : 0;
@@ -409,7 +410,11 @@
         var spd = function (pt) { var m = 0; for (var q = 2; q < pt.length; q++) m = Math.max(m, Math.hypot(pt[q][1] - pt[q - 1][1], (pt[q][2] - pt[q - 1][2]) * 1.0) / Math.max(.05, pt[q][0] - pt[q - 1][0])); return m; };
         wpath = wbuild(wjab, 1); if (spd(wpath) > 13) wpath = wbuild(0, 1); if (spd(wpath) > 13) wpath = wbuild(0, 0);
       }
-      if (yacm !== 'up' && te - tc > 0.3) wpath.push([tc + (te - tc) * .45, cx + (endX - cx) * .4, cy + awayD * 2.2]);   // after the catch he works away from the corner's leverage
+      var yacY = Math.max(0, y - air);
+      if (te - tc > 0.4) {   // after the catch: he secures it and turns upfield (a slow first step), then accelerates; with room to run he sets up the corner and cuts away from his leverage
+        wpath.push([tc + 0.22, cx + Math.min(1.3, yacY * .25 + .4), cy + awayD * .5]);
+        if (te - tc > 0.9 && (yacm !== 'up' || yacY >= 9)) { var tcut = tc + (te - tc) * .5; wpath.push([tcut, cx + (endX - cx) * .42, cy + awayD * (yacY >= 9 ? 1.2 : 2.4)], [tcut + (te - tc) * .12, cx + (endX - cx) * .55, cy + awayD * (yacY >= 9 ? 3.2 : 4)]); }
+      }
       wpath.push([te, endX, ey]);
       var wr = A(true, wpath, !K.qb && !ourIsDef, posMap[rpos] || 'wr'); wr.role = K.qb ? 'mate' : 'main';
       S.react = tt; var cw = { slant: { mesh: 2, stick: 1.5, smash: 1 }, flat: { stick: 2, flood: 1.5 }, screen: { screen: 1 }, out: { smash: 2, flood: 1.5 }, curl: { smash: 2, spacing: 1.5 }, dig: { levels: 2, dagger: 1.5, mesh: 1 }, post: { dagger: 2, postwheel: 1.5, verticals: 1 }, go: { verticals: 2, flood: 1.2, smash: 1 }, cross: { mesh: 2, levels: 1.5 }, corner: { smash: 2, flood: 1.5 }, wheel: { postwheel: 2, flood: 1.5 }, angle: { stick: 2, spacing: 1.5 } }[rt] || { spacing: 1 };   // the concept leans on the depth of the catch: quick game, intermediate, deep shots
@@ -434,16 +439,16 @@
       S.formation = (FORMLAB[form] || (shot ? 'SHOTGUN TWINS' : 'UNDER CENTER')) + ' ' + (twoTE ? '12' : '11') + ' - ' + { back: 'BACK', inline: 'TIGHT END', slot: 'SLOT', wide: 'WIDE' }[algn] + ' / ' + String(S.concept).replace('postwheel', 'post-wheel').toUpperCase();
       S.note = (TO.sg != null ? Math.round(TO.sg * 100) + '% OF ' + offT + ' SNAPS ARE SHOTGUN' : '');
     } else if (K.k === 'run') {
-      var y2 = K.y, los2 = RL ? clamp(110 - RL.ydl, 14, 108) : K.td ? 110 - y2 : clamp(100 - y2 - 12, 20, 60), te2 = Math.min(2.7, dur(y2, 0.9, 0.03)), endX2 = K.td ? 112.5 : los2 + y2;
+      var y2 = K.y, los2 = RL ? clamp(110 - RL.ydl, 14, 108) : K.td ? 110 - y2 : clamp(100 - y2 - 12, 20, 60), te2 = Math.min(4.6, dur(y2, 1.0, 0.055)), endX2 = K.td ? 112.5 : los2 + y2;
       var rtype = y2 <= 3 ? 'dive' : y2 >= 12 ? pick(['sweep', 'cut', 'break']) : pick(['inside', 'cut', 'sweep']);
       if (RL && RL.gap) { var gmap = { end: 'sweep', tackle: 'cut', guard: 'inside', middle: 'inside' }; if (y2 > 3 && y2 < 12) rtype = gmap[RL.gap] || rtype; else if (y2 >= 12 && RL.gap === 'end') rtype = 'sweep'; }
       var gp = RL && RL.gap ? null : pm.gap && Object.keys(pm.gap).length ? pm.gap : TO.gap || null, gk = gp ? wpick(R, gp) : null;   // which gap this runner really attacks
       if (gk && y2 > 3 && y2 < 12) rtype = { end: 'sweep', tackle: 'cut', guard: 'inside', middle: 'inside' }[gk] || rtype; else if (gk && y2 >= 12 && gk === 'end') rtype = 'sweep';
       if (RL && RL.scr && y2 >= 3) rtype = 'scramble'; else if (mp === 'QB' && y2 >= 3) rtype = pm.sc != null && pm.sc < .3 ? 'draw' : 'scramble'; else if ((mp === 'WR' || mp === 'TE') && y2 >= 4) rtype = 'sweep';
-      if (rtype === 'sweep' || rtype === 'scramble' || rtype === 'draw') te2 = Math.min(2.8, Math.max(te2, 1.5 + y2 * 0.03));
+      if (rtype === 'sweep' || rtype === 'scramble' || rtype === 'draw') te2 = Math.min(4.8, Math.max(te2, 1.7 + y2 * 0.055));
       var rl = pm.rloc && pm.rloc.left + pm.rloc.right > 0 ? pm.rloc.left / (pm.rloc.left + pm.rloc.right) : .5, runLeft = RL && RL.loc && RL.loc !== 'M' ? RL.loc === 'L' : R() < rl;
       var sgun = RL ? !!RL.sg : R() < (pm.sgr != null ? pm.sgr : TO.sgr != null ? TO.sgr : .4), qx2 = sgun ? los2 - 5 : los2 - 3, sy = runLeft ? 8 : 45, dr = runLeft ? -1 : 1;   // he really runs to one side more
-      var twoR = RL && RL.pers ? /2 TE/.test(RL.pers) : TO.p12 != null && R() < TO.p12, form = pickForm(sgun, twoR, false); if (/^(bunch|trips|twins|stack|quads)$/.test(form)) form = sgun ? 'spread' : 'strong'; if (form === 'pistol') qx2 = los2 - 4;
+      var twoR = RL && RL.pers ? /2 TE/.test(RL.pers) : TO.p12 != null && R() < TO.p12, form = pickForm(sgun, twoR, false); if (/^(bunch|trips|twins|stack|quads|splitb)$/.test(form)) form = sgun ? 'spread' : 'strong'; if (form === 'pistol') qx2 = los2 - 4;
       var q2 = rtype === 'scramble' || rtype === 'draw' ? null : A(true, [[0, qx2, 26.5], [0.3, qx2 - 0.5, 26.2]], false, 'qb');
       S.react = 0.45;
       var path, tm = clamp(0.55 + (te2 - 0.55) * 0.4, 0.85, 1.4), ex = K.td ? 20 + RB() * 12 : 26 + (RB() - .5) * 8;
@@ -512,7 +517,7 @@
       if (IR) { los3 = clamp(110 - IR.ydl, 14, 104); cx3 = clamp(los3 + Math.max(2, IR.ay), 12, 106); if (IR.td) cx3 = clamp(7.5 + ry3, 12, 106); }
       else { cx3 = K.td ? clamp(7.5 + ry3, 12, 106) : 38 + R() * 40; los3 = Math.max(14, cx3 - 12); }
       var tt3 = 0.7, tc3 = tt3 + 0.45, rs = pick([17, 36]), ds = rs < 26 ? 1 : -1;
-      var back = (IR ? IR.td : K.td) ? 7.5 : Math.max(11, cx3 - ry3), te3 = Math.min(2.8, tc3 + 0.55 + Math.abs(cx3 - back) * 0.025);
+      var back = (IR ? IR.td : K.td) ? 7.5 : Math.max(11, cx3 - ry3), te3 = Math.min(5.0, tc3 + 0.6 + Math.abs(cx3 - back) * 0.05);
       var q3 = A(true, [[0, los3 - 3, 26.5], [0.5, los3 - 7, 26.5]]);
       A(true, [[0, los3 - 1, rs], [tc3, cx3 + 0.6, rs + 2 * ds], [te3, back + 2, rs - 1]]);   // the intended receiver, then chasing
       line(los3, 0.9, false, rs < 26 ? 44 : 9, false, { skip: 'wide' });
@@ -532,7 +537,7 @@
     } else if (K.k === 'ret') {
       // a punt, kickoff or fumble run back: the returner (ours) catches it deep and the coverage is too late
       if (ourIsDef) { var sw = S.off; S.off = S.def; S.def = sw; sw = S.offT; S.offT = S.defT; S.defT = sw; }   // a defender who scores: our team is the one returning
-      var ry = K.y, sx = K.td ? clamp(110 - ry, 6, 90) : clamp(100 - ry - 12, 8, 60), tcr = K.loose ? 0.5 : 0.9, ter = Math.min(3.0, tcr + 0.25 + ry * 0.024), endR = K.td ? 112.5 : sx + ry;
+      var ry = K.y, sx = K.td ? clamp(110 - ry, 6, 90) : clamp(100 - ry - 12, 8, 60), tcr = K.loose ? 0.5 : 0.9, ter = Math.min(5.0, tcr + 0.3 + ry * 0.05), endR = K.td ? 112.5 : sx + ry;
       var rz = [[0, sx, 26.5], [tcr, sx, 26.5], [tcr + (ter - tcr) * .35, sx + (endR - sx) * .35, 26.5 + 5 * pickb([-1, 1])], [tcr + (ter - tcr) * .7, sx + (endR - sx) * .7, 24 + RB() * 5], [ter, endR, K.td ? 22 + RB() * 8 : 25]];
       var ret = A(true, rz, true, 'wr'); ret.role = 'main';
       [[7, 9], [13, 14], [19, 18], [34, 18], [38, 12], [45, 8]].forEach(function (b2, bi) { var bx = sx + b2[1], by2 = b2[0]; A(true, [[0, bx, by2], [tcr, bx - 1, by2], [ter, Math.min(109, bx + (endR - sx) * 0.75), by2 + (26.5 - by2) * 0.2]], false, 'ol'); });   // the rest of the return team, blocking
@@ -606,7 +611,7 @@
         } else if (tt2 - rr > 0) { var bb = ballAt(S, Math.max(0, tt2 - 0.3)), dx = bb.x - x, dy = bb.y - y, d = Math.sqrt(dx * dx + dy * dy) || 1; if (d > 1.6) { var mv = Math.min(c.v * 0.05, d - 1.6); x += dx / d * mv; y += dy / d * mv; } }
         pa.push([tt2, x, y]);
       }
-      a.p = pa; a.chase = null;
+      a.p = pa; a.cvr = cv; a.chase = null;
     });
     // dynamic evasion: wherever the carrier really meets a pursuer, he beats him a different way each time (start and end of the play stay put)
     if (S.evade) (function (ev) {
@@ -629,33 +634,44 @@
     })(S.evade);
     // before the snap: a man in motion, safeties disguising the coverage and rotating at the last second, the quarterback calling it out
     S.presnap = function (SNAP) {
-      var offs = S.actors.filter(function (a) { return a.o && (a.pos === 'wr' || a.pos === 'te' || a.pos === 'rb') && !a.role && a.p.length > 1 && !a.po2; }), m;
-      if (!S.posts && K.k !== 'ret' && offs.length && R() < .45) {   // pre-snap motion
-        m = offs[Math.floor(R() * offs.length)]; var y0 = m.p[0][2], dy = (y0 < 26.5 ? -1 : 1) * (6 + R() * 5), ys = clamp(y0 + dy, 3, 50);
-        m.p[0] = [0, m.p[0][1], ys]; S.motion = true;
+      var los = S.los || 30, live = !S.posts && K.k !== 'ret';
+      if (!S.posts) S.actors.forEach(function (a) { if (a.pos === 'ol' || a.pos === 'dl') a.p.forEach(function (z) { z[2] = 26.5 + (z[2] - 26.5) * 1.5; }); });   // the line is spread out so each man can be seen (a real split is a yard or two; here it is the readable version)
+      var al = function (a) { var z = a.p.filter(function (q) { return q[0] >= SNAP - 1e-6; })[0] || a.p[a.p.length - 1]; return [z[1], z[2]]; };   // where he lines up at the snap
+      var pre = function (a, pts) { a.p = pts.concat(a.p.filter(function (z) { return z[0] >= SNAP - 1e-6; })); };   // his path before the snap; the play itself is untouched
+      var offs = S.actors.filter(function (a) { return a.o && (a.pos === 'wr' || a.pos === 'te' || a.pos === 'rb') && !a.role && a.p.length > 1 && !a.po2; }), m = null, mstart = null, mal = null, mt0 = .46 * SNAP;
+      if (live && offs.length && R() < .75) {   // pre-snap motion, three kinds: a jet across the whole formation, a short shift to the other side of the ball, an orbit out of the backfield
+        m = offs[Math.floor(R() * offs.length)]; mal = al(m); var kind = m.pos === 'rb' ? 'orbit' : R() < .35 ? 'jet' : 'short', sgn = mal[1] < 26.5 ? 1 : -1;
+        mstart = kind === 'jet' ? [Math.min(mal[0], los - 2.6), clamp(53 - mal[1] + (R() - .5) * 3, 3, 50)] : kind === 'orbit' ? [los - 1.4, clamp(mal[1] - sgn * 11, 3, 50)] : [mal[0], clamp(mal[1] - sgn * (6 + R() * 4), 3, 50)];
+        S.motion = kind;
       }
-      if (!S.posts && K.k !== 'ret' && R() < .6) S.actors.forEach(function (a) {   // disguise: a one-high look turns into two-high, or the other way, as the ball is snapped
-        if (a.o || a.pos !== 'sf' || a.p.length < 2) return; var x0 = a.p[0][1], y0 = a.p[0][2], dd = S.shk === 'c2' || S.shk === 'c4' ? [x0 - 1, 26.5 + (y0 < 26.5 ? -3 : 3)] : [x0 - 1, y0 < 26.5 ? 13 : 40];
-        a.p[0] = [0, dd[0], dd[1]]; a.p.splice(1, 0, [SNAP * 0.85, x0, y0]);
+      var hx0 = los - 8 - R() * 1.5, huddle = live && R() < .9, offA = S.actors.filter(function (z) { return z.o && !z.chase && z.p.length > 1 && z.p[0][0] === 0; });
+      offA.forEach(function (z, i) {   // the huddle breaks: a ring about eight yards back, a jog up to the alignment, then the stance
+        var f = al(z), an = Math.PI * 2 * i / offA.length + (z.pos === 'qb' ? Math.PI - (Math.PI * 2 * i / offA.length) : 0), ring = [0, hx0 + Math.cos(an) * 1.8, 26.5 + Math.sin(an) * 3.2];
+        if (z === m) pre(z, huddle ? [ring, [.38 * SNAP, mstart[0], mstart[1]], [mt0, mstart[0], mstart[1]]] : [[0, mstart[0], mstart[1]], [mt0, mstart[0], mstart[1]]]);
+        else pre(z, huddle ? [ring, [.4 * SNAP, f[0], f[1]]] : [[0, f[0], f[1]]]);
       });
-      if (!S.posts && K.k !== 'ret' && R() < .9) {   // the huddle breaks: the offense jogs up to its alignment from a ring about eight yards back
-        var hu = S.actors.filter(function (z) { return z.o && !z.chase && z.p.length > 1 && z.p[0][0] === 0; }), hx0 = (S.los || 30) - 8 - R() * 1.5, mo = m;
-        hu.forEach(function (z, i) { var an = Math.PI * 2 * i / hu.length + (z.pos === 'qb' ? Math.PI - (Math.PI * 2 * i / hu.length) : 0), f = z.p[0], mt = z === mo ? .5 : .88; z.p.splice(0, 1, [0, hx0 + Math.cos(an) * 1.8, 26.5 + Math.sin(an) * 3.2], [SNAP * mt, f[1], f[2]]); });
-        S.huddle = true;
-      }
+      if (huddle) S.huddle = true;
+      S.actors.forEach(function (d) {   // the defense reads it: man coverage trails the motion man across the field, zone stays home and slides a step; everyone has a disguise of their own
+        if (d.o || d.p.length < 2 || !live) return; var f = al(d), cv = d.cvr;
+        if (m && cv && cv.t === 'man' && cv.tgt === m) { var ox = mstart[0] - mal[0], oy = mstart[1] - mal[1]; pre(d, [[0, f[0] + ox, f[1] + oy], [mt0 + .12, f[0] + ox, f[1] + oy]]); d.trail = true; }
+        else if (d.pos === 'sf' && R() < .6) { var dd = S.shk === 'c2' || S.shk === 'c4' ? [f[0] - 1, 26.5 + (f[1] < 26.5 ? -3 : 3)] : [f[0] - 1, f[1] < 26.5 ? 13 : 40]; pre(d, [[0, dd[0], dd[1]], [.62 * SNAP, dd[0], dd[1]]]); }   // a one-high look turns two-high late, or the other way
+        else if (d.pos === 'lb' && R() < .4) pre(d, [[0, los + 1.8, f[1] + (R() < .5 ? -1.2 : 1.2)], [.66 * SNAP, los + 1.8, f[1]]]);   // a linebacker walks up into the gap as if he is coming, then bails out
+        else if (d.pos === 'db' && R() < .3) pre(d, [[0, f[0] < los + 3 ? f[0] + 5 : los + 1.6, f[1]], [.62 * SNAP, f[0] < los + 3 ? f[0] + 5 : los + 1.6, f[1]]]);   // the corner shows press or shows off, then flips it
+        else if (m && cv && cv.t === 'zone' && d.pos !== 'dl') pre(d, [[0, f[0], f[1]], [mt0 + .1, f[0], f[1]], [mt0 + .5 * (SNAP - mt0), f[0], f[1] + (mstart[1] - mal[1]) * .12]]);
+      });
       var qb0 = S.actors.filter(function (a) { return a.o && a.pos === 'qb'; })[0], ctr = S.actors.filter(function (a) { return a.o && a.pos === 'ol' && a.p.length > 1; }).sort(function (u, v) { var fu = u.p[1] || u.p[0], fv = v.p[1] || v.p[0]; return Math.abs(fu[2] - 26.5) - Math.abs(fv[2] - 26.5); })[0], h0 = S.ball.hold[0];
       if (!S.posts && K.k !== 'ret' && qb0 && ctr && h0 && h0[2] === qb0 && h0[0] === 0) {   // the snap: the centre has the ball until it is snapped, through the legs or back to a shotgun quarterback
         var qf = qb0.p[1] || qb0.p[0], cf = ctr.p[1] || ctr.p[0], gun = Math.abs(qf[1] - cf[1]) + Math.abs(qf[2] - cf[2]) > 1.8, trc = gun ? SNAP + 0.3 : SNAP;
         S.ball.hold.unshift([0, SNAP, ctr]); h0[0] = trc; if (gun) { var pc = at(ctr.p, SNAP), pq = at(qb0.p, trc); S.ball.fly.unshift([SNAP, trc, 1.3, [pc.x + 0.6, pc.y], [pq.x + 0.6, pq.y], 1.2, 1.2]); }
       }
       var qb = qb0;
-      if (qb && qb.p[0][1] < (S.los || 0) - 4) { P(qb, 0.2, SNAP + 0.2, 'signal'); }   // shotgun: he stands and signals
-      S.actors.forEach(function (a) { if (!a.o && a.pos !== 'dl') P(a, 0, SNAP + 0.2, 'stand'); });   // the back seven stand
+      if (qb && live) { P(qb, SNAP * .3, SNAP * .55, 'signal'); P(qb, SNAP * .58, SNAP * .82, 'point'); }   // he calls the protection, points out the front, and goes on the cadence
+      S.actors.forEach(function (a) { if (!a.o && a.pos !== 'dl') { P(a, 0, SNAP * .6, 'stand'); P(a, SNAP * .6, SNAP + .2, 'ready'); } });   // the back seven loosen up, then get into their stance
     };
-    S.end = clamp(S.end, 2.6, 5.2);
+    S.end = clamp(S.end, 2.6, 6.4);
     // real time: a play takes as long as an NFL play (a pre-snap phase, then the play developing at a believable pace), and the replay is
     // simply played back faster so it still fits the time it was given
-    var wall0 = S.end / (S.end > 3.2 ? Math.max(0.78, 1 - (S.end - 3.2) * 0.11) : 1), KK = S.posts ? 1.3 : 1.6, SNAP = S.posts ? 0.6 : 1.1;
+    var wall0 = S.end / (S.end > 3.2 ? Math.max(0.78, 1 - (S.end - 3.2) * 0.11) : 1), KK = S.posts ? 1.3 : 1.6, SNAP = S.posts ? 0.9 : 2.8;
     var tf = function (t) { return t >= 90 ? t : SNAP + t * KK; };
     S.actors.forEach(function (a) { var p0 = a.p[0], q = a.p.map(function (z) { return [tf(z[0]), z[1], z[2]]; }); a.p = [[0, p0[1], p0[2]]].concat(q); });
     S.poses.forEach(function (e) { e.t0 = tf(e.t0); e.t1 = tf(e.t1); });
@@ -666,7 +682,7 @@
     S.fx.forEach(function (e) { e.t = tf(e.t); }); (S.hits || []).forEach(function (e) { e.t = tf(e.t); }); (S.shake || []).forEach(function (e) { e.t = tf(e.t); });
     if (S.slow) { S.slow.a = tf(S.slow.a); S.slow.b = tf(S.slow.b); }
     if (S.down) S.down.t = tf(S.down.t); ['tdT', 'tkT', 'keyEnd', 'end'].forEach(function (k2) { if (S[k2] != null) S[k2] = tf(S[k2]); });
-    S.snap = SNAP; S.tempo = Math.max(1.25, S.end / (wall0 * 1.15));
+    S.snap = SNAP; S.tempo = Math.max(1.25, S.end / (wall0 * 1.15)) * 0.7;   // 30% slower than before
     if (S.presnap) S.presnap(SNAP);
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? S.texts[S.texts.length - 1].t : S.end * 0.6;   // when the fantasy score ticks up
     S.intro = 0;   // straight to the snap (no play-call board)
@@ -854,7 +870,7 @@
     if (lift) y -= lift;
     if (pose === 'spin') { D = Math.floor(t * 14) % 2 ? D : -D; pose = 'run'; y -= 1; }
     if (pose === 'juke') { D = Math.floor(t * 9) % 2 ? D : -D; pose = 'run'; }
-    if (pose === 'flex' || pose === 'point') y -= Math.round(Math.abs(Math.sin(t * 5)) * 2);
+    if (pose === 'flex') y -= Math.round(Math.abs(Math.sin(t * 5)) * 2);
     if (pose === 'leap') pose = 'catch';
     var F = function (c, a, b, w, h) { g.fillStyle = c; var ra = Math.round(a); g.fillRect(x + (D > 0 ? ra : -ra - w), y + Math.round(b), w, h); };
     var LN = function (c, x0, y0, x1, y1, w) { var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (var q = 0; q <= n; q++) F(c, x0 + (x1 - x0) * q / n - w / 2, y0 + (y1 - y0) * q / n - w / 2, w, w); };
@@ -1194,7 +1210,7 @@
     });
     list.sort(function (u, v) { return u.y - v.y; });
     list.forEach(function (q) {
-      var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? (/^(ol|dl|te)$/.test(q.a.pos || '') || (q.a.pos === 'rb' && q.a.o && false) ? 'set' : q.a.pos === 'qb' && q.a.o ? 'stand' : 'ready') : q.mv ? (vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
+      var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? (/^(ol|dl|te)$/.test(q.a.pos || '') ? (t < S.snap * .72 ? 'ready' : 'set') : q.a.pos === 'qb' && q.a.o ? 'stand' : 'ready') : q.mv ? (vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
       var lift = 0, ph = 0;
       S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { pose = e.p; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); } });
       if (S.down && S.down.a === q.a && t >= S.down.t) pose = 'down';
