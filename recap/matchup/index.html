@@ -79,6 +79,9 @@
   .vid.on ~ #cards .card { grid-template-columns: 8px 80px minmax(0, 1fr); min-height: 96px; } .vid.on ~ #cards .card .hs { width: 80px; min-height: 96px; }
   .card .bar { background: var(--a); } .card.B .bar { background: var(--b); } .card.L .bar { background: var(--gold); }
   .tph { align-self: stretch; background: linear-gradient(180deg, var(--red), var(--red2)); border-bottom: 3px solid var(--gold); padding: 5px 12px; font-size: 1.25rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+  html.reel .worm { display: none; }
+  .tph.rl { font-size: 1.05rem; } .tph.rl em { font-style: normal; color: var(--gold); } .tph.rl.first { background: linear-gradient(180deg, var(--gold), #c8921a); color: var(--ink); } .tph.rl.first em { color: var(--ink); }
+  .qp { margin-top: 8px; padding: 8px 12px; background: #0008; border-left: 4px solid var(--gold); font-size: 1.2rem; font-weight: 800; font-style: italic; line-height: 1.2; }
   .tph b { background: var(--ink); color: var(--gold); padding: 0 10px; font-size: 1.5rem; }
   .card .hs { width: 110px; height: 100%; min-height: 130px; background: #2a1a0e center bottom / cover no-repeat; position: relative; }
   .card .hs.def { background-size: 76%; background-position: center; }
@@ -276,6 +279,8 @@
 
   var INREC = /[?&]embed=1/.test(location.search);   // inside the weekly recap: no chrome, no music of its own, starts at once, tells the recap when it is done
   if (INREC) document.documentElement.classList.add('emb');
+  var REEL = INREC && q('reel') === '1';   // the recap's "fastest two minutes": every game of the week, its biggest plays, one after another
+  if (REEL) document.documentElement.classList.add('reel');
   function tell(o) { if (INREC && window.parent !== window) { o.dtfMatchup = o.dtfMatchup || 1; try { window.parent.postMessage(o, location.origin); } catch (e) { /* not embedded */ } } }
   var league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = q('mode') === 'all' ? 'all' : 'big';
   var TL = null, CL = {}, NM = {}, users = {}, rosters = {};
@@ -350,7 +355,7 @@
     A = teamOf(m.a.roster_id); B = teamOf(m.b.roster_id);
     A.ids = {}; B.ids = {}; (m.a.starters || []).forEach(function (p) { A.ids[p] = 1; }); (m.b.starters || []).forEach(function (p) { B.ids[p] = 1; });
     A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points;
-    build(); drawCover(); drawBoard(0, 0); drawWorm();
+    build(); if (REEL) buildReel(id); drawCover(); drawBoard(0, 0); drawWorm();
     if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
     var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
   }
@@ -448,6 +453,7 @@
     var L = A.line, lo = 0; for (var i = 0; i < L.length; i++) if (L[i][0] <= sec) lo = i; return span.map[L[lo][0]] + Math.min(sec - L[lo][0], 900);
   }
   function cursor(i) {
+    if (REEL) return;
     var x = i < 0 ? 0 : i >= mainN ? 1000 : span.X(seq[i].m.sec);
     $('wc').setAttribute('x1', x); $('wc').setAttribute('x2', x);
     [].forEach.call($('dots').children, function (d, k) { d.classList.toggle('done', k <= i); });
@@ -578,7 +584,7 @@
   function retroOf(m, force) {   // force: the clip would not play, so the pixel replay stands in for it
     if (!window.DTFRetro || m.group || m.clips.length && !force) return null;
     var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
-    var topPlay = p && p.side === 'L'; if (!p || (!topPlay && !bigPlay(p))) return null;   // every league top-10 play gets one when there is no clip
+    var topPlay = p && (p.side === 'L' || p.reel); if (!p || (!topPlay && !bigPlay(p))) return null;   // every league top-10 play gets one when there is no clip
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
     var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid] } : null; };
     var rl0 = realOf(p, g.game), ppl = { main: one(p), mate: one(mate) };
@@ -605,6 +611,7 @@
     if (i < 0) i = 0;
     var s = seq[i], m = s.m;
     idx = i; tell({ dtfMatchup: 'prog', i: i, n: seq.length });
+    if (s.reel) return goReel(i, s);
     if (s.top) return goTop(i, s);
     var before = i > 0 ? seq[i - 1].m.score : { A: 0, B: 0 };
     $('seg').classList.remove('lg'); cursor(i);
@@ -617,6 +624,57 @@
     fitNames();
     $('mw').classList.remove('dense'); $('seg').classList.remove('cram'); smallMax = retroOf(m) ? SMALL_RETRO : SMALL_MAX; $('mw').innerHTML = smallHtml(m.before.ev); requestAnimationFrame(fitSeg);
     $('clock').textContent = (i + 1) + '/' + mainN;
+    playOrCard(i, s);
+  }
+
+  // ---- the fastest two minutes: every game of the week in a row (your game first, then the closest), each one's biggest plays, a scoreboard banner and a one-liner
+  var QUIPS = {
+    tdLong: ['{L} could... go... all... the way! And he does!', '{L}, gone! Somebody call a search party!', 'See you later, {L}! Nobody is catching that!', '{L} left the defense in the rearview!'],
+    tdRun: ['{L} bulls into the end zone!', 'Rumblin\u2019, stumblin\u2019... {L} is in!', '{L} punches it in, no doubt about it!', '{L} said not today, and scored!'],
+    tdCatch: ['Throw it up! {L} comes down with it!', '{L} hauls it in, touchdown!', 'Whoop! {L} finds the end zone!', '{L} just got paid, six!'],
+    tdPass: ['{L} lets it fly... touchdown!', '{L} dials it up, and it\u2019s a score!', 'Lights out! {L} to the end zone!'],
+    big: ['{L} breaks one! Hold on to your lineups!', 'Off to the races, {L}!', '{L} with the big gain, and the managers go nuts!'],
+    pick: ['Picked off! {L} takes it away!', '{L} with the interception! Never saw it coming!', 'Gimme that! {L} steals it!'],
+    fum: ['The ball is out! {L} has it!', '{L} jars it loose!', 'Fumble! {L} pounces on it!'],
+    sack: ['{L} drops the quarterback!', 'Sacked! {L} is in the backfield!', '{L} with the big hit, and the QB feels it!'],
+    fg: ['{L} splits the uprights!', 'It\u2019s good! {L} from way out!', '{L} nails it, right down the middle!'],
+    any: ['{L} makes a play!', 'Here\u2019s {L}, big time!']
+  };
+  function quip(p) {
+    var L = nameOf(p.sid).replace(/\s+(Jr|Sr|II|III|IV)\.?$/i, '').split(' ').pop(), lab = p.label || '', td = /\bTD\b/.test(lab), ym = /(\d+)\s*yd/.exec(lab), y = ym ? +ym[1] : 0, k;
+    if (isDef(p.sid)) L = 'The ' + nameOf(p.sid).replace(/\s*D\/ST$/i, '');
+    if (/interception|pick-six/i.test(lab)) k = 'pick'; else if (/fumble/i.test(lab)) k = 'fum'; else if (/sack/i.test(lab)) k = 'sack'; else if (/field goal/i.test(lab)) k = 'fg';
+    else if (td && y >= 40) k = 'tdLong'; else if (td && /run/i.test(lab)) k = 'tdRun'; else if (td && /catch|rec/i.test(lab)) k = 'tdCatch'; else if (td) k = 'tdPass'; else if (y >= 25) k = 'big'; else k = 'any';
+    var a = QUIPS[k], h = 0, str = p.sid + ':' + p.sec; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return a[h % a.length].replace(/\{L\}/g, L);
+  }
+  function buildReel(myId) {
+    var gi = 0, games = matchups.map(function (m) {
+      var fa = m.a.custom_points != null ? m.a.custom_points : m.a.points, fb = m.b.custom_points != null ? m.b.custom_points : m.b.points;
+      return { m: m, fa: fa, fb: fb, gap: Math.abs(fa - fb), mine: m.id === myId };
+    }).sort(function (x, y) { return x.mine ? -1 : y.mine ? 1 : x.gap - y.gap; });   // yours first, then the closest finishes
+    seq = []; mainN = 0;
+    games.forEach(function (g, gi) {
+      var ta = teamOf(g.m.a.roster_id), tb = teamOf(g.m.b.roster_id); ta.final = ta.fin = g.fa; tb.final = tb.fin = g.fb;
+      var own = {}; (g.m.a.starters || []).forEach(function (x) { own[x] = 'A'; }); (g.m.b.starters || []).forEach(function (x) { own[x] = 'B'; });
+      var ev = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && e[2] >= 3; }).slice().sort(function (x, y) { return y[2] - x[2]; });
+      var want = g.mine ? 3 : 2, pick = [];
+      ev.forEach(function (e) { if (pick.length < want && !pick.some(function (q) { return q[1] === e[1] || Math.abs(q[0] - e[0]) < 5; })) pick.push(e); });
+      pick.sort(function (x, y) { return x[0] - y[0]; });
+      pick.forEach(function (e, k) {
+        var gm = gameOf(e[1]), c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
+        var play = { sid: e[1], side: own[e[1]], pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: null, sec: e[0], clk: clockAt(gm.game, e[0]), reel: true };
+        var m = { uid: 'r' + e[1] + ':' + e[0], sec: e[0], game: gm.game, plays: [play], clips: clips, film: play.film, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 };
+        seq.push({ m: m, dur: clips.length ? 4.5 : BIGCARD, reel: { gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0 } });
+      });
+    });
+  }
+  function goReel(i, s) {
+    var m = s.m, p = m.plays[0], r = s.reel; A = r.A; B = r.B;
+    drawBoard(A.final, B.final);
+    $('wday').textContent = r.mine ? 'Your game' : 'Game ' + (r.gi + 1) + ' of ' + r.n; $('seg').classList.add('lg'); $('wgame').textContent = (m.game ? m.game.replace('@', ' @ ') : '') + (p.clk ? ' \u00b7 ' + p.clk : '');
+    $('cards').innerHTML = '<div class="tph rl' + (r.first ? ' first' : '') + '"><span>' + esc(A.name) + ' <em>' + f2(A.final) + '</em> \u2013 <em>' + f2(B.final) + '</em> ' + esc(B.name) + '</span><b>' + (i + 1) + '/' + seq.length + '</b></div>' + card(p) + '<div class="qp in">' + esc(quip(p)) + '</div>';
+    fitNames(); $('mw').innerHTML = ''; $('clock').textContent = (i + 1) + '/' + seq.length;
     playOrCard(i, s);
   }
   function goTop(i, s) {   // a league top-10 screen: the matchup's final stays on the board
@@ -692,7 +750,7 @@
     if (muted) rec.p.mute(); else { rec.p.unMute(); rec.p.setVolume(100); }
   }
   function playClip(i, rec) {
-    var c = rec.c, len = Math.min(CLIPMAX, Math.max(3, ((c.e || 15) - (c.s || 0)) * CLIPCUT));
+    var c = rec.c, len = Math.min(REEL ? 4.5 : CLIPMAX, Math.max(3, ((c.e || 15) - (c.s || 0)) * CLIPCUT));
     $('vid').classList.add('on'); $('vid').classList.remove('held', 'idle'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); });   // shown once it is really playing (below)
     $('vsrc').textContent = c.c || '';
     rec.playing = true; rec.stopAt = (c.s || 0) + len; var began = false;
