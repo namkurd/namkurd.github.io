@@ -40,6 +40,10 @@ def main():
     req = urllib.request.Request('https://api.sleeper.app/v1/players/nfl', headers={'User-Agent': 'rumble-hub', 'Accept-Encoding': 'identity'})
     sl = json.load(urllib.request.urlopen(req, timeout=90))
     g2s = {m['gsis_id'].strip(): pid for pid, m in sl.items() if m and (m.get('gsis_id') or '').strip()}
+    def nk(n, t): return ''.join(ch for ch in (n or '').lower() if ch.isalnum()) + '|' + (t or '')
+    byname = {}
+    for pid, m in sl.items():
+        if m and m.get('team') and m.get('last_name') and m.get('first_name'): byname.setdefault(nk(m['first_name'][0] + m['last_name'], m['team']), pid)
     weeks = {}
     for r in pbp:
         if r['season_type'] != 'REG' or r['play_type'] not in ('pass', 'run') or not r['posteam']: continue
@@ -63,6 +67,11 @@ def main():
             if SIDE.get(r['run_location']): e['loc'] = SIDE[r['run_location']]
             if r['run_gap']: e['gap'] = r['run_gap']
             if r['qb_scramble'] == '1': e['scr'] = 1
+        tk = []   # who really made the tackle (Sleeper id, name)
+        for c in ('solo_tackle_1', 'assist_tackle_1', 'assist_tackle_2', 'tackle_with_assist_1'):
+            gid = g2s.get(r.get(c + '_player_id', ''), '') or byname.get(nk(r.get(c + '_player_name', ''), FIX.get(r['defteam'], r['defteam'])), '')
+            if r.get(c + '_player_id') and (gid or r.get(c + '_player_name')) and len(tk) < 2 and gid not in [x[0] for x in tk if gid]: tk.append([gid, r.get(c + '_player_name', '')])
+        if tk: e['tk'] = tk
         if fr:
             if fr['is_play_action'] == 'TRUE': e['pa'] = 1
             if fr['is_screen_pass'] == 'TRUE': e['screen'] = 1
