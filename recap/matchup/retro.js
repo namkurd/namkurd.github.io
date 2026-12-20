@@ -1143,7 +1143,7 @@
     for (var key in L) o[key] = L[key];
     return o;
   }
-  var GAIT = null;   // set by draw() for the man being drawn: d (yards run: legs turn over by distance, not by the clock), v (speed), acc (speeding up or braking), far (ball in the far arm), two (both hands on it)
+  var OWNBALL = false, GAIT = null;   // set by draw() for the man being drawn: d (yards run: legs turn over by distance, not by the clock), v (speed), acc (speeding up or braking), far (ball in the far arm), two (both hands on it)
   var OFFC = null, OFFS = null, OFFF = null, OFFG = null, DUSTQ = null, MASKQ = null, LEANS = { lunge: ['run', .6], hit: ['stagger', -.55], trip: ['stagger', .55] };
   // every player is drawn to a small buffer, given a clean one-pixel ink outline (the thing that makes pixel art read as a character), then
   // stamped onto the field, scaled by his real build when it is not the default
@@ -1176,7 +1176,8 @@
     if (!OFFC) { OFFC = document.createElement('canvas'); OFFS = document.createElement('canvas'); OFFF = document.createElement('canvas'); OFFG = document.createElement('canvas'); [OFFC, OFFS, OFFF, OFFG].forEach(function (c) { c.width = 72; c.height = 72; }); }
     var b = k.bs || { sx: 1, sy: 1 }, og = OFFC.getContext('2d'), sg = OFFS.getContext('2d'), fg = OFFF.getContext('2d');
     og.clearRect(0, 0, 72, 72); og.imageSmoothingEnabled = false; DUSTQ = null;
-    MASKQ = []; player0(og, 36, 54, k, dir, pose, t, hl, lift, ph, hasBall); var mq = MASKQ; MASKQ = null; if (dust) DUSTQ = d0;
+    OWNBALL = !!(g.canvas && g.canvas.width === 44);   // the end card's and the mascot's 44-wide canvases: no play there to draw the ball
+    MASKQ = []; player0(og, 36, 54, k, dir, pose, t, hl, lift, ph, hasBall); OWNBALL = false; var mq = MASKQ; MASKQ = null; if (dust) DUSTQ = d0;
     sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, 72, 72); sg.drawImage(OFFC, 0, 0);
     sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#0d1018'; sg.fillRect(0, 0, 72, 72); sg.globalCompositeOperation = 'source-over';
     fg.clearRect(0, 0, 72, 72); fg.imageSmoothingEnabled = false;
@@ -1196,6 +1197,7 @@
   // big round helmet and long strides of Retro Bowl; feet at (x, y), about 22 px tall. Looks (hair, beard, gloves, sleeves, tape, eye black, mouthguard...) make each player his own.
   function player0(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall) {
     if (pose === 'down' || pose === 'dive' || pose === 'pile') return playerGround(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall);
+    if (k.shirt && k.pants && (lum(k.shirt) < .14 || lum(k.pants) < .14)) { if (!k._lit) { k._lit = {}; for (var kk0 in k) if (kk0 !== '_lit') k._lit[kk0] = k[kk0]; ['shirt', 'pants', 'sock'].forEach(function (n) { if (k._lit[n] && lum(k._lit[n]) < .14) k._lit[n] = shade(k._lit[n], 1.1); }); } k = k._lit; }   // black kit lifted a step off the ink outline, so the outline still reads as an edge
     var lk = k.look || {}, SH = lk.shoe || '#111111', SOCK = k.sock || k.helmet, D = dir >= 0 ? 1 : -1, RAD = Math.PI / 180, ex = 'calm', i;
     if (pose === 'cheer' || pose === 'dance') y -= Math.round(Math.abs(Math.sin(t * 9)) * 3);
     if (lift) y -= lift;
@@ -1244,9 +1246,9 @@
       if (ph < .6) { T = [1, -6.9]; lg = leapt ? [[34, -70], [8, -40]] : cv0 > .35 ? rl : [[-10, 0], [28, -48]]; ar = leapt ? [[160, 6], [152, 10]] : cv0 > .7 && ph < .45 ? [[148, 14], [140, 18]] : [[132, 8], [122, 12]]; ex = 'grit'; running = cv0 > .35 && !leapt; }   // a high point with both arms full stretch; reaching out in stride over the shoulder on a ball he runs under
       else { T = [1.4 + cv0, -6.8]; lg = cv0 > .35 ? rl : [[-8, 0], [12, -10]]; ar = [[28, 118], [36, 105]]; tuck = true; running = cv0 > .35; }
     }
-    else if (pose === 'cheer') { var ch = Math.floor(t * 6) % 2; T = [0, -7]; lg = [[-14, 6], [14, 6]]; ar = [[128 + ch * 22, 14], [128 + (1 - ch) * 22, 14]]; hd = [1, -4.5]; ex = 'yell'; }
+    else if (pose === 'cheer') { var ch = Math.floor(t * 6) % 2, hop = Math.abs(ss(t * 9)), sq0 = 1 - Math.min(1, hop * 2.5); T = [0, -7 + sq0 * 1.2]; lg = [[-8 + 30 * sq0, -56 * sq0], [12 + 26 * sq0, -50 * sq0]]; ar = [[132 + ch * 22, 14 - sq0 * 30], [132 + (1 - ch) * 22, 14 - sq0 * 30]]; hd = [1, -4.5]; ex = 'yell'; }   // a jump for joy: squats into it, straightens out at the top
     else if (pose === 'dance') { var dl = Math.floor(t * 5) % 2; T = [dl ? 1 : -1, -7]; lg = [[dl ? 24 : -14, dl ? -30 : 0], [dl ? -14 : 24, dl ? 0 : -30]]; ar = [[dl ? 150 : 60, 20], [dl ? 60 : 150, 20]]; ex = 'yell'; }
-    else if (pose === 'flex') { var fl = Math.floor(t * 6) % 2; T = [0, -7]; lg = [[-14, 0], [14, 0]]; ar = [[92 + fl * 4, 88], [88 - fl * 4, 92]]; ex = fl ? 'yell' : 'grit'; }
+    else if (pose === 'flex') { var fl = Math.floor(t * 6) % 2; T = [1.6, -6.2]; hd = [1.6, -3.8]; lg = [[-28, 24], [32, -40]]; ar = [[96 - fl * 6, 70], [104 + fl * 6, 64]]; ex = fl ? 'yell' : 'grit'; }   // a wide, sat-down stance, hunched forward, both biceps up in front of him and pumping
     else if (pose === 'point') { var pu = Math.floor(t * 4) % 2; T = [-.6, -7]; lg = [[-12, 0], [12, 0]]; ar = [[-12, 24], [pu ? 160 : 140, 0]]; hd = [.6, -4.4]; ex = 'yell'; }
     else if (pose === 'signal') { var sg = Math.floor(t * 3) % 2; T = [0, -7]; lg = [[-16, 0], [18, 0]]; ar = [[-10, 40], [sg ? 160 : 145, 0]]; }
     else if (pose === 'mesh') { running = true; th = t * 12; lg = [[22 * ss(th), -(14 + 36 * mx(0, cs(th + .5)))], [22 * ss(th + Math.PI), -(14 + 36 * mx(0, cs(th + Math.PI + .5)))]]; T = [3.6, -6.3]; hd = [1.2, -4]; ar = [[44, 100], [62, 84]]; ex = 'grit'; }
@@ -1266,16 +1268,16 @@
     var S = [T[0], hy + T[1]], HIP = [0, hy], CC = [S[0] + hd[0], S[1] + hd[1]];
     var leg = function (a, b, col) {   // thigh in pants (stripe down the side), shin in a sock with a band, a shoe with a lit toe
       var kn = JP(HIP[0], HIP[1], a, 5.3), ft = JP(kn[0], kn[1], a + b, 5.5), near = col === k.pants; ft[1] = Math.min(ft[1], 0);
-      LN(col, HIP[0], HIP[1], kn[0], kn[1], 3); if (near) LN(k.stripe, HIP[0] + 1, HIP[1] + 1, kn[0] + 1, kn[1], 1);
+      LN(col, HIP[0], HIP[1], HIP[0] + (kn[0] - HIP[0]) * .6, HIP[1] + (kn[1] - HIP[1]) * .6, 4); LN(col, HIP[0], HIP[1], kn[0], kn[1], 3); if (near) LN(k.stripe, HIP[0] + 1, HIP[1] + 1, kn[0] + 1, kn[1], 1);   // a thick quad tapering to the knee
       LN(near ? SOCK : shade(SOCK, .78), kn[0], kn[1] + 1, ft[0], ft[1] - 1, 2); if (near) LN(k.stripe, kn[0], kn[1] + 1.5, kn[0] + (ft[0] - kn[0]) * .2, kn[1] + 2.2, 2);
-      F(near ? SH : shade(SH, .78), ft[0] - 1.5, ft[1] - 2, 5, 2); if (near) { F('#ffffff66', ft[0] + 1.5, ft[1] - 2, 1, 1); F(shade(SH, .5), ft[0] - 1.5, ft[1] - 1, 5, 1); }
+      var shc = near ? SH : shade(SH, .78); F(shc, ft[0] - 1.5, ft[1] - 2, 4, 1); F(shc, ft[0] - 1.5, ft[1] - 1, 5, 1); if (near) { F(shade(SH, lum(SH) > .5 ? .8 : 1.6), ft[0] + .5, ft[1] - 2, 1, 1); F(shade(SH, .45), ft[0] - 1.5, ft[1] - 1, 1, 1); }   // a slim cleat: a low heel collar, a pointed toe, a lit lace line, a heel stud
       if (lk.spats) F(near ? '#f4f4ee' : '#c8c8c0', ft[0] - 1.5, ft[1] - 3, 4, 2);   // spats: the ankle and the top of the cleat taped white
     };
     var arm = function (a, b, col, near) {
-      var up = clamp((a - 100) / 55, 0, 1) * clamp(1 - Math.abs(b) / 70, 0, 1), sh = [S[0], S[1] + 1 - up], el = JP(sh[0], sh[1], a, 5 + up * 1.6), hn = JP(el[0], el[1], a + b, 4.6 + up * 2.2), sk = near ? k.skin : shade(k.skin, .85);   // a raised arm reaches up past the big helmet (a hand over the head reads as joy from across the field)
+      var up = clamp((a - 100) / 55, 0, 1) * clamp(1 - Math.abs(b) / 70, 0, 1), sh = [S[0], S[1] + 1 - up], el = JP(sh[0], sh[1], a, 5 + up * 2.4), hn = JP(el[0], el[1], a + b, 4.6 + up * 3), sk = near ? k.skin : shade(k.skin, .85);   // a raised arm reaches up past the big helmet (a hand over the head reads as joy from across the field)
       var sd = near === (D > 0) ? 'right' : 'left', sv = lk.sleeve && (!lk.sleeveArm || lk.sleeveArm === sd);   // a sleeve on both arms, or on one (sleeveArm 'left' | 'right'), in the jersey colour or its own
       var svc = typeof lk.sleeve === 'string' ? (near ? lk.sleeve : shade(lk.sleeve, .85)) : col;
-      if (near && up > .2) { LN('#0d1018', sh[0], sh[1] + 1, el[0], el[1], 4); LN('#0d1018', el[0], el[1], hn[0], hn[1], 4); F('#0d1018', hn[0] - 2, hn[1] - 2, 5, 5); }   // a raised arm crosses the helmet: its own ink edge keeps it from melting into the shell
+      if (near && (up > .2 || hn[1] < S[1] - 3)) { LN('#0d1018', sh[0], sh[1] + 1, el[0], el[1], 4); LN('#0d1018', el[0], el[1], hn[0], hn[1], 4); F('#0d1018', hn[0] - 2, hn[1] - 2, 5, 5); }   // a raised arm crosses the helmet: its own ink edge keeps it from melting into the shell
       LN(sv ? svc : sk, sh[0], sh[1], el[0], el[1], 2); LN(sv ? svc : sk, el[0], el[1], hn[0], hn[1], 2);
       LN(col, sh[0], sh[1], sh[0] + (el[0] - sh[0]) * .45, sh[1] + (el[1] - sh[1]) * .45, 3);   // the jersey sleeve
       if (near) F(k.stripe, sh[0] + (el[0] - sh[0]) * .4 - .5, sh[1] + (el[1] - sh[1]) * .4 - .5, 2, 1);   // a sleeve stripe
@@ -1284,7 +1286,13 @@
       var wr2 = pk2('wrist'), wp = [el[0] + (hn[0] - el[0]) * .72, el[1] + (hn[1] - el[1]) * .72];
       if (lk.card && lk.card === sd) { F('#f4f4f4', wp[0] - 1.5, wp[1] - 1, 3, 2); F('#1a1a1a', wp[0] - .5, wp[1] - .5, 1, 1); }   // the quarterback's play card on his wrist
       else if (wr2) F(dm(wr2), wp[0] - 1, wp[1] - .5, 2, 1);   // a wristband
-      var gv = pk2('glove'); F(gv ? dm(gv) : sk, hn[0] - 1, hn[1] - 1, 3, 3); if (lk.tape) F('#f4f4ee', el[0] + (hn[0] - el[0]) * .3 - 1, el[1] + (hn[1] - el[1]) * .3 - 1, 2, 1); return hn;
+      var gv = pk2('glove'); F(gv ? dm(gv) : sk, hn[0] - 1, hn[1] - 1, 3, 3); if (lk.tape) F('#f4f4ee', el[0] + (hn[0] - el[0]) * .3 - 1, el[1] + (hn[1] - el[1]) * .3 - 1, 2, 1);
+      if (near && hasBall && OWNBALL) {   // the card's sprite carries its own ball (on the field the play draws it): tucked high and tight against the chest, or up in the throwing hand
+        var bc = tuck ? [hn[0] + (el[0] - hn[0]) * .3 + .5, hn[1] + (el[1] - hn[1]) * .3 + .5] : [hn[0] + .5, hn[1] - 2];
+        F('#5a2a0d', bc[0] - 2, bc[1] - 1, 5, 2); F('#7a3f17', bc[0] - 1.5, bc[1] - 1.5, 4, 1); F('#a05a2a', bc[0] - .5, bc[1] - 1.5, 2, 1); F('#5a2a0d', bc[0] - 1.5, bc[1] + .5, 3, 1); F('#f4e9d8', bc[0] - .5, bc[1] - .5, 2, 1);   // a fat brown oval, lit on top, a white lace line
+        if (tuck) F(gv ? dm(gv) : sk, hn[0] - 1, hn[1] - 1, 2, 2);   // the hand over the nose of it
+      }
+      return hn;
     };
     var far = shade(k.pants, .72), farS = shade(k.shirt, .72);
     if (running && (Math.floor(t * 14)) % 2 === 0) DUSTQ = D;
@@ -1296,8 +1304,8 @@
       var lx = px - wd / 2 - (D < 0 ? gut : 0); wd += gut;   // the belly bulges toward the way he faces
       F(fr < .16 ? k.pants : k.shirt, lx, py - .5, wd, 1.5); if (fr >= .16) { F(shade(k.shirt, .76), lx, py - .5, 2, 1.5); F(shade(k.shirt, 1.12), lx + wd - 2, py - .5, 1, 1.5); }
     }
-    var PW = Math.round(9 + BK * 3), PX = S[0] - PW / 2;   // modern shoulder pads: low and close to the body, a lit crown, a shaded underside, a trim line
-    F(k.shirt, PX, S[1] - 1, PW, 2); F(shade(k.shirt, 1.3), PX + 1, S[1] - 1.5, PW - 2, 1); F(shade(k.shirt, .72), PX, S[1] + 1, PW, 1); F(k.stripe, PX + 1, S[1] + 2, PW - 2, 1);
+    var PW = Math.round(11 + BK * 3), PX = S[0] - PW / 2;   // modern shoulder pads: wider than the chest and rounded at both ends, a lit crown, a shaded shelf under them, a trim line
+    F(k.shirt, PX + 1, S[1] - 1.5, PW - 2, 1); F(k.shirt, PX, S[1] - .5, PW, 2); F(shade(k.shirt, 1.3), PX + 2, S[1] - 1.5, PW - 4, 1); F(shade(k.shirt, .72), PX + 1, S[1] + 1.5, PW - 2, 1); F(k.stripe, PX + 2, S[1] + 2.5, PW - 4, 1);
     F(shade(k.pants, 1.2), HIP[0] - 3.5, HIP[1] - 1, 7, 1); F(k.stripe, HIP[0] - 3.5, HIP[1], 7, 1);
     var no = String(k.no), nw = no.length * 4 - 1, nx0 = (S[0] + HIP[0]) / 2 - nw / 2 + .5, ny0 = Math.min(S[1], HIP[1]) + 4;
     if (false) for (i = 0; i < no.length; i++) { var gl = DIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) F(k.num, nx0 + i * 4 + c, ny0 + r, 1, 1); }
@@ -1339,7 +1347,8 @@
     if (ex === 'yell') { HP('#5a1414', 12 + FX, 10, 2, 1); HP('#ffffff', 13 + FX, 10); } else if (ex === 'shock') HP('#4a1010', 13 + FX, 10);
     if (lk.beard && ex !== 'yell') HP(lk.beard > 1 ? shade(hc, 1.1) : shade(k.skin, .62), 12 + FX, 10 + FY, 2, 1);
     if (lk.visor) HP(lk.visor === 2 ? '#1c2f66dd' : '#a9d4ffcc', 12 + FX, 7, 3, 1);
-    arm(ar[1][0], ar[1][1], k.shirt, true);
+    var hn1 = arm(ar[1][0], ar[1][1], k.shirt, true);
+    if (MASKQ && hn1[1] < S[1] - 2) MASKQ.push(function (gg) { var g0 = g; g = gg; arm(ar[1][0], ar[1][1], k.shirt, true); g = g0; });   // a hand raised past the shoulder (a ball cocked, a reach, a fist in the air) is drawn again over the helmet art, which is laid on last
     if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1, ay = cy - 12 + ab; R2(g, x, y, '#ffd23f', -4, ay, 9, 1); R2(g, x, y, '#ffd23f', -3, ay + 1, 7, 1); R2(g, x, y, '#ffd23f', -2, ay + 2, 5, 1); R2(g, x, y, '#ffd23f', -1, ay + 3, 3, 1); R2(g, x, y, '#ffd23f', 0, ay + 4, 1, 1); }
   }
   function R2(g, x, y, c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, Math.round(y + b), w, h); }
