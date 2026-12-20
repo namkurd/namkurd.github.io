@@ -50,6 +50,7 @@
   .when b { color: var(--gold); font-weight: 800; }
   /* the play */
   .seg { position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 10px 12px 6px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .seg:has(.vid.on) { justify-content: flex-start; }   /* the player is pinned to the top of its area, whatever is under it */
   .seg .in { animation: segin .35s ease both; }
   @keyframes segin { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .seg .in, .side .sc.bump, .side .dl.go { animation: none !important; } .side .dl.go { opacity: 1; } }
@@ -64,6 +65,7 @@
   .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
   .vid::after { content: "\275A\275A  Paused"; position: absolute; inset: 0; z-index: 2; display: none; align-items: center; justify-content: center; background: #000; color: var(--gold); font-weight: 900; font-size: 1.4rem; letter-spacing: .14em; text-transform: uppercase; }
   .vid.held::after { display: flex; }
+  .vid.idle::before { content: "NO VIDEO FOR THIS PLAY"; position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(0deg, #101018 0 3px, #0b0b12 3px 6px); color: #ffd23f66; font-weight: 900; font-size: .95rem; letter-spacing: .18em; }   /* the player keeps its place on screen between plays */
   .vid .src { z-index: 3; }
   .vid .retro { display: none; position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
   .vid.rt .retro { display: block; } .vid.rt .yt { display: none; }
@@ -83,6 +85,8 @@
   .card .tx { padding: 8px 12px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
   .card .who { font-size: .9rem; letter-spacing: .1em; text-transform: uppercase; color: #f6e7b9aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .pl { font-size: 1.7rem; font-weight: 900; text-transform: uppercase; line-height: 1.02; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .lk { font-size: .95rem; font-weight: 800; color: var(--gold); letter-spacing: .03em; text-transform: uppercase; line-height: 1.1; }
+  .vid.rt ~ #cards .card .lk { font-size: .6rem; } .vid.on ~ #cards .card .lk { font-size: 1.05rem; }
   .card .wt { font-size: 1.25rem; font-weight: 700; color: var(--cream); line-height: 1.1; }
   .card .pts { align-self: flex-start; margin-top: 4px; background: var(--gold); color: var(--ink); font-weight: 900; font-size: 1.15rem; padding: 1px 9px; }
   .card .pts.neg { background: #ff6b6b; }
@@ -177,14 +181,10 @@
     .vid:not(.on) ~ #cards { grid-row: 1 / span 2; align-self: center; }
     .meanwhile { grid-column: 2; grid-row: 1 / span 2; align-self: center; max-height: 100%; }
     .seg { container-type: size; }
-    .vid.on { grid-row: 1 / span 2; align-self: center; height: auto; width: min(100%, calc(100cqh * 16 / 9)); }
+    .vid.on { grid-row: 1 / span 2; align-self: start; margin-top: 6px; height: auto; width: min(100%, calc((100dvh - 360px) * 16 / 9));   /* sized by the window, not by what is in the panel, so the player never moves or resizes */ }
     .seg:has(.vid.on) { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); grid-template-rows: auto minmax(0, 1fr); }
     .vid.on ~ #cards { grid-column: 2; grid-row: 1; max-width: none; align-self: start; }
     .vid.on ~ .meanwhile { grid-column: 2; grid-row: 2; align-self: start; }
-    .seg.cram:has(.vid.on) { grid-template-rows: minmax(0, 1fr) auto; }   /* a short window with a long panel: the card goes back under the clip */
-    .seg.cram .vid.on { grid-row: 1; width: min(100%, calc((100cqh - var(--ch, 150px)) * 16 / 9)); }
-    .seg.cram .vid.on ~ #cards { grid-column: 1; grid-row: 2; }
-    .seg.cram .vid.on ~ .meanwhile { grid-row: 1 / span 2; align-self: center; }
     .meanwhile:empty { display: block; visibility: hidden; }
     .card { grid-template-columns: 10px 170px minmax(0, 1fr); min-height: 190px; } .card .hs { width: 170px; min-height: 190px; }
     .card .tx { padding: 12px 18px; gap: 4px; } .card .who { font-size: 1.05rem; } .card .pl { font-size: 2.6rem; } .card .wt { font-size: 1.7rem; }
@@ -196,7 +196,6 @@
     .vid.on ~ #cards .card .pl { font-size: 1.6rem; } .vid.on ~ #cards .card .wt { font-size: 1.1rem; } .vid.on ~ #cards .card .pts { font-size: 1.2rem; } .vid.on ~ #cards .card .cum { font-size: 1.1rem; }
     .vid.rt ~ #cards .card { grid-template-columns: 6px 44px minmax(0, 1fr); min-height: 0; } .vid.rt ~ #cards .card .hs { width: 44px; min-height: 0; }
     .vid.rt ~ #cards .card .tx { padding: 4px 8px; gap: 0; } .vid.rt ~ #cards .card .who { font-size: .6rem; } .vid.rt ~ #cards .card .pl { font-size: 1rem; } .vid.rt ~ #cards .card .wt { font-size: .66rem; } .vid.rt ~ #cards .card .pts { font-size: .75rem; margin-top: 1px; padding: 0 6px; } .vid.rt ~ #cards .card .cum { font-size: .7rem; }
-    .seg.cram .vid.rt { width: min(100%, calc((100cqh - 64px) * 16 / 9)); }
     .meanwhile .smh { font-size: 1rem; padding: 5px 12px; }
     .meanwhile .sm { grid-template-columns: 4px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 0; font-size: 1.25rem; padding: 6px 12px 6px 0; }
     .meanwhile .sm i { grid-row: 1 / span 2; } .meanwhile .sm b { grid-column: 2; grid-row: 1; overflow: hidden; text-overflow: ellipsis; } .meanwhile .sm em { grid-column: 3; grid-row: 1; }
@@ -206,7 +205,7 @@
     .cover .body, .end .body { width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box; }
     .cover .hd, .end .hd { padding-left: 24px; } .cover .hd b, .end .hd b { font-size: 2.6rem; }
     .sheet { left: 50%; right: auto; transform: translateX(-50%); width: 560px; }
-    .seg.lg { grid-template-columns: minmax(0, 1fr); } .seg.lg .meanwhile { display: none; } .seg.lg #cards { max-width: 820px; }
+    .seg.lg .meanwhile { display: none; }   /* the league top 10 keeps the same two-column layout, so the player never moves */
   }
     html.emb .top, html.emb .ctl, html.emb .cover, html.emb .end { display: none !important; }
 </style></head><body class="dtf-page">
@@ -467,12 +466,21 @@
   window.addEventListener('resize', function () { $('stage').classList.remove('tight'); $('mw').classList.remove('dense'); requestAnimationFrame(fitSeg); });
   if (window.ResizeObserver) { var segRO = new ResizeObserver(function () { requestAnimationFrame(fitSeg); }); ['cards', 'mw', 'vid', 'seg'].forEach(function (k) { segRO.observe($(k)); }); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitNames(); });   // the condensed font can arrive after the first card
+  // a touchdown pass says who threw it or who caught it: the real play knows, and failing that the other half of the same score
+  function tdWith(p) {
+    var lb = p.label || ''; if (!/\bTD\b/.test(lb) || isDef(p.sid)) return '';
+    var pass = /pass/i.test(lb), rec = /catch|rec/i.test(lb); if (!pass && !rec) return '';
+    var game = (gameOf(p.sid) || {}).game, e = realOf(p, game);
+    if (e && e.p) { var nm = rec ? e.qn : e.rc && e.rc[1]; if (nm) return (rec ? 'from ' : 'to ') + nm; }
+    var hit = null; seq.forEach(function (s) { (s.m.plays || []).forEach(function (q) { if (!hit && q !== p && q.sid !== p.sid && Math.abs((q.sec || 0) - (p.sec || 0)) <= 3 && /\bTD\b/.test(q.label || '') && (rec ? /pass/i.test(q.label) : /catch|rec/i.test(q.label))) hit = q; }); });
+    return hit ? (rec ? 'from ' : 'to ') + nameOf(hit.sid) : '';
+  }
   function card(p) {
     var t = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, def = isDef(p.sid), td = /\bTD\b|touchdown/i.test(p.label);
     var lab = p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim();
     return '<div class="card in ' + p.side + '"><i class="bar"></i><div class="hs' + (def ? ' def' : '') + '" style="background-image:url(\'' + shot(p.sid) + '\')"></div>' +
       '<div class="tx"><div class="who">' + esc(t.name) + (def ? ' \u00b7 D/ST' : '') + '</div><div class="pl">' + esc(nameOf(p.sid)) + '</div>' +
-      '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div><div class="ptr"><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span>' + (p.cum != null ? '<span class="cum">' + f2(p.cum) + ' total</span>' : '') + '</div></div></div>';
+      '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div>' + (tdWith(p) ? '<div class="lk">' + esc(tdWith(p)) + '</div>' : '') + '<div class="ptr"><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span>' + (p.cum != null ? '<span class="cum">' + f2(p.cum) + ' total</span>' : '') + '</div></div></div>';
   }
   function short(l) { return l.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim(); }
   function groupCard(m) {   // one player's run of plays: each play with its points, then what the run added and the player's total
@@ -556,6 +564,11 @@
     return { an: A.name, bn: B.name, ac: cs.getPropertyValue('--a').trim() || '#4fc3f7', bc: cs.getPropertyValue('--b').trim() || '#ff8a65', a0: m.score.A - da, b0: m.score.B - db, a1: m.score.A, b1: m.score.B };
   }
   function realOf(p, game) {   // the real play behind a label like "34 yd TD catch": the same player, yards and result, in this game
+    if (isDef(p.sid)) {   // a takeaway: how far it really came back
+      var dl = RP['D:' + p.sid], lb = p.label || ''; if (!dl) return null;
+      var isI = /interception|pick/i.test(lb), isF = !isI && /fumble/i.test(lb), tdd = /\bTD\b/.test(lb), my = /(\d+) yd/.exec(lb), tq = String(game || '').split('@');
+      return dl.filter(function (e) { return (isI ? e.t === 'int' : isF ? e.t === 'fum' : false) && !!e.td === tdd && (!my || e.ry === +my[1]) && (!tq[1] || e.aw === tq[0] && e.ho === tq[1]); })[0] || null;
+    }
     var mm = /(\d+) yd/.exec(p.label || ''), list = RP[p.sid]; if (!mm || !list) return null;
     var yd = +mm[1], td = /\bTD\b/.test(p.label), pass = /pass|catch|rec/i.test(p.label), tm = String(game || '').split('@'), hit = list.filter(function (e) {
       return e.y === yd && !!e.td === td && (!/run|rush/i.test(p.label) || !e.p) && (!pass || !!e.p) && (!tm[1] || (e.aw === tm[0] && e.ho === tm[1]));
@@ -571,11 +584,11 @@
     var rl0 = realOf(p, g.game), ppl = { main: one(p), mate: one(mate) };
     if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = { no: PXN[x[0]], skin: PXS[x[0]] }; });   // the players who really made the tackle wear their own numbers
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#ffd23f' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#ffd23f' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
   function cardOrRetro(i) { var sc = retroOf(seq[i].m, true); if (sc) retroPlay(i, sc); else asCard(i); }   // a clip that will not play: the pixel replay, or just the card
   function retroPlay(i, sc) {
-    $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held');
+    $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held', 'idle');
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
     retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
     asCard(i, Math.max(RETRO, (sc.dur || sc.end) + 0.5));
@@ -618,7 +631,7 @@
   }
   function playOrCard(i, s) {
     var m = s.m;
-    $('vid').classList.remove('on');
+    if (started) $('vid').classList.add('on', 'idle'); else $('vid').classList.remove('on');   // the player stays where it is; with no video it just shows its idle screen
     // warm the next clip in the other player
     var nx = seq.slice(i + 1).filter(function (x) { return x.m.clips.length; })[0];
     if (m.clips.length) {
@@ -680,10 +693,10 @@
   }
   function playClip(i, rec) {
     var c = rec.c, len = Math.min(CLIPMAX, Math.max(3, ((c.e || 15) - (c.s || 0)) * CLIPCUT));
-    $('vid').classList.add('on'); $('vid').classList.remove('held'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); });   // shown once it is really playing (below)
+    $('vid').classList.add('on'); $('vid').classList.remove('held', 'idle'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); });   // shown once it is really playing (below)
     $('vsrc').textContent = c.c || '';
     rec.playing = true; rec.stopAt = (c.s || 0) + len; var began = false;
-    rec.onFail = function () { if (idx === i) { $('vid').classList.remove('on'); cardOrRetro(i); } };
+    rec.onFail = function () { if (idx === i) { $('vid').classList.add('idle'); cardOrRetro(i); } };
     rec.onState = function (st) {
       if (idx !== i) return;
       if (st === 2 && !began && rec.sound && !paused) { rec.sound = false; try { rec.p.mute(); rec.p.playVideo(); } catch (e) { /* gone */ } return; }
@@ -695,7 +708,7 @@
     // a browser that will not start a clip with sound (Safari, without a tap) gets it muted instead
     if (rec.sound) setTimeout(function () { if (idx === i && !began && rec.sound && !paused) { rec.sound = false; try { rec.p.mute(); rec.p.playVideo(); } catch (e) { /* gone */ } } }, 1500);
     // a clip that has not started in a few seconds is skipped (and its card shows) so nothing can stall the recap
-    clipWatch = setTimeout(function () { if (idx === i && !began && !paused) { $(rec.slot).classList.remove('show'); try { rec.p.pauseVideo(); } catch (e) { /* gone */ } $('vid').classList.remove('on'); cardOrRetro(i); } }, START_WAIT * 1000);
+    clipWatch = setTimeout(function () { if (idx === i && !began && !paused) { $(rec.slot).classList.remove('show'); try { rec.p.pauseVideo(); } catch (e) { /* gone */ } $('vid').classList.add('idle'); cardOrRetro(i); } }, START_WAIT * 1000);
   }
   function finish() {
     if (INREC) { ended = true; musicStop(); tell({ dtfMatchup: 'done' }); return; }

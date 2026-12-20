@@ -284,25 +284,41 @@
       var kicker = A(true, [[0, spot - 3.5, fy2 - 3], [kt, spot - 0.6, fy2 - 0.3], [kt + 0.3, spot + 0.6, fy2]], !ourIsDef, 'k'); kicker.role = 'main';
       [-5, -3.4, -1.7, 1.7, 3.4, 5].forEach(function (d) { var yy = fy2 + d; A(true, [[0, spot + 6.8, yy]]); A(false, [[0, spot + 8.2, yy + .3], [0.25, spot + 8.2, yy + .3], [kt + 0.3, spot + 7.3, yy]]); });
       A(false, [[0, spot + 8.2, fy2], [0.25, spot + 8.2, fy2], [kt + 0.35, spot + 6, fy2 + 0.3]]); S.los = spot + 7;
-      S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl, 6 + K.y * 0.07, null, null, null, 0]], to: [126, 26.5], from: [spot, fy2] };
-      S.posts = true; P(kicker, kt + 0.3, kt + fl, 'stand'); P(kicker, kt + fl, 99, 'cheer'); slow(kt + 0.15, kt + 0.9, 0.5);
+      var fv2 = pick(['clean', 'clean', 'bend', 'doink', 'low']);
+      if (fv2 === 'low') fl = fl * 0.82;
+      if (fv2 === 'doink') {   // off the upright and through
+        var pk = [120, 26.5 - 3.1];
+        S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl * 0.8, 6 + K.y * 0.07, null, pk, null, 9], [kt + fl * 0.8, kt + fl * 0.8 + 0.28, 1.4, pk, [123.5, 26.5 + 1.2], 9, 0]], to: [123.5, 27.7], from: [spot, fy2] };
+        fl = fl * 0.8 + 0.28; S.texts.push({ t: kt + fl * 0.78, s: 'DOINK!', big: true, until: kt + fl + 0.1 });
+      } else S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl, (fv2 === 'low' ? 3.5 : 6) + K.y * 0.07, null, [126, 26.5], null, 0, fv2 === 'bend' ? pick([-3, 3]) : 0]], to: [126, 26.5], from: [spot, fy2] };   // a draw or a fade bends the flight
+      S.posts = true; P(kicker, kt - 0.12, kt + 0.28, 'kick'); P(kicker, kt + 0.28, kt + fl, 'stand'); P(kicker, kt + fl, 99, pick(['cheer', 'cheer', 'point', 'flex'])); slow(kt + 0.15, kt + 0.9, 0.5);
       S.name = 'FIELD GOAL'; S.key = kicker; S.keyEnd = kt + 0.3;
       S.tdT = kt + fl + 0.05; S.texts.push({ t: kt + fl + 0.05, s: "IT'S GOOD!", big: true, flash: true });
       S.end = kt + fl + 1.6; S.kickers = kicker;
     } else if (K.k === 'int') {
       // the defense (ours) picks it off and runs it back left
-      var los3 = K.td ? clamp(10 + K.y - 12, 25, 100) : 55, cx3 = los3 + 12, tt3 = 0.7, tc3 = tt3 + 0.45, rs = pick([17, 36]), ds = rs < 26 ? 1 : -1;
-      var back = K.td ? 7.5 : cx3 - 22, te3 = Math.min(2.7, tc3 + 0.2 + (cx3 - back) * 0.025);
+      var IR = RL && RL.t === 'int' ? RL : null, ry3 = IR ? IR.ry : K.td ? K.y : Math.round(3 + R() * 15);   // how far it really came back
+      var cx3, los3;
+      if (IR) { los3 = clamp(110 - IR.ydl, 14, 104); cx3 = clamp(los3 + Math.max(2, IR.ay), 12, 106); if (IR.td) cx3 = clamp(7.5 + ry3, 12, 106); }
+      else { cx3 = K.td ? clamp(7.5 + ry3, 12, 106) : 38 + R() * 40; los3 = Math.max(14, cx3 - 12); }
+      var tt3 = 0.7, tc3 = tt3 + 0.45, rs = pick([17, 36]), ds = rs < 26 ? 1 : -1;
+      var back = (IR ? IR.td : K.td) ? 7.5 : Math.max(11, cx3 - ry3), te3 = Math.min(2.8, tc3 + 0.55 + Math.abs(cx3 - back) * 0.025);
       var q3 = A(true, [[0, los3 - 3, 26.5], [0.5, los3 - 7, 26.5]]);
       A(true, [[0, los3 - 1, rs], [tc3, cx3 + 0.6, rs + 2 * ds], [te3, back + 2, rs - 1]]);   // the intended receiver, then chasing
       line(los3, 0.9, false, rs < 26 ? 44 : 9, false, { skip: 'wide' });
       var pick3 = takeDef('db', rs, function (x, y0) { return [[0, x, y0], [tc3, cx3 - 0.4, rs + 2.6 * ds], [tc3 + 0.35, cx3 - 4, rs - 4 * ds], [te3, back, rs - 2 * ds]]; }); pick3.hl = !!ourIsDef; pick3.role = 'main';
       takeDef('sf', 33, function (x, y0) { return [[0, x, y0], [te3, back + 5, 21]]; });
-      P(q3, tt3 - 0.15, tt3 + 0.3, 'throw'); P(pick3, tc3 - 0.18, tc3 + 0.12, 'catch');
-      S.ball = { hold: [[0, tt3, q3], [tc3, 99, pick3]], fly: [[tt3, tc3, peakFor(12)]] };
+      P(q3, tt3 - 0.15, tt3 + 0.3, 'throw'); if (R() >= 0) P(pick3, tc3 - 0.18, tc3 + 0.12, 'catch');
+      var tip = R() < .35;   // a tipped ball: it bounces off the receiver's hands and the corner dives for it
+      if (tip) {
+        var rx = cx3 + 0.2, ry = rs + 2 * ds, tp = tt3 + (tc3 - tt3) * .82;
+        S.ball = { hold: [[0, tt3, q3], [tc3, 99, pick3]], fly: [[tt3, tp, peakFor(12) * 0.9, null, [rx, ry], HELD, HELD + 0.4], [tp, tc3, 1.2, [rx, ry], [cx3 - 0.4, rs + 2.6 * ds], HELD + 0.4, HELD]] };
+        P(pick3, tc3 - 0.25, tc3 + 0.1, 'dive'); P(pick3, tc3 + 0.1, tc3 + 0.35, 'catch'); S.name = 'TIPPED AND PICKED';
+      } else S.ball = { hold: [[0, tt3, q3], [tc3, 99, pick3]], fly: [[tt3, tc3, peakFor(12)]] };
       S.texts.push({ t: tc3, s: 'INTERCEPTED!', big: true, until: K.td ? te3 : 99 });
-      if (K.td) { tdText(te3 + 0.05, 'PICK SIX!'); celebrate(pick3, te3, S.ball); slow(te3 - 0.5, te3, 0.5); } else { S.down = { a: pick3, t: te3 }; wrap(pick3, te3, false); slow(tc3 - 0.2, tc3 + 0.2, 0.55); }
-      S.end = te3 + (K.td ? 1.5 : 0.9); S.name = 'PASS - PICKED OFF'; S.key = pick3; S.keyEnd = te3;
+      if (S.name === 'PLAY') S.name = 'PASS - PICKED OFF';
+      if (K.td) { tdText(te3 + 0.05, 'PICK SIX!'); celebrate(pick3, te3, S.ball); slow(te3 - 0.5, te3, 0.5); } else { S.down = { a: pick3, t: te3 }; wrap(pick3, te3, ry3 >= 15); slow(tc3 - 0.2, tc3 + 0.2, 0.55); S.texts.push({ t: te3 + 0.05, s: ry3 + ' YD RETURN', big: true }); }
+      S.end = te3 + (K.td ? 1.5 : 0.9); S.key = pick3; S.keyEnd = te3;
     } else if (K.k === 'ret') {
       // a punt, kickoff or fumble run back: the returner (ours) catches it deep and the coverage is too late
       if (ourIsDef) { var sw = S.off; S.off = S.def; S.def = sw; sw = S.offT; S.offT = S.defT; S.defT = sw; }   // a defender who scores: our team is the one returning
@@ -321,19 +337,23 @@
       else { S.down = { a: ret, t: ter }; wrap(ret, ter, ry >= 25); S.texts.push({ t: ter + 0.05, s: ry + ' YD RETURN', big: true }); }
       S.end = ter + (K.td ? 1.5 : 0.9); S.name = K.loose ? 'FUMBLE RECOVERY' : K.punt ? 'PUNT RETURN' : 'KICKOFF RETURN'; S.key = ret; S.keyEnd = ter;
     } else {   // sack or fumble: the rusher (ours, unless our ball carrier lost it) gets home
-      var los4 = K.safe ? 9 : 50, hit = 1.05, rsd = pick([-1, 1]);
-      var carrier = K.off ? A(true, [[0, los4 - 6, 26.5], [0.3, los4 - 4, 26.4], [hit, los4 + 4, 24]], true, 'rb') : A(true, [[0, los4 - 3, 26.5], [0.5, los4 - 7, 26.5], [hit, los4 - 7.5, 26]], false, 'qb');
+      var los4 = K.safe ? 9 : 50, hit = 1.05, rsd = pick([-1, 1]), sv = K.k === 'sack' && !K.safe ? pick(['edge', 'blitz', 'roll', 'stunt']) : 'edge';
+      var carrier = K.off ? A(true, [[0, los4 - 6, 26.5], [0.3, los4 - 4, 26.4], [hit, los4 + 4, 24]], true, 'rb') : A(true, sv === 'roll' ? [[0, los4 - 3, 26.5], [0.5, los4 - 7, 26.5], [hit, los4 - 8.5, 26.5 - 6.5 * rsd]] : [[0, los4 - 3, 26.5], [0.5, los4 - 7, 26.5], [hit, los4 - 7.5, 26]], false, 'qb');
       if (K.off) carrier.role = 'main';
       var hc = at(carrier.p, hit);
       line(los4, 0.8, !!K.off);
-      var rush = K.off ? takeDef('lb', 21, function (x, y0) { return [[0, x, y0], [hit, hc.x + 0.6, hc.y - 0.6]]; }) : takeDef('dl', 26.5 + 4 * rsd, function (x, y0) { return [[0, x, y0], [0.4, los4 - 1, 26 + 4.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; });
+      var rush = K.off ? takeDef('lb', 21, function (x, y0) { return [[0, x, y0], [hit, hc.x + 0.6, hc.y - 0.6]]; }) : sv === 'blitz' ? takeDef('lb', 26.5 + 5 * rsd, function (x, y0) { return [[0, x, y0], [0.45, x, y0], [hit - 0.25, los4 + 0.5, 26.3 + 1.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.5 * rsd]]; }) : sv === 'stunt' ? takeDef('dl', 26.5 + 2 * rsd, function (x, y0) { return [[0, x, y0], [0.3, los4 + 0.8, 26.5 - 2.5 * rsd], [0.7, los4 - 2, 26.5 - 1 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; }) : takeDef('dl', 26.5 + 4 * rsd, function (x, y0) { return [[0, x, y0], [0.4, los4 - 1, 26 + 4.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; });
+      if (sv === 'stunt' || sv !== 'edge' && R() < .5 || K.k === 'sack' && R() < .3) {   // a second man comes free and joins the pile
+        var r2 = takeDef('dl', 26.5 - 4 * rsd, function (x, y0) { return [[0, x, y0], [0.35, los4 + 0.6, 26.5 + (sv === 'stunt' ? 2.5 : 0) * rsd], [hit + 0.1, hc.x + 0.3, hc.y - 0.7 * rsd], [hit + 0.45, hc.x - 0.4, hc.y - 0.5 * rsd]]; });
+        if (r2) { P(r2, hit - 0.2, hit + 0.12, 'dive'); P(r2, hit + 0.12, 99, 'pile'); }
+      }
       rush.hl = ourIsDef && K.k === 'sack';
       S.down = { a: carrier, t: hit }; slow(hit - 0.25, hit + 0.3, 0.5);
       P(rush, hit - 0.3, hit + 0.08, 'dive'); P(rush, hit + 0.08, 99, 'pile'); rush.p.push([hit + 0.45, hc.x - 0.1, hc.y + 0.5]); carrier.p.push([hit + 0.45, hc.x - 0.8, hc.y]);
       if (K.k === 'sack') {
         S.ball = { hold: [[0, 99, carrier]], fly: [] };
         if (K.safe) { S.tdT = hit; S.texts.push({ t: hit, s: 'SAFETY!', big: true, flash: true }); P(rush, hit + 0.2, 99, 'cheer'); S.end = hit + 1.9; }
-        else { S.texts.push({ t: hit, s: 'SACK!', big: true, flash: true }); S.end = hit + 1.3; }
+        else { S.texts.push({ t: hit, s: 'SACK!', big: true, flash: true }); S.end = hit + 1.3; S.name = { edge: 'PASS - EDGE RUSH', blitz: 'PASS - BLITZ', roll: 'PASS - ROLLOUT', stunt: 'PASS - STUNT' }[sv]; (S.shake = S.shake || []).push({ t: hit, a: 1.4 }); }
       } else {   // a fumble: stripped from behind, punched out from the side, or dropped in a botched handoff; the ball bounces loose and everybody dives
         var fv = pick(['strip', 'punch', 'gang']), sd = hc.y > 26.5 ? -1 : 1;
         var l1 = [hc.x + 3.2, hc.y + 2.4 * sd], l2 = [l1[0] + 2.4, l1[1] + 1.6 * sd], l3 = [l2[0] + 1.3, l2[1] + 0.7 * sd];
@@ -356,9 +376,9 @@
         S.name = fv === 'gang' ? 'GANG TACKLE - RIPPED OUT' : fv === 'punch' ? 'PUNCHED OUT' : 'STRIPPED!';
       }
     }
-    if (!S.key) { S.key = carrier; S.keyEnd = hit; S.name = K.safe ? 'PASS - BLITZ' : K.k === 'sack' ? 'PASS - BLITZ' : S.name !== 'PLAY' ? S.name : 'RUN - FUMBLE'; }
+    if (!S.key) { S.key = carrier; S.keyEnd = hit; S.name = S.name !== 'PLAY' ? S.name : K.safe ? 'PASS - BLITZ' : K.k === 'sack' ? 'PASS - BLITZ' : 'RUN - FUMBLE'; }
     // the ball is spotted on one hash or the other, not dead centre: the whole play shifts over
-    if (K.k !== 'ret') {
+    if (K.k !== 'ret' && K.k !== 'fg') {
       var hy = pick([-3.1, 3.1]);
       S.actors.forEach(function (a) { a.p.forEach(function (q) { q[2] += hy; }); if (a.chase) a.chase.y += hy; });
       var B2 = S.ball; (B2.fly || []).forEach(function (f) { if (f[3]) f[3][1] += hy; if (f[4]) f[4][1] += hy; });
@@ -391,7 +411,7 @@
         var k = (t - f[0]) / (f[1] - f[0]);
         var a = f[3] ? { x: f[3][0], y: f[3][1] } : B.from ? { x: B.from[0], y: B.from[1] } : posHeld(S, f[0] - 1e-3), b = f[4] ? { x: f[4][0], y: f[4][1] } : B.to ? { x: B.to[0], y: B.to[1] } : posHeld(S, f[1] + 1e-3);
         var h0 = f[5] != null ? f[5] : HELD, h1 = f[6] != null ? f[6] : HELD;   // leaves a hand, arrives in a hand, unless the flight says otherwise (off the foot, onto the grass)
-        return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, h: h0 + (h1 - h0) * k + 4 * f[2] * k * (1 - k), air: true };
+        return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k + (f[7] ? 4 * f[7] * k * (1 - k) : 0), h: h0 + (h1 - h0) * k + 4 * f[2] * k * (1 - k), air: true };
       }
     }
     var p = posHeld(S, t); return p ? { x: p.x, y: p.y, h: HELD, held: true } : (B.rest ? { x: B.rest[0], y: B.rest[1], h: 0 } : B.to ? { x: B.to[0], y: B.to[1], h: 0 } : { x: 60, y: 26.5, h: 0 });
@@ -492,6 +512,7 @@
       R(k.helmet, -3 + SA, -4 - LA, 2, 3); R(k.helmet, 1 + SB, -4 - LB, 2, 3);
       R('#111111', -3 + SA + (dir > 0 ? 0 : -1) + (SA * dir > 0 ? dir : 0), -1 - LA, 3, 1); R('#111111', 1 + SB + (dir > 0 ? 0 : -1) + (SB * dir > 0 ? dir : 0), -1 - LB, 3, 1);
     }
+    else if (pose === 'kick') { R(k.helmet, -3 - dir, -4, 2, 3); R('#111111', -3 - dir + (dir > 0 ? 0 : -1), -1, 3, 1); R(k.helmet, dir > 0 ? 1 : -8, -7, 8, 2); R('#111111', dir > 0 ? 8 : -10, -8, 2, 3); }   // the kicking leg swung through, straight out in front
     else if (pose === 'kneel') { R(k.pants, -4, -4, 8, 3); R('#111111', dir > 0 ? -7 : 4, -2, 3, 1); R(k.helmet, -3, -3, 6, 1); }
     else if (pose === 'throw') { var st = ph > .3 ? dir * 3 : 0; R(k.helmet, -3 - st, -4, 2, 3); R(k.helmet, 1 + st, -4, 2, 3); R('#111111', -3 - st + (dir > 0 ? 0 : -1), -1, 3, 1); R('#111111', 1 + st + (dir > 0 ? 0 : -1), -1, 3, 1); }   // plants the front foot
     else {
@@ -507,6 +528,7 @@
     var a1 = [-2, 0, 2, 0][f4], a2 = -a1;
     if (pose === 'set') { RU(k.skin, -6, -11 + lo, 1, 5); RU(k.skin, 5, -11 + lo, 1, 5); }
     else if (pose === 'dance') { var dl = Math.floor(t * 5) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, -6, dl ? -20 : -14, 1, dl ? 7 : 3); RU(k.skin, 5, dl ? -14 : -20, 1, dl ? 3 : 7); }   // arms pumping
+    else if (pose === 'kick') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, dir > 0 ? -7 : 6, -12, 1, 4); RU(k.skin, dir > 0 ? 6 : -7, -14, 1, 3); }   // arms out for balance
     else if (pose === 'flex') { RU(k.shirt, -8, -13, 3, 2); RU(k.shirt, 5, -13, 3, 2); RU(k.skin, -8, -17, 1, 4); RU(k.skin, 7, -17, 1, 4); if (Math.floor(t * 6) % 2) { RU(k.skin, -9, -18, 1, 2); RU(k.skin, 8, -18, 1, 2); } }   // both biceps
     else if (pose === 'point') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, dir > 0 ? 5 : -6, -23, 1, 10); RU(k.skin, dir > 0 ? -6 : 5, -11, 1, 3); }   // one finger to the sky
     else if (pose === 'kneel') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RU(k.skin, -6, -19, 1, 6); RU(k.skin, 5, -19, 1, 6); }   // down on a knee, arms raised
