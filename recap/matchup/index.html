@@ -549,16 +549,17 @@
     var cs = getComputedStyle(document.documentElement);
     return { an: A.name, bn: B.name, ac: cs.getPropertyValue('--a').trim() || '#4fc3f7', bc: cs.getPropertyValue('--b').trim() || '#ff8a65', a0: m.score.A - da, b0: m.score.B - db, a1: m.score.A, b1: m.score.B };
   }
-  function retroOf(m) {
-    if (!window.DTFRetro || m.group || m.clips.length) return null;
+  function retroOf(m, force) {   // force: the clip would not play, so the pixel replay stands in for it
+    if (!window.DTFRetro || m.group || m.clips.length && !force) return null;
     var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
     if (!p || !bigPlay(p)) return null;
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
     var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid] } : null; };
     var ppl = { main: one(p), mate: one(mate) };
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: p.clk || '', who: (p.side === 'A' ? A : B).name, col: getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: p.clk || '', who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#ffd23f' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
+  function cardOrRetro(i) { var sc = retroOf(seq[i].m, true); if (sc) retroPlay(i, sc); else asCard(i); }   // a clip that will not play: the pixel replay, or just the card
   function retroPlay(i, sc) {
     $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held');
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
@@ -609,7 +610,7 @@
     if (m.clips.length) {
       prepare(s).then(function (rec) {
         if (idx !== i) return;
-        if (!rec || rec.failed) return asCard(i);
+        if (!rec || rec.failed) return cardOrRetro(i);
         playClip(i, rec);
         if (nx) prepare(nx, rec.slot);
       });
@@ -667,7 +668,7 @@
     $('vid').classList.add('on'); $('vid').classList.remove('held'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); });   // shown once it is really playing (below)
     $('vsrc').textContent = c.c || '';
     rec.playing = true; rec.stopAt = (c.s || 0) + len; var began = false;
-    rec.onFail = function () { if (idx === i) { $('vid').classList.remove('on'); asCard(i); } };
+    rec.onFail = function () { if (idx === i) { $('vid').classList.remove('on'); cardOrRetro(i); } };
     rec.onState = function (st) {
       if (idx !== i) return;
       if (st === 2 && !began && rec.sound && !paused) { rec.sound = false; try { rec.p.mute(); rec.p.playVideo(); } catch (e) { /* gone */ } return; }
@@ -675,11 +676,11 @@
       if (st === 1 && !began) { began = true; setTimeout(function () { if (idx === i && rec.playing) $(rec.slot).classList.add('show'); }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) go(i + 1); }, (len + 0.6) * 1000); }
       if (st === 0) { clearTimeout(clipWatch); if (!paused) go(i + 1); }
     };
-    try { clipSound(rec); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return asCard(i); }
+    try { clipSound(rec); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return cardOrRetro(i); }
     // a browser that will not start a clip with sound (Safari, without a tap) gets it muted instead
     if (rec.sound) setTimeout(function () { if (idx === i && !began && rec.sound && !paused) { rec.sound = false; try { rec.p.mute(); rec.p.playVideo(); } catch (e) { /* gone */ } } }, 1500);
     // a clip that has not started in a few seconds is skipped (and its card shows) so nothing can stall the recap
-    clipWatch = setTimeout(function () { if (idx === i && !began && !paused) { $(rec.slot).classList.remove('show'); try { rec.p.pauseVideo(); } catch (e) { /* gone */ } $('vid').classList.remove('on'); asCard(i); } }, START_WAIT * 1000);
+    clipWatch = setTimeout(function () { if (idx === i && !began && !paused) { $(rec.slot).classList.remove('show'); try { rec.p.pauseVideo(); } catch (e) { /* gone */ } $('vid').classList.remove('on'); cardOrRetro(i); } }, START_WAIT * 1000);
   }
   function finish() {
     ended = true; musicStop(); cursor(mainN);

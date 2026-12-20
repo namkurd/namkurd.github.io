@@ -50,6 +50,8 @@ def main():
     P = collections.defaultdict(lambda: collections.defaultdict(float))     # gsis -> counters
     PR = collections.defaultdict(lambda: collections.defaultdict(float))    # gsis -> route counts
     PG = collections.defaultdict(lambda: collections.defaultdict(float))    # gsis -> run gap counts
+    PL = collections.defaultdict(lambda: collections.defaultdict(float))    # gsis -> side of the field he is targeted on (left, middle, right)
+    PLR = collections.defaultdict(lambda: collections.defaultdict(float))   # gsis -> side he runs to
     loaded = 0
     gname, gteam = {}, {}
     for i, ssn in enumerate(seasons):
@@ -82,6 +84,8 @@ def main():
                     td = TD[d]; add(td, 'fn', w); add(td, 'blz', w * (int(fr['n_blitzers'] or 0) > 0))
                 if pa and pa['defense_man_zone_type']:
                     td = TD[d]; add(td, 'mz', w); add(td, 'man', w * (pa['defense_man_zone_type'] == 'MAN_COVERAGE'))
+                if pa and pa['defense_coverage_type']:
+                    add(TD[d], 'cov_' + pa['defense_coverage_type'], w)
                 if pa and pa['was_pressure'] in ('TRUE', 'FALSE'):
                     td = TD[d]; add(td, 'pn', w); add(td, 'press', w * (pa['was_pressure'] == 'TRUE'))
                 q = r['passer_player_id']
@@ -97,12 +101,15 @@ def main():
                     if r['air_yards']: add(pg, 'ay', w * float(r['air_yards'])); add(pg, 'ayn', w)
                     if pa and pa['route'] in ROUTE: add(PR[g], ROUTE[pa['route']], w)
                     add(pg, 'sgt', w * bool(sg))
+                    if r['pass_location'] in ('left', 'middle', 'right'): add(PL[g], r['pass_location'], w)
+                    if r['complete_pass'] == '1' and r['yards_gained'] and float(r['yards_gained']) > 0: add(pg, 'yg', w * float(r['yards_gained'])); add(pg, 'yac', w * float(r['yards_after_catch'] or 0))
             else:
                 add(to, 'run', w); add(to, 'sgr', w * bool(sg))
                 g = r['rusher_player_id']
                 if g: gname[g] = r['rusher_player_name']; gteam[g] = o
                 if g:
                     pg = P[g]; add(pg, 'ru', w); add(pg, 'sgr', w * bool(sg)); add(pg, 'sc', w * (r['qb_scramble'] == '1'))
+                    if r['run_location'] in ('left', 'middle', 'right'): add(PLR[g], r['run_location'], w)
                     if r['run_gap']: add(PG[g], r['run_gap'], w)
                     elif r['qb_scramble'] != '1' and r['run_location'] == 'middle': add(PG[g], 'middle', w)
                 if r['run_gap'] and r['qb_scramble'] != '1': add(to, 'gap_' + r['run_gap'], w)
@@ -135,6 +142,8 @@ def main():
             if d['fn']: e['blz'] = round(d['blz'] / d['fn'], 3)
             if d['mz']: e['man'] = round(d['man'] / d['mz'], 3)
             if d['pn']: e['press'] = round(d['press'] / d['pn'], 3)
+            cov = {k[4:]: v for k, v in d.items() if k.startswith('cov_')}
+            if cov: e['cov'] = norm(cov)
         teams[t] = e
     players = {}
     for g, c in P.items():
@@ -145,8 +154,11 @@ def main():
             rt = norm(PR[g]) if PR.get(g) else None
             if rt: e['rt'] = rt
             e['sgt'] = round(c['sgt'] / c['tg'], 2)
+            if c['yg'] >= 100: e['yac'] = round(min(1, c['yac'] / c['yg']), 2)
+            if PL.get(g): e['loc'] = norm(PL[g], 2)
         if c['ru'] >= 25:
             e['ru'] = round(c['ru']); e['sgr'] = round(c['sgr'] / c['ru'], 2); e['gap'] = norm(PG[g])
+            if PLR.get(g): e['rloc'] = norm(PLR[g], 2)
             if c['sc']: e['sc'] = round(c['sc'] / c['ru'], 2)
         if c['db'] >= 80:
             e['db'] = round(c['db']); e['sgp'] = round(c['sgp'] / c['db'], 2); e['adot'] = round(c['ay'] / (c['ayn'] or 1), 1)
