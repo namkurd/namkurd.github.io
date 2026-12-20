@@ -395,10 +395,11 @@
       }
       a.p = pa; a.chase = null;
     });
-    S.end = clamp(S.end, 2.6, 4.4);
+    S.end = clamp(S.end, 2.6, 5.2);
+    S.tempo = S.end > 3.2 ? Math.max(0.78, 1 - (S.end - 3.2) * 0.11) : 1;   // the longer the play, the gentler the pace: a smidge slower reads smoother
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? S.texts[S.texts.length - 1].t : S.end * 0.6;   // when the fantasy score ticks up
     S.intro = 0;   // straight to the snap (no play-call board)
-    S.dur = S.intro + S.end + (S.slow ? (S.slow.b - S.slow.a) * (1 / S.slow.f - 1) : 0);   // real seconds, intro and slow motion included
+    S.dur = (S.intro + S.end + (S.slow ? (S.slow.b - S.slow.a) * (1 / S.slow.f - 1) : 0)) / S.tempo;   // real seconds, intro and slow motion included
     return S;
   }
   function peakFor(air) { return 3 + air * 0.22; }
@@ -713,13 +714,13 @@
     g.drawImage(S.vig, 0, 0);
   }
 
-  function play(canvas, S, isPaused) {
+  function play(canvas, S, isPaused, loop) {   // loop: run again after a short hold (the little replays on the matchup card)
     var g = canvas.getContext('2d'); g.imageSmoothingEnabled = false;
-    var t = -(S.intro || 0), last = performance.now(), raf = 0, live = true;
+    var t = -(S.intro || 0), last = performance.now(), raf = 0, live = true, hold = 0, tempo = S.tempo || 1;
     (function tick(now) {
       if (!live) return;
       var dt = Math.min(0.1, ((now || performance.now()) - last) / 1000); last = now || performance.now();
-      if (!isPaused()) t = Math.min(S.end, t + dt * (S.slow && t >= S.slow.a && t < S.slow.b ? S.slow.f : 1));
+      if (!isPaused()) { t = Math.min(S.end, t + dt * tempo * (S.slow && t >= S.slow.a && t < S.slow.b ? S.slow.f : 1)); if (loop && t >= S.end) { hold += dt; if (hold > 0.9) { hold = 0; t = -(S.intro || 0); } } }
       draw(g, S, t); raf = requestAnimationFrame(tick);
     })();
     return function () { live = false; cancelAnimationFrame(raf); };

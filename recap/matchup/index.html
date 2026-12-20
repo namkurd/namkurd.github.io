@@ -80,6 +80,16 @@
   .card .bar { background: var(--a); } .card.B .bar { background: var(--b); } .card.L .bar { background: var(--gold); }
   .tph { align-self: stretch; background: linear-gradient(180deg, var(--red), var(--red2)); border-bottom: 3px solid var(--gold); padding: 5px 12px; font-size: 1.25rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
   html.reel .worm { display: none; }
+  html.cardm #vid { display: none; } html.cardm #cards { width: 100%; max-width: none !important; grid-column: 1 / -1 !important; grid-row: 1 !important; align-self: start !important; }
+  .mcard { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-self: stretch; }
+  .mcol { background: var(--ink); border-bottom: 3px solid var(--gold); min-width: 0; } .mcol.A { border-top: 4px solid var(--a); } .mcol.B { border-top: 4px solid var(--b); }
+  .mcol h4 { margin: 0; padding: 4px 8px; display: flex; justify-content: space-between; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .04em; } .mcol h4 b { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .mr { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 1px 6px; border-top: 1px solid #ffffff14; min-height: 36px; }
+  .mr canvas { width: 62px; height: 35px; image-rendering: pixelated; background: #0b2a10; display: block; } .mr .nb { width: 62px; height: 35px; display: block; background: #ffffff0a; }
+  .mr .mt { min-width: 0; line-height: 1.1; } .mr .mt b { display: block; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mr .mt span { display: block; font-size: .72rem; color: var(--cream); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mr em { font-style: normal; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; font-size: 1rem; }
+  @media (max-width: 560px) { .mr { grid-template-columns: 56px minmax(0, 1fr) auto; min-height: 34px; } .mr canvas, .mr .nb { width: 56px; height: 32px; } .mr .mt b { font-size: .8rem; } .mr .mt span { font-size: .62rem; } .mcol h4 { font-size: .85rem; } .mr em { font-size: .85rem; } }
+
   .tph.rl { font-size: 1.05rem; } .tph.rl em { font-style: normal; color: var(--gold); } .tph.rl.first { background: linear-gradient(180deg, var(--gold), #c8921a); color: var(--ink); } .tph.rl.first em { color: var(--ink); }
   .qp { margin-top: 8px; padding: 8px 12px; background: #0008; border-left: 4px solid var(--gold); font-size: 1.2rem; font-weight: 800; font-style: italic; line-height: 1.2; }
   .tph b { background: var(--ink); color: var(--gold); padding: 0 10px; font-size: 1.5rem; }
@@ -259,7 +269,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var SLR = '/SleeperLiveRumbles/', API = 'https://api.sleeper.app/v1';
-  var CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 8, CLIPCUT = 0.5, START_WAIT = 4, RETRO = 3.0;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
+  var CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 11, CLIPCUT = 0.65, START_WAIT = 4, RETRO = 3.0;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
   // a play worth its own pixel replay: a score or turnover, 4+ points, or a gain of 15+ yards
   function bigPlay(p) { var y = /(\d+)\s*yd/.exec(p.label || ''); return BIG.test(p.label) || Math.abs(p.pts) >= 4 || !!y && +y[1] >= 15; }
   // jersey numbers and skin tones for the little players: Sleeper's player list and data/skin.json (read off the headshots), loaded in the background
@@ -356,7 +366,7 @@
     A.ids = {}; B.ids = {}; (m.a.starters || []).forEach(function (p) { A.ids[p] = 1; }); (m.b.starters || []).forEach(function (p) { B.ids[p] = 1; });
     A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points;
     build(); if (REEL) buildReel(id); drawCover(); drawBoard(0, 0); drawWorm();
-    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? seq.reduce(function (t, x) { return t + (x.reel && x.reel.mine ? 7 : 4.6); }, 0) : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
+    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? seq.reduce(function (t, x) { return t + (x.reel && x.reel.card ? 11 : x.reel && x.reel.mine ? 8.5 : 6); }, 0) : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
     var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
   }
   function build() {
@@ -397,7 +407,7 @@
     var top = (TL.ev || []).filter(function (e) { return owner[e[1]] && !NOT_A_PLAY.test(e[3] || '') && e[2] > 0; }).slice().sort(function (x, y) { return y[2] - x[2]; }).slice(0, TOPN);
     top.reverse().forEach(function (e, k) {
       var o = owner[e[1]], g = gameOf(e[1]), c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
-      var play = { sid: e[1], side: o.side, owner: o.name, pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: null, sec: e[0], clk: clockAt(g.game, e[0]) };
+      var play = { sid: e[1], side: o.side, owner: o.name, pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: weekTotal(e[1]), tot: true, sec: e[0], clk: clockAt(g.game, e[0]) };
       var m = { uid: 't' + e[1] + ':' + e[0], sec: e[0], game: g.game, plays: [play], clips: clips, film: play.film, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 };
       seq.push({ m: m, top: top.length - k, dur: clips.length ? CLIPMAX : BIGCARD });
     });
@@ -486,7 +496,7 @@
     var lab = p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim();
     return '<div class="card in ' + p.side + '"><i class="bar"></i><div class="hs' + (def ? ' def' : '') + '" style="background-image:url(\'' + shot(p.sid) + '\')"></div>' +
       '<div class="tx"><div class="who">' + esc(t.name) + (def ? ' \u00b7 D/ST' : '') + '</div><div class="pl">' + esc(nameOf(p.sid)) + '</div>' +
-      '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div>' + (tdWith(p) ? '<div class="lk">' + esc(tdWith(p)) + '</div>' : '') + '<div class="ptr"><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span>' + (p.cum != null ? '<span class="cum">' + f2(p.cum) + ' total</span>' : '') + '</div></div></div>';
+      '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div>' + (tdWith(p) ? '<div class="lk">' + esc(tdWith(p)) + '</div>' : '') + '<div class="ptr"><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span>' + (p.cum != null ? '<span class="cum">' + f2(p.cum) + (p.tot ? ' in the game' : ' total') + '</span>' : '') + '</div></div></div>';
   }
   function short(l) { return l.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim(); }
   function groupCard(m) {   // one player's run of plays: each play with its points, then what the run added and the player's total
@@ -605,6 +615,7 @@
     prepared = {}; $('vid').classList.remove('on');
   }
   function go(i) {
+    document.documentElement.classList.remove('cardm'); if (!seq[i] || !seq[i].reel) voStop();
     clearTimers(); retroStop(); musicDuck(false);
     ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); var r = pool[k]; if (r && r.playing) { try { r.p.pauseVideo(); } catch (e) { /* gone */ } r.playing = false; r.onState = null; r.onFail = null; release(k); } });
     if (i >= seq.length) return finish();
@@ -664,12 +675,13 @@
     if ((h >>> 3) % 3 === 0 && p.pts < 12 && !q4) return call;   // not every play needs a tail
     return call + ' ' + pickOf(t, h, 5);
   }
+  function weekTotal(sid) { return (TL.ev || []).reduce(function (a, e) { return e[1] === sid ? a + e[2] : a; }, 0); }
   function buildReel(myId) {
     var gi = 0, games = matchups.map(function (m) {
       var fa = m.a.custom_points != null ? m.a.custom_points : m.a.points, fb = m.b.custom_points != null ? m.b.custom_points : m.b.points;
       var me = meRoster(); return { m: m, fa: fa, fb: fb, gap: Math.abs(fa - fb), mine: !!me && (m.a.roster_id === me || m.b.roster_id === me) };
     }).sort(function (x, y) { return x.mine ? -1 : y.mine ? 1 : x.gap - y.gap; });   // yours first, then the closest finishes
-    seq = []; mainN = 0;
+    seq = []; mainN = 0; window.__reelGames = games;
     games.forEach(function (g, gi) {
       var ta = teamOf(g.m.a.roster_id), tb = teamOf(g.m.b.roster_id); ta.final = ta.fin = g.fa; tb.final = tb.fin = g.fb;
       var own = {}; (g.m.a.starters || []).forEach(function (x) { own[x] = 'A'; }); (g.m.b.starters || []).forEach(function (x) { own[x] = 'B'; });
@@ -679,10 +691,11 @@
       pick.sort(function (x, y) { return x[0] - y[0]; });
       pick.forEach(function (e, k) {
         var gm = gameOf(e[1]), c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
-        var play = { sid: e[1], side: own[e[1]], pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: null, sec: e[0], clk: clockAt(gm.game, e[0]), reel: true };
+        var play = { sid: e[1], side: own[e[1]], pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: weekTotal(e[1]), tot: true, sec: e[0], clk: clockAt(gm.game, e[0]), reel: true };
         var m = { uid: 'r' + e[1] + ':' + e[0], sec: e[0], game: gm.game, plays: [play], clips: clips, film: play.film, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 };
-        seq.push({ m: m, dur: clips.length ? (g.mine ? 7 : 4.5) : BIGCARD, reel: { gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0 } });
+        seq.push({ m: m, dur: clips.length ? (g.mine ? 10 : 7.5) : BIGCARD, reel: { id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: g.mine, first: k === 0 } });
       });
+      if (g.mine && pick.length) seq.push({ m: { uid: 'card' + g.m.id, sec: 0, game: '', plays: [], clips: [], film: null, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 }, dur: 11, reel: { card: true, id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: true, g: g.m } });
     });
   }
 
@@ -698,29 +711,68 @@
     if (/safety/i.test(lab)) k.push('safety');
     if (/field goal/i.test(lab)) { if (y >= 50) k.push('fgLong'); k.push('fg'); }
     if (lv && (td || y >= 20)) k.push('raiders');
-    if (td && y >= 40) k.push('tdLong'); if (td && /run/i.test(lab)) k.push('tdRun'); if (td) k.push('td', 'whoop'); if (y >= 30) k.push('bigGain');
+    if (tm === 'BUF' && (td || y >= 20)) k.push('bills');
+    if (td && y >= 40) k.push('tdLong'); if (td && /run/i.test(lab)) k.push('tdRun'); if (td && /catch|rec/i.test(lab) && y >= 15) k.push('tdCatch'); if (td) k.push('td', 'whoop'); if (y >= 30) k.push('bigGain');
     k.push('any'); return k;
   }
   function sfxFor(i, s, delay) {
     var p = s.m.plays[0], keys = cueKeys(p), pickK = null, now = Date.now();
     if (now < SFX.gap) return;
-    for (var j = 0; j < keys.length; j++) { var l = SFX.cues[keys[j]]; if (l && l.length && keys[j] !== SFX.last) { pickK = keys[j]; break; } }
+    for (var j = 0; j < keys.length; j++) { var l = SFX.cues[keys[j]]; if (l && l.length && keys[j] !== SFX.last && (keys[j] !== 'any' || hsh(p.sid + p.sec) % 5 < 2)) { pickK = keys[j]; break; } }
     if (!pickK) return;
     var l = SFX.cues[pickK], f = l[Math.floor(Math.random() * l.length)];
     setTimeout(function () {
       if (idx !== i || paused || muted) return;
       var a = new Audio(/^(\/|https?:)/.test(f) ? f : SFX.base + f); a.volume = 1; a.muted = false; SFX.last = pickK; SFX.gap = Date.now() + 2500;
       tell({ dtfMatchup: 'duck', ms: 3200 }); musicDuck(true); a.onended = function () { musicDuck(false); };
+      a.addEventListener('loadedmetadata', function () { tell({ dtfMatchup: 'duck', ms: Math.round(a.duration * 1000) + 300 }); });
       var pr = a.play(); if (pr && pr.catch) pr.catch(function () { musicDuck(false); });
     }, (delay || 1.2) * 1000);
   }
+  window.__reelDump = function () { return seq.map(function (s) { var p = s.m.plays[0]; return { gi: s.reel && s.reel.gi, who: s.reel && (p.side === 'A' ? s.reel.A : s.reel.B).name, vs: s.reel && (p.side === 'A' ? s.reel.B : s.reel.A).name, pl: nameOf(p.sid), lab: p.label, pts: p.pts, clk: p.clk, game: s.m.game }; }); };
+
+  // ---- the commentary: one recorded call per game (/audio/narr/w<week>/index.json lists them), laid over the reel; the long take plays for your own game
+  var VO = { clips: null, a: null };
+  function voLoad() { if (VO.clips !== null || !week) return; VO.clips = {}; fetch('/audio/narr/w' + week + '/index.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.clips) { VO.clips = d.clips; VO.base = d.base || '/audio/narr/w' + week + '/'; } }).catch(function () { /* no commentary */ }); }
+  function voStop() { if (VO.a) { try { VO.a.pause(); } catch (e) { /* gone */ } VO.a = null; } }
+  function voPlay(keys, i) {
+    voLoad(); var k = keys.filter(function (x) { return VO.clips && VO.clips[x]; })[0]; if (!k || muted) return false;
+    voStop(); var a = new Audio(VO.base + VO.clips[k]); VO.a = a; a.muted = muted;
+    SFX.gap = Date.now() + 99999; a.onplaying = function () { tell({ dtfMatchup: 'duck', ms: Math.round((a.duration || 20) * 1000) + 400 }); };
+    a.onended = function () { SFX.gap = Date.now() + 600; if (VO.a === a) VO.a = null; };
+    a.onerror = function () { SFX.gap = 0; if (VO.a === a) VO.a = null; if (keys.length > 1 && k === keys[0]) voPlay(keys.slice(1), i); };
+    if (!paused) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () { SFX.gap = 0; }); }
+    return true;
+  }
   function goReel(i, s) {
+    if (s.reel.card) return goCard(i, s);
     var m = s.m, p = m.plays[0], r = s.reel; A = r.A; B = r.B;
     drawBoard(A.final, B.final);
     $('wday').textContent = r.mine ? 'Your game' : 'Game ' + (r.gi + 1) + ' of ' + r.n; $('seg').classList.add('lg'); $('wgame').textContent = (m.game ? m.game.replace('@', ' @ ') : '') + (p.clk ? ' \u00b7 ' + p.clk : '');
     $('cards').innerHTML = '<div class="tph rl' + (r.first ? ' first' : '') + '"><span>' + esc(A.name) + ' <em>' + f2(A.final) + '</em> \u2013 <em>' + f2(B.final) + '</em> ' + esc(B.name) + '</span><b>' + (i + 1) + '/' + seq.length + '</b></div>' + card(p) + '<div class="qp in">' + esc(quip(p, r)) + '</div>';
     fitNames(); $('mw').innerHTML = ''; $('clock').textContent = (i + 1) + '/' + seq.length;
+    if (r.first) { var vk = r.mine ? ['g' + r.id + 'm', 'g' + r.id] : ['g' + r.id]; if (r.gi === 0) setTimeout(function () { if (idx >= i && idx < i + 3) voPlay(vk, i); }, 6500); else voPlay(vk, i); }
     sfxFor(i, s, m.clips.length ? 2 : 1.3); playOrCard(i, s);
+  }
+
+  // ---- the end of your game: its matchup card, each starter's biggest play looping in a little box beside the stat line
+  function goCard(i, s) {
+    var r = s.reel; A = r.A; B = r.B; drawBoard(A.final, B.final);
+    $('wday').textContent = 'Your matchup'; $('wgame').textContent = 'Final'; $('seg').classList.add('lg'); $('clock').textContent = (i + 1) + '/' + seq.length;
+    retroStop(); $('vid').classList.remove('on', 'rt', 'idle'); voStop(); document.documentElement.classList.add('cardm');
+    var boxes = [], side = function (t, mm, sd) {
+      var st = mm.starters || [], sp = mm.starters_points || [];
+      return '<div class="mcol ' + sd + '"><h4>' + esc(t.name) + '<b>' + f2(t.final) + '</b></h4>' + st.map(function (sid, k) {
+        var best = (TL.ev || []).filter(function (e) { return e[1] === sid && !NOT_A_PLAY.test(e[3] || '') && e[2] >= 2; }).sort(function (x, y) { return y[2] - x[2]; })[0], sc = null, id = boxes.length;
+        if (best) { var gm = gameOf(sid), play = { sid: sid, side: sd, pts: best[2], label: best[3] || '', clips: [], cum: weekTotal(sid), sec: best[0], clk: clockAt(gm.game, best[0]), reel: true }; try { sc = retroOf({ plays: [play], clips: [], group: false, sec: best[0], score: { A: 0, B: 0 } }, true); } catch (e) { sc = null; } }
+        if (sc) boxes.push(sc);
+        return '<div class="mr' + (sc ? ' pl' : '') + '">' + (sc ? '<canvas width="256" height="144" data-b="' + id + '"></canvas>' : '<i class="nb"></i>') + '<div class="mt"><b>' + esc(nameOf(sid)) + '</b><span>' + esc((NM[sid] || [])[1] || '') + (best ? ' \u00b7 ' + esc(short(best[3] || '')) : '') + '</span></div><em>' + f2(sp[k] || 0) + '</em></div>';
+      }).join('') + '</div>';
+    };
+    $('cards').innerHTML = '<div class="mcard in">' + side(A, r.g.a, 'A') + side(B, r.g.b, 'B') + '</div>'; $('mw').innerHTML = '';
+    var stops = []; [].forEach.call($('cards').querySelectorAll('canvas'), function (cv) { var sc = boxes[+cv.getAttribute('data-b')]; if (sc && window.DTFRetro) stops.push(DTFRetro.play(cv, sc, function () { return paused; }, true)); });
+    retroEnd = function () { stops.forEach(function (f) { f(); }); };
+    asCard(i, 11);
   }
   function goTop(i, s) {   // a league top-10 screen: the matchup's final stays on the board
     var m = s.m, p = m.plays[0], last = mainN ? seq[mainN - 1].m.score : { A: 0, B: 0 };
@@ -795,7 +847,7 @@
     if (muted) rec.p.mute(); else { rec.p.unMute(); rec.p.setVolume(100); }
   }
   function playClip(i, rec) {
-    var c = rec.c, len = Math.min(REEL ? (seq[i] && seq[i].reel && seq[i].reel.mine ? 7 : 4.5) : CLIPMAX, Math.max(3, ((c.e || 15) - (c.s || 0)) * CLIPCUT));
+    var c = rec.c, len = Math.min(REEL ? (seq[i] && seq[i].reel && seq[i].reel.mine ? 10 : 7.5) : CLIPMAX, Math.max(REEL ? 5 : 4, ((c.e || 15) - (c.s || 0)) * (REEL ? .8 : CLIPCUT)));
     $('vid').classList.add('on'); $('vid').classList.remove('held', 'idle'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); });   // shown once it is really playing (below)
     $('vsrc').textContent = c.c || '';
     rec.playing = true; rec.stopAt = (c.s || 0) + len; var began = false;
@@ -835,7 +887,7 @@
   function current() { return ['ytA', 'ytB'].map(function (k) { return pool[k]; }).filter(function (r) { return r && r.playing; })[0]; }
   function toggle() {
     if (!started) return begin();
-    paused = !paused; ppIcon(); musicPause(); var r = current();
+    paused = !paused; ppIcon(); musicPause(); if (VO.a) { try { paused ? VO.a.pause() : VO.a.play(); } catch (e) { /* gone */ } } var r = current();
     if (paused) { clearTimers(); if (r) { $('vid').classList.add('held'); try { r.p.pauseVideo(); } catch (e) { /* gone */ } } }   // our own "Paused" covers YouTube's pause screen
     else if (r) {
       try { r.p.playVideo(); } catch (e) { go(idx + 1); }
@@ -883,7 +935,7 @@
   window.addEventListener('message', function (e) {   // the weekly recap drives pause, mute and skipping
     if (e.origin !== location.origin || !e.data || !e.data.dtfMatchup) return; var c = e.data.dtfMatchup;
     if (c === 'pause' && started && !paused) toggle(); else if (c === 'play' && started && paused) toggle();
-    else if (c === 'mute' && !!e.data.on !== muted) $('mu').click();
+    else if (c === 'mute' && !!e.data.on !== muted) { $('mu').click(); if (VO.a) VO.a.muted = muted; }
   });
   // for tests: the built sequence of the current matchup
   window.__dtfMatchupRecap = function () { return { week: week, matchup: mid, A: A && A.name, B: B && B.name, final: [A && A.fin, B && B.fin], plays: seq.map(function (s) { return { top: s.top || null, sec: s.m.sec, game: s.m.game, video: s.m.clips.length ? s.m.clips[0].id : null, score: s.m.score, plays: s.m.plays.map(function (p) { return [p.side, nameOf(p.sid), p.label, p.pts]; }) }; }) }; };
