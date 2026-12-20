@@ -387,7 +387,7 @@
     return list.map(function (s) {
       if (s.type === 'intro') return s;
       if (s.type === 'clips') { s.want = 5; s.dur = Math.max(8, (s.dur || 17) - 3); return s; }
-      s.dur = Math.max(4, (s.dur || 8) - 2 - (s.type === 'pod' ? 5 : 0)); return s;   // the podcast card runs five seconds shorter still
+      s.dur = Math.max(4, (s.dur || 8) - 2 - (s.type === 'pod' ? 10 : 0)); return s;   // the podcast card runs ten seconds shorter still
     });
   }
   window.addEventListener('message', function (e) {   // the matchup recap inside the page reports in
@@ -395,10 +395,11 @@
     if (c === 'ready') { cur.dur = Math.max(40, e.data.secs || e.data.n * 4.6); if (paused()) applyPause(); }
     else if (c === 'prog') { var f = e.data.n ? e.data.i / e.data.n : 0; elapsed = f * cur.dur; var b = $('bars').children[idx]; if (b) b.firstChild.style.width = Math.min(100, f * 100) + '%'; clock(); }
     else if (c === 'sfx' && typeof e.data.src === 'string' && /^\/audio\/[\w\/.-]+\.mp3$/.test(e.data.src)) {   // a sound bite from the matchup reel, played here where the browser lets sound play
-      if (muted || paused()) return; var sa = new Audio(e.data.src); sa.volume = 1; var ma2 = MUSIC.a;
+      if (muted || paused()) return; var ma2 = MUSIC.a, back = function () { if (MUSIC.a === ma2 && ma2 && !muted) mFade(ma2, mVol(), 700); };
       if (ma2) { mFade(ma2, MUSIC.vol * .3, 200); clearTimeout(MUSIC.dk); }
-      sa.onended = sa.onerror = function () { if (MUSIC.a === ma2 && ma2 && !muted) mFade(ma2, mVol(), 700); };
-      var sp = sa.play(); if (sp && sp.catch) sp.catch(function () { if (MUSIC.a === ma2 && ma2 && !muted) mFade(ma2, mVol(), 700); });
+      if (audBite(e.data.src, back)) return;
+      var sa = new Audio(e.data.src); sa.volume = 1; sa.onended = sa.onerror = back;
+      var sp = sa.play(); if (sp && sp.catch) sp.catch(back);
     }
     else if (c === 'duck') { var ma = MUSIC.a; if (ma && !muted) { mFade(ma, MUSIC.vol * .3, 250); clearTimeout(MUSIC.dk); MUSIC.dk = setTimeout(function () { if (MUSIC.a === ma && !muted) mFade(ma, mVol(), 700); }, e.data.ms || 3000); } }
     else if (c === 'done') go(idx + 1);
@@ -414,6 +415,7 @@
   // the opener, then the selected manager's every scoring play and the week's top 10 (the matchup recap, inside this page), then around the league, then the chat, the pod and the rest. The old "biggest plays" clips are dropped
   // (kept in the data only for the opener's thumbnails)
   function reorder(list) {
+    list = list.filter(function (x) { return x.type !== 'trades'; });   // no trade report
     var it = list.filter(function (x) { return x.type === 'intro'; }), cl = list.filter(function (x) { return x.type === 'clips'; }), fin = list.filter(function (x) { return x.type === 'finals'; }),
         rest = list.filter(function (x) { return ['intro', 'clips', 'finals'].indexOf(x.type) < 0; }), pr = ['slack', 'pod', 'game', 'trades', 'race', 'clinch', 'standings', 'shotguns', 'records', 'lifetime'],
         rk = function (x) { var k = pr.indexOf(x.type); return k < 0 ? 99 : k; };
@@ -853,13 +855,34 @@
   var MUSIC = { n: 17, a: null, mode: '', cur: 0, vol: .6 };
   function mTrack(i) { return '/audio/recap/t' + (i < 10 ? '0' : '') + i + '.mp3'; }
   function mVol() { return muted ? 0 : MUSIC.vol; }
+  // ---- sound on phones: an iPhone ignores a media element's volume and won't start new sounds without a tap, so once the viewer taps play everything goes through one Web Audio graph: the music through a gain (so it can dip), the sound bites as decoded buffers (allowed any time after that tap)
+  var AUD = { ac: null, buf: {} };
+  function audUnlock() {
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    if (!AUD.ac) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older iOS */ } try { AUD.ac = new C(); } catch (e) { return; } var b = AUD.ac.createBuffer(1, 1, 22050), z = AUD.ac.createBufferSource(); z.buffer = b; z.connect(AUD.ac.destination); try { z.start(0); } catch (e) { /* fine */ } }
+    if (AUD.ac.state !== 'running' && AUD.ac.resume) AUD.ac.resume();
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { if (started) audUnlock(); }, true); });   // keep it awake on every tap after the start
+  function audRoute(a) {   // the music through a gain node, so fades and dips work on a phone too
+    if (!AUD.ac || a._g || AUD.ac.state !== 'running') return;
+    try { var n = AUD.ac.createMediaElementSource(a), g = AUD.ac.createGain(); g.gain.value = a.volume; n.connect(g); g.connect(AUD.ac.destination); a._g = g; a.volume = 1; } catch (e) { /* stays on the element's own volume */ }
+  }
+  function audBite(src, done) {   // a sound bite, decoded once and played from memory
+    var ac = AUD.ac; if (!ac) return false;
+    var go2 = function (buf) { var n = ac.createBufferSource(); n.buffer = buf; n.connect(ac.destination); n.onended = done; n.start(0); };
+    if (AUD.buf[src]) { go2(AUD.buf[src]); return true; }
+    fetch(src).then(function (r) { return r.arrayBuffer(); }).then(function (ab) { return new Promise(function (ok, no) { ac.decodeAudioData(ab, ok, no); }); }).then(function (buf) { AUD.buf[src] = buf; go2(buf); }).catch(function () { if (done) done(); });
+    return true;
+  }
+  function vGet(a) { return a._g ? a._g.gain.value : a.volume; }
+  function vSet(a, v) { if (a._g) a._g.gain.value = v; else a.volume = v; }
   function mFade(a, to, ms, done) {
-    clearInterval(a._f); var from = a.volume, t0 = performance.now();
-    a._f = setInterval(function () { var k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(a._f); if (done) done(); } }, 50);
+    clearInterval(a._f); var from = vGet(a), t0 = performance.now();
+    a._f = setInterval(function () { var k = Math.min(1, (performance.now() - t0) / ms); vSet(a, Math.max(0, Math.min(1, from + (to - from) * k))); if (k >= 1) { clearInterval(a._f); if (done) done(); } }, 50);
   }
   function musicVol() {   // mute and unmute every track still sounding (the one fading out too); `muted` as well as volume, because phones ignore the volume of a media element
     MUSIC.all = (MUSIC.all || []).filter(function (a) { return !a.ended && !a._gone; });
-    MUSIC.all.forEach(function (a) { a.muted = muted; if (MUSIC.a === a) { clearInterval(a._f); a.volume = mVol() || (muted ? 0 : MUSIC.vol); } });
+    MUSIC.all.forEach(function (a) { a.muted = muted; if (MUSIC.a === a) { clearInterval(a._f); vSet(a, mVol() || (muted ? 0 : MUSIC.vol)); } });
   }
   function musicPause() { var a = MUSIC.a; if (!a || MUSIC.mode !== 'recap') return; if (paused()) a.pause(); else { var p = a.play(); if (p && p.catch) p.catch(function () { /* needs a tap */ }); } }
   function musicIntro() {
@@ -875,12 +898,12 @@
   function musicStart() {   // a random track (the main theme included, never the one that just played)
     var old = MUSIC.a, k = 1;   // the main theme, on a loop, for the whole recap
     if (old && MUSIC.mode === 'intro' && !old._gone) {   // the theme is already playing under the start card: let it carry on, no restart
-      MUSIC.cur = 1; MUSIC.mode = 'recap'; old.loop = true; old.onended = function () { if (MUSIC.a === old && started && !ended) musicStart(); }; mFade(old, mVol(), 700); return;
+      audRoute(old); MUSIC.cur = 1; MUSIC.mode = 'recap'; old.loop = true; old.onended = function () { if (MUSIC.a === old && started && !ended) musicStart(); }; mFade(old, mVol(), 700); return;
     }
     if (old) { mFade(old, 0, 700, function () { old.pause(); old._gone = true; }); }
     MUSIC.cur = k;
     var a = new Audio(mTrack(k)); a.loop = true; a.volume = 0; a.muted = muted; (MUSIC.all = MUSIC.all || []).push(a); a.onended = function () { if (MUSIC.a === a && started && !ended) musicStart(); };
-    MUSIC.a = a; MUSIC.mode = 'recap';
+    MUSIC.a = a; MUSIC.mode = 'recap'; audRoute(a);
     var p = a.play(); if (p && p.then) p.then(function () { if (MUSIC.a === a) mFade(a, mVol(), 900); if (paused()) a.pause(); }, function () { /* blocked */ });
   }
   function musicStop() { var a = MUSIC.a; MUSIC.a = null; MUSIC.mode = ''; if (a) mFade(a, 0, 1200, function () { a.pause(); a._gone = true; }); }
@@ -897,7 +920,7 @@
     if (!paused()) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () { /* needs a tap */ }); }
   }
   musicIntro();
-  function begin(at) { $('cover').hidden = true; started = true; musicStart(); if (segs[0] && segs[0].type === 'intro') voPlay('intro'); ended = false; last = performance.now(); go(at); requestAnimationFrame(tick); }
+  function begin(at) { audUnlock(); $('cover').hidden = true; started = true; musicStart(); if (segs[0] && segs[0].type === 'intro') voPlay('intro'); ended = false; last = performance.now(); go(at); requestAnimationFrame(tick); }
   $('go').onclick = function () { begin(startAt != null && startAt > 0 ? startAt : 1); };
   $('pp').onclick = toggle;
   $('next').onclick = function () { if (ended || !started) return; go(idx + 1); };
