@@ -127,6 +127,9 @@ jobs:
       - name: "How teams and players really play (nflverse), for the pixel replay (once a day)"
         continue-on-error: true
         run: python3 tools/build_tendencies.py --daily
+      - name: "The real plays behind the pixel replays (nflverse, once a day)"
+        continue-on-error: true
+        run: python3 tools/build_realplays.py --daily
       - name: "Management grades"
         continue-on-error: true
         run: python3 tools/build_grades.py --rb recordbook

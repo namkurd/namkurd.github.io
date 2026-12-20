@@ -99,6 +99,7 @@
     var R = rng(hash(lab + '|' + offT + defT)), pick = function (a) { return a[Math.floor(R() * a.length)]; };
     var TO = DATA && DATA.teams[offT] || {}, TDF = DATA && DATA.teams[defT] || {}, PL = DATA && DATA.players || {}, ids = hud && hud.ids || {}, pm = PL[ids.main] || {}, mm = PL[ids.mate] || {};
     var S = { actors: [], ball: [], texts: [], poses: [], fx: [], name: 'PLAY', off: colors(offT), def: colors(defT), end: 3.2, hud: hud || null, td: !!K.td || K.k === 'fg', offT: offT, defT: defT };
+    var RL = hud && hud.real || null; S.real = RL; S.vis = hud && hud.l ? String(hud.l).split('@')[0].trim() : null;
     S.home = hud && hud.l ? String(hud.l).split('@')[1] : null; if (S.home) { S.home = S.home.trim(); logo(S.home, function () { S.fieldImg = null; }); }
     var reField = function () { S.fieldImg = null; }; logo(offT, reField); logo(defT, reField);
     var A = function (o, p, hl, pos) { var a = { o: o, p: p, hl: !!hl, pos: pos }; S.actors.push(a); return a; };
@@ -117,7 +118,7 @@
       if (opt.skip !== 'wide') route(nearY, 12, (26.5 - nearY) * .15, 'wr');   // the near receiver
       if (!rb) A(true, [[0, los - 6, 28], [0.25, los - 6, 28], [1, los - 3, 22]], false, 'rb');   // the back, staying in to block
       // the defense: a coverage shell (one-high, two-high or none, from the team's real mix), two linebackers, three corners
-      var cov = TDF.cov || { COVER_3: .4, COVER_1: .2, COVER_2: .25, COVER_4: .15 }, sh = wpick(R, cov), two = /COVER_(2|4|6)|2_MAN/.test(sh), zero = sh === 'COVER_0';
+      var cov = TDF.cov || { COVER_3: .4, COVER_1: .2, COVER_2: .25, COVER_4: .15 }, sh = RL && RL.cov ? RL.cov : wpick(R, cov), two = /COVER_(2|4|6)|2_MAN/.test(sh), zero = sh === 'COVER_0';
       S.shell = two ? 'TWO-HIGH' : zero ? 'ZERO BLITZ LOOK' : 'SINGLE-HIGH';
       C(false, los + 5, 21, 0.55, 6.5, 'lb'); C(false, los + 5, 32, 0.6, 6.5, 'lb');
       C(false, los + 6, fy, 0.8, 7, 'db'); C(false, los + 6, nearY, 0.8, 7, 'db'); C(false, los + 5, slotY, 0.7, 7, 'db');
@@ -168,11 +169,11 @@
     };
     var slow = function (a, b, f) { S.slow = { a: Math.max(0, a), b: b, f: f }; };
     if (K.k === 'pass') {
-      var y = K.y, los = K.td ? 110 - y : clamp(100 - y - 12, 20, 60);
+      var y = K.y, los = RL ? clamp(110 - RL.ydl, 14, 108) : K.td ? 110 - y : clamp(100 - y - 12, 20, 60);
       var rp = K.qb ? mm : pm, qp = K.qb ? pm : mm, rpos = K.qb ? hud && hud.matePos || 'WR' : mp || 'WR';   // the receiver's and the passer's real tendencies
       // how much of the gain is in the air depends on how much this receiver really gets after the catch
-      var air = rp.yac != null && y >= 6 ? clamp(y * (1 - rp.yac), 2, 60) : y >= 12 ? Math.min(y * 0.6, 40) : Math.max(2, y * 0.7);
-      var lf = rp.loc && rp.loc.left + rp.loc.right > 0 ? rp.loc.left / (rp.loc.left + rp.loc.right) : .5, onLeft = R() < lf;   // he is really targeted more to one side
+      var air = RL && RL.ay != null ? clamp(RL.ay, 1, Math.max(2, y + 4)) : rp.yac != null && y >= 6 ? clamp(y * (1 - rp.yac), 2, 60) : y >= 12 ? Math.min(y * 0.6, 40) : Math.max(2, y * 0.7);
+      var lf = rp.loc && rp.loc.left + rp.loc.right > 0 ? rp.loc.left / (rp.loc.left + rp.loc.right) : .5, onLeft = RL && RL.loc && RL.loc !== 'M' ? RL.loc === 'L' : R() < lf;   // he is really targeted more to one side
       // alignment: a back starts in the backfield, a tight end inline, a receiver wide or in the slot by how he is really used
       var slotP = rpos === 'WR' ? clamp(1.12 - (rp.adot != null ? rp.adot : 10) / 11, .08, .9) : rpos === 'TE' ? .3 : 0, algn = rpos === 'RB' ? 'back' : rpos === 'TE' && R() > slotP ? 'inline' : R() < slotP ? 'slot' : 'wide';
       var ws = algn === 'back' ? 26.5 + (onLeft ? -3 : 3) : algn === 'inline' ? (onLeft ? 21.5 : 31.5) : algn === 'slot' ? (onLeft ? 19.5 : 33.5) : (onLeft ? 13 : 40);
@@ -183,12 +184,13 @@
         if (algn === 'back' && ['screen', 'flat', 'angle', 'wheel', 'slant', 'out', 'curl'].indexOf(r0) < 0) fit *= 0.1; if (algn !== 'back' && r0 === 'flat' && !rtmix) fit *= .4;
         wts[r0] = base * fit;
       });
-      var rt = K.two ? 'slant' : wpick(R, wts);
-      var sgP = qp.sgp != null ? qp.sgp : TO.sgp != null ? TO.sgp : .6, shot = rt === 'screen' ? R() < .5 : R() < sgP, qx = shot ? los - 5 : los - 3, qd = shot ? los - 6 : los - 7;
-      var paP = qp.pa != null ? qp.pa : TO.pa != null ? TO.pa : .2, playAct = !shot && R() < paP * 1.6 || shot && R() < paP * .5;   // play action fakes the handoff
-      if (rt === 'screen' || y > 30) playAct = playAct && y > 14;
-      var twoTE = TO.p12 != null && R() < TO.p12 * 0.9 && algn !== 'inline';
-      var cx = los + air, cy = ws + (26.5 - ws) * .1, dz = (TDF.man != null ? TDF.man : .35) < .5 && R() > (TDF.man != null ? TDF.man : .35) * 1.2;   // dz: the defense is playing zone
+      var RTM = { 'QUICK OUT': 'out', 'DEEP OUT': 'out', 'HITCH/CURL': 'curl', SCREEN: 'screen', 'IN/DIG': 'dig', GO: 'go', 'SHALLOW CROSS/DRAG': 'cross', SLANT: 'slant', CORNER: 'corner', SWING: 'flat', POST: 'post', WHEEL: 'wheel', 'TEXAS/ANGLE': 'angle' };
+      var rt = K.two ? 'slant' : RL && RL.screen ? 'screen' : RL && RL.rt && RTM[RL.rt] ? RTM[RL.rt] : wpick(R, wts);
+      var sgP = qp.sgp != null ? qp.sgp : TO.sgp != null ? TO.sgp : .6, shot = RL ? !!RL.sg : rt === 'screen' ? R() < .5 : R() < sgP, qx = shot ? los - 5 : los - 3, qd = shot ? los - 6 : los - 7;
+      var paP = qp.pa != null ? qp.pa : TO.pa != null ? TO.pa : .2, playAct = RL ? !!RL.pa : !shot && R() < paP * 1.6 || shot && R() < paP * .5;   // play action fakes the handoff
+      if (!RL && (rt === 'screen' || y > 30)) playAct = playAct && y > 14;
+      var twoTE = RL && RL.pers ? /2 TE/.test(RL.pers) && algn !== 'inline' : TO.p12 != null && R() < TO.p12 * 0.9 && algn !== 'inline';
+      var cx = los + air, cy = ws + (26.5 - ws) * .1, dz = RL && RL.mz ? RL.mz === 'zone' : (TDF.man != null ? TDF.man : .35) < .5 && R() > (TDF.man != null ? TDF.man : .35) * 1.2;   // dz: the defense is playing zone
       if (rt === 'screen') { cx = los - 1.5; cy = ws + (26.5 - ws) * .45; }
       else if (rt === 'flat') { cx = los + 1.5; cy = clamp(ws + side * 6, 4, 49); }
       else if (rt === 'angle') { cx = los + 3; cy = ws + (26.5 - ws) * .6; }
@@ -211,7 +213,7 @@
       line(los, 0.9, algn === 'back' || playAct, fy, false, { skip: { back: 'rb', inline: 'te', slot: 'slot', wide: 'wide' }[algn], twoTE: twoTE && algn !== 'slot' });
       var cb1 = takeDef(algn === 'wide' ? 'db' : algn === 'slot' ? 'db' : 'lb', ws, function (x, y0) { return [[0, x, y0], [tc, cx + (dz ? 1.6 : -1.2), cy - (dz ? 0.2 : 1.0) * side], [te, endX - (K.td ? 6 : 1), ey - 1.2]]; });   // the man on him chases
       takeDef('sf', ey, function (x, y0) { return [[0, x, y0], [te, endX - (K.td ? 4 : 0.6), ey + (K.td ? 5 : -1.5)]]; });   // the safety closes in
-      if (R() < (TDF.press != null ? clamp(TDF.press * 1.6, .12, .65) : .4) * (playAct ? .8 : 1)) {   // the pocket caves in: the quarterback gets the ball away and takes the hit
+      if (R() < (RL && RL.bl != null ? (RL.bl >= 2 ? .6 : RL.bl === 1 ? .35 : .12) : (TDF.press != null ? clamp(TDF.press * 1.6, .12, .65) : .4)) * (playAct ? .8 : 1)) {   // the pocket caves in: the quarterback gets the ball away and takes the hit
         takeDef('dl', 26, function (x, y0) { return [[0, x, y0], [0.25, x, y0], [tt + 0.25, qd - 0.8, 26.4], [tt + 0.7, qd - 1.6, 26.6]]; }); P(qb, tt + 0.33, 99, 'down');
       }
       P(qb, tt - 0.15, tt + 0.3, 'throw');
@@ -226,14 +228,15 @@
       S.formation = (S.shell ? S.shell + ' D - ' : '') + (shot ? 'SHOTGUN' : 'UNDER CENTER') + ' ' + (twoTE ? '12' : '11') + ' PERS - ' + { back: 'BACK', inline: 'TIGHT END', slot: 'SLOT', wide: 'WIDE' }[algn];
       S.note = (TO.sg != null ? Math.round(TO.sg * 100) + '% OF ' + offT + ' SNAPS ARE SHOTGUN' : '');
     } else if (K.k === 'run') {
-      var y2 = K.y, los2 = K.td ? 110 - y2 : clamp(100 - y2 - 12, 20, 60), te2 = Math.min(2.7, dur(y2, 0.9, 0.03)), endX2 = K.td ? 112.5 : los2 + y2;
+      var y2 = K.y, los2 = RL ? clamp(110 - RL.ydl, 14, 108) : K.td ? 110 - y2 : clamp(100 - y2 - 12, 20, 60), te2 = Math.min(2.7, dur(y2, 0.9, 0.03)), endX2 = K.td ? 112.5 : los2 + y2;
       var rtype = y2 <= 3 ? 'dive' : y2 >= 12 ? pick(['sweep', 'cut', 'break']) : pick(['inside', 'cut', 'sweep']);
-      var gp = pm.gap && Object.keys(pm.gap).length ? pm.gap : TO.gap || null, gk = gp ? wpick(R, gp) : null;   // which gap this runner really attacks
+      if (RL && RL.gap) { var gmap = { end: 'sweep', tackle: 'cut', guard: 'inside', middle: 'inside' }; if (y2 > 3 && y2 < 12) rtype = gmap[RL.gap] || rtype; else if (y2 >= 12 && RL.gap === 'end') rtype = 'sweep'; }
+      var gp = RL && RL.gap ? null : pm.gap && Object.keys(pm.gap).length ? pm.gap : TO.gap || null, gk = gp ? wpick(R, gp) : null;   // which gap this runner really attacks
       if (gk && y2 > 3 && y2 < 12) rtype = { end: 'sweep', tackle: 'cut', guard: 'inside', middle: 'inside' }[gk] || rtype; else if (gk && y2 >= 12 && gk === 'end') rtype = 'sweep';
-      if (mp === 'QB' && y2 >= 3) rtype = pm.sc != null && pm.sc < .3 ? 'draw' : 'scramble'; else if ((mp === 'WR' || mp === 'TE') && y2 >= 4) rtype = 'sweep';
+      if (RL && RL.scr && y2 >= 3) rtype = 'scramble'; else if (mp === 'QB' && y2 >= 3) rtype = pm.sc != null && pm.sc < .3 ? 'draw' : 'scramble'; else if ((mp === 'WR' || mp === 'TE') && y2 >= 4) rtype = 'sweep';
       if (rtype === 'sweep' || rtype === 'scramble' || rtype === 'draw') te2 = Math.min(2.8, Math.max(te2, 1.5 + y2 * 0.03));
-      var rl = pm.rloc && pm.rloc.left + pm.rloc.right > 0 ? pm.rloc.left / (pm.rloc.left + pm.rloc.right) : .5, runLeft = R() < rl;
-      var sgun = R() < (pm.sgr != null ? pm.sgr : TO.sgr != null ? TO.sgr : .4), qx2 = sgun ? los2 - 5 : los2 - 3, sy = runLeft ? 8 : 45, dr = runLeft ? -1 : 1;   // he really runs to one side more
+      var rl = pm.rloc && pm.rloc.left + pm.rloc.right > 0 ? pm.rloc.left / (pm.rloc.left + pm.rloc.right) : .5, runLeft = RL && RL.loc && RL.loc !== 'M' ? RL.loc === 'L' : R() < rl;
+      var sgun = RL ? !!RL.sg : R() < (pm.sgr != null ? pm.sgr : TO.sgr != null ? TO.sgr : .4), qx2 = sgun ? los2 - 5 : los2 - 3, sy = runLeft ? 8 : 45, dr = runLeft ? -1 : 1;   // he really runs to one side more
       var q2 = rtype === 'scramble' || rtype === 'draw' ? null : A(true, [[0, qx2, 26.5], [0.3, qx2 - 0.5, 26.2]], false, 'qb');
       var path, tm = clamp(0.55 + (te2 - 0.55) * 0.4, 0.85, 1.4), ex = K.td ? 20 + R() * 12 : 26 + (R() - .5) * 8;
       var hx = qx2 + 1.2, bx0 = sgun ? qx2 + 0.2 : los2 - 6, by0 = sgun ? 26.5 + 2.7 * dr : 26.5;   // where the handoff happens, and where the back starts (beside the QB in shotgun)
@@ -255,7 +258,7 @@
       var rb = A(true, path, !ourIsDef, rtype === 'scramble' || rtype === 'draw' ? 'qb' : posMap[mp] || 'rb'); rb.role = 'main';
       var fb = !sgun && rtype !== 'scramble' && rtype !== 'draw' && R() < .25;   // an I-formation: a fullback leads through the hole
       if (fb) takeOff('wr', 19.5, function () { return [[0, los2 - 4, 24.5], [0.3, los2 - 4, 24.5], [0.75, los2 + 1, 25 + dr], [Math.max(te2 * 0.8, 1.15), los2 + 5, 25 + dr * 1.5]]; });   // the slot receiver is a fullback here
-      line(los2, rtype === 'scramble' || rtype === 'draw' ? 0.9 : 0.7, rtype === 'scramble' || rtype === 'draw' ? false : true, null, rtype !== 'scramble' && rtype !== 'draw', { twoTE: TO.p12 != null && R() < TO.p12 });
+      line(los2, rtype === 'scramble' || rtype === 'draw' ? 0.9 : 0.7, rtype === 'scramble' || rtype === 'draw' ? false : true, null, rtype !== 'scramble' && rtype !== 'draw', { twoTE: RL && RL.pers ? /2 TE/.test(RL.pers) : TO.p12 != null && R() < TO.p12 });
       var mid = at(path, tm);
       takeDef('lb', mid.y + 2, function (x, y0) { return [[0, x, y0], [tm, mid.x + 0.5, mid.y + 0.6], [tm + 0.35, mid.x + 1, mid.y + 2.2]]; });   // the linebacker dives and misses
       takeDef('sf', 21, function (x, y0) { return [[0, x, y0], [te2, endX2 - (K.td ? 5 : 0.8), K.td ? 21 : 24]]; });
@@ -349,7 +352,7 @@
     });
     S.end = clamp(S.end, 2.6, 4.4);
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? S.texts[S.texts.length - 1].t : S.end * 0.6;   // when the fantasy score ticks up
-    S.intro = S.key ? 1.2 : 0;   // the play-call board before the snap
+    S.intro = 0;   // straight to the snap (no play-call board)
     S.dur = S.intro + S.end + (S.slow ? (S.slow.b - S.slow.a) * (1 / S.slow.f - 1) : 0);   // real seconds, intro and slow motion included
     return S;
   }
@@ -405,12 +408,12 @@
     g.fillRect(X(0), Y(0) - 2, X(120) - X(0), 2); g.fillRect(X(0), Y(53.3), X(120) - X(0), 2); g.fillRect(X(0) - 1, Y(0), 2, Y(53.3) - Y(0)); g.fillRect(X(120) - 1, Y(0), 2, Y(53.3) - Y(0));
     for (yd = 10; yd <= 110; yd += 5) g.fillRect(X(yd), Y(0), yd % 10 ? 1 : 2, Y(53.3) - Y(0));
     for (yd = 11; yd < 110; yd++) if (yd % 5) [[0.5, 2], [23.3, 3], [29.4, 3], [52.5, 2]].forEach(function (h) { g.fillRect(X(yd), Y(h[0]), 1, h[1]); });
-    [[S.offT, 35], [S.defT, 85]].forEach(function (q) { var L = LOGOS[q[0]]; if (L && L.ok) { var im = chunky(L, 14, 2); g.globalAlpha = .5; g.drawImage(im, X(q[1]) - im.width / 2, Y(26.65) - im.height / 2); g.globalAlpha = 1; } });   // small logos on the 25s
-    [[0, -1.4, 1], [Y(53.3), 54.7, -1]].forEach(function (z, zi) {   // the benches: a row of players and staff in each team's colors along the sidelines
-      var br = 5; function bq() { br = (br * 16807) % 2147483647; return br / 2147483647; }
-
-      [[22, 46, S.off], [74, 98, S.def]].forEach(function (rg) { g.fillStyle = '#1a1a22'; g.fillRect(X(rg[0]), zi ? Y(54.1) : Y(-1.3), X(rg[1]) - X(rg[0]), 3);
-        for (var bx = rg[0]; bx < rg[1]; bx += 1.1) { var yy = zi ? Y(54.1) : Y(-1.3); g.fillStyle = bq() < .7 ? rg[2][0] : rg[2][1] || '#ddd'; g.fillRect(X(bx), yy, 3, 3); g.fillStyle = '#d9a77a'; g.fillRect(X(bx), yy - 1, 3, 1); } });
+    [35, 85].forEach(function (q) { var L = S.home && LOGOS[S.home]; if (L && L.ok) { var im = chunky(L, 14, 2); g.globalAlpha = .5; g.drawImage(im, X(q) - im.width / 2, Y(26.65) - im.height / 2); g.globalAlpha = 1; } });   // the home team's small logos on the 25s
+    var HC = colors(S.home || S.offT), VC = colors(S.vis || S.defT);
+    [[0, VC], [1, HC]].forEach(function (z) {   // the benches: the visitors on the far sideline, the home team on the near one, the same whichever way the ball is going
+      var zi = z[0], br = 5 + zi; function bq() { br = (br * 16807) % 2147483647; return br / 2147483647; }
+      [[22, 46], [74, 98]].forEach(function (rg) { var yy = zi ? Y(54.1) : Y(-1.3); g.fillStyle = '#1a1a22'; g.fillRect(X(rg[0]), yy, X(rg[1]) - X(rg[0]), 3);
+        for (var bx = rg[0]; bx < rg[1]; bx += 1.1) { g.fillStyle = bq() < .7 ? z[1][0] : z[1][1] || '#ddd'; g.fillRect(X(bx), yy, 3, 3); g.fillStyle = '#d9a77a'; g.fillRect(X(bx), yy - 1, 3, 1); } });
     });
     // yard numbers, read from the sidelines (turned on their side) like painted ones
     for (yd = 20; yd <= 100; yd += 10) {
@@ -422,7 +425,7 @@
     [[0, Y(-1.4)], [Y(54.7), fh]].forEach(function (z, zi) {
       g.fillStyle = '#16161f'; g.fillRect(0, z[0], fw, z[1] - z[0]);
       var sr = 11; function q() { sr = (sr * 16807) % 2147483647; return sr / 2147483647; }
-      for (var yy = z[0] + 2; yy < z[1] - 3; yy += 5) for (var xx = 0; xx < fw; xx += 4) { if (q() < .85) { g.fillStyle = STANDS[Math.floor(q() * STANDS.length)]; g.fillRect(xx, yy, 3, 2); g.fillStyle = '#d9a77a'; g.fillRect(xx, yy - 1, 3, 1); } }
+      for (var yy = z[0] + 2; yy < z[1] - 3; yy += 5) for (var xx = 0; xx < fw; xx += 4) { if (q() < .85) { g.fillStyle = q() < .55 ? (q() < .7 ? HC[0] : HC[1] || '#ddd') : STANDS[Math.floor(q() * STANDS.length)]; g.fillRect(xx, yy, 3, 2); g.fillStyle = '#d9a77a'; g.fillRect(xx, yy - 1, 3, 1); } }
       g.fillStyle = zi ? '#00000055' : '#00000033'; g.fillRect(0, zi ? z[0] : z[1] - 3, fw, 3);
     });
     return { cv: cv, X: X, Y: Y };
@@ -547,7 +550,7 @@
     g.drawImage(F.cv, -ox, -oy);
     X = function (x) { return F.X(x) - ox; }; Y = function (y) { return F.Y(y) - oy; };
     // the line of scrimmage (blue) and the line to gain (yellow)
-    if (S.los != null && !S.posts) { g.fillStyle = '#2f5bff'; g.fillRect(X(S.los), Y(0), 2, Y(53.3) - Y(0)); if (!S.td && S.los + 10 < 110) { g.fillStyle = '#ffe14d'; g.fillRect(X(S.los + 10), Y(0), 2, Y(53.3) - Y(0)); } }
+    if (S.los != null && !S.posts) { g.fillStyle = '#2f5bff'; g.fillRect(X(S.los), Y(0), 2, Y(53.3) - Y(0)); var RLd = S.real, tgl = RLd ? RLd.tg : 10; if ((!S.td || RLd) && tgl && S.los + tgl < 110) { g.fillStyle = '#ffe14d'; g.fillRect(X(S.los + tgl), Y(0), 2, Y(53.3) - Y(0)); } }
     // goal posts (for field goals): a yellow fork at the back line, drawn tall
     var posts = function () { var px = X(120), cy = Y(26.5); g.fillStyle = '#00000044'; g.fillRect(px + 2, cy, 18, 2); g.fillStyle = '#ffe14d'; g.fillRect(px, cy - 16, 2, 16); g.fillRect(px - 14, cy - 17, 30, 2); g.fillRect(px - 14, cy - 44, 2, 28); g.fillRect(px + 14, cy - 44, 2, 28); };
     // players, back to front
@@ -581,6 +584,15 @@
       var k = (t - e.t) / 0.55; if (k < 0 || k > 1) return;
       for (var q = 0; q < 9; q++) { var an = q * 0.7 + 0.3, r = k * 4.2 * (0.6 + (q % 3) * 0.25); g.fillStyle = k < 0.5 ? '#e9e2c6' : '#c9bf9c'; g.fillRect(Math.round(X(e.x + Math.cos(an) * r)), Math.round(Y(e.y) - 4 - Math.abs(Math.sin(an)) * r * SY * 0.9), k < 0.6 ? 3 : 2, k < 0.6 ? 3 : 2); }
     });
+    }
+    if (t >= 0 && t < 1.8 && !S.posts) {   // the situation, as a broadcast would put it: down and distance, the spot, the look
+      var RLo = S.real, dd = '';
+      if (RLo && RLo.dn) { var ON = ['', '1ST', '2ND', '3RD', '4TH'][RLo.dn], sp = RLo.ydl > 50 ? 'OWN ' + (100 - RLo.ydl) : RLo.ydl === 50 ? 'MIDFIELD' : 'OPP ' + RLo.ydl; dd = ON + ' & ' + (RLo.ydl <= RLo.tg ? 'GOAL' : RLo.tg) + ' - ' + sp; }
+      var al = t > 1.4 ? clamp((1.8 - t) / 0.4, 0, 1) : 1; g.globalAlpha = al;
+      if (dd || S.formation) { g.fillStyle = '#0a0a12b0'; g.fillRect(0, HH + 1, W, dd && S.formation ? 21 : 12); }
+      if (dd) text(g, dd, W / 2, HH + 4, 1, '#ffffff', true, true);
+      if (S.formation) text(g, S.formation, W / 2, HH + (dd ? 13 : 4), 1, '#9fd0ff', true, true);
+      g.globalAlpha = 1;
     }
     // the broadcast bars: the game up top, then the fantasy matchup, with this play's points counting up when it scores
     g.fillStyle = '#0a0a12e8'; g.fillRect(0, 0, W, 12); g.fillStyle = '#ffd23f'; g.fillRect(0, HH, W, 1);
