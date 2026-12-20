@@ -37,12 +37,15 @@
   // ---- what kind of play the label is (Sleeper-style labels: "34 yd TD catch", "48 yd field goal", "interception (Name)", ...)
   function kind(lab) {
     lab = lab || ''; var m = /(-?\d+)\s*yd/.exec(lab), y = m ? +m[1] : 0, td = /\bTD\b/.test(lab);
-    if (/scoring adjustment|stat correction|allowed|blocked/i.test(lab)) return null;
+    if (/scoring adjustment|stat correction|allowed/i.test(lab)) return null;
+    if (/safety/i.test(lab)) return { k: 'sack', safe: true };
+    if (/blocked/i.test(lab)) return null;
     if (/field goal/i.test(lab)) return { k: 'fg', y: clamp(y || 35, 18, 66) };
     if (/pick-six|interception return TD/i.test(lab)) return { k: 'int', y: clamp(y || 40, 5, 99), td: true };
     if (/interception/i.test(lab)) return { k: 'int', y: 0 };
     if (/-pt (pass|catch)/i.test(lab)) return { k: 'pass', y: 2, td: true, two: true, qb: /pass/i.test(lab) };
     if (/-pt run/i.test(lab)) return { k: 'run', y: 2, td: true, two: true };
+    if (/(punt|kick(off)?) return|return TD|fumble (recovery )?TD|fumble return/i.test(lab) && (td || y > 0)) return { k: 'ret', y: clamp(y || 60, 10, 99), td: td, punt: /punt/i.test(lab), loose: /fumble/i.test(lab) };
     if (/fumble/i.test(lab) && /yd (catch|run)/i.test(lab)) return { k: 'fum', off: true };   // our ball carrier lost it
     if (/fumble/i.test(lab)) return { k: 'fum' };
     if (/sack/i.test(lab)) return { k: 'sack' };
@@ -52,87 +55,144 @@
   }
 
   // ---- scenes. Offense always moves right (+x); goal line at x = 110, end zone 110-120. Actors: { o: offense?, p: path, hl: our player }
+  // Every scene is seeded from the label and teams, so the same play always looks the same but different plays get different routes,
+  // formations and moves.
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
+  function rng(seed) { var a = seed; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function scene(lab, offT, defT, ourIsDef, hud) {
     var K = kind(lab); if (!K) return null;
-    var S = { actors: [], ball: [], texts: [], off: colors(offT), def: colors(defT), end: 3.2, hud: hud || null, td: !!K.td || K.k === 'fg' };
+    var R = rng(hash(lab + '|' + offT + defT)), pick = function (a) { return a[Math.floor(R() * a.length)]; };
+    var S = { actors: [], ball: [], texts: [], poses: [], off: colors(offT), def: colors(defT), end: 3.2, hud: hud || null, td: !!K.td || K.k === 'fg' };
     var A = function (o, p, hl) { var a = { o: o, p: p, hl: !!hl }; S.actors.push(a); return a; };
     var C = function (o, x, y, react, spd) { var a = { o: o, p: [[0, x, y]], chase: { x: x, y: y, r: react, v: spd } }; S.actors.push(a); return a; };
-    var line = function (los, t1, rb) {   // the rest of both lineups: linemen locked up, the others drifting to the ball
-      S.los = los;
+    var P = function (a, t0, t1, p) { S.poses.push({ a: a, t0: t0, t1: t1, p: p }); };
+    var line = function (los, t1, rb, fy) {   // the rest of both lineups: linemen locked up, the others drifting to the ball
+      fy = fy || 44; S.los = los;
       [23.3, 24.9, 26.5, 28.1, 29.7].forEach(function (y, i) { A(true, [[0, los - 1, y], [0.25, los - 1, y], [t1, los - 1.6, y + (i - 2) * .25], [3.5, los - 2, y + (i - 2) * .35]]); });
       [24.1, 25.7, 27.3, 28.9].forEach(function (y, i) { A(false, [[0, los + 1, y], [0.25, los + 1, y], [t1, los - 0.4, y + (i - 1.5) * .4], [3.5, los - 1, y + (i - 1.5) * .6]]); });
       A(true, [[0, los - 1, 31.5], [0.25, los - 1, 31.5], [1.6, los + 9, 35]]);   // the tight end
-      A(true, [[0, los - 1, 44], [0.25, los - 1, 44], [1.6, los + 14, 40]]);   // the far receiver
+      A(true, [[0, los - 1, fy], [0.25, los - 1, fy], [1.6, los + 14, fy + (26.5 - fy) * .2]]);   // the far receiver
       if (!rb) A(true, [[0, los - 6, 28], [0.25, los - 6, 28], [1, los - 3, 22]]);   // the back, staying in to block
-      C(false, los + 5, 21, 0.55, 6.5); C(false, los + 5, 32, 0.6, 6.5); C(false, los + 6, 44, 0.8, 7); C(false, los + 14, 36, 0.7, 7.5);
+      C(false, los + 5, 21, 0.55, 6.5); C(false, los + 5, 32, 0.6, 6.5); C(false, los + 6, fy, 0.8, 7); C(false, los + 14, 36, 0.7, 7.5);
     };
     var dur = function (yd, base, per) { return base + yd * per; };
-    var tdText = function (t, two) { S.texts.push({ t: t, s: two ? '2-POINT GOOD!' : 'TOUCHDOWN!', big: true, flash: true }); };
+    var tdText = function (t, s, two) { S.tdT = t; S.texts.push({ t: t, s: s || (two ? '2-POINT GOOD!' : 'TOUCHDOWN!'), big: true, flash: true }); };
+    var slow = function (a, b, f) { S.slow = { a: Math.max(0, a), b: b, f: f }; };
     if (K.k === 'pass') {
       var y = K.y, los = K.td ? 110 - y : clamp(100 - y - 12, 20, 60), air = y >= 12 ? Math.min(y * 0.6, 40) : Math.max(2, y * 0.7);
-      var tt = 0.75, tc = tt + 0.3 + air * 0.012, te = Math.min(2.55, tc + 0.15 + Math.max(0, y - air) * 0.028), cx = los + air;
-      var endX = K.td ? 112.5 : los + y;
-      var qb = A(true, [[0, los - 3, 26.5], [0.5, los - 7, 26.5], [te, los - 7, 26.5]], K.qb && !ourIsDef);
-      var wr = A(true, [[0, los - 1, 13], [0.25, los + 2, 13], [tc, cx, 17], [te, endX, 21]], !K.qb && !ourIsDef);
-      line(los, 0.9);
-      A(false, [[0, los + 6, 13], [tc, cx - 1.5, 15], [te, endX - (K.td ? 6 : 1), 19.5]]);   // the corner chases
-      A(false, [[0, los + 16, 31], [tc, cx + 6, 24], [te, endX - (K.td ? 4 : 0.6), K.td ? 27 : 21.5]]);   // the safety closes in
-      S.ball = { hold: [[0, tt, qb], [tc, 99, wr]], fly: [[tt, tc, peakFor(air)]] };
+      var ws = pick([13, 40]), fy = ws < 26 ? 44 : 9, side = ws < 26 ? -1 : 1;
+      var rt = K.two ? 'slant' : y <= 5 ? pick(['screen', 'flat', 'slant']) : y <= 14 ? pick(['slant', 'out', 'curl']) : y <= 30 ? pick(['dig', 'out', 'post', 'curl']) : pick(['go', 'post', 'go']);
+      var shot = R() < .6, qx = shot ? los - 5 : los - 3, qd = shot ? los - 6 : los - 7;
+      var cx = los + air, cy = ws + (26.5 - ws) * .1;
+      if (rt === 'screen') { cx = los - 1.5; cy = ws + (26.5 - ws) * .45; }
+      else if (rt === 'flat') { cx = los + 1.5; cy = clamp(ws + side * 6, 4, 49); }
+      else if (rt === 'slant') cy = ws + (26.5 - ws) * .5;
+      else if (rt === 'out') cy = clamp(ws + side * 6, 4, 49);
+      else if (rt === 'post') cy = ws + (26.5 - ws) * .7;
+      else if (rt === 'dig') cy = ws + (26.5 - ws) * .85;
+      else if (rt === 'curl') cx -= 1;
+      var ad = Math.sqrt((cx - qd) * (cx - qd) + (cy - 26.5) * (cy - 26.5));
+      var tt = 0.75, tc = tt + 0.3 + ad * 0.012, te = Math.min(2.7, tc + 0.15 + Math.max(0, y - air) * 0.028);
+      var endX = K.td ? 112.5 : los + y, ey = K.td ? 20 + R() * 14 : clamp(cy + (R() - .5) * 8, 4, 49);
+      var qb = A(true, [[0, qx, 26.5], [0.5, qd, 26.5], [te, qd, 26.5]], K.qb && !ourIsDef);
+      var wr = A(true, rt === 'screen' ? [[0, los - 1, ws], [0.4, los - 3, ws + (cy - ws) * .5], [tc, cx, cy], [te, endX, ey]] : [[0, los - 1, ws], [0.25, los + 2, ws], [tc, cx, cy], [te, endX, ey]], !K.qb && !ourIsDef);
+      line(los, 0.9, false, fy);
+      A(false, [[0, los + 6, ws], [tc, cx - 1.5, cy - 1.5 * side], [te, endX - (K.td ? 6 : 1), ey - 1.2]]);   // the corner chases
+      A(false, [[0, los + 16, 31], [tc, cx + 6, 24], [te, endX - (K.td ? 4 : 0.6), ey + (K.td ? 5 : -1.5)]]);   // the safety closes in
+      if (R() < .4) {   // the pocket caves in: the quarterback gets the ball away and takes the hit
+        A(false, [[0, los + 1, 25.7], [0.25, los + 1, 25.7], [tt + 0.25, qd - 0.8, 26.4], [tt + 0.7, qd - 1.6, 26.6]]); P(qb, tt + 0.33, 99, 'down');
+      }
+      P(qb, tt - 0.15, tt + 0.3, 'throw'); P(wr, tc - 0.18, tc + 0.12, 'catch');
+      if (y - air >= 6) { var mj = (tc + te) / 2; P(wr, mj - 0.12, mj + 0.18, 'stiff'); }
+      S.ball = { hold: [[0, tt, qb], [tc, 99, wr]], fly: [[tt, tc, peakFor(ad * 0.8)]] };
       S.down = K.td ? null : { a: wr, t: te };
-      if (K.td) tdText(te + 0.05, K.two); else S.texts.push({ t: te + 0.05, s: y + ' YD CATCH', big: true });
-      S.end = te + 0.9;
+      if (K.td) { tdText(te + 0.05, null, K.two); P(wr, te, 99, 'cheer'); slow(te - 0.5, te, 0.5); } else { S.texts.push({ t: te + 0.05, s: y + ' YD CATCH', big: true }); slow(tc - 0.2, tc + 0.2, 0.55); }
+      S.end = te + (K.td ? 1.5 : 0.9);
     } else if (K.k === 'run') {
-      var y2 = K.y, los2 = K.td ? 110 - y2 : clamp(100 - y2 - 12, 20, 60), te2 = Math.min(2.6, dur(y2, 0.9, 0.03)), endX2 = K.td ? 112.5 : los2 + y2;
-      var q2 = A(true, [[0, los2 - 3, 26.5], [0.3, los2 - 3.5, 26.2]]);
-      var path = [[0, los2 - 6, 26.5], [0.3, los2 - 4, 26.4], [0.55, los2 + 0.5, 24]], n = Math.max(1, Math.floor(y2 / 9));
-      for (var i = 1; i <= n; i++) { var k = i / (n + 1); path.push([0.55 + (te2 - 0.55) * k, los2 + 0.5 + (endX2 - los2 - 0.5) * k, 26 + (i % 2 ? 4 : -3)]); }
-      path.push([te2, endX2, 25]);
+      var y2 = K.y, los2 = K.td ? 110 - y2 : clamp(100 - y2 - 12, 20, 60), te2 = Math.min(2.7, dur(y2, 0.9, 0.03)), endX2 = K.td ? 112.5 : los2 + y2;
+      var rtype = y2 <= 3 ? 'dive' : y2 >= 12 ? pick(['sweep', 'cut', 'break']) : pick(['inside', 'cut', 'sweep']);
+      var sgun = R() < .5, qx2 = sgun ? los2 - 5 : los2 - 3, sy = pick([8, 45]), dr = pick([-1, 1]);
+      var q2 = A(true, [[0, qx2, 26.5], [0.3, qx2 - 0.5, 26.2]]);
+      var path, tm = clamp(0.55 + (te2 - 0.55) * 0.4, 0.85, 1.4), ex = K.td ? 20 + R() * 12 : 26 + (R() - .5) * 8;
+      if (rtype === 'sweep') {
+        path = [[0, los2 - 6, 26.5], [0.3, los2 - 4, 26.4], [0.75, los2 - 1.5, (26.4 + sy) / 2], [1.1, los2 + 1, sy], [te2, endX2, sy + (26.5 - sy) * .45]];
+        A(true, [[0, los2 - 1, sy < 26 ? 31 : 22], [0.3, los2 - 1, sy < 26 ? 31 : 22], [0.9, los2 + 1.5, sy + (sy < 26 ? 4 : -4)], [te2, endX2 - 4, sy + (26.5 - sy) * .45 + (sy < 26 ? 3 : -3)]]);   // a lead blocker
+      } else if (rtype === 'cut') {
+        path = [[0, los2 - 6, 26.5], [0.3, los2 - 4, 26.4], [0.55, los2 + 0.5, 24]]; var n = Math.max(1, Math.floor(y2 / 9));
+        for (var i = 1; i <= n; i++) { var k = i / (n + 1); path.push([0.55 + (te2 - 0.55) * k, los2 + 0.5 + (endX2 - los2 - 0.5) * k, 26 + (i % 2 ? 4 * dr : -3 * dr)]); }
+        path.push([te2, endX2, ex]);
+      } else {   // straight through the middle, or a dive into the pile
+        path = [[0, los2 - 6, 26.5], [0.3, los2 - 4, 26.4], [0.55, los2 + 0.5, 25 + dr], [te2, endX2, ex]];
+      }
       var rb = A(true, path, !ourIsDef);
       line(los2, 0.7, true);
-      var mid = at(path, 0.85);
-      A(false, [[0, los2 + 5, 30], [0.85, mid.x + 0.5, mid.y + 0.6], [1.2, mid.x + 1, mid.y + 2]]);   // the linebacker dives and misses
+      var mid = at(path, tm);
+      A(false, [[0, los2 + 5, 30], [tm, mid.x + 0.5, mid.y + 0.6], [tm + 0.35, mid.x + 1, mid.y + 2.2]]);   // the linebacker dives and misses
       A(false, [[0, los2 + 14, 19], [te2, endX2 - (K.td ? 5 : 0.8), K.td ? 21 : 24]]);
+      if (y2 >= 8) { P(rb, tm - 0.12, tm + 0.18, 'stiff'); C(false, los2 + 12, 38, 0.6, 8); }
       S.ball = { hold: [[0, 0.3, q2], [0.3, 99, rb]], fly: [] };
       S.down = K.td ? null : { a: rb, t: te2 };
-      if (K.td) tdText(te2 + 0.05, K.two); else S.texts.push({ t: te2 + 0.05, s: y2 + ' YD RUN', big: true });
-      S.end = te2 + 0.9;
+      if (K.td) { tdText(te2 + 0.05, null, K.two); P(rb, te2, 99, 'cheer'); slow(te2 - 0.5, te2, 0.5); } else { S.texts.push({ t: te2 + 0.05, s: y2 + ' YD RUN', big: true }); slow(tm - 0.15, tm + 0.25, 0.55); }
+      S.end = te2 + (K.td ? 1.5 : 0.9);
     } else if (K.k === 'fg') {
-      var spot = 120 - K.y, kt = 0.55, fl = 0.8 + K.y * 0.012;
-      A(true, [[0, spot + 7, 26.5]]); var holder = A(true, [[0, spot - 0.2, 27.3]]);
-      var kicker = A(true, [[0, spot - 3.5, 23.5], [kt, spot - 0.6, 26.2], [kt + 0.3, spot + 0.6, 26.5]], !ourIsDef);
-      [21.5, 23.1, 24.8, 28.2, 29.9, 31.5].forEach(function (yy) { A(true, [[0, spot + 6.8, yy]]); A(false, [[0, spot + 8.2, yy + .3], [0.25, spot + 8.2, yy + .3], [kt + 0.3, spot + 7.3, yy]]); });
-      A(false, [[0, spot + 8.2, 26.5], [0.25, spot + 8.2, 26.5], [kt + 0.35, spot + 6, 26.8]]); S.los = spot + 7;
-      S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl, 6 + K.y * 0.07]], to: [126, 26.5], from: [spot, 26.5] };
-      S.posts = true; S.texts.push({ t: kt + fl + 0.05, s: "IT'S GOOD!", big: true, flash: true });
-      S.end = kt + fl + 1.0; S.kickers = kicker;
+      var spot = 120 - K.y, kt = 0.55, fl = 0.8 + K.y * 0.012, fy2 = 26.5 + pick([-3, 0, 3]);
+      A(true, [[0, spot + 7, fy2]]); var holder = A(true, [[0, spot - 0.2, fy2 + 0.8]]);
+      var kicker = A(true, [[0, spot - 3.5, fy2 - 3], [kt, spot - 0.6, fy2 - 0.3], [kt + 0.3, spot + 0.6, fy2]], !ourIsDef);
+      [-5, -3.4, -1.7, 1.7, 3.4, 5].forEach(function (d) { var yy = fy2 + d; A(true, [[0, spot + 6.8, yy]]); A(false, [[0, spot + 8.2, yy + .3], [0.25, spot + 8.2, yy + .3], [kt + 0.3, spot + 7.3, yy]]); });
+      A(false, [[0, spot + 8.2, fy2], [0.25, spot + 8.2, fy2], [kt + 0.35, spot + 6, fy2 + 0.3]]); S.los = spot + 7;
+      S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl, 6 + K.y * 0.07]], to: [126, 26.5], from: [spot, fy2] };
+      S.posts = true; P(kicker, kt + 0.3, kt + fl, 'stand'); P(kicker, kt + fl, 99, 'cheer'); slow(kt + 0.15, kt + 0.9, 0.5);
+      S.tdT = kt + fl + 0.05; S.texts.push({ t: kt + fl + 0.05, s: "IT'S GOOD!", big: true, flash: true });
+      S.end = kt + fl + 1.6; S.kickers = kicker;
     } else if (K.k === 'int') {
       // the defense (ours) picks it off and runs it back left
-      var los3 = K.td ? clamp(10 + K.y - 12, 25, 100) : 55, cx3 = los3 + 12, tt3 = 0.7, tc3 = tt3 + 0.45;
-      var back = K.td ? 7.5 : cx3 - 22, te3 = Math.min(2.6, tc3 + 0.2 + (cx3 - back) * 0.025);
+      var los3 = K.td ? clamp(10 + K.y - 12, 25, 100) : 55, cx3 = los3 + 12, tt3 = 0.7, tc3 = tt3 + 0.45, rs = pick([17, 36]), ds = rs < 26 ? 1 : -1;
+      var back = K.td ? 7.5 : cx3 - 22, te3 = Math.min(2.7, tc3 + 0.2 + (cx3 - back) * 0.025);
       var q3 = A(true, [[0, los3 - 3, 26.5], [0.5, los3 - 7, 26.5]]);
-      A(true, [[0, los3 - 1, 17], [tc3, cx3 + 0.6, 19], [te3, back + 2, 16]]);   // the intended receiver, then chasing
-      line(los3, 0.9);
-      var pick = A(false, [[0, cx3 + 6, 22], [tc3, cx3 - 0.4, 19.6], [tc3 + 0.35, cx3 - 4, 13], [te3, back, 15]], ourIsDef);
+      A(true, [[0, los3 - 1, rs], [tc3, cx3 + 0.6, rs + 2 * ds], [te3, back + 2, rs - 1]]);   // the intended receiver, then chasing
+      line(los3, 0.9, false, rs < 26 ? 44 : 9);
+      var pick3 = A(false, [[0, cx3 + 6, rs + 5 * ds], [tc3, cx3 - 0.4, rs + 2.6 * ds], [tc3 + 0.35, cx3 - 4, rs - 4 * ds], [te3, back, rs - 2 * ds]], ourIsDef);
       A(false, [[0, los3 + 15, 33], [te3, back + 5, 21]]);
-      S.ball = { hold: [[0, tt3, q3], [tc3, 99, pick]], fly: [[tt3, tc3, peakFor(12)]] };
+      P(q3, tt3 - 0.15, tt3 + 0.3, 'throw'); P(pick3, tc3 - 0.18, tc3 + 0.12, 'catch');
+      S.ball = { hold: [[0, tt3, q3], [tc3, 99, pick3]], fly: [[tt3, tc3, peakFor(12)]] };
       S.texts.push({ t: tc3, s: 'INTERCEPTED!', big: true, until: K.td ? te3 : 99 });
-      if (K.td) S.texts.push({ t: te3 + 0.05, s: 'PICK SIX!', big: true, flash: true }); else S.down = { a: pick, t: te3 };
-      S.end = te3 + 0.9;
+      if (K.td) { tdText(te3 + 0.05, 'PICK SIX!'); P(pick3, te3, 99, 'cheer'); slow(te3 - 0.5, te3, 0.5); } else { S.down = { a: pick3, t: te3 }; slow(tc3 - 0.2, tc3 + 0.2, 0.55); }
+      S.end = te3 + (K.td ? 1.5 : 0.9);
+    } else if (K.k === 'ret') {
+      // a punt, kickoff or fumble run back: the returner (ours) catches it deep and the coverage is too late
+      if (ourIsDef) { var sw = S.off; S.off = S.def; S.def = sw; }   // a defender who scores: our team is the one returning
+      var ry = K.y, sx = K.td ? clamp(110 - ry, 6, 90) : clamp(100 - ry - 12, 8, 60), tcr = K.loose ? 0.5 : 0.9, ter = Math.min(3.0, tcr + 0.25 + ry * 0.024), endR = K.td ? 112.5 : sx + ry;
+      var rz = [[0, sx, 26.5], [tcr, sx, 26.5], [tcr + (ter - tcr) * .35, sx + (endR - sx) * .35, 26.5 + 5 * pick([-1, 1])], [tcr + (ter - tcr) * .7, sx + (endR - sx) * .7, 24 + R() * 5], [ter, endR, K.td ? 22 + R() * 8 : 25]];
+      var ret = A(true, rz, true);
+      for (var wi = 0; wi < 4; wi++) { var wy = 21 + wi * 3.4, wx = sx + 8 + wi * 1.4; A(true, [[0, wx, wy], [tcr, wx - 1, wy], [ter, Math.min(109, wx + (endR - sx) * .8), wy + (wi - 1.5) * 1.6]]); }   // the wedge
+      [6, 15, 22, 31, 39, 47].forEach(function (cyy, ci) { C(false, sx + 28 + ci * 2, cyy, 0.35 + ci * .05, 11); });   // the coverage team, a step behind
+      var kk = A(false, [[0, sx + 40, 26.5], [0.3, sx + 38.5, 26.5], [ter, sx + 20, 26.5]]);
+      S.ball = { hold: [[tcr, 99, ret]], fly: [[0, tcr, K.loose ? 3 : 10]], from: K.loose ? [sx + 3, 22] : [sx + 39, 26.5], to: [sx, 26.5] };
+      S.los = null; S.kicker = kk; P(ret, tcr - 0.18, tcr + 0.12, 'catch');
+      if (ry >= 8) { var mr = tcr + (ter - tcr) * .5; P(ret, mr - 0.12, mr + 0.18, 'stiff'); }
+      S.texts.push({ t: tcr, s: K.loose ? 'FUMBLE!' : K.punt ? 'PUNT!' : 'KICKOFF!', big: true, until: tcr + 0.7 });
+      if (K.td) { tdText(ter + 0.05, K.loose ? 'FUMBLE SIX!' : K.punt ? 'PUNT RETURN TD!' : 'KICK RETURN TD!'); P(ret, ter, 99, 'cheer'); slow(ter - 0.5, ter, 0.5); }
+      else { S.down = { a: ret, t: ter }; S.texts.push({ t: ter + 0.05, s: ry + ' YD RETURN', big: true }); }
+      S.end = ter + (K.td ? 1.5 : 0.9);
     } else {   // sack or fumble: the rusher (ours, unless our ball carrier lost it) gets home
-      var los4 = 50, hit = 1.05;
+      var los4 = K.safe ? 9 : 50, hit = 1.05, rsd = pick([-1, 1]);
       var carrier = K.off ? A(true, [[0, los4 - 6, 26.5], [0.3, los4 - 4, 26.4], [hit, los4 + 4, 24]], true) : A(true, [[0, los4 - 3, 26.5], [0.5, los4 - 7, 26.5], [hit, los4 - 7.5, 26]]);
       var hc = at(carrier.p, hit);
       line(los4, 0.8);
-      var rush = A(false, K.off ? [[0, los4 + 7, 21], [hit, hc.x + 0.6, hc.y - 0.6]] : [[0, los4 + 1, 31.5], [0.4, los4 - 1, 31], [hit, hc.x + 0.6, hc.y + 0.8]], ourIsDef && K.k === 'sack');
-      S.down = { a: carrier, t: hit };
-      if (K.k === 'sack') { S.ball = { hold: [[0, 99, carrier]], fly: [] }; S.texts.push({ t: hit, s: 'SACK!', big: true, flash: true }); S.end = hit + 1.3; }
-      else {
+      var rush = A(false, K.off ? [[0, los4 + 7, 21], [hit, hc.x + 0.6, hc.y - 0.6]] : [[0, los4 + 1, 26.5 + 5 * rsd], [0.4, los4 - 1, 26 + 4.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]], ourIsDef && K.k === 'sack');
+      S.down = { a: carrier, t: hit }; slow(hit - 0.25, hit + 0.3, 0.5);
+      if (K.k === 'sack') {
+        S.ball = { hold: [[0, 99, carrier]], fly: [] };
+        if (K.safe) { S.tdT = hit; S.texts.push({ t: hit, s: 'SAFETY!', big: true, flash: true }); P(rush, hit + 0.2, 99, 'cheer'); S.end = hit + 1.9; }
+        else { S.texts.push({ t: hit, s: 'SACK!', big: true, flash: true }); S.end = hit + 1.3; }
+      } else {
         var land = [hc.x - 2.5, hc.y + 3.5], rec = A(false, [[0, los4 + 9, 31], [hit + 0.45, land[0] + 0.4, land[1] + 0.3], [hit + 1.2, land[0] - 6, land[1] + 2]], ourIsDef);
         S.ball = { hold: [[0, hit, carrier], [hit + 0.45, 99, rec]], fly: [[hit, hit + 0.45, 3]], from: [hc.x, hc.y], to: land };
         S.texts.push({ t: hit, s: 'FUMBLE!', big: true, flash: true }); S.end = hit + 1.6; void rush;
       }
     }
-    S.end = clamp(S.end, 2.6, 3.6);
+    S.end = clamp(S.end, 2.6, 4.4);
+    S.dur = S.end + (S.slow ? (S.slow.b - S.slow.a) * (1 / S.slow.f - 1) : 0);   // real seconds, slow motion included
     return S;
   }
   function peakFor(air) { return 3 + air * 0.22; }
@@ -198,11 +258,12 @@
   function player(g, x, y, k, dir, pose, t, hl) {
     var R = function (c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
     R('#00000040', -6, -1, 12, 3); R('#00000030', -4, 1, 8, 1);   // shadow
+    if (pose === 'cheer') y -= Math.round(Math.abs(Math.sin(t * 9)) * 3);   // a hop
     if (pose === 'down') {   // tackled: flat on the grass, helmet first
       R(k.pants, -5 * dir - (dir < 0 ? 3 : 0), -4, 5, 3); R(k.shirt, -1 + (dir < 0 ? -2 : 0), -5, 6, 4); R(k.helmet, dir > 0 ? 5 : -8, -5, 4, 4); R('#111111', dir > 0 ? -9 : 6, -3, 3, 2);
       return;
     }
-    var f = pose === 'run' ? Math.floor(t * 12) % 2 : 0, lo = pose === 'set' ? 3 : 0;
+    var f = pose === 'run' || pose === 'stiff' ? Math.floor(t * 12) % 2 : 0, lo = pose === 'set' ? 3 : 0;
     // legs: socks in the helmet colour, black shoes
     if (pose === 'set') { R(k.pants, -4, -4, 3, 3); R(k.pants, 1, -4, 3, 3); R('#111111', -5, -1, 3, 1); R('#111111', 2, -1, 3, 1); }
     else {
@@ -216,6 +277,10 @@
     // arms: swinging when running, down at the ground in a stance
     var a1 = f ? -1 : 1, a2 = -a1;
     if (pose === 'set') { R(k.skin, -6, -11 + lo, 1, 5); R(k.skin, 5, -11 + lo, 1, 5); }
+    else if (pose === 'cheer') { R(k.shirt, -6, -13, 1, 2); R(k.shirt, 5, -13, 1, 2); R(k.skin, -6, -20, 1, 7); R(k.skin, 5, -20, 1, 7); }   // both arms up
+    else if (pose === 'catch') { R(k.shirt, -6, -13, 1, 2); R(k.shirt, 5, -13, 1, 2); R(k.skin, dir > 0 ? 5 : -6, -20, 1, 7); R(k.skin, dir > 0 ? 6 : -7, -21, 1, 3); R(k.skin, dir > 0 ? -6 : 5, -17, 1, 4); }   // reaching up for it
+    else if (pose === 'throw') { R(k.shirt, -6, -13, 1, 2); R(k.shirt, 5, -13, 1, 2); R(k.skin, dir > 0 ? -6 : 5, -20, 1, 7); R(k.skin, dir > 0 ? 5 : -6, -11, 1, 4); }   // the arm cocked back
+    else if (pose === 'stiff') { R(k.skin, dir > 0 ? 5 : -9, -12, 4, 1); R(k.shirt, dir > 0 ? -6 : 5, -13, 1, 2); R(k.skin, dir > 0 ? -6 : 5, -11 + a2, 1, 3); }   // the stiff arm
     else { R(k.shirt, -6, -13 + lo, 1, 2); R(k.shirt, 5, -13 + lo, 1, 2); R(k.skin, -6, -11 + lo + a1, 1, 3); R(k.skin, 5, -11 + lo + a2, 1, 3); }
     // helmet with a shine, a stripe, and a face mask on the side they face
     R(k.helmet, -3, -18 + lo, 6, 5); R(shade(k.helmet, .7), -3, -14 + lo, 6, 1); R(shade(k.helmet, 1.6), dir > 0 ? -2 : 1, -17 + lo, 1, 1);
@@ -242,7 +307,9 @@
       return { a: a, x: p.x, y: p.y, mv: p.mv };
     }).sort(function (u, v) { return u.y - v.y; });
     list.forEach(function (q) {
-      var pose = S.down && S.down.a === q.a && t >= S.down.t ? 'down' : t < 0.25 && !S.posts ? 'set' : q.mv ? 'run' : 'stand';
+      var pose = t < 0.25 && !S.posts ? 'set' : q.mv ? 'run' : 'stand';
+      S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) pose = e.p; });
+      if (S.down && S.down.a === q.a && t >= S.down.t) pose = 'down';
       player(g, X(q.x), Y(q.y), q.a.kit, q.a.o ? 1 : -1, pose, t, q.a.hl);
     });
     if (S.posts) posts();
@@ -253,11 +320,20 @@
     // the scoreboard strip and the words
     g.fillStyle = '#0a0a12e8'; g.fillRect(0, 0, W, 12); g.fillStyle = '#ffd23f'; g.fillRect(0, 12, W, 1);
     if (S.hud) { text(g, S.hud.l || '', 4, 3, 1, '#ffffff', false, true); text(g, S.hud.r || '', W - 4 - ((S.hud.r || '').length * 6 - 1), 3, 1, '#ffd23f', false, true); }
+    if (S.tdT != null && t >= S.tdT) {   // a score: a white flash, then confetti in both teams' colours
+      var ct = t - S.tdT, pal = [S.off[0], S.off[1], '#ffd23f', '#ffffff', '#e84a4a'];
+      for (var ci = 0; ci < 90; ci++) {
+        var cpy = -((ci * 29) % 60) + ct * (45 + (ci % 5) * 12), cpx = (ci * 61 + (ci * ci * 13) % 29) % W + Math.sin(ct * 4 + ci) * 4;
+        if (cpy > 14 && cpy < H - 12) { g.fillStyle = pal[ci % pal.length]; g.fillRect(Math.round(cpx), Math.round(cpy), 3, 3); }
+      }
+      if (ct < 0.15) { g.fillStyle = 'rgba(255,255,255,' + (0.6 * (1 - ct / 0.15)).toFixed(2) + ')'; g.fillRect(0, 0, W, H); }
+    }
     S.texts.forEach(function (x) {
       if (t < x.t || t > (x.until || 99)) return;
       var col = x.flash && Math.floor(t * 6) % 2 ? '#ffffff' : '#ffd23f';
       text(g, x.s, W / 2, 22, Math.max(2, Math.min(3, Math.floor((W - 6) / (x.s.length * 6)))), col, true);
     });
+    if (S.hud && S.hud.cap) { g.fillStyle = '#0a0a12e8'; g.fillRect(0, H - 11, W, 11); g.fillStyle = '#ffd23f'; g.fillRect(0, H - 11, W, 1); text(g, S.hud.cap.slice(0, 41), 4, H - 8, 1, '#ffffff', false, true); }   // who and what
   }
 
   function play(canvas, S, isPaused) {
@@ -266,10 +342,10 @@
     (function tick(now) {
       if (!live) return;
       var dt = Math.min(0.1, ((now || performance.now()) - last) / 1000); last = now || performance.now();
-      if (!isPaused()) t = Math.min(S.end, t + dt);
+      if (!isPaused()) t = Math.min(S.end, t + dt * (S.slow && t >= S.slow.a && t < S.slow.b ? S.slow.f : 1));
       draw(g, S, t); raf = requestAnimationFrame(tick);
     })();
     return function () { live = false; cancelAnimationFrame(raf); };
   }
-  window.DTFRetro = { scene: scene, play: play, kind: kind, W: W, H: H };
+  window.DTFRetro = { scene: scene, play: play, frame: function (cv, S, t) { var g = cv.getContext("2d"); g.imageSmoothingEnabled = false; draw(g, S, t); }, kind: kind, W: W, H: H };
 })();
