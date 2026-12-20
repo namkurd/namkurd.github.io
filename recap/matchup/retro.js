@@ -333,7 +333,9 @@
       var col = x.flash && Math.floor(t * 6) % 2 ? '#ffffff' : '#ffd23f';
       text(g, x.s, W / 2, 22, Math.max(2, Math.min(3, Math.floor((W - 6) / (x.s.length * 6)))), col, true);
     });
-    if (S.hud && S.hud.cap) { g.fillStyle = '#0a0a12e8'; g.fillRect(0, H - 11, W, 11); g.fillStyle = '#ffd23f'; g.fillRect(0, H - 11, W, 1); text(g, S.hud.cap.slice(0, 41), 4, H - 8, 1, '#ffffff', false, true); }   // who and what
+    if (S.hud && S.hud.cap) { g.fillStyle = '#0a0a12e8'; g.fillRect(0, H - 11, W, 11); g.fillStyle = '#ffd23f'; g.fillRect(0, H - 11, W, 1); var wh = S.hud.who ? String(S.hud.who).toUpperCase().slice(0, 9) : '', ww = wh ? wh.length * 6 + 7 : 0;
+      if (wh) { g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(0, H - 10, ww, 10); text(g, wh, 4, H - 8, 1, '#ffffff', false, false); }
+      text(g, S.hud.cap.slice(0, Math.floor((W - ww - 8) / 6)), ww + 4, H - 8, 1, '#ffffff', false, true); }   // who and what
   }
 
   function play(canvas, S, isPaused) {
