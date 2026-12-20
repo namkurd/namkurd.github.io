@@ -2,7 +2,7 @@
  "schema": 1,
  "season": 2026,
  "week": 14,
- "seconds": 140,
+ "seconds": 135,
  "segments": [
   {
    "type": "intro",
@@ -1407,14 +1407,9 @@
      "to": 78,
      "swing": 15,
      "clip": {
-      "id": "bs-sAKwVw50",
+      "id": "wSfbV-l3H0M",
       "s": 0,
       "e": 15
-     },
-     "alt": {
-      "id": "ltgutt3b5II",
-      "s": 88,
-      "e": 108.5
      },
      "et": "Sun 1:30 PM",
      "sit": {
@@ -1432,7 +1427,7 @@
       "ms": 158.16,
       "os": 153.63
      },
-     "href": "https://www.youtube.com/watch?v=bs-sAKwVw50&t=0s",
+     "href": "https://www.youtube.com/watch?v=wSfbV-l3H0M&t=0s",
      "replay": "/SleeperLiveRumbles/rumbles.html?wp=14.6.10&t=234832",
      "_ck": "14.6.10",
      "star": {
@@ -2749,23 +2744,8 @@
    ],
    "head": "Steven climbs 1 in career h2h wins",
    "id": 7
-  },
-  {
-   "type": "coming",
-   "dur": 5,
-   "title": "Coming up",
-   "items": [
-    {
-     "label": "Mount Rushmore vote closes",
-     "sub": "Episode 56: Christmas Songs",
-     "when": "Sat Dec 19, 5:23 PM ET",
-     "days": 0,
-     "kind": "vote"
-    }
-   ],
-   "id": 8
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=14",
- "generatedAt": "2026-12-19T22:22:49Z"
+ "generatedAt": "2026-12-20T00:41:22Z"
 }
