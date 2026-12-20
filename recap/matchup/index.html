@@ -541,6 +541,13 @@
   // ---- the pixel replay: a big play with no clip is re-enacted 8-bit style (retro.js) in the video frame. An illustration, labelled so.
   var retroEnd = null;
   function retroStop() { if (retroEnd) { retroEnd(); retroEnd = null; } $('vid').classList.remove('rt'); $('vid').style.borderColor = ''; }
+  // the fantasy matchup as the pixel replay's second scoreboard row: each side's score just before this play and just after it
+  function fantasyBar(m) {
+    if (!m.score) return null;
+    var da = 0, db = 0; m.plays.forEach(function (q) { if (q.side === 'A') da += q.pts; else if (q.side === 'B') db += q.pts; });
+    var cs = getComputedStyle(document.documentElement);
+    return { an: A.name, bn: B.name, ac: cs.getPropertyValue('--a').trim() || '#4fc3f7', bc: cs.getPropertyValue('--b').trim() || '#ff8a65', a0: m.score.A - da, b0: m.score.B - db, a1: m.score.A, b1: m.score.B };
+  }
   function retroOf(m) {
     if (!window.DTFRetro || m.group || m.clips.length) return null;
     var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
@@ -549,7 +556,7 @@
     var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid] } : null; };
     var ppl = { main: one(p), mate: one(mate) };
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { ppl: ppl, l: (g.game || '').replace('@', ' @ '), r: p.clk || '', who: (p.side === 'A' ? A : B).name, col: getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { ppl: ppl, pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: p.clk || '', who: (p.side === 'A' ? A : B).name, col: getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#ffd23f', cap: (nameOf(p.sid) + ' ' + p.label).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
   function retroPlay(i, sc) {
     $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held');
