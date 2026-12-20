@@ -242,6 +242,12 @@
     .seg.lg .meanwhile { display: none; }   /* the league top 10 keeps the same two-column layout, so the player never moves */
   }
     html.emb .top, html.emb .ctl, html.emb .cover, html.emb .end { display: none !important; }
+
+  /* colour pass */
+  .stage { background: radial-gradient(130% 50% at 50% -6%, #f0914a24, transparent 70%), radial-gradient(90% 40% at 100% 100%, #4fa3ff18, transparent 70%), linear-gradient(180deg, #17131f, #0f1115 55%); }
+  .side { background: linear-gradient(90deg, color-mix(in srgb, var(--a, #4fa3ff) 24%, var(--ink)), var(--ink) 70%); } .side.B { background: linear-gradient(90deg, color-mix(in srgb, var(--b, #ef6fb0) 24%, var(--ink)), var(--ink) 70%); }
+  .card { background: linear-gradient(90deg, color-mix(in srgb, var(--a, #4fa3ff) 16%, var(--ink)), var(--ink) 60%); } .card.B { background: linear-gradient(90deg, color-mix(in srgb, var(--b, #ef6fb0) 16%, var(--ink)), var(--ink) 60%); }
+  .tph { background: linear-gradient(90deg, #a77bf0, #4fa3ff 55%, #2fc4b2); text-shadow: 0 2px 0 #0006; }
 </style></head><body class="dtf-page">
 <div class="app"><div class="stage" id="stage">
   <div class="top"><a href="/recap/" id="back" aria-label="Back to the weekly recap">&larr; Recap</a><button class="ttl" id="ttl" aria-label="Pick a week and matchup">Matchup recap</button><span id="clock"></span></div>
