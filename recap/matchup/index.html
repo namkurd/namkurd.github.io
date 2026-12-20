@@ -251,7 +251,7 @@
     <div class="when" id="when"><span id="wday"></span><b id="wgame"></b></div>
   </div>
   <div class="seg" id="seg" aria-live="polite">
-    <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="256" height="144"></canvas><span class="src" id="vsrc"></span></div>
+    <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="384" height="216"></canvas><span class="src" id="vsrc"></span></div>
     <div id="cards"></div>
     <div class="meanwhile" id="mw"></div>
   </div>
@@ -843,7 +843,7 @@
       var best = (TL.ev || []).filter(function (e) { return e[1] === sid && !NOT_A_PLAY.test(e[3] || '') && e[2] >= 2; }).sort(function (x, y) { return y[2] - x[2]; })[0], sc = null, id = boxes.length;
       if (best) { var gm = gameOf(sid), play = { sid: sid, side: sd, pts: best[2], label: best[3] || '', clips: [], cum: weekTotal(sid), sec: best[0], clk: clockAt(gm.game, best[0]), reel: true }; try { sc = retroOf({ plays: [play], clips: [], group: false, sec: best[0], score: { A: 0, B: 0 } }, true); } catch (e) { sc = null; } }
       if (sc) boxes.push(sc);
-      var g2 = best ? gameOf(sid).game : '', box = sc ? '<canvas width="256" height="144" data-b="' + id + '"></canvas>' : '<i class="nb"></i>';
+      var g2 = best ? gameOf(sid).game : '', box = sc ? '<canvas width="384" height="216" data-b="' + id + '"></canvas>' : '<i class="nb"></i>';
       return '<div class="cs ' + sd + '">' + box + '<div class="mt"><b>' + esc(nameOf(sid)) + '</b><span>' + esc(best ? short(best[3] || '') + ' \u00b7 ' + sgn(best[2]) : 'no big play') + '</span></div></div>';
     };
     var pts = function (mm, k) { var v = (mm.starters_points || [])[k]; return v == null ? '' : f2(v); };
