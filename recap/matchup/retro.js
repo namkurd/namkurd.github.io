@@ -85,17 +85,26 @@
     var S = { actors: [], ball: [], texts: [], poses: [], off: colors(offT), def: colors(defT), end: 3.2, hud: hud || null, td: !!K.td || K.k === 'fg', offT: offT, defT: defT };
     S.home = hud && hud.l ? String(hud.l).split('@')[1] : null; if (S.home) { S.home = S.home.trim(); logo(S.home, function () { S.fieldImg = null; }); }
     var reField = function () { S.fieldImg = null; }; logo(offT, reField); logo(defT, reField);
-    var A = function (o, p, hl) { var a = { o: o, p: p, hl: !!hl }; S.actors.push(a); return a; };
-    var C = function (o, x, y, react, spd) { var a = { o: o, p: [[0, x, y]], chase: { x: x, y: y, r: react, v: spd } }; S.actors.push(a); return a; };
+    var A = function (o, p, hl, pos) { var a = { o: o, p: p, hl: !!hl, pos: pos }; S.actors.push(a); return a; };
+    var C = function (o, x, y, react, spd, pos) { var a = { o: o, p: [[0, x, y]], chase: { x: x, y: y, r: react, v: spd }, pos: pos }; S.actors.push(a); return a; };
     var P = function (a, t0, t1, p) { S.poses.push({ a: a, t0: t0, t1: t1, p: p }); };
-    var line = function (los, t1, rb, fy) {   // the rest of both lineups: linemen locked up, the others drifting to the ball
+    var line = function (los, t1, rb, fy, blk) {   // the rest of both lineups: linemen locked up (driving the defense back on a run), the others drifting to the ball
       fy = fy || 44; S.los = los;
-      [23.3, 24.9, 26.5, 28.1, 29.7].forEach(function (y, i) { A(true, [[0, los - 1, y], [0.25, los - 1, y], [t1, los - 1.6, y + (i - 2) * .25], [3.5, los - 2, y + (i - 2) * .35]]); });
-      [24.1, 25.7, 27.3, 28.9].forEach(function (y, i) { A(false, [[0, los + 1, y], [0.25, los + 1, y], [t1, los - 0.4, y + (i - 1.5) * .4], [3.5, los - 1, y + (i - 1.5) * .6]]); });
-      A(true, [[0, los - 1, 31.5], [0.25, los - 1, 31.5], [1.6, los + 9, 35]]);   // the tight end
-      A(true, [[0, los - 1, fy], [0.25, los - 1, fy], [1.6, los + 14, fy + (26.5 - fy) * .2]]);   // the far receiver
-      if (!rb) A(true, [[0, los - 6, 28], [0.25, los - 6, 28], [1, los - 3, 22]]);   // the back, staying in to block
-      C(false, los + 5, 21, 0.55, 6.5); C(false, los + 5, 32, 0.6, 6.5); C(false, los + 6, fy, 0.8, 7); C(false, los + 14, 36, 0.7, 7.5);
+      [23.3, 24.9, 26.5, 28.1, 29.7].forEach(function (y, i) { A(true, [[0, los - 1, y], [0.25, los - 1, y], [t1, blk ? los + 0.8 : los - 1.6, y + (i - 2) * .25], [3.5, blk ? los + 3 : los - 2, y + (i - 2) * .35]], false, 'ol'); });
+      [24.1, 25.7, 27.3, 28.9].forEach(function (y, i) { A(false, [[0, los + 1, y], [0.25, los + 1, y], [t1, blk ? los + 1.9 : los - 0.4, y + (i - 1.5) * .4], [3.5, blk ? los + 4 : los - 1, y + (i - 1.5) * .6]], false, 'dl'); });
+      A(true, [[0, los - 1, 31.5], [0.25, los - 1, 31.5], [1.6, los + 9, 35]], false, 'te');   // the tight end
+      A(true, [[0, los - 1, fy], [0.25, los - 1, fy], [1.6, los + 14, fy + (26.5 - fy) * .2]], false, 'wr');   // the far receiver
+      if (!rb) A(true, [[0, los - 6, 28], [0.25, los - 6, 28], [1, los - 3, 22]], false, 'rb');   // the back, staying in to block
+      C(false, los + 5, 21, 0.55, 6.5, 'lb'); C(false, los + 5, 32, 0.6, 6.5, 'lb'); C(false, los + 6, fy, 0.8, 7, 'db'); C(false, los + 14, 36, 0.7, 7.5, 'db');
+    };
+    // a tackle: the defender comes across, launches, wraps the carrier and drives him back, and both go to the ground (a second one piles on)
+    var wrap = function (carrier, te, gang) {
+      var c = at(carrier.p, te), sy = clamp(c.y + (R() - .5) * 10, 3, 50);
+      var tk = A(false, [[0, c.x + 12, sy], [te - 0.5, c.x + 3.5, c.y + (sy - c.y) * .3], [te - 0.06, c.x + 0.9, c.y + 0.2], [te + 0.45, c.x - 0.1, c.y + 0.5]], false, 'db');
+      P(tk, te - 0.3, te + 0.08, 'dive'); P(tk, te + 0.08, 99, 'pile');
+      if (gang) { var g2 = A(false, [[0, c.x + 9, c.y - 8], [te, c.x + 2.5, c.y - 1.6], [te + 0.3, c.x + 0.2, c.y - 0.4]], false, 'lb'); P(g2, te + 0.3, 99, 'pile'); }
+      carrier.p.push([te + 0.45, c.x - 0.8, c.y]);
+      return tk;
     };
     var dur = function (yd, base, per) { return base + yd * per; };
     var tdText = function (t, s, two) { S.tdT = t; S.texts.push({ t: t, s: s || (two ? '2-POINT GOOD!' : 'TOUCHDOWN!'), big: true, flash: true }); };
@@ -116,25 +125,25 @@
       var ad = Math.sqrt((cx - qd) * (cx - qd) + (cy - 26.5) * (cy - 26.5));
       var tt = 0.75, tc = tt + 0.3 + ad * 0.012, te = Math.min(2.7, tc + 0.15 + Math.max(0, y - air) * 0.028);
       var endX = K.td ? 112.5 : los + y, ey = K.td ? 20 + R() * 14 : clamp(cy + (R() - .5) * 8, 4, 49);
-      var qb = A(true, [[0, qx, 26.5], [0.5, qd, 26.5], [te, qd, 26.5]], K.qb && !ourIsDef);
-      var wr = A(true, rt === 'screen' ? [[0, los - 1, ws], [0.4, los - 3, ws + (cy - ws) * .5], [tc, cx, cy], [te, endX, ey]] : [[0, los - 1, ws], [0.25, los + 2, ws], [tc, cx, cy], [te, endX, ey]], !K.qb && !ourIsDef);
+      var qb = A(true, [[0, qx, 26.5], [0.5, qd, 26.5], [te, qd, 26.5]], K.qb && !ourIsDef, 'qb'); qb.role = K.qb ? 'main' : 'mate';
+      var wr = A(true, rt === 'screen' ? [[0, los - 1, ws], [0.4, los - 3, ws + (cy - ws) * .5], [tc, cx, cy], [te, endX, ey]] : [[0, los - 1, ws], [0.25, los + 2, ws], [tc, cx, cy], [te, endX, ey]], !K.qb && !ourIsDef, 'wr'); wr.role = K.qb ? 'mate' : 'main';
       line(los, 0.9, false, fy);
-      A(false, [[0, los + 6, ws], [tc, cx - 1.5, cy - 1.5 * side], [te, endX - (K.td ? 6 : 1), ey - 1.2]]);   // the corner chases
-      A(false, [[0, los + 16, 31], [tc, cx + 6, 24], [te, endX - (K.td ? 4 : 0.6), ey + (K.td ? 5 : -1.5)]]);   // the safety closes in
+      A(false, [[0, los + 6, ws], [tc, cx - 1.5, cy - 1.5 * side], [te, endX - (K.td ? 6 : 1), ey - 1.2]], false, 'db');   // the corner chases
+      A(false, [[0, los + 16, 31], [tc, cx + 6, 24], [te, endX - (K.td ? 4 : 0.6), ey + (K.td ? 5 : -1.5)]], false, 'db');   // the safety closes in
       if (R() < .4) {   // the pocket caves in: the quarterback gets the ball away and takes the hit
         A(false, [[0, los + 1, 25.7], [0.25, los + 1, 25.7], [tt + 0.25, qd - 0.8, 26.4], [tt + 0.7, qd - 1.6, 26.6]]); P(qb, tt + 0.33, 99, 'down');
       }
       P(qb, tt - 0.15, tt + 0.3, 'throw'); P(wr, tc - 0.18, tc + 0.12, 'catch');
       if (y - air >= 6) { var mj = (tc + te) / 2; P(wr, mj - 0.12, mj + 0.18, 'stiff'); }
       S.ball = { hold: [[0, tt, qb], [tc, 99, wr]], fly: [[tt, tc, peakFor(ad * 0.8)]] };
-      S.down = K.td ? null : { a: wr, t: te };
+      S.down = K.td ? null : { a: wr, t: te }; if (!K.td) wrap(wr, te, y >= 12);
       if (K.td) { tdText(te + 0.05, null, K.two); P(wr, te, 99, 'cheer'); slow(te - 0.5, te, 0.5); } else { S.texts.push({ t: te + 0.05, s: y + ' YD CATCH', big: true }); slow(tc - 0.2, tc + 0.2, 0.55); }
       S.end = te + (K.td ? 1.5 : 0.9);
     } else if (K.k === 'run') {
       var y2 = K.y, los2 = K.td ? 110 - y2 : clamp(100 - y2 - 12, 20, 60), te2 = Math.min(2.7, dur(y2, 0.9, 0.03)), endX2 = K.td ? 112.5 : los2 + y2;
       var rtype = y2 <= 3 ? 'dive' : y2 >= 12 ? pick(['sweep', 'cut', 'break']) : pick(['inside', 'cut', 'sweep']);
       var sgun = R() < .5, qx2 = sgun ? los2 - 5 : los2 - 3, sy = pick([8, 45]), dr = pick([-1, 1]);
-      var q2 = A(true, [[0, qx2, 26.5], [0.3, qx2 - 0.5, 26.2]]);
+      var q2 = A(true, [[0, qx2, 26.5], [0.3, qx2 - 0.5, 26.2]], false, 'qb');
       var path, tm = clamp(0.55 + (te2 - 0.55) * 0.4, 0.85, 1.4), ex = K.td ? 20 + R() * 12 : 26 + (R() - .5) * 8;
       if (rtype === 'sweep') {
         path = [[0, los2 - 6, 26.5], [0.3, los2 - 4, 26.4], [0.75, los2 - 1.5, (26.4 + sy) / 2], [1.1, los2 + 1, sy], [te2, endX2, sy + (26.5 - sy) * .45]];
@@ -146,20 +155,20 @@
       } else {   // straight through the middle, or a dive into the pile
         path = [[0, los2 - 6, 26.5], [0.3, los2 - 4, 26.4], [0.55, los2 + 0.5, 25 + dr], [te2, endX2, ex]];
       }
-      var rb = A(true, path, !ourIsDef);
-      line(los2, 0.7, true);
+      var rb = A(true, path, !ourIsDef, 'rb'); rb.role = 'main';
+      line(los2, 0.7, true, null, true);
       var mid = at(path, tm);
       A(false, [[0, los2 + 5, 30], [tm, mid.x + 0.5, mid.y + 0.6], [tm + 0.35, mid.x + 1, mid.y + 2.2]]);   // the linebacker dives and misses
       A(false, [[0, los2 + 14, 19], [te2, endX2 - (K.td ? 5 : 0.8), K.td ? 21 : 24]]);
       if (y2 >= 8) { P(rb, tm - 0.12, tm + 0.18, 'stiff'); C(false, los2 + 12, 38, 0.6, 8); }
       S.ball = { hold: [[0, 0.3, q2], [0.3, 99, rb]], fly: [] };
-      S.down = K.td ? null : { a: rb, t: te2 };
+      S.down = K.td ? null : { a: rb, t: te2 }; if (!K.td) wrap(rb, te2, y2 >= 8);
       if (K.td) { tdText(te2 + 0.05, null, K.two); P(rb, te2, 99, 'cheer'); slow(te2 - 0.5, te2, 0.5); } else { S.texts.push({ t: te2 + 0.05, s: y2 + ' YD RUN', big: true }); slow(tm - 0.15, tm + 0.25, 0.55); }
       S.end = te2 + (K.td ? 1.5 : 0.9);
     } else if (K.k === 'fg') {
       var spot = 120 - K.y, kt = 0.55, fl = 0.8 + K.y * 0.012, fy2 = 26.5 + pick([-3, 0, 3]);
       A(true, [[0, spot + 7, fy2]]); var holder = A(true, [[0, spot - 0.2, fy2 + 0.8]]);
-      var kicker = A(true, [[0, spot - 3.5, fy2 - 3], [kt, spot - 0.6, fy2 - 0.3], [kt + 0.3, spot + 0.6, fy2]], !ourIsDef);
+      var kicker = A(true, [[0, spot - 3.5, fy2 - 3], [kt, spot - 0.6, fy2 - 0.3], [kt + 0.3, spot + 0.6, fy2]], !ourIsDef, 'k'); kicker.role = 'main';
       [-5, -3.4, -1.7, 1.7, 3.4, 5].forEach(function (d) { var yy = fy2 + d; A(true, [[0, spot + 6.8, yy]]); A(false, [[0, spot + 8.2, yy + .3], [0.25, spot + 8.2, yy + .3], [kt + 0.3, spot + 7.3, yy]]); });
       A(false, [[0, spot + 8.2, fy2], [0.25, spot + 8.2, fy2], [kt + 0.35, spot + 6, fy2 + 0.3]]); S.los = spot + 7;
       S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl, 6 + K.y * 0.07]], to: [126, 26.5], from: [spot, fy2] };
@@ -173,19 +182,19 @@
       var q3 = A(true, [[0, los3 - 3, 26.5], [0.5, los3 - 7, 26.5]]);
       A(true, [[0, los3 - 1, rs], [tc3, cx3 + 0.6, rs + 2 * ds], [te3, back + 2, rs - 1]]);   // the intended receiver, then chasing
       line(los3, 0.9, false, rs < 26 ? 44 : 9);
-      var pick3 = A(false, [[0, cx3 + 6, rs + 5 * ds], [tc3, cx3 - 0.4, rs + 2.6 * ds], [tc3 + 0.35, cx3 - 4, rs - 4 * ds], [te3, back, rs - 2 * ds]], ourIsDef);
+      var pick3 = A(false, [[0, cx3 + 6, rs + 5 * ds], [tc3, cx3 - 0.4, rs + 2.6 * ds], [tc3 + 0.35, cx3 - 4, rs - 4 * ds], [te3, back, rs - 2 * ds]], ourIsDef, 'db'); pick3.role = 'main';
       A(false, [[0, los3 + 15, 33], [te3, back + 5, 21]]);
       P(q3, tt3 - 0.15, tt3 + 0.3, 'throw'); P(pick3, tc3 - 0.18, tc3 + 0.12, 'catch');
       S.ball = { hold: [[0, tt3, q3], [tc3, 99, pick3]], fly: [[tt3, tc3, peakFor(12)]] };
       S.texts.push({ t: tc3, s: 'INTERCEPTED!', big: true, until: K.td ? te3 : 99 });
-      if (K.td) { tdText(te3 + 0.05, 'PICK SIX!'); P(pick3, te3, 99, 'cheer'); slow(te3 - 0.5, te3, 0.5); } else { S.down = { a: pick3, t: te3 }; slow(tc3 - 0.2, tc3 + 0.2, 0.55); }
+      if (K.td) { tdText(te3 + 0.05, 'PICK SIX!'); P(pick3, te3, 99, 'cheer'); slow(te3 - 0.5, te3, 0.5); } else { S.down = { a: pick3, t: te3 }; wrap(pick3, te3, false); slow(tc3 - 0.2, tc3 + 0.2, 0.55); }
       S.end = te3 + (K.td ? 1.5 : 0.9);
     } else if (K.k === 'ret') {
       // a punt, kickoff or fumble run back: the returner (ours) catches it deep and the coverage is too late
       if (ourIsDef) { var sw = S.off; S.off = S.def; S.def = sw; sw = S.offT; S.offT = S.defT; S.defT = sw; }   // a defender who scores: our team is the one returning
       var ry = K.y, sx = K.td ? clamp(110 - ry, 6, 90) : clamp(100 - ry - 12, 8, 60), tcr = K.loose ? 0.5 : 0.9, ter = Math.min(3.0, tcr + 0.25 + ry * 0.024), endR = K.td ? 112.5 : sx + ry;
       var rz = [[0, sx, 26.5], [tcr, sx, 26.5], [tcr + (ter - tcr) * .35, sx + (endR - sx) * .35, 26.5 + 5 * pick([-1, 1])], [tcr + (ter - tcr) * .7, sx + (endR - sx) * .7, 24 + R() * 5], [ter, endR, K.td ? 22 + R() * 8 : 25]];
-      var ret = A(true, rz, true);
+      var ret = A(true, rz, true, 'wr'); ret.role = 'main';
       for (var wi = 0; wi < 4; wi++) { var wy = 21 + wi * 3.4, wx = sx + 8 + wi * 1.4; A(true, [[0, wx, wy], [tcr, wx - 1, wy], [ter, Math.min(109, wx + (endR - sx) * .8), wy + (wi - 1.5) * 1.6]]); }   // the wedge
       [6, 15, 22, 31, 39, 47].forEach(function (cyy, ci) { C(false, sx + 28 + ci * 2, cyy, 0.35 + ci * .05, 11); });   // the coverage team, a step behind
       var kk = A(false, [[0, sx + 40, 26.5], [0.3, sx + 38.5, 26.5], [ter, sx + 20, 26.5]]);
@@ -194,15 +203,17 @@
       if (ry >= 8) { var mr = tcr + (ter - tcr) * .5; P(ret, mr - 0.12, mr + 0.18, 'stiff'); }
       S.texts.push({ t: tcr, s: K.loose ? 'FUMBLE!' : K.punt ? 'PUNT!' : 'KICKOFF!', big: true, until: tcr + 0.7 });
       if (K.td) { tdText(ter + 0.05, K.loose ? 'FUMBLE SIX!' : K.punt ? 'PUNT RETURN TD!' : 'KICK RETURN TD!'); P(ret, ter, 99, 'cheer'); slow(ter - 0.5, ter, 0.5); }
-      else { S.down = { a: ret, t: ter }; S.texts.push({ t: ter + 0.05, s: ry + ' YD RETURN', big: true }); }
+      else { S.down = { a: ret, t: ter }; wrap(ret, ter, ry >= 25); S.texts.push({ t: ter + 0.05, s: ry + ' YD RETURN', big: true }); }
       S.end = ter + (K.td ? 1.5 : 0.9);
     } else {   // sack or fumble: the rusher (ours, unless our ball carrier lost it) gets home
       var los4 = K.safe ? 9 : 50, hit = 1.05, rsd = pick([-1, 1]);
-      var carrier = K.off ? A(true, [[0, los4 - 6, 26.5], [0.3, los4 - 4, 26.4], [hit, los4 + 4, 24]], true) : A(true, [[0, los4 - 3, 26.5], [0.5, los4 - 7, 26.5], [hit, los4 - 7.5, 26]]);
+      var carrier = K.off ? A(true, [[0, los4 - 6, 26.5], [0.3, los4 - 4, 26.4], [hit, los4 + 4, 24]], true, 'rb') : A(true, [[0, los4 - 3, 26.5], [0.5, los4 - 7, 26.5], [hit, los4 - 7.5, 26]], false, 'qb');
+      if (K.off) carrier.role = 'main';
       var hc = at(carrier.p, hit);
       line(los4, 0.8);
       var rush = A(false, K.off ? [[0, los4 + 7, 21], [hit, hc.x + 0.6, hc.y - 0.6]] : [[0, los4 + 1, 26.5 + 5 * rsd], [0.4, los4 - 1, 26 + 4.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]], ourIsDef && K.k === 'sack');
       S.down = { a: carrier, t: hit }; slow(hit - 0.25, hit + 0.3, 0.5);
+      P(rush, hit - 0.3, hit + 0.08, 'dive'); P(rush, hit + 0.08, 99, 'pile'); rush.p.push([hit + 0.45, hc.x - 0.1, hc.y + 0.5]); carrier.p.push([hit + 0.45, hc.x - 0.8, hc.y]);
       if (K.k === 'sack') {
         S.ball = { hold: [[0, 99, carrier]], fly: [] };
         if (K.safe) { S.tdT = hit; S.texts.push({ t: hit, s: 'SAFETY!', big: true, flash: true }); P(rush, hit + 0.2, 99, 'cheer'); S.end = hit + 1.9; }
@@ -276,7 +287,13 @@
     return { cv: cv, X: X, Y: Y };
   }
 
-  var SKIN = ['#8d5524', '#c68642', '#e0ac69', '#5c3a1e', '#a86b3c', '#f1c27d'];
+  var SKIN = ['#f0c8a0', '#e0ac69', '#c68642', '#a86b3c', '#8d5524', '#5c3a1e'];   // lightest to darkest, the index data/skin.json uses
+  var NUMS = { qb: [1, 19], rb: [20, 39], wr: [10, 19, 80, 89], te: [80, 89, 40, 49], ol: [60, 79], dl: [90, 99, 70, 79], lb: [50, 59, 40, 49], db: [20, 39, 40, 49], k: [1, 19] };
+  function numFor(pos, o, used, r) {   // a number that fits the position, not worn twice on a team
+    var rg = NUMS[pos] || NUMS.wr, n, tries = 0;
+    do { var k = Math.floor(r() * (rg.length / 2)) * 2; n = rg[k] + Math.floor(r() * (rg[k + 1] - rg[k] + 1)); } while (used[n] && ++tries < 12);
+    used[n] = 1; return n;
+  }
   var DIG = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 3, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7] };
   function shade(hex, k) {   // darker (k < 1) or lighter (k > 1)
     var n = parseInt(hex.slice(1, 7), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(function (v) { return Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))); });
@@ -287,8 +304,10 @@
     var R = function (c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
     R('#00000040', -6, -1, 12, 3); R('#00000030', -4, 1, 8, 1);   // shadow
     if (pose === 'cheer') y -= Math.round(Math.abs(Math.sin(t * 9)) * 3);   // a hop
-    if (pose === 'down') {   // tackled: flat on the grass, helmet first
+    if (pose === 'down' || pose === 'dive' || pose === 'pile') {   // tackled: flat on the grass, helmet first (a tackler launches off the ground, then lies across the carrier)
+      if (pose === 'dive') y -= 5; else if (pose === 'pile') y -= 3;
       R(k.pants, -5 * dir - (dir < 0 ? 3 : 0), -4, 5, 3); R(k.shirt, -1 + (dir < 0 ? -2 : 0), -5, 6, 4); R(k.helmet, dir > 0 ? 5 : -8, -5, 4, 4); R('#111111', dir > 0 ? -9 : 6, -3, 3, 2);
+      if (pose === 'dive') R(k.skin, dir > 0 ? 9 : -12, -4, 3, 1);   // arms reaching to wrap up
       return;
     }
     var f = pose === 'run' || pose === 'stiff' ? Math.floor(t * 12) % 2 : 0, lo = pose === 'set' ? 3 : 0;
@@ -334,7 +353,12 @@
       var p = where(S, a, t);
       if (!a.kit) {
         var tm = a.o ? S.offT : S.defT, pc = a.o ? S.off : S.def, home = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : a.o ? '#e6e6e6' : pc[0];
-        a.kit = { shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[(i * 7 + 3) % SKIN.length], no: [12, 81, 55, 64, 72, 77, 61, 88, 11, 26, 94, 52, 21, 33, 24, 98, 90, 50, 31, 43, 23, 8][i % 22], logo: LOGOS[tm] };
+        if (!S.rn) S.rn = rng(hash(S.offT + S.defT + 'k')), S.used = { t: {}, f: {} };
+        var who = a.role && S.hud && S.hud.ppl && S.hud.ppl[a.role] || {}, rr = S.rn;
+        var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
+        var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
+        if (who.no != null) S.used[a.o ? 't' : 'f'][who.no] = 1;
+        a.kit = { shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm] };
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv };
     }).sort(function (u, v) { return u.y - v.y; });

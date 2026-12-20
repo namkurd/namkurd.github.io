@@ -121,6 +121,9 @@ jobs:
           pip install pillow
           python3 tools/build_players_slim.py
           python3 tools/build_avatars.py
+      - name: "Skin tones for the recap's pixel replay (new players only)"
+        continue-on-error: true
+        run: python3 tools/build_skin.py --max 600
       - name: "Management grades"
         continue-on-error: true
         run: python3 tools/build_grades.py --rb recordbook
