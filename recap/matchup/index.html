@@ -346,6 +346,7 @@
     week = w; $('cwk').textContent = 'Week ' + w; $('cst').textContent = 'Loading week ' + w + '\u2026'; $('go').disabled = true;
     return Promise.all([get(SLR + 'wp_timeline/week_' + w + '.json'), get(SLR + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w)]).then(function (r) {
       TL = r[0]; CL = r[1].clips || {};
+      Object.keys(TL.g || {}).forEach(wxLoad);
       var by = {};
       r[2].forEach(function (x) { if (x.matchup_id == null) return; (by[x.matchup_id] = by[x.matchup_id] || []).push(x); });
       matchups = Object.keys(by).map(function (k) { var p = by[k].sort(function (a, b) { return a.roster_id - b.roster_id; }); return { id: +k, a: p[0], b: p[1] }; }).filter(function (m) { return m.a && m.b; });
@@ -625,6 +626,35 @@
     });
     return hit[0] || null;
   }
+  // stadiums (lat, lon, roof: 0 open / 1 dome or canopy / 2 retractable, turf: 1 artificial). Hand-built from memory, so approximate; surfaces change.
+  var STAD = { ARI: [33.53, -112.26, 2, 0], ATL: [33.755, -84.40, 2, 1], BAL: [39.278, -76.623, 0, 0], BUF: [42.774, -78.787, 0, 1], CAR: [35.226, -80.853, 0, 0], CHI: [41.862, -87.617, 0, 0], CIN: [39.095, -84.516, 0, 1], CLE: [41.506, -81.70, 0, 0],
+    DAL: [32.748, -97.093, 2, 1], DEN: [39.744, -105.02, 0, 0], DET: [42.34, -83.046, 1, 1], GB: [44.501, -88.062, 0, 0], HOU: [29.685, -95.411, 2, 1], IND: [39.76, -86.164, 2, 1], JAX: [30.324, -81.637, 0, 0], KC: [39.049, -94.484, 0, 0],
+    LV: [36.091, -115.184, 1, 0], LAC: [33.953, -118.339, 1, 1], LAR: [33.953, -118.339, 1, 1], MIA: [25.958, -80.239, 0, 0], MIN: [44.974, -93.258, 1, 1], NE: [42.091, -71.264, 0, 1], NO: [29.951, -90.081, 1, 1], NYG: [40.813, -74.074, 0, 1],
+    NYJ: [40.813, -74.074, 0, 1], PHI: [39.901, -75.168, 0, 0], PIT: [40.447, -80.016, 0, 0], SF: [37.403, -121.97, 0, 0], SEA: [47.595, -122.332, 0, 1], TB: [27.976, -82.503, 0, 0], TEN: [36.166, -86.771, 0, 0], WAS: [38.908, -76.864, 0, 0] };
+  var WXC = {}, WXQ = new URLSearchParams(location.search).get('wx');   // ?wx=rain|snow|fog|storm|night|dome|turf|wind|clear forces a look, to preview
+  function wxKind(c, pr, sn) { return c >= 95 ? 'storm' : (sn > 0 || (c >= 71 && c <= 77) || c === 85 || c === 86) ? 'snow' : (pr > 0.2 || (c >= 51 && c <= 67) || (c >= 80 && c <= 82)) ? 'rain' : (c === 45 || c === 48) ? 'fog' : c === 3 ? 'cloud' : 'clear'; }
+  function wxFor(game) {
+    var home = (game || '').split('@')[1], st = STAD[home]; if (!st) return null;
+    var w = WXC[game] || {}, o = { k: w.k || 'clear', t: w.t, w: w.w, n: !!w.n, dir: w.dir || 1, turf: !!st[3], dome: st[2] === 1 || (st[2] === 2 && (!w.k || w.k === 'rain' || w.k === 'storm' || w.t < 10 || w.t > 31)) };
+    if (!w.k && st[2] === 2) o.dome = true;
+    if (WXQ) { o.src = 'preview'; if (WXQ === 'dome') o.dome = true; else if (WXQ === 'turf') o.turf = true; else if (WXQ === 'night') o.n = true, o.dome = false; else if (WXQ === 'wind') o.w = 40, o.dome = false; else o.k = WXQ, o.dome = false, o.t = WXQ === 'snow' ? -3 : 12; }
+    return o;
+  }
+  function wxLoad(game) {   // the conditions at kickoff + 90 minutes, from Open-Meteo (free, no key); cached per game
+    var home = (game || '').split('@')[1], st = STAD[home], k0 = TL && TL.g && TL.g[game] && TL.g[game].clk && TL.g[game].clk[0]; if (!st || !k0 || WXC[game] != null) return;
+    var ko = TL.t0 + k0[0] * 1000 + 5400000, d = new Date(ko), day = d.toISOString().slice(0, 10), key = 'wx2:' + game + ':' + day;
+    try { var c = JSON.parse(localStorage.getItem(key) || 'null'); if (c) { WXC[game] = c; return; } } catch (e) {}
+    WXC[game] = {};
+    var q = '?latitude=' + st[0] + '&longitude=' + st[1] + '&hourly=temperature_2m,precipitation,snowfall,weather_code,wind_speed_10m,wind_direction_10m,is_day&start_date=' + day + '&end_date=' + day + '&timezone=UTC';
+    function use(j) {
+      var H = j && j.hourly; if (!H || !H.time) throw 0; var hr = d.getUTCHours(), i = Math.min(H.time.length - 1, hr);
+      var r = { k: wxKind(H.weather_code[i], H.precipitation[i], H.snowfall[i]), t: H.temperature_2m[i], w: H.wind_speed_10m[i], n: !H.is_day[i], dir: Math.cos((H.wind_direction_10m[i] || 0) * Math.PI / 180) >= 0 ? 1 : -1 };
+      WXC[game] = r; try { localStorage.setItem(key, JSON.stringify(r)); } catch (e) {}
+    }
+    fetch('https://api.open-meteo.com/v1/forecast' + q).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(use).catch(function () {
+      return fetch('https://archive-api.open-meteo.com/v1/archive' + q).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(use);
+    }).catch(function () {});
+  }
   function retroOf(m, force) {   // force: the clip would not play, so the pixel replay stands in for it
     if (!window.DTFRetro || m.group || m.clips.length && !force) return null;
     var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
@@ -634,7 +664,7 @@
     var rl0 = realOf(p, g.game), ppl = { main: one(p), mate: one(mate) };
     if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = { no: PXN[x[0]], skin: PXS[x[0]], ht: (PXB[x[0]] || [])[0], wt: (PXB[x[0]] || [])[1] }; });   // the players who really made the tackle wear their own numbers
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
+    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, wx: wxFor(g.game), real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', sc: fantasyBar(m), l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
   function cardOrRetro(i) { var sc = retroOf(seq[i].m, true); if (sc) retroPlay(i, sc); else asCard(i); }   // a clip that will not play: the pixel replay, or just the card
   function retroPlay(i, sc) {

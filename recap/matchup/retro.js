@@ -626,8 +626,11 @@
   function field(S) {
     var fw = Math.ceil(130 * SX), fh = Math.ceil((53.3 + 2 * M) * SY), cv = document.createElement('canvas'); cv.width = fw; cv.height = fh;
     var g = cv.getContext('2d'), X = function (x) { return Math.round((x + 5) * SX); }, Y = function (y) { return Math.round((y + M) * SY); };
-    g.fillStyle = '#3f7a2e'; g.fillRect(0, 0, fw, fh);
-    for (var yd = 0; yd < 120; yd += 5) { g.fillStyle = (yd / 5) % 2 ? '#5d9c3f' : '#67a848'; g.fillRect(X(yd), Y(0), X(yd + 5) - X(yd), Y(53.3) - Y(0)); }
+    var WX = S.hud && S.hud.wx || {}, TURF = !!WX.turf, SNOW = WX.k === 'snow';
+    g.fillStyle = TURF ? '#2f6e32' : '#3f7a2e'; g.fillRect(0, 0, fw, fh);
+    for (var yd = 0; yd < 120; yd += 5) {   // grass is mown in wide light and dark bands; artificial turf is flatter, with a finer weave
+      g.fillStyle = TURF ? ((yd / 5) % 2 ? '#3f8a3f' : '#46934a') : (yd / 5) % 2 ? '#5d9c3f' : '#67a848'; g.fillRect(X(yd), Y(0), X(yd + 5) - X(yd), Y(53.3) - Y(0)); }
+    if (TURF) { g.fillStyle = '#00000012'; for (var ty0 = Y(0); ty0 < Y(53.3); ty0 += 3) g.fillRect(X(0), ty0, X(120) - X(0), 1); g.fillStyle = '#ffffff10'; for (var tx0 = X(0); tx0 < X(120); tx0 += 24) g.fillRect(tx0, Y(0), 1, Y(53.3) - Y(0)); }
     [[0, S.off], [110, S.def]].forEach(function (z) {   // end zones, with diagonal stripes
       g.fillStyle = z[1][0]; g.fillRect(X(z[0]), Y(0), X(z[0] + 10) - X(z[0]), Y(53.3) - Y(0));
       var x0 = X(z[0]), w = X(z[0] + 10) - x0, h = Y(53.3) - Y(0);
@@ -646,11 +649,18 @@
     for (yd = 10; yd <= 110; yd += 5) g.fillRect(X(yd), Y(0), yd % 10 ? 1 : 2, Y(53.3) - Y(0));
     for (yd = 11; yd < 110; yd++) if (yd % 5) [[0.5, 2], [23.3, 3], [29.4, 3], [52.5, 2]].forEach(function (h) { g.fillRect(X(yd), Y(h[0]), 1, h[1]); });
     [35, 85].forEach(function (q) { var L = S.home && LOGOS[S.home]; if (L && L.ok) { var im = chunky(L, 14, 2); g.globalAlpha = .5; g.drawImage(im, X(q) - im.width / 2, Y(26.65) - im.height / 2); g.globalAlpha = 1; } });   // the home team's small logos on the 25s
+    if (SNOW) {   // snow: a thin white cover with the lines showing through, drifted thicker toward the sidelines
+      g.fillStyle = '#f2f6ff90'; var sr0 = 3; function sq() { sr0 = (sr0 * 16807) % 2147483647; return sr0 / 2147483647; }
+      for (var sy = Y(0) - 3; sy < Y(53.3) + 3; sy += 2) for (var sx = X(0) - 4; sx < X(120) + 4; sx += 2) { var edge = Math.min(sy - Y(0), Y(53.3) - sy); if (sq() < (edge < 10 ? .3 : .09)) g.fillRect(sx, sy, 2, 2); }
+      g.fillStyle = '#dfe8f855'; g.fillRect(X(0) - 6, Y(0) - 7, X(120) - X(0) + 12, 5); g.fillRect(X(0) - 6, Y(53.3) + 3, X(120) - X(0) + 12, 5);
+    }
     var HC = colors(S.home || S.offT), VC = colors(S.vis || S.defT);
     [[0, VC], [1, HC]].forEach(function (z) {   // the benches: the visitors on the far sideline, the home team on the near one, the same whichever way the ball is going
       var zi = z[0], br = 5 + zi; function bq() { br = (br * 16807) % 2147483647; return br / 2147483647; }
       [[22, 46], [74, 98]].forEach(function (rg) { var yy = zi ? Y(54.1) : Y(-1.3); g.fillStyle = '#1a1a22'; g.fillRect(X(rg[0]), yy, X(rg[1]) - X(rg[0]), 3);
-        for (var bx = rg[0]; bx < rg[1]; bx += 1.1) { g.fillStyle = bq() < .7 ? z[1][0] : z[1][1] || '#ddd'; g.fillRect(X(bx), yy, 3, 3); g.fillStyle = '#d9a77a'; g.fillRect(X(bx), yy - 1, 3, 1); } });
+        for (var bx = rg[0]; bx < rg[1]; bx += 1.1) { var sk0 = bq(); g.fillStyle = sk0 < .7 ? z[1][0] : z[1][1] || '#ddd'; g.fillRect(X(bx), yy, 3, 3); g.fillStyle = '#d9a77a'; g.fillRect(X(bx), yy - 1, 3, 1);
+          if (bq() < .45) { g.fillStyle = z[1][0]; g.fillRect(X(bx), yy - 4, 3, 2); g.fillStyle = '#d9a77a'; g.fillRect(X(bx) + 1, yy - 2, 1, 1); } } });   // some of the bench are up on their feet
+      var cy = zi ? Y(54.1) + 3 : Y(-1.3) - 5; g.fillStyle = '#111'; g.fillRect(X(58), cy, 4, 4); g.fillStyle = '#f4f4ee'; g.fillRect(X(58), cy - 1, 4, 1);   // the head coach on the sideline, headset and white cap
     });
     // yard numbers, read from the sidelines (turned on their side) like painted ones
     for (yd = 20; yd <= 100; yd += 10) {
@@ -660,7 +670,8 @@
     }
     // the stands: a dark wall and rows of fans in both sidelines' margins
     [[0, Y(-1.4)], [Y(54.7), fh]].forEach(function (z, zi) {
-      g.fillStyle = '#16161f'; g.fillRect(0, z[0], fw, z[1] - z[0]);
+      g.fillStyle = WX.dome ? '#232a3c' : '#16161f'; g.fillRect(0, z[0], fw, z[1] - z[0]);
+      if (WX.dome) { g.fillStyle = '#ffffff14'; for (var rx = 0; rx < fw; rx += 18) g.fillRect(rx, z[0], 1, z[1] - z[0]); g.fillStyle = '#ffd23f40'; g.fillRect(0, zi ? z[0] + 2 : z[1] - 5, fw, 1); }   // under a roof: steel ribs and a ribbon board
       var sr = 11; function q() { sr = (sr * 16807) % 2147483647; return sr / 2147483647; }
       for (var yy = z[0] + 2; yy < z[1] - 3; yy += 5) for (var xx = 0; xx < fw; xx += 4) { if (q() < .85) { g.fillStyle = q() < .55 ? (q() < .7 ? HC[0] : HC[1] || '#ddd') : STANDS[Math.floor(q() * STANDS.length)]; g.fillRect(xx, yy, 3, 2); g.fillStyle = '#d9a77a'; g.fillRect(xx, yy - 1, 3, 1); } }
       g.fillStyle = zi ? '#00000055' : '#00000033'; g.fillRect(0, zi ? z[0] : z[1] - 3, fw, 3);
@@ -853,6 +864,40 @@
     if (S.intro + t < 0.12) { g.fillStyle = '#ffffffcc'; g.fillRect(0, HH, W, H - HH - 11); }   // the board snaps on
     if (t > -0.4) text(g, 'HUT!', W - 30, by + bh - 12, 2, Math.floor(t * 10) % 2 ? '#ffffff' : '#ffd23f', true);
   }
+
+  // the weather and the building: night lights, a roof overhead, rain, snow, fog, wind, all from the real conditions at kickoff (hud.wx)
+  function weather(g, S, t, HH) {
+    var wx = S.hud && S.hud.wx; if (!wx) return;
+    var y0 = HH, y1 = H - 11, h = y1 - y0, k = wx.k || 'clear', i, x, y, u;
+    if (wx.dome) { g.fillStyle = 'rgba(255,248,225,0.05)'; g.fillRect(0, y0, W, h); }
+    else if (k === 'clear' && !wx.n) { g.fillStyle = 'rgba(255,226,150,0.06)'; g.fillRect(0, y0, W, h); }
+    else if (k === 'cloud' || k === 'rain' || k === 'storm' || k === 'snow') { g.fillStyle = wx.n ? 'rgba(0,0,0,0)' : 'rgba(110,122,146,0.15)'; g.fillRect(0, y0, W, h); }
+    if (wx.n && !wx.dome) {   // under the lights: the field dims and a pool of light stays over the action
+      if (!S.nightImg) { var nc = document.createElement('canvas'); nc.width = W; nc.height = h; var ng = nc.getContext('2d'); ng.fillStyle = 'rgba(6,12,44,0.42)'; ng.fillRect(0, 0, W, h);
+        ng.globalCompositeOperation = 'destination-out'; var gr = ng.createRadialGradient(W / 2, h / 2, 14, W / 2, h / 2, W * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ng.fillStyle = gr; ng.fillRect(0, 0, W, h); S.nightImg = nc; }
+      g.drawImage(S.nightImg, 0, y0);
+      [[6, y0 + 2], [W - 6, y0 + 2], [6, y1 - 3], [W - 6, y1 - 3]].forEach(function (L, li) { var fl = 0.5 + 0.5 * Math.sin(t * 1.3 + li * 1.7); g.fillStyle = 'rgba(255,255,230,' + (0.55 + 0.25 * fl).toFixed(2) + ')'; g.fillRect(L[0] - 1, L[1] - 1, 3, 3); g.fillStyle = 'rgba(255,255,235,0.16)'; g.fillRect(L[0] - 3, L[1] - 3, 7, 7); });   // the light towers
+    }
+    var sl = Math.max(-1.6, Math.min(1.6, (wx.w || 0) / 22)) * (wx.dir || 1);
+    if (k === 'rain' || k === 'storm') {
+      g.fillStyle = 'rgba(14,24,48,0.2)'; g.fillRect(0, y0, W, h);
+      g.fillStyle = 'rgba(190,210,255,0.55)';
+      for (i = 0; i < (k === 'storm' ? 200 : 140); i++) { u = (t * 2.3 + i * 0.6180339) % 1; x = (i * 53) % (W + 40) - 20 + u * h * sl * 0.5; y = y0 + u * h; g.fillRect(Math.round(x), Math.round(y), 1, 3 + (i % 3)); if (i % 7 === 0) { g.fillStyle = 'rgba(210,225,255,0.5)'; g.fillRect(Math.round(x) - 1, y1 - 2 - (i % 5) * 3, 3, 1); g.fillStyle = 'rgba(190,210,255,0.55)'; } }
+      if (k === 'storm') { var fl2 = (t * 0.4) % 1; if (fl2 < 0.04 || (fl2 > 0.09 && fl2 < 0.11)) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, 0, W, H); } }
+    } else if (k === 'snow') {
+      g.fillStyle = 'rgba(214,226,255,0.1)'; g.fillRect(0, y0, W, h);
+      g.fillStyle = '#ffffff';
+      for (i = 0; i < 90; i++) { u = (t * (0.28 + (i % 4) * 0.07) + i * 0.381966) % 1; x = (i * 71) % W + Math.sin(t * 1.6 + i) * 4 + u * 30 * sl; y = y0 + u * h; var sz = i % 5 === 0 ? 2 : 1; g.fillRect(((Math.round(x) % W) + W) % W, Math.round(y), sz, sz); }
+    } else if (k === 'fog') {
+      g.fillStyle = 'rgba(205,212,220,0.32)'; g.fillRect(0, y0, W, h);
+      for (i = 0; i < 5; i++) { x = ((t * (4 + i) + i * 61) % (W + 120)) - 60; g.fillStyle = 'rgba(225,230,236,0.18)'; g.fillRect(Math.round(x), y0 + i * (h / 5), 120, 12); }
+    }
+    if ((wx.w || 0) >= 28 && k !== 'snow') { g.fillStyle = 'rgba(240,240,240,0.4)'; for (i = 0; i < 14; i++) { u = (t * 1.6 + i * 0.37) % 1; x = (u * (W + 60) - 30) * (sl >= 0 ? 1 : -1) + (sl >= 0 ? 0 : W); y = y0 + (i * 37) % h; g.fillRect(Math.round(x), y, 5 + i % 4, 1); } }   // gusts: streaks and flying bits
+    if (k === 'clear' && !wx.n && !wx.dome) { g.fillStyle = 'rgba(255,240,170,0.07)'; g.beginPath(); g.moveTo(W - 70, y0); g.lineTo(W - 30, y0); g.lineTo(W - 120, y1); g.lineTo(W - 190, y1); g.closePath(); g.fill(); }
+    // a small tag with the conditions
+    var tag = (wx.dome ? 'INDOORS' : (({ clear: wx.n ? 'CLEAR NIGHT' : 'SUNNY', cloud: 'OVERCAST', rain: 'RAIN', storm: 'STORM', snow: 'SNOW', fog: 'FOG' })[k] || '')) + (wx.t != null && !wx.dome ? ' ' + Math.round(wx.t * 9 / 5 + 32) + 'F' : '') + ((wx.w || 0) >= 20 && !wx.dome ? ' WIND ' + Math.round(wx.w * 0.621) : '') + (wx.turf ? '' : '');
+    if (tag) { var tw = tag.length * 6 + 4; g.fillStyle = '#0a0a12b0'; g.fillRect(3, y1 - 10, tw, 9); text(g, tag, 5, y1 - 8, 1, wx.dome ? '#ffd23f' : '#bfe0ff', false, true); }
+  }
   function draw(g, S, t) {
     var HH = S.hud && S.hud.sc ? 22 : 12, F, b, X, Y;
     if (t < 0) drawBoard(g, S, t);
@@ -953,6 +998,7 @@
     if (S.hud && S.hud.cap) { g.fillStyle = '#0a0a12e8'; g.fillRect(0, H - 11, W, 11); g.fillStyle = '#ffd23f'; g.fillRect(0, H - 11, W, 1); var wh = S.hud.who ? String(S.hud.who).toUpperCase().slice(0, 9) : '', ww = wh ? wh.length * 6 + 7 : 0;
       if (wh) { g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(0, H - 10, ww, 10); text(g, wh, 4, H - 8, 1, '#ffffff', false, false); }
       text(g, S.hud.cap.slice(0, Math.floor((W - ww - 8) / 6)), ww + 4, H - 8, 1, '#ffffff', false, true); }   // who and what
+    if (t >= 0) weather(g, S, t, HH);
     // a replay tag, scanlines and a vignette: the old arcade look
     if (t >= 0 && Math.floor(t * 2) % 2 === 0 && t < S.end) { g.fillStyle = '#d62828'; g.fillRect(W - 40, HH + 3, 37, 9); text(g, 'REPLAY', W - 38, HH + 5, 1, '#ffffff', false, true); }
     g.fillStyle = '#00000020'; for (var sl = 1; sl < H; sl += 2) g.fillRect(0, sl, W, 1);
