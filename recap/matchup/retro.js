@@ -1059,7 +1059,8 @@
       if (lk.hair === 'long') {
         F(hc, hb - 2, hh, 3, 4); F(hc, hb - 2 + g2, hh + 4, 3, 4); F(hc, hb - 2 + fl, hh + 8, 3, 3); F(hc, hb - 3 + fl * 1.4, hh + 11, 2, 2);   // a sheet of hair from under the helmet down to the pads
         F(hi, hb - 2, hh + 1, 1, 3); F(hi, hb - 2 + g2, hh + 5, 1, 2); F(lw, hb, hh + 1, 1, 4); F(lw, hb + g2, hh + 5, 1, 3); F(lw, hb - 1 + fl, hh + 9, 1, 2);
-      } else {   // dreads: separate locks of different lengths with a light tip
+      } else {   // dreads: separate locks of different lengths with a light tip, hanging from under the helmet's bottom edge rather than out of its back
+        hh += 3;
         [[1, 4, 0], [0, 6, .25], [-1, 5, .55], [-2, 6, .85], [-3, 4, 1.15]].forEach(function (L2, li) {   // dreads: five short cords side by side, each twisted (light and dark every other pixel) with a lighter tip, the back ones swinging most
           var lx0 = hb + L2[0] + Math.round((g2 + fl * .6) * L2[2]), c0 = li % 2 ? lw : hc;
           for (var dy = 0; dy < L2[1]; dy++) F((dy + li) % 2 ? c0 : shade(c0, 1.1), lx0 + (dy > 3 ? Math.round(fl * L2[2] * .4) : 0), hh + dy, 1, 1);
