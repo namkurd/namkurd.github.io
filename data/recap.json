@@ -1411,6 +1411,11 @@
       "s": 0,
       "e": 15
      },
+     "alt": {
+      "id": "ltgutt3b5II",
+      "s": 88,
+      "e": 108.5
+     },
      "et": "Sun 1:30 PM",
      "sit": {
       "team": "CHI",
@@ -2823,5 +2828,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=14",
- "generatedAt": "2026-12-20T13:35:46Z"
+ "generatedAt": "2026-12-20T18:40:12Z"
 }
