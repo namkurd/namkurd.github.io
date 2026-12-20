@@ -8,7 +8,7 @@ and merges them per player per week. Output {"p": {sleeper_id: ["<run-length enc
 Week chars: R injured reserve  P PUP/NFI  S suspended  O ruled Out  I inactive on game day  D Doubtful  Q Questionable  . active, no flag
 (priority R > P > S > O > I > D > Q). Unnamed out/IR stretches borrow the nearest report within two weeks; data/inj_overrides.json holds hand-checked body parts for the rest. Regular season only. Usage: build_injury_history.py [first_season [last_season]]
        build_injury_history.py --refresh [hours]   # the hourly feed job: rebuild only the current season, and only when its file is older than that (default 20 h)"""
-import csv, io, json, os, sys, time, urllib.request, collections
+import csv, io, json, os, sys, time, urllib.request
 
 HUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(HUB, 'data', 'inj')

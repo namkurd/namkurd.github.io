@@ -31,32 +31,6 @@ def pct(x):
     return None if x is None else int(round(x))
 
 
-# ---------------------------------------------------------------- standings
-def standings_move(hist, week):
-    """Rank and Rumbles before and after `week` (the cumulative Rumbles of the weeks completed, ties broken by points scored)."""
-    names = {int(r['roster_id']): r['manager'] for r in hist['standings']}
-    weekly = hist['weekly']
-
-    def table(upto):
-        tot = {rid: [0, 0.0] for rid in names}
-        for w in range(1, upto + 1):
-            for rid, d in (weekly.get(str(w)) or {}).items():
-                rid = int(rid)
-                if rid in tot:
-                    tot[rid][0] += d.get('rumbles', 0)
-                    tot[rid][1] += d.get('points', 0)
-        order = sorted(tot, key=lambda r: (-tot[r][0], -tot[r][1]))
-        return {r: (i + 1, tot[r][0]) for i, r in enumerate(order)}
-    before, after = table(week - 1), table(week)
-    rows = []
-    for rid, (rk, rb) in after.items():
-        pk, pb = before[rid]
-        wk = (weekly.get(str(week)) or {}).get(str(rid)) or {}
-        rows.append({'m': names[rid], 'rank': rk, 'prev': pk, 'rumbles': rb, 'gain': wk.get('rumbles', 0), 'pts': wk.get('points')})
-    rows.sort(key=lambda r: r['rank'])
-    return rows
-
-
 # ---------------------------------------------------------------- segments
 def chart_for(p):
     """The head-to-head's win-probability curve (data/wpcharts.json, from Rumble Central) turned to the play-maker's side, and where the play sits on it."""
@@ -485,7 +459,7 @@ def build(week, src, asof):
     plays = [p for p in (tp.get('weeks') or {}).get(str(week), []) if p.get('clip')]
     plays.sort(key=lambda p: -p['swing'])
     weekly = (hist['weekly'].get(str(week)) or {})
-    segs, used = [], set()
+    segs = []
 
     # ---- the week's real head-to-head games
     games, seen = [], set()
@@ -666,11 +640,6 @@ def build(week, src, asof):
         print('lifetime: %s' % e, file=sys.stderr)
     if life:
         segs.append({'type': 'lifetime', 'dur': 7 if len(life) < 4 else 9, 'title': 'Lifetime standings', 'items': life[:5]})
-
-    # ---- standings, toward the end; longer when the table moved
-    st = standings_move(hist, week)
-    moved = sum(1 for r in st if r['rank'] != r['prev'])
-    big = max((abs(r['prev'] - r['rank']) for r in st), default=0)
 
     # ---- the playoff race (data/race.json, read out of Rumble Central by tools/build_race.py)
     race = load('data/race.json')

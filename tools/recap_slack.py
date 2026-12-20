@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Reads the comment of the week (the message with the most reactions in the public channels) for the recap. Read-only: nothing is ever posted to
 Slack from this repo. Needs channels:read and channels:history. Used by build_recap.py."""
-import os, re, sys, time
+import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from build_slack import Slack, SKIP_SUBTYPES, HUB
+from build_slack import SKIP_SUBTYPES
 
 
 IGNORE = {'book'}   # reactions that do not count towards the comment of the week
