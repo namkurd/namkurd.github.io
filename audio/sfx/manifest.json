@@ -7,21 +7,26 @@
   ],
   "pick": [
    "intercepted.mp3",
-   "interception.mp3"
+   "interception.mp3",
+   "idea_interception.mp3"
   ],
   "pickSix": [
    "cant_believe.mp3",
    "interception.mp3"
   ],
   "sack": [
+   "sack.mp3",
    "lose_a_guy_sack.mp3",
    "defense.mp3"
   ],
   "safety": [
    "defense.mp3"
   ],
-  "fg": [],
+  "fg": [
+   "field_goal_good.mp3"
+  ],
   "fgLong": [
+   "field_goal_good.mp3",
    "cant_believe.mp3"
   ],
   "raiders": [
@@ -49,7 +54,6 @@
   ],
   "whoop": [],
   "bigGain": [
-   "go_all_the_way.mp3",
    "cant_believe.mp3",
    "great_play.mp3"
   ],
@@ -64,6 +68,15 @@
   ],
   "firstDown": [
    "huge_first_down.mp3"
+  ],
+  "fgMiss": [
+   "field_goal_miss.mp3"
+  ],
+  "tdRunMid": [
+   "rumble_stumble.mp3"
+  ],
+  "runEffort": [
+   "effort_run.mp3"
   ]
  }
 }

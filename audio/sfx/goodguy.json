@@ -1,4 +1,10 @@
 {
- "_note": "Sleeper player ids (or names) who get the sarcastic 'great guy' clip on a big play. Kept by hand; only add someone whose conviction or serious public accusation you have checked.",
- "players": []
+ "_note": "Players who get the sarcastic 'great guy' clip on a big play (Sleeper id or full name). Kept by hand; the league owner picks the list.",
+ "players": [
+  "Puka Nacua",
+  "Rashee Rice",
+  "Tyreek Hill",
+  "Deshaun Watson",
+  "Josh Jacobs"
+ ]
 }

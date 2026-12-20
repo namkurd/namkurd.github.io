@@ -99,6 +99,14 @@
 
   // ---- a 5x5 pixel font (rows of 5 bits, 16 = left)
   var FONT = { A: [14, 17, 31, 17, 17], B: [30, 17, 30, 17, 30], C: [15, 16, 16, 16, 15], D: [30, 17, 17, 17, 30], E: [31, 16, 30, 16, 31], F: [31, 16, 30, 16, 16], G: [15, 16, 19, 17, 15], H: [17, 17, 31, 17, 17], I: [31, 4, 4, 4, 31], J: [7, 2, 2, 18, 12], K: [18, 20, 24, 20, 18], L: [16, 16, 16, 16, 31], M: [17, 27, 21, 17, 17], N: [17, 25, 21, 19, 17], O: [14, 17, 17, 17, 14], P: [30, 17, 30, 16, 16], Q: [14, 17, 21, 18, 13], R: [30, 17, 30, 18, 17], S: [15, 16, 14, 1, 30], T: [31, 4, 4, 4, 4], U: [17, 17, 17, 17, 14], V: [17, 17, 17, 10, 4], W: [17, 17, 21, 27, 17], X: [17, 10, 4, 10, 17], Y: [17, 10, 4, 4, 4], Z: [31, 2, 4, 8, 31], 0: [14, 19, 21, 25, 14], 1: [4, 12, 4, 4, 14], 2: [30, 1, 14, 16, 31], 3: [30, 1, 6, 1, 30], 4: [18, 18, 31, 2, 2], 5: [31, 16, 30, 1, 30], 6: [14, 16, 30, 17, 14], 7: [31, 1, 2, 4, 4], 8: [14, 17, 14, 17, 14], 9: [14, 17, 15, 1, 14], '!': [4, 4, 4, 0, 4], "'": [4, 4, 0, 0, 0], '-': [0, 0, 14, 0, 0], '+': [0, 4, 14, 4, 0], '.': [0, 0, 0, 0, 4], ' ': [0, 0, 0, 0, 0], ':': [0, 4, 0, 4, 0], '@': [14, 17, 23, 22, 15], '&': [12, 18, 13, 18, 13], '%': [25, 26, 4, 11, 19] };
+  function textOutlined(g, s, x, y, k, col) {   // a hard one-pixel outline all round, then the letters: crisp on any background
+    [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]].forEach(function (d) { textAt(g, s, x + d[0], y + d[1], k, '#0a0a12', true); });
+    textAt(g, s, x, y, k, col, true); textAt(g, s, x, y, k, 'rgba(255,255,255,0.35)', true, true);
+  }
+  function textAt(g, s, x, y, k, col, center, topRow) {
+    s = String(s).toUpperCase(); var w = s.length * 6 * k - k; if (center) x = Math.round(x - w / 2); g.fillStyle = col;
+    for (var i = 0; i < s.length; i++) { var gl = FONT[s[i]] || FONT[' ']; for (var r = 0; r < (topRow ? 1 : 5); r++) for (var c = 0; c < 5; c++) if (gl[r] & (16 >> c)) g.fillRect(x + i * 6 * k + c * k, y + r * k, k, topRow ? Math.max(1, k >> 1) : k); }
+  }
   function text(g, s, x, y, k, col, center, flat) {
     s = String(s).toUpperCase(); var w = s.length * 6 * k - k; if (center) x = Math.round(x - w / 2);
     (flat ? [[col, 0]] : [['#000000', k], [col, 0]]).forEach(function (pass) {
@@ -133,7 +141,7 @@
       return { k: 'pass', y: clamp(y || 15, 1, 99), td: true, qb: false };
     }
     if (/blocked/i.test(lab)) return null;
-    if (/field goal/i.test(lab)) return { k: 'fg', y: clamp(y || 35, 18, 66) };
+    if (/field goal/i.test(lab)) return { k: 'fg', y: clamp(y || 35, 18, 66), miss: /missed/i.test(lab) };
     if (/pick-six|interception return TD/i.test(lab)) return { k: 'int', y: clamp(y || 40, 5, 99), td: true };
     if (/interception/i.test(lab)) return { k: 'int', y: 0 };
     if (/-pt (pass|catch)/i.test(lab)) return { k: 'pass', y: 2, td: true, two: true, qb: /pass/i.test(lab) };
@@ -520,16 +528,20 @@
       var kicker = A(true, [[0, spot - 3.5, fy2 - 3], [kt, spot - 0.6, fy2 - 0.3], [kt + 0.3, spot + 0.6, fy2]], !ourIsDef, 'k'); kicker.role = 'main';
       [-5, -3.4, -1.7, 1.7, 3.4, 5].forEach(function (d) { var yy = fy2 + d; A(true, [[0, spot + 6.8, yy]]); A(false, [[0, spot + 8.2, yy + .3], [0.25, spot + 8.2, yy + .3], [kt + 0.3, spot + 7.3, yy]]); });
       A(false, [[0, spot + 8.2, fy2], [0.25, spot + 8.2, fy2], [kt + 0.35, spot + 6, fy2 + 0.3]]); S.los = spot + 7;
-      var fv2 = pick(['clean', 'clean', 'bend', 'doink', 'low']);
+      var fv2 = K.miss ? 'miss' : pick(['clean', 'clean', 'bend', 'doink', 'low']);
       if (fv2 === 'low') fl = fl * 0.82;
       if (fv2 === 'doink') {   // off the upright and through
         var pk = [120, 26.5 - 3.1];
         S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl * 0.8, 6 + K.y * 0.07, null, pk, null, 9], [kt + fl * 0.8, kt + fl * 0.8 + 0.28, 1.4, pk, [123.5, 26.5 + 1.2], 9, 0]], to: [123.5, 27.7], from: [spot, fy2] };
         fl = fl * 0.8 + 0.28; S.texts.push({ t: kt + fl * 0.78, s: 'DOINK!', big: true, until: kt + fl + 0.1 });
+      } else if (fv2 === 'miss') {   // wide of the upright, or off it and out
+        var wide = pick([-1, 1]), off = pick([0, 0, 1]);
+        if (off) { var pk2 = [120, 26.5 + wide * 3.1]; S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl * 0.8, 6 + K.y * 0.07, null, pk2, null, 9], [kt + fl * 0.8, kt + fl * 0.8 + 0.35, 1.2, pk2, [117.5, 26.5 + wide * 5.5], 9, 0]], to: [117.5, 26.5 + wide * 5.5], from: [spot, fy2] }; fl = fl * 0.8 + 0.35; S.texts.push({ t: kt + fl * 0.78, s: 'DOINK!', big: true, until: kt + fl }); }
+        else S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl, 6 + K.y * 0.07, null, [126, 26.5 + wide * 6.5], null, 0, wide * 4]], to: [126, 26.5 + wide * 6.5], from: [spot, fy2] };
       } else S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl, (fv2 === 'low' ? 3.5 : 6) + K.y * 0.07, null, [126, 26.5], null, 0, fv2 === 'bend' ? pick([-3, 3]) : 0]], to: [126, 26.5], from: [spot, fy2] };   // a draw or a fade bends the flight
-      S.posts = true; P(kicker, kt - 0.12, kt + 0.28, 'kick'); P(kicker, kt + 0.28, kt + fl, 'stand'); P(kicker, kt + fl, 99, pick(['cheer', 'cheer', 'point', 'flex'])); slow(kt + 0.15, kt + 0.9, 0.5);
-      S.name = 'FIELD GOAL'; S.key = kicker; S.keyEnd = kt + 0.3;
-      S.tdT = kt + fl + 0.05; S.texts.push({ t: kt + fl + 0.05, s: "IT'S GOOD!", big: true, flash: true });
+      S.posts = true; P(kicker, kt - 0.12, kt + 0.28, 'kick'); P(kicker, kt + 0.28, kt + fl, 'stand'); P(kicker, kt + fl, 99, K.miss ? 'stand' : pick(['cheer', 'cheer', 'point', 'flex'])); slow(kt + 0.15, kt + 0.9, 0.5);
+      S.name = K.miss ? 'FIELD GOAL TRY' : 'FIELD GOAL'; S.key = kicker; S.keyEnd = kt + 0.3;
+      if (K.miss) S.texts.push({ t: kt + fl + 0.05, s: 'NO GOOD!', big: true }); else { S.tdT = kt + fl + 0.05; S.texts.push({ t: kt + fl + 0.05, s: "IT'S GOOD!", big: true, flash: true }); }
       S.end = kt + fl + 1.6; S.kickers = kicker;
     } else if (K.k === 'int') {
       // the defense (ours) picks it off and runs it back left
@@ -1121,7 +1133,7 @@
 
   var STANDS = ['#c43c3c', '#e6c84a', '#3a5fc8', '#dcdcdc', '#7a3fa0', '#3a9a4a'];
   function drawBoard(g, S, t) {   // the play-call board, Tecmo Bowl style: the formation in Xs and Os and the route chalked in as the play is called
-    var HH = S.hud && (S.hud.sc || S.real && S.real.sc) ? 22 : 12, bx = 6, by = HH + 24, bw = W - 12, bh = H - 11 - by - 14;
+    var HH = S.hud && S.hud.sc ? 22 : 12, bx = 6, by = HH + 24, bw = W - 12, bh = H - 11 - by - 14;
     g.fillStyle = '#0b2f1d'; g.fillRect(0, HH, W, H - HH - 11); g.fillStyle = '#12432a'; for (var i = 0; i < W; i += 16) g.fillRect(i, HH, 8, H - HH - 11);
     text(g, S.name || 'PLAY', W / 2, HH + 4, 1, '#ffffff', true);
     if (S.offT && S.defT) { var hb = Math.round((S.intro + t) < 0.3 ? 0 : 0); g.imageSmoothingEnabled = false; [[S.offT, 6, 1], [S.defT, W - 6 - 40, -1]].forEach(function (hq) { var hi = helmetIcon(hq[0]); g.save(); if (hq[2] < 0) { g.translate(hq[1] + 40, 0); g.scale(-1, 1); g.drawImage(hi, 0, HH + 2, 40, 36); } else g.drawImage(hi, hq[1], HH + 2, 40, 36); g.restore(); }); }   // both teams' helmets, big, either side of the call
@@ -1230,7 +1242,7 @@
   }
 
   function draw(g, S, t) {
-    var HH = S.hud && (S.hud.sc || S.real && S.real.sc) ? 22 : 12, F, b, X, Y;
+    var HH = S.hud && S.hud.sc ? 22 : 12, F, b, X, Y;
     if (t < 0) drawBoard(g, S, t);
     else {
     if (!S.fieldImg) S.fieldImg = field(S);
@@ -1271,7 +1283,8 @@
     if (S.posts) posts();
     // the ball: a shadow on the grass and the ball above it by its height
     var flat = b.held && S.down && t >= S.down.t && holdAt(S.ball, t) === S.down.a, bx = X(b.x), by = Y(b.y) - (flat ? 4 : Math.round(b.h * SY));
-    g.fillStyle = '#00000055'; g.fillRect(bx - 2, Y(b.y), 4, 1);
+    var shw = b.held || flat ? 4 : Math.max(2, 5 - Math.round(b.h / 2.5)); g.fillStyle = b.h > 6 ? '#00000033' : '#00000055'; g.fillRect(bx - (shw >> 1), Y(b.y), shw, 1);   // the shadow shrinks and fades as the ball climbs
+    if (b.air) for (var tr = 3; tr >= 1; tr--) { var bp = ballAt(S, t - tr * 0.035); if (!bp.air) continue; g.fillStyle = 'rgba(255,244,214,' + (0.16 * (4 - tr)).toFixed(2) + ')'; g.fillRect(Math.round(X(bp.x)) - 1, Math.round(Y(bp.y) - bp.h * SY), 2, 2); }   // a short trail in flight
     drawBall(g, S, t, b, X, Y, bx, by, flat);
     (S.hits || []).forEach(function (e) {   // the impact: a starburst at the pads
       var k = (t - e.t) / 0.28; if (k < 0 || k > 1) return; var cx = Math.round(X(e.x)), cy = Math.round(Y(e.y)) - 9;
@@ -1283,9 +1296,9 @@
       for (var q = 0; q < 9; q++) { var an = q * 0.7 + 0.3, r = k * 4.2 * (0.6 + (q % 3) * 0.25); g.fillStyle = k < 0.5 ? '#e9e2c6' : '#c9bf9c'; g.fillRect(Math.round(X(e.x + Math.cos(an) * r)), Math.round(Y(e.y) - 4 - Math.abs(Math.sin(an)) * r * SY * 0.9), k < 0.6 ? 3 : 2, k < 0.6 ? 3 : 2); }
     });
     }
-    if (t >= 0 && t < (S.snap || 0) + 1.0 && !S.posts) {   // the situation, as a broadcast would put it: down and distance, the spot, the look
+    if (t >= 0 && t < (S.snap || 0) + 1.0 && (!S.posts || S.real)) {   // the situation, as a broadcast would put it: down and distance, the spot, the look
       var RLo = S.real, dd = '';
-      if (RLo && RLo.dn && !RLo.sc) { var ON = ['', '1ST', '2ND', '3RD', '4TH'][RLo.dn], sp = RLo.ydl > 50 ? 'OWN ' + (100 - RLo.ydl) : RLo.ydl === 50 ? 'MIDFIELD' : 'OPP ' + RLo.ydl; dd = ON + ' & ' + (RLo.ydl <= RLo.tg ? 'GOAL' : RLo.tg) + ' - ' + sp; }
+      if (RLo && RLo.dn) { var ON = ['', '1ST', '2ND', '3RD', '4TH'][RLo.dn], sp = RLo.ydl > 50 ? 'OWN ' + (100 - RLo.ydl) : RLo.ydl === 50 ? 'MIDFIELD' : 'OPP ' + RLo.ydl; dd = ON + ' & ' + (RLo.ydl <= RLo.tg ? 'GOAL' : RLo.tg) + ' - ' + sp; }
       var oe = (S.snap || 0) + 1.0, al = t > oe - 0.4 ? clamp((oe - t) / 0.4, 0, 1) : 1; g.globalAlpha = al;
       var nl = (dd ? 1 : 0) + (S.formation ? 1 : 0) + (S.shell ? 1 : 0);
       if (nl) { g.fillStyle = '#0a0a12b0'; g.fillRect(0, HH + 1, W, nl * 9 + 3); }
@@ -1298,8 +1311,23 @@
     if (S.tkName && t >= S.tkT && t < S.end) { var tl = 'TACKLE: ' + S.tkName; g.fillStyle = '#0a0a12b0'; g.fillRect(0, H - 34, W, 10); text(g, tl.slice(0, 40), W / 2, H - 32, 1, '#ffffff', true, true); }   // who made it, for real
     // the broadcast bars: the game up top, then the fantasy matchup, with this play's points counting up when it scores
     g.fillStyle = '#0a0a12e8'; g.fillRect(0, 0, W, 12); g.fillStyle = '#ffd23f'; g.fillRect(0, HH, W, 1);
-    if (S.hud) { text(g, S.hud.l || '', 4, 3, 1, '#ffffff', false, true); text(g, S.hud.r || '', W - 4 - ((S.hud.r || '').length * 6 - 1), 3, 1, '#ffd23f', false, true); }
-    var sc = S.hud && S.hud.sc, tg = Math.max(0, t);
+    var RB0 = S.real, tg = Math.max(0, t);
+    if (RB0 && RB0.sc && RB0.ho) {   // the real game, as a broadcast bug: both scores (the play's own points land when it scores), the clock, down and distance
+      var after = RB0.sc1 && tg >= (S.scoreT != null ? S.scoreT : S.end) , scn = after ? RB0.sc1 : RB0.sc, chg = after && tg < S.scoreT + 1.6;
+      var tcol = function (tm) { var c = colors(tm); return c && c[0] || '#888'; }, x0 = 3;
+      [[RB0.aw, scn[1], RB0.sc[1]], [RB0.ho, scn[0], RB0.sc[0]]].forEach(function (z) {
+        g.fillStyle = tcol(z[0]); g.fillRect(x0, 2, 3, 8); var poss = RB0.o === z[0];
+        text(g, z[0], x0 + 5, 3, 1, '#ffffff', false, true); x0 += 5 + String(z[0]).length * 6 + 2;
+        var flash = chg && z[1] !== z[2] && Math.floor(tg * 6) % 2 === 0;
+        if (flash) { g.fillStyle = '#ffd23f'; g.fillRect(x0 - 1, 1, String(z[1]).length * 6 + 1, 10); }
+        text(g, String(z[1]), x0, 3, 1, flash ? '#0a0a12' : '#ffffff', false, true); x0 += String(z[1]).length * 6 + 2;
+        if (poss) { g.fillStyle = '#ffd23f'; g.fillRect(x0, 5, 1, 3); g.fillRect(x0 + 1, 6, 1, 1); } x0 += 7;
+      });
+      var ORD = ['', '1ST', '2ND', '3RD', '4TH'][RB0.dn] || '', dd2 = RB0.fg ? (RB0.y + ' YD FG') : RB0.dn ? ORD + ' & ' + (RB0.ydl <= RB0.tg ? 'GOAL' : RB0.tg) : '';
+      var rt = 'Q' + RB0.q + ' ' + String(RB0.c || '').replace(/^0/, '') + (dd2 && !RB0.fg && RB0.dn ? '  ' + dd2 : '');
+      text(g, rt, W - 4 - (rt.length * 6 - 1), 3, 1, '#ffd23f', false, true);
+    } else if (S.hud) { text(g, S.hud.l || '', 4, 3, 1, '#ffffff', false, true); text(g, S.hud.r || '', W - 4 - ((S.hud.r || '').length * 6 - 1), 3, 1, '#ffd23f', false, true); }
+    var sc = S.hud && S.hud.sc;
     if (sc) {
       var kS = clamp((tg - S.scoreT) / 0.6, 0, 1), va = sc.a0 + (sc.a1 - sc.a0) * kS, vb = sc.b0 + (sc.b1 - sc.b0) * kS, na = String(sc.an).toUpperCase().slice(0, 8), nb = String(sc.bn).toUpperCase().slice(0, 8);
       g.fillStyle = sc.ac; g.fillRect(0, 12, W / 2, 10); g.fillStyle = sc.bc; g.fillRect(W / 2, 12, W / 2, 10);
@@ -1315,18 +1343,6 @@
         var nm = (d1 > 0 ? na : nb) + ' TAKES THE LEAD!'; g.fillStyle = '#0a0a12d8'; g.fillRect(0, H - 25, W, 12); text(g, nm, W / 2, H - 22, 1, Math.floor(tg * 5) % 2 ? '#ffffff' : '#ffd23f', true);
       } else if (tg >= S.scoreT + 0.35 && tg < S.scoreT + 1.9 && Math.abs(d1) <= 0.004 && Math.abs(d0) > 0.004) { g.fillStyle = '#0a0a12d8'; g.fillRect(0, H - 25, W, 12); text(g, 'ALL TIED UP!', W / 2, H - 22, 1, '#ffd23f', true); }
     }
-    var RB0 = S.real;
-    if (RB0 && RB0.sc && !(S.hud && S.hud.sc)) {   // the broadcast score bug: the real score, quarter and clock, down and distance and the spot, as the snap came
-      var OR = ['', '1ST', '2ND', '3RD', '4TH'][RB0.dn] || '', spo = RB0.ydl > 50 ? 'OWN ' + (100 - RB0.ydl) : RB0.ydl === 50 ? '50' : 'OPP ' + RB0.ydl, ddx = RB0.dn ? OR + ' & ' + (RB0.ydl <= RB0.tg ? 'GOAL' : RB0.tg) + '  ' + spo : '';
-      var hm = RB0.ho || S.home || '', aw = RB0.aw || S.vis || '', hs = RB0.sc[0], as = RB0.sc[1], ofh = RB0.o === hm;
-      g.fillStyle = '#0a0a12f4'; g.fillRect(0, 12, W, 10);
-      var tcol = function (tm) { var c = colors(tm); return c && c[0] || '#888'; };
-      g.fillStyle = tcol(aw); g.fillRect(3, 14, 3, 6); text(g, (RB0.o === aw ? '> ' : '') + aw + ' ' + as, 9, 15, 1, '#ffffff', false, true);
-      var x2 = 9 + ((RB0.o === aw ? 2 : 0) + String(aw).length + 1 + String(as).length) * 6 + 8;
-      g.fillStyle = tcol(hm); g.fillRect(x2 - 6, 14, 3, 6); text(g, (ofh ? '> ' : '') + hm + ' ' + hs, x2, 15, 1, '#ffffff', false, true);
-      var qc = 'Q' + RB0.q + ' ' + String(RB0.c || '').replace(/^0/, ''); text(g, qc, W / 2 + 14, 15, 1, '#ffd23f', false, true);
-      if (ddx) text(g, ddx, W - 4 - ddx.length * 6, 15, 1, '#ffffff', false, true);
-    }
     if (S.tdT != null && t >= S.tdT) {   // a score: a white flash, then confetti in both teams' colours
       var ct = t - S.tdT, pal = [S.off[0], S.off[1], '#ffd23f', '#ffffff', '#e84a4a'];
       for (var ci = 0; ci < 90; ci++) {
@@ -1335,18 +1351,19 @@
       }
       if (ct < 0.15) { g.fillStyle = 'rgba(255,255,255,' + (0.6 * (1 - ct / 0.15)).toFixed(2) + ')'; g.fillRect(0, 0, W, H); }
     }
-    S.texts.forEach(function (x) {
-      if (t < x.t || t > (x.until || 99)) return;
-      var col = x.flash && Math.floor(t * 6) % 2 ? '#ffffff' : '#ffd23f';
-      text(g, x.s, W / 2, HH + 5, Math.max(2, Math.min(3, Math.floor((W - 6) / (x.s.length * 6)))), col, true);
-    });
+    var tx0 = null; S.texts.forEach(function (x) { if (t >= x.t && t <= (x.until || 99) && (!tx0 || x.t >= tx0.t)) tx0 = x; });   // one call at a time: the newest replaces the last
+    if (tx0) {
+      var col = tx0.flash && Math.floor(t * 6) % 2 ? '#ffffff' : '#ffd23f', kx = Math.max(2, Math.min(3, Math.floor((W - 10) / (tx0.s.length * 6)))), age = t - tx0.t;
+      if (age < 0.08 && kx > 2) kx--;   // it pops in
+      var tw = tx0.s.length * 6 * kx - kx, ty0 = HH + 6; g.fillStyle = '#0a0a1299'; g.fillRect(Math.round(W / 2 - tw / 2) - 6, ty0 - 4, tw + 12, 5 * kx + 8);
+      textOutlined(g, tx0.s, W / 2, ty0, kx, col);
+    }
     if (S.hud && S.hud.cap) { g.fillStyle = '#0a0a12e8'; g.fillRect(0, H - 11, W, 11); g.fillStyle = '#ffd23f'; g.fillRect(0, H - 11, W, 1); var wh = S.hud.who ? String(S.hud.who).toUpperCase().slice(0, 9) : '', ww = wh ? wh.length * 6 + 7 : 0;
       if (wh) { g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(0, H - 10, ww, 10); text(g, wh, 4, H - 8, 1, '#ffffff', false, false); }
       var capS = S.hud.nm && t < (S.scoreT != null ? S.scoreT : S.end * .6) ? String(S.hud.nm) : S.hud.cap; text(g, capS.slice(0, Math.floor((W - ww - 8) / 6)), ww + 4, H - 8, 1, '#ffffff', false, true); }   // the player only until the play ends, then what he did
     if (t >= 0) weather(g, S, t, HH);
-    // a replay tag, scanlines and a vignette: the old arcade look
-    if (t >= 0 && Math.floor(t * 2) % 2 === 0 && t < S.end) { g.fillStyle = '#d62828'; g.fillRect(W - 40, HH + 3, 37, 9); text(g, 'REPLAY', W - 38, HH + 5, 1, '#ffffff', false, true); }
-    g.fillStyle = '#00000020'; for (var sl = 1; sl < H; sl += 2) g.fillRect(0, sl, W, 1);
+    // scanlines and a vignette: the old arcade look
+    g.fillStyle = '#00000012'; for (var sl = 1; sl < H; sl += 2) g.fillRect(0, sl, W, 1);   // light scanlines: the look without the murk
     if (!S.vig) { var vc = document.createElement('canvas'); vc.width = W; vc.height = H; var vg = vc.getContext('2d'), gr = vg.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.38)'); vg.fillStyle = gr; vg.fillRect(0, 0, W, H); S.vig = vc; }
     g.drawImage(S.vig, 0, 0);
   }

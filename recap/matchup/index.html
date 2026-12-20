@@ -312,15 +312,15 @@
   // a play worth its own pixel replay: a score or turnover, 4+ points, or a gain of 15+ yards
   function bigPlay(p) { var y = /(\d+)\s*yd/.exec(p.label || ''); return BIG.test(p.label) || Math.abs(p.pts) >= 4 || !!y && +y[1] >= 15; }
   // jersey numbers and skin tones for the little players: Sleeper's player list and data/skin.json (read off the headshots), loaded in the background
-  var PXN = {}, PXS = {}, PXB = {}, RP = {};   // RP: this week's real plays (how each big gain really happened)
-  fetch('/data/players_slim.json').then(function (r) { return r.json(); }).then(function (d) { Object.keys(d).forEach(function (k) { if (d[k] && d[k].number != null) PXN[k] = d[k].number; }); }).catch(function () {});
+  var PXN = {}, PXS = {}, PXB = {}, RP = {}, PNM = {};   // RP: this week's real plays (how each big gain really happened)
+  fetch('/data/players_slim.json').then(function (r) { return r.json(); }).then(function (d) { Object.keys(d).forEach(function (k) { if (d[k] && d[k].number != null) PXN[k] = d[k].number; if (d[k] && d[k].full_name) PNM[k] = d[k].full_name; }); }).catch(function () {});
   fetch('/data/tendencies.json').then(function (r) { return r.json(); }).then(function (d) { if (window.DTFRetro) DTFRetro.setData(d); }).catch(function () {});
   var LK = {};   // hand-kept looks (hair, beard, gloves) by lower-case player name
   fetch('/data/looks.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { LK = d || {}; }).catch(function () {});
   fetch('/data/builds.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { PXB = d || {}; }).catch(function () {});
   fetch('/data/skin.json').then(function (r) { return r.json(); }).then(function (d) { PXS = d || {}; }).catch(function () {});
   var NOT_A_PLAY = /scoring adjustment|stat correction|allowed/i;
-  var BIG = /\bTD\b|touchdown|interception|fumble|safety|blocked|-pt (pass|run|catch)/i;
+  var BIG = /\bTD\b|touchdown|interception|fumble|safety|blocked|-pt (pass|run|catch)|missed \d+ yd field goal/i;
   // shared with /recap and Rumble Central: clip id -> 1 plays here / 0 refused embedding
   var EMB = (function () { try { return JSON.parse(localStorage.getItem('rumbles.embed') || '{}') || {}; } catch (e) { return {}; } })();
   function embSet(id, ok) { EMB[id] = ok ? 1 : 0; try { localStorage.setItem('rumbles.embed', JSON.stringify(EMB)); } catch (e) { /* private mode */ } }
@@ -532,7 +532,7 @@
     var lb = p.label || ''; if (isDef(p.sid)) return '';
     var pass = /pass|completion/i.test(lb), rec = /catch|rec/i.test(lb); if (!pass && !rec) return '';
     var game = (gameOf(p.sid) || {}).game, e = realOf(p, game);
-    if (e && e.p) { var nm = rec ? e.qn : e.rc && e.rc[1]; if (nm) return (rec ? 'from ' : 'to ') + nm; }
+    if (e && e.p) { var nm = rec ? (PNM[e.qb] || e.qn) : e.rc && (PNM[e.rc[0]] || e.rc[1]); if (nm) return (rec ? 'from ' : 'to ') + nm; }
     if (!/\bTD\b/.test(lb)) return '';
     var hit = null; seq.forEach(function (s) { (s.m.plays || []).forEach(function (q) { if (!hit && q !== p && q.sid !== p.sid && Math.abs((q.sec || 0) - (p.sec || 0)) <= 3 && /\bTD\b/.test(q.label || '') && (rec ? /pass/i.test(q.label) : /catch|rec/i.test(q.label))) hit = q; }); });
     return hit ? (rec ? 'from ' : 'to ') + nameOf(hit.sid) : '';
@@ -642,8 +642,9 @@
       return dl.filter(function (e) { return (isI ? e.t === 'int' : isF ? e.t === 'fum' : false) && !!e.td === tdd && (!my || e.ry === +my[1]) && (!tq[1] || e.aw === tq[0] && e.ho === tq[1]); })[0] || null;
     }
     var mm = /(\d+) yd/.exec(p.label || ''), list = RP[p.sid]; if (!mm || !list) return null;
+    if (/field goal/i.test(p.label)) { var miss = /missed/i.test(p.label), gq = String(game || '').split('@'); return list.filter(function (e) { return e.fg && e.y === +mm[1] && !!e.made === !miss && (!gq[1] || e.aw === gq[0] && e.ho === gq[1]); })[0] || null; }
     var yd = +mm[1], td = /\bTD\b/.test(p.label), pass = /pass|catch|rec/i.test(p.label), tm = String(game || '').split('@'), hit = list.filter(function (e) {
-      return e.y === yd && !!e.td === td && (!/run|rush/i.test(p.label) || !e.p) && (!pass || !!e.p) && (!tm[1] || (e.aw === tm[0] && e.ho === tm[1]));
+      return !e.fg && e.y === yd && !!e.td === td && (!/run|rush/i.test(p.label) || !e.p) && (!pass || !!e.p) && (!tm[1] || (e.aw === tm[0] && e.ho === tm[1]));
     });
     return hit[0] || null;
   }
@@ -777,11 +778,13 @@
     if (/sack/i.test(lab)) k.push('sack');
     if (/safety/i.test(lab)) k.push('safety');
     if (/sack|safety|interception|pick-six/i.test(lab)) k.push('defense');
+    if (!td && y >= 10 && /\brun\b|rush|scramble/i.test(lab)) k.push('runEffort');   // a run that doesn't score: the "effort" call
     if (!td && y >= 12 && y < 30 && /pass|catch|run|rush|rec|scramble/i.test(lab)) k.push('firstDown');
-    if (/field goal/i.test(lab)) { if (y >= 50) k.push('fgLong'); k.push('fg'); }
+    if (/missed/i.test(lab) && /field goal/i.test(lab)) k.push('fgMiss');
+    else if (/field goal/i.test(lab)) { if (y >= 50) k.push('fgLong'); k.push('fg'); }
     if (lv && (td || y >= 20)) k.push('raiders');
     if (tm === 'BUF' && (td || y >= 20)) k.push('bills');
-    if (td && y >= 40) k.push('tdLong'); if (td && /run/i.test(lab)) k.push('tdRun'); if (td && /catch|rec/i.test(lab) && y >= 15) k.push('tdCatch'); if (td) k.push('td', 'whoop'); if (y >= 30) k.push('bigGain');
+    if (td && y >= 40) k.push('tdLong'); if (td && /run/i.test(lab) && y >= 5 && y <= 20) k.push('tdRunMid'); if (td && /run/i.test(lab)) k.push('tdRun'); if (td && /catch|rec/i.test(lab) && y >= 15) k.push('tdCatch'); if (td) k.push('td', 'whoop'); if (y >= 30) k.push('bigGain');
     k.push('any'); return k;
   }
   function sfxFor(i, s, delay) {

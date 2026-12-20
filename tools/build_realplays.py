@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The real plays behind the recap's pixel replays: for each week of the season, every pass completion and run of 10+ yards (or a touchdown) with how
+"""The real plays behind the recap's pixel replays: for each week of the season, every pass completion and run of 10+ yards (or a touchdown), and every
+field goal try (keyed by the kicker, 'fg': 1, 'made'), with how
 it really happened - the down and distance, the spot, shotgun or under center, play action, which side of the field, air yards, run gap, defenders in the box,
 personnel and coverage where nflverse has charted them. Keyed by the Sleeper id of the receiver / rusher (and the passer).
 Writes data/realplays/w<week>.json. From nflverse (play-by-play, FTN charting, participation).
@@ -44,8 +45,22 @@ def main():
     byname = {}
     for pid, m in sl.items():
         if m and m.get('team') and m.get('last_name') and m.get('first_name'): byname.setdefault(nk(m['first_name'][0] + m['last_name'], m['team']), pid)
+    def sid(gsis, name, team):   # Sleeper id: by gsis id, else by first initial + last name on the team (some players have no gsis id on Sleeper)
+        return g2s.get(gsis or '', '') or (byname.get(nk(name.replace('.', ''), FIX.get(team, team))) if name else '') or ''
+    def score(r):   # the game score [home, away] as the snap came, and after the play
+        home = r['posteam'] == r['home_team'] if r['posteam'] else True
+        ps, ds = int(num(r['posteam_score']) or 0), int(num(r['defteam_score']) or 0)
+        return [ps, ds] if home else [ds, ps], [int(num(r['total_home_score']) or 0), int(num(r['total_away_score']) or 0)]
     weeks = {}
     for r in pbp:
+        if r['season_type'] == 'REG' and r['play_type'] == 'field_goal' and r['posteam'] and r['field_goal_result']:
+            k_ = sid(r['kicker_player_id'], r['kicker_player_name'], r['posteam'])
+            if k_:
+                s0, s1 = score(r)
+                weeks.setdefault(int(r['week']), {}).setdefault(k_, []).append({'fg': 1, 'y': int(num(r['kick_distance']) or 0), 'made': int(r['field_goal_result'] == 'made'), 'td': 0, 'q': int(r['qtr'] or 0), 'c': r['time'],
+                    'ydl': int(num(r['yardline_100']) or 0), 'dn': int(num(r['down']) or 0), 'tg': int(num(r['ydstogo']) or 0), 'ho': FIX.get(r['home_team'], r['home_team']), 'aw': FIX.get(r['away_team'], r['away_team']),
+                    'o': FIX.get(r['posteam'], r['posteam']), 'sc': s0, 'sc1': s1})
+            continue
         if r['season_type'] != 'REG' or r['play_type'] not in ('pass', 'run') or not r['posteam']: continue
         if r['interception'] == '1' or r['fumble_lost'] == '1':   # a turnover, keyed by the defense that took it: where, and how far it came back
             dtm = FIX.get(r['defteam'], r['defteam']); isint = r['interception'] == '1'
@@ -53,20 +68,20 @@ def main():
             if ry is not None and (isint or r['fumble_recovery_1_team'] == r['defteam']):
                 weeks.setdefault(int(r['week']), {}).setdefault('D:' + dtm, []).append({'t': 'int' if isint else 'fum', 'ry': int(ry), 'ydl': int(num(r['yardline_100']) or 50), 'ay': int(num(r['air_yards']) or 0) if isint else 0,
                     'td': int(r['touchdown'] == '1' and r['td_team'] == r['defteam']), 'q': int(r['qtr'] or 0), 'c': r['time'], 'o': FIX.get(r['posteam'], r['posteam']), 'd': dtm, 'ho': FIX.get(r['home_team'], r['home_team']), 'aw': FIX.get(r['away_team'], r['away_team']),
-                    'sc': [int(num(r['total_home_score']) or 0), int(num(r['total_away_score']) or 0)], 'dn': int(num(r['down']) or 0), 'tg': int(num(r['ydstogo']) or 0)})
+                    'sc': score(r)[0], 'sc1': score(r)[1], 'dn': int(num(r['down']) or 0), 'tg': int(num(r['ydstogo']) or 0)})
         yg = num(r['yards_gained']); td = r['touchdown'] == '1' and r['td_team'] == r['posteam']
         if yg is None or (yg < 10 and not td): continue
         ispass = r['play_type'] == 'pass'
         if ispass and r['complete_pass'] != '1': continue
         if r['fumble_lost'] == '1' and not td: continue
-        ex = g2s.get(r['receiver_player_id'] if ispass else r['rusher_player_id'], '')
+        ex = sid(r['receiver_player_id'], r['receiver_player_name'], r['posteam']) if ispass else sid(r['rusher_player_id'], r['rusher_player_name'], r['posteam'])
         if not ex: continue
         k = (r['game_id'], r['play_id']); pa, fr = part.get(k), ftn.get(k)
         e = {'y': int(yg), 'td': int(td), 'q': int(r['qtr'] or 0), 'c': r['time'], 'ydl': int(num(r['yardline_100']) or 0), 'dn': int(num(r['down']) or 0), 'tg': int(num(r['ydstogo']) or 0),
              'sg': int(r['shotgun'] == '1'), 'ho': FIX.get(r['home_team'], r['home_team']), 'aw': FIX.get(r['away_team'], r['away_team']), 'o': FIX.get(r['posteam'], r['posteam']),
-             'sc': [int(num(r['total_home_score']) or 0), int(num(r['total_away_score']) or 0)]}
+             'sc': score(r)[0], 'sc1': score(r)[1]}
         if ispass:
-            e['p'] = 1; e['qb'] = g2s.get(r['passer_player_id'], ''); e['qn'] = r['passer_player_name']; e['rc'] = [ex, r['receiver_player_name']]
+            e['p'] = 1; e['qb'] = sid(r['passer_player_id'], r['passer_player_name'], r['posteam']); e['qn'] = r['passer_player_name']; e['rc'] = [ex, r['receiver_player_name']]
             if SIDE.get(r['pass_location']): e['loc'] = SIDE[r['pass_location']]
             if r['air_yards']: e['ay'] = int(num(r['air_yards']) or 0)
             if r['yards_after_catch']: e['yac'] = int(num(r['yards_after_catch']) or 0)
