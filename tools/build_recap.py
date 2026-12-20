@@ -242,7 +242,7 @@ def pod_card(pod, names, picks, asof, transcript=None):
             if notes:   # shown with the league's spellings of the names (the verbatim words were already checked against the captions)
                 fix = lambda d: {k: (tidy_names(v) if isinstance(v, str) else v) for k, v in d.items()}
                 card['coin'] = fix(notes['coin']) if notes['coin'] else None
-                card['takes'] = [fix(t) for t in notes['takes']]
+                card['takes'] = [fix(t) for t in notes['takes'][:1]]
     with open(path, 'w', encoding='utf-8') as f:
         json.dump({'videoId': vid, 'tried': now.isoformat(), 'card': card, **({'sig': sig} if sig else {})}, f, ensure_ascii=False, indent=1)
     return card
@@ -559,7 +559,7 @@ def build(week, src, asof):
                           transcript=None if not os.environ.get('RECAP_TRANSCRIPT') else json.load(open(os.environ['RECAP_TRANSCRIPT'])))
             if pc:   # no captions, no card: the picture alone says nothing
                 segs.append({'type': 'pod', 'dur': 9, 'title': 'The podcast', 'ep': pod.get('episode'), 'name': pod.get('name'), 'quote': pc['quote'], 'at': pc['at'], 'url': pc['url'], 'hits': pc['hits'], 'vid': pc.get('vid'),
-                             **({'coin': pc.get('coin'), 'takes': pc['takes']} if pc.get('takes') or pc.get('coin') else {})})
+                             **({'coin': pc.get('coin'), 'takes': (pc.get('takes') or [])[:1]} if pc.get('takes') or pc.get('coin') else {})})
     except Exception as e:
         print('pod: %s' % e, file=sys.stderr)
 
