@@ -3,7 +3,7 @@
 // the formation, routes and defenders are made up.
 // DTFRetro.scene(label, offTeam, defTeam, ourIsDef, hud) -> a scene or null; DTFRetro.play(canvas, scene, isPaused) -> stop function.
 (function () {
-  var W = 256, H = 144, SX = 9, SY = 6.2;   // canvas pixels; pixels per yard along and across the field (squashed: a tilted look)
+  var W = 256, H = 144, SX = 7.4, SY = 5.1;   // canvas pixels; pixels per yard along and across the field (squashed: a tilted look)
   var TEAMC = { ARI: ['#97233F', '#FFB612'], ATL: ['#A71930', '#111111'], BAL: ['#241773', '#9E7C0C'], BUF: ['#00338D', '#C60C30'], CAR: ['#0085CA', '#101820'],
     CHI: ['#0B162A', '#C83803'], CIN: ['#FB4F14', '#111111'], CLE: ['#311D00', '#FF3C00'], DAL: ['#003594', '#869397'], DEN: ['#FB4F14', '#002244'],
     DET: ['#0076B6', '#B0B7BC'], GB: ['#203731', '#FFB612'], HOU: ['#03202F', '#A71930'], IND: ['#002C5F', '#A2AAAD'], JAX: ['#006778', '#D7A22A'],
@@ -31,6 +31,34 @@
     var c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(L.img, 0, 0, px, px);
     var o = document.createElement('canvas'); o.width = o.height = px * up; var g = o.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, px * up, px * up);
     return L.big[key] = o;
+  }
+
+
+  // ---- team helmets, side on, in the manner of the old Tecmo team-select screen: a domed shell with a lit rim, an ink outline, the face mask, a stripe and the decal.
+  // Mask and stripe choices per team are from memory, so approximate.
+  var TEAMH = { PIT: { mk: '#2a2a30', st: 0 }, CIN: { mk: '#111111', st: 3 }, BAL: { mk: '#111111', st: 0 }, JAX: { mk: '#111111', st: 0 }, LV: { mk: '#111111', st: 1 }, NO: { mk: '#111111', st: 1 }, TB: { mk: '#2a2a30', st: 0 }, CAR: { mk: '#111111', st: 0 },
+    ATL: { mk: '#111111', st: 0 }, IND: { mk: '#c9ced8', st: 1 }, MIN: { mk: '#d8d8d8', st: 2 }, NE: { mk: '#c9ced8', st: 1 }, NYJ: { mk: '#f4f4ee', st: 1 }, WAS: { mk: '#c9ced8', st: 1 }, BUF: { mk: '#c9ced8', st: 1 }, NYG: { mk: '#c9ced8', st: 1 },
+    DEN: { mk: '#1c2f66', st: 0 }, CHI: { mk: '#c9ced8', st: 0 }, CLE: { mk: '#5a3a1a', st: 0 }, SEA: { mk: '#7f8794', st: 0 }, DAL: { mk: '#c9ced8', st: 0 }, DET: { mk: '#c9ced8', st: 0 }, GB: { mk: '#c9ced8', st: 0 } };
+  var HELMC = {};
+  function helmetIcon(tm) {   // 18 x 16 pixels, facing right; cached per team
+    var Lk = LOGOS[tm], hk = tm + (Lk && Lk.ok ? '+' : ''); if (HELMC[hk]) return HELMC[hk];
+    var pc = colors(tm), sh = HELM[tm] || pc[0], th = TEAMH[tm] || { mk: '#c9ced8', st: 0 }, c = document.createElement('canvas'); c.width = 20; c.height = 18; var g = c.getContext('2d'), INK = '#0d1018', x, y;
+    var inside = function (px, py) { var dx = (px - 8.5) / 8.4, dy = (py - 7.2) / 7.2; if (py > 12 && px < 5) return false; return dx * dx + dy * dy <= 1; };
+    for (y = 0; y < 18; y++) for (x = 0; x < 20; x++) if (inside(x, y)) {
+      var edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+      g.fillStyle = shade(sh, y < 4 ? 1.35 : y > 10 || x > 14 ? .72 : 1); g.fillRect(x + 1, y + 1, 1, 1);
+    }
+    for (y = 0; y < 18; y++) for (x = 0; x < 20; x++) if (inside(x, y) && (!inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1))) { g.fillStyle = INK; g.fillRect(x + 1, y + 1, 1, 1); }
+    g.fillStyle = shade(sh, 1.7); g.fillRect(5, 3, 3, 1); g.fillRect(4, 4, 1, 2);   // the lit rim
+    var st = lum(sh) > .6 ? pc[0] : pc[1];
+    if (th.st === 1 || th.st === 3) { g.fillStyle = st; for (x = 4; x < 16; x++) { var ty = Math.round(7.2 - Math.sqrt(Math.max(0, 1 - Math.pow((x - 8.5) / 8.4, 2))) * 7.2) + 1; g.fillRect(x + 1, ty + 1, 1, th.st === 3 ? 3 : 2); } }
+    if (th.st === 2) { g.fillStyle = st; for (x = 4; x < 16; x++) { var ty2 = Math.round(7.2 - Math.sqrt(Math.max(0, 1 - Math.pow((x - 8.5) / 8.4, 2))) * 7.2) + 1; g.fillRect(x + 1, ty2 + 1, 1, 1); g.fillRect(x + 1, ty2 + 3, 1, 1); } }
+    g.fillStyle = '#2b2f3c'; g.fillRect(12, 8, 7, 7); g.fillStyle = INK; g.fillRect(11, 8, 1, 8); g.fillRect(12, 15, 7, 1);   // the face opening
+    g.fillStyle = th.mk; g.fillRect(13, 9, 6, 1); g.fillRect(13, 12, 6, 1); g.fillRect(18, 9, 1, 6); g.fillRect(14, 10, 1, 5); g.fillRect(15, 14, 4, 1);   // the mask
+    g.fillStyle = INK; g.fillRect(9, 9, 2, 3); g.fillStyle = shade(sh, .5); g.fillRect(8, 9, 1, 3);   // ear hole
+    var L = LOGOS[tm]; if (L && L.ok) { var im = chunky(L, 7, 1); g.drawImage(im, 4, 5, 7, 7); }
+    else { g.fillStyle = lum(sh) > .6 ? '#222' : '#fff'; g.fillRect(6, 7, 3, 3); }
+    return HELMC[hk] = c;
   }
 
   // ---- a 5x5 pixel font (rows of 5 bits, 16 = left)
@@ -627,6 +655,18 @@
   // the field, drawn once per scene at full size and then panned: grass in mowed 5-yard bands with a little noise, lines, hash marks,
   // the yard numbers lying on the grass, and the end zones in the teams' colours
   var M = 5;   // yards of sideline drawn beyond each edge of the field
+
+  function blobLayer(fw, fh, seed, cell, thr, paint) {   // lumpy patches (snow drifts, puddles) from two octaves of smooth noise; paint(i, edgeAbove, edgeBelow, n) -> [r,g,b,a] or null
+    var sr = seed; function q() { sr = (sr * 16807) % 2147483647; return sr / 2147483647; }
+    var gw = Math.ceil(fw / cell) + 2, gh = Math.ceil(fh / cell) + 2, A = [], B = [], i, x, y;
+    for (i = 0; i < gw * gh; i++) A.push(q()); for (i = 0; i < (gw * 2) * (gh * 2); i++) B.push(q());
+    var smooth = function (t) { return t * t * (3 - 2 * t); };
+    var samp = function (G, gw2, c, px, py) { var gx = px / c, gy = py / c, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = smooth(gx - x0), fy = smooth(gy - y0), a = G[y0 * gw2 + x0], b = G[y0 * gw2 + x0 + 1], d = G[(y0 + 1) * gw2 + x0], e = G[(y0 + 1) * gw2 + x0 + 1]; return (a + (b - a) * fx) * (1 - fy) + (d + (e - d) * fx) * fy; };
+    var N = new Float32Array(fw * fh); for (y = 0; y < fh; y++) for (x = 0; x < fw; x++) N[y * fw + x] = samp(A, gw, cell, x, y) * .68 + samp(B, gw * 2, cell / 2, x, y) * .32;
+    var cv = document.createElement('canvas'); cv.width = fw; cv.height = fh; var cg = cv.getContext('2d'), im = cg.createImageData(fw, fh), d = im.data;
+    for (y = 0; y < fh; y++) for (x = 0; x < fw; x++) { var n = N[y * fw + x]; if (n < thr) continue; var up = y > 0 && N[(y - 1) * fw + x] >= thr, dn = y < fh - 1 && N[(y + 1) * fw + x] >= thr, c = paint(n, !up, !dn, x, y); if (!c) continue; var o = (y * fw + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = c[3]; }
+    cg.putImageData(im, 0, 0); return cv;
+  }
   function field(S) {
     var fw = Math.ceil(130 * SX), fh = Math.ceil((53.3 + 2 * M) * SY), cv = document.createElement('canvas'); cv.width = fw; cv.height = fh;
     var g = cv.getContext('2d'), X = function (x) { return Math.round((x + 5) * SX); }, Y = function (y) { return Math.round((y + M) * SY); };
@@ -653,10 +693,14 @@
     for (yd = 10; yd <= 110; yd += 5) g.fillRect(X(yd), Y(0), yd % 10 ? 1 : 2, Y(53.3) - Y(0));
     for (yd = 11; yd < 110; yd++) if (yd % 5) [[0.5, 2], [23.3, 3], [29.4, 3], [52.5, 2]].forEach(function (h) { g.fillRect(X(yd), Y(h[0]), 1, h[1]); });
     [35, 85].forEach(function (q) { var L = S.home && LOGOS[S.home]; if (L && L.ok) { var im = chunky(L, 14, 2); g.globalAlpha = .5; g.drawImage(im, X(q) - im.width / 2, Y(26.65) - im.height / 2); g.globalAlpha = 1; } });   // the home team's small logos on the 25s
-    if (SNOW) {   // snow: a thin white cover with the lines showing through, drifted thicker toward the sidelines
-      g.fillStyle = '#f2f6ff90'; var sr0 = 3; function sq() { sr0 = (sr0 * 16807) % 2147483647; return sr0 / 2147483647; }
-      for (var sy = Y(0) - 3; sy < Y(53.3) + 3; sy += 2) for (var sx = X(0) - 4; sx < X(120) + 4; sx += 2) { var edge = Math.min(sy - Y(0), Y(53.3) - sy); if (sq() < (edge < 10 ? .3 : .09)) g.fillRect(sx, sy, 2, 2); }
-      g.fillStyle = '#dfe8f855'; g.fillRect(X(0) - 6, Y(0) - 7, X(120) - X(0) + 12, 5); g.fillRect(X(0) - 6, Y(53.3) + 3, X(120) - X(0) + 12, 5);
+    if (SNOW) {   // snow: lumpy white drifts over the turf, thicker toward the sidelines, grey where they overhang
+      var sl = blobLayer(fw, fh, 5, 22, .6, function (n, top, bot) { return bot ? [196, 208, 228, 255] : top ? [255, 255, 255, 255] : n > .74 ? [250, 252, 255, 255] : [236, 242, 252, 255]; });
+      g.globalAlpha = .96; g.drawImage(sl, 0, 0); g.globalAlpha = 1;
+      g.fillStyle = '#e8eefa'; g.fillRect(X(0) - 6, Y(0) - 8, X(120) - X(0) + 12, 6); g.fillRect(X(0) - 6, Y(53.3) + 3, X(120) - X(0) + 12, 6);
+    }
+    if (WX.k === 'rain' || WX.k === 'storm') {   // standing water: dark patches with a bright rim
+      var pl = blobLayer(fw, fh, 9, 20, .68, function (n, top, bot) { return top ? [170, 200, 228, 235] : bot ? [40, 66, 96, 230] : [58, 92, 128, 215]; });
+      g.drawImage(pl, 0, 0); g.fillStyle = '#10203a30'; g.fillRect(0, 0, fw, fh);
     }
     for (var dx0 = X(0); dx0 < X(120); dx0 += 10) { g.fillStyle = '#f4f4ee'; g.fillRect(dx0, Y(-0.9), 6, 1); g.fillRect(dx0, Y(54.2), 6, 1); g.fillStyle = '#e6c23a'; g.fillRect(dx0 + 3, Y(-1.5), 6, 1); g.fillRect(dx0 + 3, Y(54.8), 6, 1); }   // the white and yellow dashed lines beyond the sideline
     [10, 40, 80, 110].forEach(function (cq) { [Y(-2.1), Y(55.4)].forEach(function (cyy) { g.fillStyle = '#f0731a'; g.fillRect(X(cq), cyy, 4, 3); g.fillStyle = '#c4570d'; g.fillRect(X(cq) + 3, cyy, 1, 3); g.fillStyle = '#ffffff'; g.fillRect(X(cq) + 1, cyy + 1, 2, 1); }); });   // pylon cones
@@ -732,7 +776,7 @@
     fg.clearRect(0, 0, 72, 72); fg.imageSmoothingEnabled = false;
     fg.drawImage(OFFC, 0, 0);   // Retro Bowl sprites are plain flat colour, no ink outline
     var w = Math.round(72 * b.sx), h = Math.round(72 * b.sy), px = Math.round(x - 36 * b.sx), py = Math.round(y - 54 * b.sy);
-    g.fillStyle = '#00000045'; g.fillRect(Math.round(x) - 6, Math.round(y) - 1, 12, 3); g.fillStyle = '#00000030'; g.fillRect(Math.round(x) - 4, Math.round(y) + 2, 8, 1);   // the shadow, under the outline
+    g.fillStyle = '#00000030'; g.fillRect(Math.round(x) - 5, Math.round(y) - 1, 11, 3); g.fillStyle = '#0000003c'; g.fillRect(Math.round(x) - 4, Math.round(y), 9, 2); g.fillStyle = '#00000022'; g.fillRect(Math.round(x) - 3, Math.round(y) + 2, 7, 1);   // the shadow, under the outline
     var src = OFFF; if (lean) { var lg = OFFG.getContext('2d'); lg.clearRect(0, 0, 72, 72); lg.imageSmoothingEnabled = false; for (var rw = 0; rw < 72; rw++) lg.drawImage(OFFF, 0, rw, 72, 1, Math.round((54 - rw) * lean * 0.26), rw, 72, 1); src = OFFG; }   // a pixel-crisp lean: each row slides over
     g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, 72, 72, px, py, w, h);
     if (DUSTQ) { g.fillStyle = '#e4dcc080'; g.fillRect(Math.round(x) - DUSTQ * 7, Math.round(y) - 2, 2, 1); g.fillRect(Math.round(x) - DUSTQ * 9, Math.round(y) - 3, 1, 1); g.fillRect(Math.round(x) - DUSTQ * 11, Math.round(y) - 1, 1, 1); }
@@ -790,45 +834,51 @@
     else if (pose === 'point') { var pu = Math.floor(t * 4) % 2; T = [-.6, -7]; lg = [[-12, 0], [12, 0]]; ar = [[-12, 24], [pu ? 160 : 140, 0]]; hd = [.6, -4.4]; ex = 'yell'; }
     else if (pose === 'signal') { var sg = Math.floor(t * 3) % 2; T = [0, -7]; lg = [[-16, 0], [18, 0]]; ar = [[-10, 40], [sg ? 160 : 145, 0]]; }
     else if (pose === 'stagger') { var sk = ss(t * 12); T = [-2.4, -6.7]; lg = [[24 + sk * 8, -20], [-20 - sk * 8, -30]]; ar = [[-76, 20], [116, 24]]; ex = 'shock'; }
-    // sleek, Retro Bowl proportions: a small round helmet, a narrow torso, long legs, one-pixel arms
-    T = [T[0] * .84, T[1] * .8]; hd = [hd[0] * .8, hd[1] * .78];
-    var K0 = JP(0, 0, lg[0][0], 4.7), F0 = JP(K0[0], K0[1], lg[0][0] + lg[0][1], 4.9), K1 = JP(0, 0, lg[1][0], 4.7), F1 = JP(K1[0], K1[1], lg[1][0] + lg[1][1], 4.9);
-    var hy = -Math.max(F0[1], F1[1]); hy = Math.max(-10.5, Math.min(-2, hy));
+    // Hoop Land proportions: a big head with a big face, a short body, chunky limbs, bright shoes
+    T = [T[0] * .8, T[1] * .6]; hd = [hd[0] * .7, -4.3 + (hd[1] + 4) * .5];
+    var K0 = JP(0, 0, lg[0][0], 3.6), F0 = JP(K0[0], K0[1], lg[0][0] + lg[0][1], 3.7), K1 = JP(0, 0, lg[1][0], 3.6), F1 = JP(K1[0], K1[1], lg[1][0] + lg[1][1], 3.7);
+    var hy = -Math.max(F0[1], F1[1]); hy = Math.max(-8, Math.min(-2, hy));
     var S = [T[0], hy + T[1]], HIP = [0, hy], CC = [S[0] + hd[0], S[1] + hd[1]];
-    var leg = function (a, b, col) {   // thigh in pants, shin in sock, a flat shoe
-      var kn = JP(HIP[0], HIP[1], a, 4.7), ft = JP(kn[0], kn[1], a + b, 4.9), near = col === k.pants; ft[1] = Math.min(ft[1], 0);
+    var leg = function (a, b, col) {   // thigh in pants, shin in sock, a big coloured shoe
+      var kn = JP(HIP[0], HIP[1], a, 3.6), ft = JP(kn[0], kn[1], a + b, 3.7), near = col === k.pants; ft[1] = Math.min(ft[1], 0);
       LN(col, HIP[0], HIP[1], kn[0], kn[1], 2); if (near) LN(k.stripe, HIP[0] + .5, HIP[1], kn[0] + .5, kn[1], 1);
       LN(near ? k.helmet : shade(k.helmet, .8), kn[0], kn[1] + 1, ft[0], ft[1] - 1, 2);
-      F(near ? SH : shade(SH, .8), ft[0] - 1, ft[1] - 1, 3, 1);
+      F(near ? SH : shade(SH, .8), ft[0] - 1, ft[1] - 2, 4, 2); if (near) F('#ffffff55', ft[0] + 1, ft[1] - 2, 1, 1);
     };
     var arm = function (a, b, col, near) {
-      var sh = [S[0], S[1] + .6], el = JP(sh[0], sh[1], a, 3.4), hn = JP(el[0], el[1], a + b, 3), sk = near ? k.skin : shade(k.skin, .85);
-      LN(lk.sleeve ? col : sk, sh[0], sh[1], el[0], el[1], 1); LN(lk.sleeve ? col : sk, el[0], el[1], hn[0], hn[1], 1);
-      F(lk.glove || sk, hn[0] - .5, hn[1] - .5, 1, 1); return hn;
+      var sh = [S[0], S[1] + .6], el = JP(sh[0], sh[1], a, 2.7), hn = JP(el[0], el[1], a + b, 2.5), sk = near ? k.skin : shade(k.skin, .85);
+      LN(lk.sleeve ? col : sk, sh[0], sh[1], el[0], el[1], 2); LN(lk.sleeve ? col : sk, el[0], el[1], hn[0], hn[1], 2);
+      F(lk.glove || sk, hn[0] - 1, hn[1] - 1, 2, 2); if (lk.tape) F('#f4f4ee', el[0] - .5 + (hn[0] > el[0] ? 1 : 0), el[1], 1, 1); return hn;
     };
     var far = shade(k.pants, .72), farS = shade(k.shirt, .72);
     if (running && (Math.floor(t * 14)) % 2 === 0) DUSTQ = D;
     arm(ar[0][0], ar[0][1], farS, false); leg(lg[0][0], lg[0][1], far);
     var nsteps = Math.max(2, Math.round(Math.abs(T[1]))), q2;
-    for (q2 = 0; q2 <= nsteps; q2++) { var fr = q2 / nsteps, px = HIP[0] + (S[0] - HIP[0]) * fr, py = HIP[1] + (S[1] - HIP[1]) * fr, wd = fr > .8 ? 6 : 5; F(fr < .2 ? k.pants : k.shirt, px - wd / 2, py - .5, wd, 1.4); if (fr >= .2) F(shade(k.shirt, .78), px - wd / 2, py - .5, 2, 1.4); }
+    for (q2 = 0; q2 <= nsteps; q2++) { var fr = q2 / nsteps, px = HIP[0] + (S[0] - HIP[0]) * fr, py = HIP[1] + (S[1] - HIP[1]) * fr, wd = fr > .7 ? 6 : 5; F(fr < .2 ? k.pants : k.shirt, px - wd / 2, py - .5, wd, 1.4); if (fr >= .2) F(shade(k.shirt, .78), px - wd / 2, py - .5, 2, 1.4); }
     F(shade(k.shirt, 1.3), S[0] - 3, S[1] - .5, 6, 1); F(k.stripe, HIP[0] - 2, HIP[1] - 1, 5, 1);
     if (lk.towel) F('#f2f2f2', HIP[0] - 3.5, HIP[1] - 1, 1, 3);
     leg(lg[1][0], lg[1][1], k.pants);
-    // the head: a small round helmet in the team colour, a bit of face, a mask line, an eye; the mouth shows the mood
-    var cx = CC[0], cy = CC[1], H = k.helmet, hc = lk.hc || '#2d2420', bkx = cx - 3;
-    var wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0;
-    if (lk.hair === 'dreads' || lk.hair === 'long') { F(hc, bkx, cy - 1, 1, lk.hair === 'long' ? 4 : 3 + wob); F(hc, bkx - 1, cy + 1, 1, 2 + wob); }
-    else if (lk.hair === 'afro') F(hc, bkx, cy - 2, 1, 3);
-    else if (lk.hair === 'short') F(hc, bkx, cy + 1, 1, 1);
-    F(H, cx - 2, cy - 3, 4, 1); F(H, cx - 3, cy - 2, 6, 3); F(H, cx - 3, cy + 1, 4, 1);   // shell
-    F(shade(H, .75), cx - 3, cy, 3, 2); F(shade(H, 1.6), cx - 1, cy - 3, 1, 1); F(k.stripe, cx - 1, cy - 3, 3, 1);
-    F(k.skin, cx + 2, cy - 1, 2, 3);   // face
-    F('#ffffff', cx + 2, cy - 1, 1, 1); F('#15151c', cx + 3, cy - 1, 1, 1); if (ex === 'grit') F('#15151c', cx + 2, cy - 2, 2, 1);
-    if (ex === 'yell') F(lk.mg || '#7a1f1f', cx + 3, cy + 1, 1, 2); else if (ex === 'shock') F('#4a1010', cx + 3, cy + 1, 1, 1);
-    if (lk.beard) F(shade(hc, 1.1), cx + 2, cy + 1, 2, 2);
-    if (lk.visor) F(lk.visor === 2 ? '#1c2f66' : '#a9d4ff', cx + 1, cy - 1, 3, 1);
-    F('#cfd3da', cx + 4, cy, 1, 3); F('#cfd3da', cx + 2, cy + 2, 3, 1);   // mask
-    if (lk.band) F(lk.band, cx - 3, cy - 1, 5, 1);
+    // the head: a big team helmet over a big face (a lit eye, a mouth that follows the mood), the hair spilling out the back
+    var cx = CC[0], cy = CC[1], H = k.helmet, hc = lk.hc || '#2d2420', th = TEAMH[k.tm] || { mk: '#c9ced8', st: 0 }, wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, snow = k.snow;
+    if (lk.hair === 'afro') { F(hc, cx - 6, cy - 3, 3, 6); F(hc, cx - 5, cy - 4, 4, 1); F(shade(hc, 1.5), cx - 5, cy - 3, 1, 1); }
+    else if (lk.hair === 'dreads') { F(hc, cx - 5, cy - 2, 2, 3); F(hc, cx - 6, cy, 1, 4 + wob); F(hc, cx - 4, cy + 1, 1, 4 - wob); F(hc, cx - 5, cy + 2, 1, 4); }
+    else if (lk.hair === 'long') { F(hc, cx - 5, cy - 2, 2, 7); F(hc, cx - 6 - wob, cy + 2, 1, 3); }
+    else if (lk.hair === 'short' || lk.hair === 'buzz') F(hc, cx - 4, cy + 1, 1, 2);
+    F(H, cx - 2, cy - 3, 5, 1); F(H, cx - 3, cy - 2, 7, 4); F(H, cx - 3, cy + 2, 4, 1);   // the shell
+    F(shade(H, .72), cx - 3, cy + 1, 4, 2); F(shade(H, 1.65), cx - 2, cy - 3, 2, 1); F(shade(H, 1.4), cx - 3, cy - 2, 1, 2);   // lit rim, shaded jaw
+    if (th.st) { F(k.stripe, cx - 1, cy - 3, 3, 1); F(k.stripe, cx - 2, cy - 2, 5, 1); if (th.st === 2) F(k.stripe, cx - 2, cy - 1, 5, 1); }
+    if (k.logo && k.logo.ok) { var lx = D > 0 ? x + Math.round(cx - 3) : x - Math.round(cx - 3) - 3; g.drawImage(k.logo.small, lx, y + Math.round(cy - 1), 3, 3); }
+    F(shade(H, .5), cx - 1, cy + 1, 1, 1);   // ear hole
+    if (snow) { F('#ffffff', cx - 2, cy - 4, 5, 1); F('#e6eefc', cx - 1, cy - 5, 3, 1); }
+    F(k.skin, cx + 1, cy - 1, 3, 4);   // the face
+    F('#ffffff', cx + 1, cy - 1, 2, 2); F(ex === 'shock' ? '#ffffff' : '#15151c', cx + 2, cy - 1, 1, 2); if (ex === 'shock') F('#15151c', cx + 2, cy, 1, 1);   // a big eye
+    if (ex === 'grit') { F('#15151c', cx + 1, cy - 2, 3, 1); } else if (ex === 'yell') F('#15151c', cx + 1, cy - 2, 2, 1);
+    if (lk.eyeblack) F('#15151c', cx + 1, cy + 1, 2, 1);
+    if (ex === 'yell') { F(lk.mg || '#7a1f1f', cx + 2, cy + 1, 2, 2); F('#ffffff', cx + 2, cy + 1, 2, 1); } else if (ex === 'grit') F(lk.mg || '#f4f4ee', cx + 1, cy + 2, 3, 1); else if (ex === 'shock') F('#4a1010', cx + 2, cy + 2, 1, 1); else F(shade(k.skin, .7), cx + 2, cy + 2, 2, 1);
+    if (lk.beard) F(shade(hc, 1.1), cx + 1, cy + 2, 3, 1 + (lk.beard > 1 ? 1 : 0));
+    if (lk.visor) { F(lk.visor === 2 ? '#1c2f66' : '#a9d4ff', cx + 1, cy - 1, 4, 2); F('#ffffff', cx + 3, cy - 1, 1, 1); }
+    F(th.mk, cx + 4, cy - 1, 1, 5); F(th.mk, cx + 1, cy + 1, 4, 1); F(th.mk, cx + 1, cy + 3, 4, 1);   // the face mask
+    if (lk.band) F(lk.band, cx - 3, cy - 2, 7, 1);
     arm(ar[1][0], ar[1][1], k.shirt, true);
     if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1, ay = cy - 10 + ab; R2(g, x, y, '#ffd23f', -3, ay, 7, 1); R2(g, x, y, '#ffd23f', -2, ay + 1, 5, 1); R2(g, x, y, '#ffd23f', -1, ay + 2, 3, 1); R2(g, x, y, '#ffd23f', 0, ay + 3, 1, 1); }
   }
@@ -938,6 +988,7 @@
     var HH = S.hud && S.hud.sc ? 22 : 12, bx = 6, by = HH + 24, bw = W - 12, bh = H - 11 - by - 14;
     g.fillStyle = '#0b2f1d'; g.fillRect(0, HH, W, H - HH - 11); g.fillStyle = '#12432a'; for (var i = 0; i < W; i += 16) g.fillRect(i, HH, 8, H - HH - 11);
     text(g, S.name || 'PLAY', W / 2, HH + 4, 1, '#ffffff', true);
+    if (S.offT && S.defT) { var hb = Math.round((S.intro + t) < 0.3 ? 0 : 0); g.imageSmoothingEnabled = false; [[S.offT, 6, 1], [S.defT, W - 6 - 40, -1]].forEach(function (hq) { var hi = helmetIcon(hq[0]); g.save(); if (hq[2] < 0) { g.translate(hq[1] + 40, 0); g.scale(-1, 1); g.drawImage(hi, 0, HH + 2, 40, 36); } else g.drawImage(hi, hq[1], HH + 2, 40, 36); g.restore(); }); }   // both teams' helmets, big, either side of the call
     if (S.formation) text(g, S.formation, W / 2, HH + 13, 1, '#9fd0ff', true, true);
     if (S.note) text(g, S.note, W / 2, by + bh + 4, 1, '#ffd23f', true, true);
     g.fillStyle = '#e8f3e8'; g.fillRect(bx, by, bw, 1); g.fillRect(bx, by + bh, bw, 1); g.fillRect(bx, by, 1, bh); g.fillRect(bx + bw, by, 1, bh + 1);
@@ -982,14 +1033,19 @@
     }
     var sl = Math.max(-1.6, Math.min(1.6, (wx.w || 0) / 22)) * (wx.dir || 1);
     if (k === 'rain' || k === 'storm') {
-      g.fillStyle = 'rgba(14,24,48,0.2)'; g.fillRect(0, y0, W, h);
-      g.fillStyle = 'rgba(190,210,255,0.55)';
-      for (i = 0; i < (k === 'storm' ? 200 : 140); i++) { u = (t * 2.3 + i * 0.6180339) % 1; x = (i * 53) % (W + 40) - 20 + u * h * sl * 0.5; y = y0 + u * h; g.fillRect(Math.round(x), Math.round(y), 1, 3 + (i % 3)); if (i % 7 === 0) { g.fillStyle = 'rgba(210,225,255,0.5)'; g.fillRect(Math.round(x) - 1, y1 - 2 - (i % 5) * 3, 3, 1); g.fillStyle = 'rgba(190,210,255,0.55)'; } }
-      if (k === 'storm') { var fl2 = (t * 0.4) % 1; if (fl2 < 0.04 || (fl2 > 0.09 && fl2 < 0.11)) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, 0, W, H); } }
+      g.fillStyle = 'rgba(14,24,48,0.22)'; g.fillRect(0, y0, W, h);
+      [[.45, 70, 1.6, 'rgba(170,190,235,0.4)', 3], [.75, 60, 2.2, 'rgba(200,218,255,0.6)', 5], [1.1, 36, 3.1, 'rgba(235,242,255,0.8)', 8]].forEach(function (L, li) {   // three depths of rain: far, middle, near streaks
+        g.fillStyle = L[3]; for (i = 0; i < L[1] * (k === 'storm' ? 1.5 : 1); i++) { u = (t * L[2] * .5 + i * 0.6180339 + li * .31) % 1; var run = L[4], sx2 = sl * run * .5; x = ((i * (53 + li * 17)) % (W + 60)) - 30 + u * h * sl * .55; y = y0 + u * (h + 10) - 6; for (var rs = 0; rs < run; rs++) g.fillRect(Math.round(x + sx2 * rs / run), Math.round(y + rs), 1, 1); }
+      });
+      g.fillStyle = 'rgba(220,235,255,0.55)';
+      for (i = 0; i < 34; i++) { u = (t * 2.2 + i * 0.381966) % 1; x = (i * 97 + 13) % W; y = y0 + 8 + (i * 61) % (h - 12); if (u < .5) { var rr = Math.round(u * 6) + 1; g.fillRect(x - rr, y, 1, 1); g.fillRect(x + rr, y, 1, 1); g.fillRect(x - rr + 1, y - 1, rr * 2 - 1, 1); } }   // splashes ringing out on the turf
+      g.fillStyle = 'rgba(255,255,255,0.06)'; for (i = 0; i < 5; i++) g.fillRect(0, y0 + 14 + i * 22 + Math.round(Math.sin(t * 2 + i) * 3), W, 1);   // a wet sheen
+      if (k === 'storm') { var fl2 = (t * 0.4) % 1; if (fl2 < 0.04 || (fl2 > 0.09 && fl2 < 0.11)) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, 0, W, H); if (fl2 < .04) { g.fillStyle = '#f4f4ff'; var bx3 = 40 + Math.floor(t * 7) % 170; for (y = 0; y < 22; y++) g.fillRect(bx3 + Math.round(Math.sin(y * 1.7) * 3), y0 + y, 1, 1); } } }
     } else if (k === 'snow') {
       g.fillStyle = 'rgba(214,226,255,0.1)'; g.fillRect(0, y0, W, h);
-      g.fillStyle = '#ffffff';
-      for (i = 0; i < 90; i++) { u = (t * (0.28 + (i % 4) * 0.07) + i * 0.381966) % 1; x = (i * 71) % W + Math.sin(t * 1.6 + i) * 4 + u * 30 * sl; y = y0 + u * h; var sz = i % 5 === 0 ? 2 : 1; g.fillRect(((Math.round(x) % W) + W) % W, Math.round(y), sz, sz); }
+      [[.22, 60, 1, 'rgba(210,222,250,0.7)', 5], [.34, 46, 1, '#ffffff', 7], [.5, 26, 2, '#ffffff', 9]].forEach(function (L, li) {   // flakes in three depths, drifting and swaying
+        g.fillStyle = L[3]; for (i = 0; i < L[1]; i++) { u = (t * L[0] + i * 0.381966 + li * .27) % 1; x = (i * (71 + li * 13)) % W + Math.sin(t * (1.3 + li * .4) + i) * L[4] * .5 + u * 34 * sl; y = y0 + u * (h + 6) - 3; g.fillRect(((Math.round(x) % W) + W) % W, Math.round(y), L[2], L[2]); if (L[2] === 2 && i % 3 === 0) { g.fillRect(((Math.round(x) % W) + W) % W - 1, Math.round(y) + 1, 4, 1); } }
+      });
     } else if (k === 'fog') {
       g.fillStyle = 'rgba(205,212,220,0.32)'; g.fillRect(0, y0, W, h);
       for (i = 0; i < 5; i++) { x = ((t * (4 + i) + i * 61) % (W + 120)) - 60; g.fillStyle = 'rgba(225,230,236,0.18)'; g.fillRect(Math.round(x), y0 + i * (h / 5), 120, 12); }
@@ -1063,7 +1119,7 @@
         var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
         var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
         if (who.no != null) S.used[a.o ? 't' : 'f'][who.no] = 1;
-        a.kit = { shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm], bs: buildScale(who, a.pos), look: lookOf(who, tm, a.pos || (a.o ? 'wr' : 'db'), no, who.skin != null ? who.skin : 2, pc) };
+        a.kit = { snow: S.hud && S.hud.wx && S.hud.wx.k === 'snow' && !S.hud.wx.dome, tm: tm, shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm], bs: buildScale(who, a.pos), look: lookOf(who, tm, a.pos || (a.o ? 'wr' : 'db'), no, who.skin != null ? who.skin : 2, pc) };
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv };
     }).sort(function (u, v) { return u.y - v.y; });
@@ -1098,6 +1154,7 @@
       var ly = HH + 4; if (dd) { text(g, dd, W / 2, ly, 1, '#ffffff', true, true); ly += 9; }
       if (S.formation) { text(g, S.formation.slice(0, 42), W / 2, ly, 1, '#9fd0ff', true, true); ly += 9; }
       if (S.shell) text(g, ('D: ' + S.shell).slice(0, 42), W / 2, ly, 1, '#ffd27a', true, true);
+      if (S.offT && S.defT && nl) { g.imageSmoothingEnabled = false; g.drawImage(helmetIcon(S.offT), 3, HH + 2); g.save(); g.translate(W - 3, HH + 2); g.scale(-1, 1); g.drawImage(helmetIcon(S.defT), 0, 0); g.restore(); }   // both teams' helmets at the ends of the call
       g.globalAlpha = 1;
     }
     if (S.tkName && t >= S.tkT && t < S.end) { var tl = 'TACKLE: ' + S.tkName; g.fillStyle = '#0a0a12b0'; g.fillRect(0, H - 34, W, 10); text(g, tl.slice(0, 40), W / 2, H - 32, 1, '#ffffff', true, true); }   // who made it, for real
@@ -1158,7 +1215,7 @@
   // a little animated mascot of one player: his team's colours, number, skin tone and build, looping through a run, a catch and a celebration
   function sprite(cv, o) {
     var tm = o.team || '', pc = colors(tm), home = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : '#e6e6e6', L = tm ? logo(tm) : null;
-    var k = { shirt: pc[0], helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: lum(pc[0]) > .7 ? '#111111' : '#ffffff', skin: SKIN[o.skin != null ? o.skin : 2], no: o.no != null ? o.no : 1, logo: L, bs: buildScale({ ht: o.ht, wt: o.wt }, o.pos), look: lookOf({ name: o.name, look: o.look }, tm, o.pos, o.no, o.skin != null ? o.skin : 2, pc) };
+    var k = { tm: tm, shirt: pc[0], helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: lum(pc[0]) > .7 ? '#111111' : '#ffffff', skin: SKIN[o.skin != null ? o.skin : 2], no: o.no != null ? o.no : 1, logo: L, bs: buildScale({ ht: o.ht, wt: o.wt }, o.pos), look: lookOf({ name: o.name, look: o.look }, tm, o.pos, o.no, o.skin != null ? o.skin : 2, pc) };
     var g = cv.getContext('2d'), live = true, raf = 0, t0 = performance.now(), cyc = o.td ? [['run', 1.1], ['catch', .7], ['point', 1.4], ['dance', 1.4], ['flex', 1.1]] : [['run', 1.4], ['catch', .8], ['stand', .7], ['run', 1.0], ['cheer', 1.0]];
     var tot = cyc.reduce(function (a, c) { return a + c[1]; }, 0);
     cv.width = 28; cv.height = 32; g.imageSmoothingEnabled = false;
@@ -1172,5 +1229,5 @@
     })();
     return function () { live = false; cancelAnimationFrame(raf); };
   }
-  window.DTFRetro = { _player: player, sprite: sprite, setData: function (d) { DATA = d; }, scene: scene, play: play, frame: function (cv, S, t) { var g = cv.getContext("2d"); g.imageSmoothingEnabled = false; draw(g, S, t); }, kind: kind, W: W, H: H, _at: at, _ball: ballAt };
+  window.DTFRetro = { _helmet: helmetIcon, _player: player, sprite: sprite, setData: function (d) { DATA = d; }, scene: scene, play: play, frame: function (cv, S, t) { var g = cv.getContext("2d"); g.imageSmoothingEnabled = false; draw(g, S, t); }, kind: kind, W: W, H: H, _at: at, _ball: ballAt };
 })();
