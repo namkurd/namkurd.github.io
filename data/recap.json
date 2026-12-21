@@ -2467,13 +2467,6 @@
    "comment": null,
    "items": [
     {
-     "t": "Lamp has a loaded team, and this league has an unhealthy obsession with QBs, but I would have def started Monangai with Swift out vs the Dolphins… who Bears are supposed to crush, instead of Nix.",
-     "ch": "gameday",
-     "n": 39,
-     "p": 9,
-     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797184929915129"
-    },
-    {
      "t": "Week 14 Standings *Sent using* Claude",
      "ch": "standings",
      "n": 21,
@@ -2486,6 +2479,13 @@
      "n": 19,
      "p": 5,
      "href": "https://dtf-club.slack.com/archives/CCH72430F/p1797423114821859"
+    },
+    {
+     "t": "Questions for the pod?!? Right now our people are hard at work coordinating with Stephanie’s people so we can find a time for her to announce",
+     "ch": "podcast",
+     "n": 17,
+     "p": 5,
+     "href": "https://dtf-club.slack.com/archives/CCFGS58UQ/p1797354013425609"
     }
    ],
    "id": 5
@@ -2799,7 +2799,7 @@
     {
      "label": "Championship",
      "when": "Thu Dec 31",
-     "days": 11,
+     "days": 10,
      "kind": "championship"
     }
    ],
@@ -2828,5 +2828,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=14",
- "generatedAt": "2026-12-20T22:36:43Z"
+ "generatedAt": "2026-12-21T02:23:53Z"
 }
