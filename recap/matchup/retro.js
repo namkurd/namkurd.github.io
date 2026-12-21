@@ -118,13 +118,16 @@
     var i = HORD.indexOf(tm); if (i < 0 || !HATL || !HATL.ok) return null;
     var w = big ? 46 : 19, h = big ? 31 : 13, c = document.createElement('canvas'); c.width = w; c.height = h; var cg = c.getContext('2d'); cg.drawImage(HATL, i * 46, big ? 0 : 31, w, h, 0, 0, w, h); c.art = true;
     if (!big) {   // a head: the sheet's mask shrunk to 19 x 13 is a smear of dim blue-grey, so the shell is kept and the face guard is drawn again by hand, a crisp cage of bars the face shows through
+      // side on, a facemask is a few thin bars standing off the face, and the face sits back in the helmet's shadow: so the shell's brim comes forward over the
+      // brow, the opening behind the bars is dark, and only the bars that matter are drawn (one under the eyes, the chin bar, the front upright), never a frame round a box
+      var shd = cg.getImageData(0, 0, 12, 9).data, cnt = {}, shc = null, best = 0; for (var si = 0; si < shd.length; si += 4) if (shd[si + 3] > 200) { var ck = shd[si] + ',' + shd[si + 1] + ',' + shd[si + 2]; cnt[ck] = (cnt[ck] || 0) + 1; if (cnt[ck] > best) { best = cnt[ck]; shc = 'rgb(' + ck + ')'; } }   // the shell's own colour: the commonest one on it (not the logo's)
       cg.clearRect(12, 4, 7, 9);
+      cg.fillStyle = shc || '#888'; cg.fillRect(12, 4, 4, 2); cg.fillRect(16, 4, 1, 1); cg.fillStyle = 'rgba(0,0,0,.45)'; cg.fillRect(12, 5, 5, 1);   // the brim over the brow, its underside in shadow
       var mk = TEAMH[tm] || '#d4d9e2'; if (lum(mk) < .2) mk = '#7a8294';   // a black cage on a black helmet is lost: dark teams get a steel one
       var hi = shade(mk, lum(mk) > .35 ? .62 : 1.9), bar = function (x, y, n) { cg.fillStyle = mk; cg.fillRect(x, y, n, 1); };
-      cg.fillStyle = hi; cg.fillRect(11, 4, 1, 1);
-      bar(11, 5, 7); bar(12, 8, 6); bar(12, 11, 6); bar(11, 12, 2);   // the top rail off the shell, a middle bar, the chin bar
-      cg.fillStyle = mk; cg.fillRect(17, 5, 1, 7); cg.fillStyle = hi; cg.fillRect(17, 5, 1, 1); cg.fillRect(12, 5, 5, 1);   // the front bar, with the top rail catching the light
-      cg.fillStyle = mk; cg.fillRect(11, 9, 1, 3); cg.fillStyle = shade(mk, .6); cg.fillRect(12, 9, 1, 1);   // a post down to the jaw
+      bar(12, 9, 6); bar(13, 12, 4);   // the bar under the eyes, from the ear hole to the front; the chin bar
+      cg.fillStyle = mk; cg.fillRect(17, 6, 1, 6); cg.fillRect(16, 11, 1, 1); cg.fillStyle = hi; cg.fillRect(17, 6, 1, 1); cg.fillRect(17, 9, 1, 1);   // the front upright, lit where it turns
+      cg.fillStyle = shade(mk, .6); cg.fillRect(12, 10, 1, 2);   // the strap post at the jaw
       var im2 = cg.getImageData(0, 0, 19, 13), d2 = im2.data, X = function (x, y) { return x < 0 || y < 0 || x > 18 || y > 12 ? 0 : d2[(y * 19 + x) * 4 + 3]; }, ed = [];
       for (var yy = 0; yy < 13; yy++) for (var xx = 0; xx < 19; xx++) { var o = (yy * 19 + xx) * 4; if (d2[o + 3] > 0 && (d2[o] * .3 + d2[o + 1] * .59 + d2[o + 2] * .11) < 38 && xx < 12 && (!X(xx, yy - 1) || !X(xx - 1, yy))) ed.push([xx, yy]); }
       cg.fillStyle = '#4a5368'; ed.forEach(function (q) { cg.fillRect(q[0], q[1], 1, 1); });
@@ -283,6 +286,7 @@
     'Jet Sweep': { g: ['end'] }, 'Jet Sweep Wk': { g: ['end'] }, 'End Around': { g: ['end'] }, 'End Around Lead': { g: ['end'] }
   };
   var RTAL = { scpost: 'post', sccorner: 'corner', fl1: 'cross', fl2: 'dig', fl3: 'dig', seam: 'go', comeback: 'curl', drag: 'cross', whip: 'out', stick: 'curl', cross2: 'cross', stutter: 'go', fade: 'go', mesh1: 'cross', mesh2: 'cross', xdeep: 'dig', xdeep2: 'dig', spot: 'curl', hitch: 'curl' };   // a concept's route as one of the target's catch routes
+  function fitD(r, air) { var f = { go: air >= 14, post: air >= 12, corner: air >= 10, flat: air <= 5, out: air <= 18, curl: air >= 4 && air <= 18, dig: air >= 7 && air <= 22, cross: air <= 12, wheel: air >= 8, slant: air >= 2 && air <= 14, angle: air <= 8, spot: air <= 10 }[r]; return f == null ? null : f; }   // could a throw this deep be that route
   function concHas(c, rt, nm) { var C = nm && PLAYRT[nm] || CONC[c]; if (!C) return false; for (var k in C) if (C[k] === rt || RTAL[C[k]] === rt) return true; return false; }
   function scene(lab, offT, defT, ourIsDef, hud, salt) {
     var K = kind(lab);
@@ -310,16 +314,29 @@
     };
     // a play from the offence's Madden playbook that fits every known fact. q: gun S/U/P (G: shotgun or pistol), te (2: two tight ends), back (the target starts in the backfield),
     // run, cs (run concepts allowed), pa, mo (charted motion 1/0), air + scr (depth of the throw, screen), side (L/R). Plays seen in the team's own book weigh double
+    // who a play is drawn up for, read from its Madden name: HB/RB/FB plays go to a back, TE or Y plays to the tight end, WR/X/Z/Flanker/Slot/Bubble to a receiver
+    var bookRole = function (n) { n = n.replace(/\bFake \w+/g, '');   // a fake (Zone Fake Jet) names a decoy, not who gets it
+      return /\b(HB|RB|FB|F)\b/.test(n) ? 'RB' : /\bTE\b|\bY\b|(^|\s)Y-/.test(n) ? 'TE' : /\b(WR|X|Z|Flanker|Slot|Bubble|Jet)\b/.test(n) ? 'WR' : /\bQB\b/.test(n) ? 'QB' : null; };
+    // the play is picked from the team's whole book. A call that names a player (a TE screen, an HB angle, a Y corner) is only ever used when that is who really got the
+    // ball (q.tp); and when nothing fits every fact, the softer ones give way one at a time (the motion, the side, a few yards of depth; never a charted route) before
+    // the call falls back to a plain description: the formation, the number of tight ends and the throw's kind are never bent
     var bookPick = function (q) {
-      var tb = MB && MB.teams[offT], c = [], tot = 0; if (!tb) return null;
+      var steps = [{}, { mo: null }, { mo: null, side: null }, { mo: null, side: null, slack: 5 }];   // a charted route is never given up: the call must have him running it
+      for (var i = 0; i < steps.length; i++) { var q2 = {}, k2; for (k2 in q) q2[k2] = q[k2]; for (k2 in steps[i]) q2[k2] = steps[i][k2]; var r = bookPick0(q2); if (r) return r; }
+      return null;
+    };
+    var bookPick0 = function (q) {
+      var tb = MB && MB.teams[offT], c = [], tot = 0, wq = 1; if (!tb) return null;
       tb.forms.forEach(function (f) {
         if (q.gun === 'G' ? f.gun === 'U' : f.gun !== q.gun) return; if (q.te != null && (f.te >= 2) !== (q.te >= 2)) return; if (q.back && !f.backs) return;
         f.plays.forEach(function (n) {
           var p = MB.plays[n]; if (!p || (p.type === 'run') !== !!q.run || q.cs && q.cs.indexOf(p.concept) < 0 || q.mo === 0 && p.motion) return;
+          var rl0 = bookRole(n); if (rl0 && q.tp && rl0 !== q.tp && !(rl0 === 'RB' && q.tp === 'FB')) return;   // a play drawn up for someone else is not the call
           if (q.run) { var ln = LANE[n]; if (ln && (q.gk && ln.g.indexOf(q.gk) < 0 || ln.s && q.dir !== ln.s)) return; }   // a run's name has to agree with where the real run went
           else if (q.strict && q.rt && q.spot && q.rt !== 'screen' && p.depth !== 'screen') { var rts = PLAYRT[n] || CONC[p.concept], rr = rts && rts[q.spot]; if (rr && (RTAL[rr] || rr) !== q.rt && rr !== q.rt) return; }   // a charted route has to be what the call says that spot runs
-          if (!q.run) { var dr = { short: [0, 8], mid: [6, 17], deep: [14, 99] }[p.depth] || [0, 99]; if (!!p.pa !== !!q.pa || (q.scr ? p.depth !== 'screen' : p.depth === 'screen' || q.air < dr[0] || q.air > dr[1]) || q.side && p.side !== 'any' && p.side !== q.side) return; }
-          var w = (f.own && f.own.indexOf(n) >= 0 ? 2 : 1) * (q.mo === 1 && p.motion ? 2 : 1) * (q.rt && !q.run ? (concHas(p.concept, q.rt, n) ? 6 : 1) : 1); tot += w; c.push({ f: f, n: n, p: p, w: w });   // a charted route: the play whose design has that route
+          if (!q.run) { var dr = { short: [0, 8], mid: [6, 17], deep: [14, 99] }[p.depth] || [0, 99], sl = q.slack || 0; dr = [dr[0] - sl, dr[1] + sl]; if (!!p.pa !== !!q.pa || (q.scr ? p.depth !== 'screen' : p.depth === 'screen' || q.air < dr[0] || q.air > dr[1]) || q.side && p.side !== 'any' && p.side !== q.side) return; }
+          if (!q.run && !q.strict && q.spot && p.depth !== 'screen' && q.air != null) { var sr = (PLAYRT[n] || CONC[p.concept] || {})[q.spot], fz = sr && fitD(RTAL[sr] || sr, q.air); if (fz === false) wq = .15; else if (fz) wq = 6; else wq = 1; } else wq = 1;   // no charted route: the play whose design has him running a route that fits the throw
+          var w = wq * (f.own && f.own.indexOf(n) >= 0 ? 2 : 1) * (q.mo === 1 && p.motion ? 2 : 1) * (q.rt && !q.run ? (concHas(p.concept, q.rt, n) ? 6 : 1) : 1); tot += w; c.push({ f: f, n: n, p: p, w: w });   // a charted route: the play whose design has that route
         });
       });
       if (!c.length) return null; var r = R() * tot; for (var i = 0; i < c.length; i++) { r -= c[i].w; if (r <= 0) return c[i]; } return c[c.length - 1];
@@ -510,7 +527,8 @@
       pool.sort(function (u, v) { return u._d - v._d; });
       var mk = function (a, ex, ey2, t0, t1) {
         var sx = a.chase ? a.chase.x : a.p[0][1], sy = a.chase ? a.chase.y : a.p[0][2]; a.chase = null; a.taken = true;
-        a.p = [[0, sx, sy], [Math.max(t0 - 0.6, 0.4), sx + (c.x + 3.5 * sg - sx) * 0.55, sy + (c.y - sy) * 0.55], [t0, c.x + ex * sg, c.y + ey2], [t1, c.x + (ex - 1) * sg, c.y + ey2 + 0.3]]; return a;
+        var lp = at(a.p, Math.max(0, t0 - 0.7)), bh = (lp.x - c.x) * sg < -1.5 && (sx - c.x) * sg < 0; a._side = bh ? -1 : 1; var es = sg * a._side;   // a chaser who is behind him at the end tackles him from behind (he never runs past and turns round to dive back)
+        a.p = [[0, sx, sy], [Math.max(t0 - 0.6, 0.4), sx + (c.x + 3.5 * es - sx) * 0.55, sy + (c.y - sy) * 0.55], [t0, c.x + ex * es, c.y + ey2], [t1, c.x + (ex - 1) * es, c.y + ey2 + 0.3]]; return a;
       };
       if (RL && RL.ob && !K.td) {   // out of bounds: a defender shoves him over the sideline (or he runs out himself); nobody falls, he stumbles on and slows, the play is dead
         var low = c.y < 26.5, edge = low ? 0 : 53.3, inw = low ? 1 : -1, cq0 = at(carrier.p, te - 0.4), shove = RL.ob === 1, d0 = pool[0];
@@ -534,8 +552,9 @@
       }
       if (RL && RL.tk && RL.tk.length) gang = RL.tk.length > 1;   // the real tackle: one man or two
       var tk = pool[0] ? mk(pool[0], 0.9, 0.2, te - 0.06, te + 0.45) : A(!carrier.o, [[0, c.x + 12 * sg, c.y + 5], [te - 0.06, c.x + 0.9 * sg, c.y + 0.2], [te + 0.45, c.x - 0.1 * sg, c.y + 0.5]], false, 'db');
-      var ts = br('tackle', gang ? [['wrap', 2], ['drive', 2], ['dive', 1]] : [['dive', 1.4], ['wrap', 3], ['drive', 1.3], ['ankle', 1]]);   // how he brings him down
-      var tq = te - 0.3, cq = at(carrier.p, tq), ul = Math.hypot(c.x - cq.x, c.y - cq.y), churn = ts === 'wrap' && tq > (carrier.p[1] ? carrier.p[1][0] + 0.3 : 1) && ul > 0.8;
+      var bhd = tk._side === -1, fd0 = bhd ? sg : -sg;   // from behind: he faces the way the carrier runs, and lands on his back
+      var ts = bhd ? br('tackleB', [['dive', 2], ['ankle', 1.4]]) : br('tackle', gang ? [['wrap', 2], ['drive', 2], ['dive', 1]] : [['dive', 1.4], ['wrap', 3], ['drive', 1.3], ['ankle', 1]]);   // how he brings him down (from behind: a dive on his back or a shoestring tackle)
+      var tq = te - 0.3, cq = at(carrier.p, tq), ul = Math.hypot(c.x - cq.x, c.y - cq.y), churn = !bhd && ts === 'wrap' && tq > (carrier.p[1] ? carrier.p[1][0] + 0.3 : 1) && ul > 0.8;
       if (churn) {   // the wrap-up: he meets him a step short, the carrier keeps his legs going and drags him another yard, then goes down forward under the pile
         var gl = Math.min(ul, 1.2), qx = c.x - (c.x - cq.x) / ul * gl, qy = c.y - (c.y - cq.y) / ul * gl, ts0 = tk.p[0];
         carrier.p = carrier.p.filter(function (z) { return z[0] < tq - 0.04 || z[0] > te - 0.01; }); carrier.p.push([tq, qx, qy]); carrier.p.sort(function (m, n) { return m[0] - n[0]; });
@@ -544,8 +563,8 @@
         if (S.down && S.down.a === carrier) { S.down.t = te + 0.04; S.down.fwd = true; }
         (S.hits = S.hits || []).push({ t: tq, x: qx + 0.4 * sg, y: qy }); (S.shake = S.shake || []).push({ t: tq, a: 1 });
       }
-      else if (ts === 'dive') { P(tk, te - 0.3, te + 0.08, 'dive', -sg); P(tk, te + 0.08, 99, 'pile', -sg); }
-      else if (ts === 'ankle') { P(tk, te - 0.34, te + 0.06, 'dive', -sg); P(tk, te + 0.06, 99, 'pile', -sg); P(carrier, te - 0.06, te + 0.3, 'trip'); }
+      else if (ts === 'dive') { P(tk, te - 0.3, te + 0.08, 'dive', fd0); P(tk, te + 0.08, 99, 'pile', fd0); }
+      else if (ts === 'ankle') { P(tk, te - 0.34, te + 0.06, 'dive', fd0); P(tk, te + 0.06, 99, 'pile', fd0); P(carrier, te - 0.06, te + 0.3, 'trip'); }
       else { P(tk, te - 0.38, te + 0.02, ts === 'drive' ? 'pop' : ts === 'wrap' ? 'wrap' : 'lunge', -sg); P(tk, te + 0.02, 99, 'pile', -sg); P(carrier, te - 0.12, te + 0.3, 'hit'); }
       if (!churn && ts !== 'dive' && S.down && S.down.a === carrier) { S.down.t = te + 0.3; S.down.fwd = ts === 'ankle'; }
       if (ts === 'dive' && S.down && S.down.a === carrier) S.down.fwd = true;
@@ -621,13 +640,14 @@
       var sgP = qp.sgp != null ? qp.sgp : TO.sgp != null ? TO.sgp : .6, shot = RL ? (RL.ql ? RL.ql !== 'U' : !!RL.sg) : rt === 'screen' ? R() < .5 : R() < sgP, qx = shot ? los - 5 : los - 2, qd = shot ? los - (air <= 6 ? 5.6 : air >= 20 ? 7.4 : 6.3) : los - (air <= 6 ? 5 : air >= 20 ? 8.6 : 7);   // under centre his feet are a yard behind the centre's, hands under him. The drop fits the throw: three steps for the quick game, five, seven for a shot
       var paP = qp.pa != null ? qp.pa : TO.pa != null ? TO.pa : .2, playAct = RL ? !!RL.pa : !shot && R() < paP * 1.6 || shot && R() < paP * .5;   // play action fakes the handoff
       if (!RL && (rt === 'screen' || y > 30)) playAct = playAct && y > 14;
-      var bk = K.two ? null : bookPick({ gun: RL && RL.ql ? RL.ql : shot ? 'G' : 'U', te: RL && RL.pers ? (/2 TE/.test(RL.pers) ? 2 : 1) : null, back: algn === 'back', pa: playAct && algn !== 'back', mo: RL && RL.ql ? (RL.mo ? 1 : 0) : null, air: air, scr: rt === 'screen', side: RL && RL.loc && RL.loc !== 'M' ? RL.loc : null, rt: rt, spot: { wide: 'wide', slot: 'slot', inline: 'te' }[algn], strict: !!(K.two || RL && (RL.screen || RL.ay != null && RL.ay <= 0 || RL.rt && RTM[RL.rt])) });
+      var bk = K.two ? null : bookPick({ tp: rpos || null, gun: RL && RL.ql ? RL.ql : shot ? 'G' : 'U', te: RL && RL.pers ? (/2 TE/.test(RL.pers) ? 2 : 1) : null, back: algn === 'back', pa: playAct && algn !== 'back', mo: RL && RL.ql ? (RL.mo ? 1 : 0) : null, air: air, scr: rt === 'screen', side: RL && RL.loc && RL.loc !== 'M' ? RL.loc : null, rt: rt, spot: { wide: 'wide', slot: 'slot', inline: 'te' }[algn], strict: !!(K.two || RL && (RL.screen || RL.ay != null && RL.ay <= 0 || RL.rt && RTM[RL.rt])) });
       if (bk && /^RPO/.test(bk.n) && algn !== 'back') playAct = true;   // a run-pass option: he reads the defender, keeps it, and the handoff was a fake
       var rtCharted = !!(K.two || RL && (RL.screen || RL.ay != null && RL.ay <= 0 || RL.rt && RTM[RL.rt]));
       if (bk && !rtCharted && rt !== 'screen' && CONC[bk.p.concept]) {   // no charted route: the target runs his own spot in the called play, when it fits the depth of the throw
-        var sp0 = (PLAYRT[bk.n] || CONC[bk.p.concept])[{ wide: 'wide', slot: 'slot', inline: 'te' }[algn]], r2 = sp0 && (RTAL[sp0] || sp0), okD = { go: air >= 14, post: air >= 12, corner: air >= 10, flat: air <= 5, out: air <= 18, curl: air >= 4 && air <= 18, dig: air >= 7 && air <= 22, cross: air <= 12, wheel: air >= 8 }[r2];
+        var sp0 = (PLAYRT[bk.n] || CONC[bk.p.concept])[{ wide: 'wide', slot: 'slot', inline: 'te' }[algn]], r2 = sp0 && (RTAL[sp0] || sp0), okD = fitD(r2, air);
         if (r2 && r2 !== 'block' && okD) rt = r2;
       }
+      S.keyRt = rt; S.keySpot = { wide: 'wide', slot: 'slot', inline: 'te', back: 'back' }[algn];   // for the audits: what the target runs, from which spot
       var twoTE = RL && RL.pers ? /2 TE/.test(RL.pers) && algn !== 'inline' : bk ? bk.f.te >= 2 && algn !== 'inline' : TO.p12 != null && R() < TO.p12 * 0.9 && algn !== 'inline';
       var form = bk ? bookForm(bk.f.group, shot, twoTE, algn === 'back') : pickForm(shot, twoTE, algn !== 'back'); if (form === 'pistol') { qx = los - 4; qd = los - 6.5; }
       var cx = los + air, cy = ws + (26.5 - ws) * .1, dz = RL && RL.mz ? RL.mz === 'zone' : (TDF.man != null ? TDF.man : .35) < .5 && R() > (TDF.man != null ? TDF.man : .35) * 1.2;   // dz: the defense is playing zone
@@ -773,7 +793,7 @@
       var rl = pm.rloc && pm.rloc.left + pm.rloc.right > 0 ? pm.rloc.left / (pm.rloc.left + pm.rloc.right) : .5, runLeft = RL && RL.loc && RL.loc !== 'M' ? RL.loc === 'L' : R() < rl;
       var sgun = RL ? (RL.ql ? RL.ql !== 'U' : !!RL.sg) : R() < (pm.sgr != null ? pm.sgr : TO.sgr != null ? TO.sgr : .4), qx2 = sgun ? los2 - 5 : los2 - 2, sy = runLeft ? 8 : 45, dr = runLeft ? -1 : 1;   // he really runs to one side more; under centre the quarterback's feet are a yard behind the centre's
       var free = !(RL && RL.gap) && !gk, rcs = sneak || rtype === 'scramble' || mp === 'TE' ? null : rtype === 'draw' ? ['draw'] : rtype === 'wrun' ? ['jet', 'rev'] : !free ? (rtype === 'dive' || rtype === 'inside' && y2 <= 5 ? ['dive', 'inside'] : rtype === 'inside' ? ['inside'] : [rtype]) : y2 <= 3 ? ['dive', 'inside'] : y2 >= 12 ? ['sweep', 'cut', 'break'] : y2 <= 5 ? ['inside', 'dive', 'cut', 'sweep', 'break'] : ['inside', 'cut', 'sweep', 'break'];   // which Madden runs fit what is known
-      var bk = rcs ? bookPick({ run: 1, cs: rcs, gun: RL && RL.ql ? RL.ql : sgun ? 'G' : 'U', te: RL && RL.pers ? (/2 TE/.test(RL.pers) ? 2 : 1) : null, mo: RL && RL.ql ? (RL.mo ? 1 : 0) : null, gk: RL && RL.gap || null, dir: RL && RL.loc ? RL.loc : runLeft ? 'L' : 'R' }) : null;
+      var bk = rcs ? bookPick({ run: 1, tp: mp || null, cs: rcs, gun: RL && RL.ql ? RL.ql : sgun ? 'G' : 'U', te: RL && RL.pers ? (/2 TE/.test(RL.pers) ? 2 : 1) : null, mo: RL && RL.ql ? (RL.mo ? 1 : 0) : null, gk: RL && RL.gap || null, dir: RL && RL.loc ? RL.loc : runLeft ? 'L' : 'R' }) : null;
       if (bk && free && /^(inside|cut|sweep|break|dive)$/.test(rtype)) { rtype = bk.p.concept === 'dive' ? (y2 <= 3 ? 'dive' : 'inside') : bk.p.concept; if (rtype === 'sweep') te2 = Math.min(4.8, Math.max(te2, 1.7 + y2 * 0.055)); }   // the play call decides the run's design
       var twoR = RL && RL.pers ? /2 TE/.test(RL.pers) : bk ? bk.f.te >= 2 : TO.p12 != null && R() < TO.p12, form = bk ? bookForm(bk.f.group, sgun, twoR, false) : pickForm(sgun, twoR, false); if (/^(bunch|trips|twins|stack|quads|splitb|empty)$/.test(form)) form = sgun ? 'spread' : 'strong'; if (form === 'pistol') qx2 = los2 - 4;
       if (sneak) { sgun = false; qx2 = los2 - 2.1; form = 'iform'; }
@@ -939,7 +959,7 @@
       var qf4 = K.off && !lossQ ? A(true, cat4 ? [[0, los4 - 5, 26.5], [0.4, los4 - 6.5, 26.5]] : [[0, los4 - 2, 26.5], [0.3, los4 - 3.6, 27.4]], false, 'qb') : null;   // the quarterback who gave it to him
       if (K.off) carrier.role = 'main';
       var hc = at(carrier.p, hit);
-      var runF = K.off && !cat4 && !lossQ, bk4 = bookPick(runF ? { run: 1, gun: 'U', gk: RL && RL.gap || null, dir: RL && RL.loc || 'R' } : { gun: sv === 'roll' ? 'U' : 'G', air: cat4 ? 4 : 12, pa: sv === 'roll' });   // the call that was on, sack or fumble or not
+      var runF = K.off && !cat4 && !lossQ, bk4 = bookPick(runF ? { run: 1, tp: mp || null, gun: 'U', gk: RL && RL.gap || null, dir: RL && RL.loc || 'R' } : { gun: sv === 'roll' ? 'U' : 'G', air: cat4 ? 4 : 12, pa: sv === 'roll' });   // the call that was on, sack or fumble or not
       if (bk4) S.formation = bookLab(bk4);
       line(los4, 0.8, !!K.off, null, false, { concept: bk4 && !runF ? bk4.p.concept : null });
       var rush = K.off ? takeDef('lb', 21, function (x, y0) { return [[0, x, y0], [hit, hc.x + 0.6, hc.y - 0.6]]; }) : sv === 'blitz' ? takeDef('lb', 26.5 + 5 * rsd, function (x, y0) { return [[0, x, y0], [0.45, x, y0], [hit - 0.25, los4 + 0.5, 26.3 + 1.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.5 * rsd]]; }) : sv === 'stunt' ? takeDef('dl', 26.5 + 2 * rsd, function (x, y0) { return [[0, x, y0], [0.3, los4 + 0.8, 26.5 - 2.5 * rsd], [0.7, los4 - 2, 26.5 - 1 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; }) : takeDef('dl', 26.5 + 4 * rsd, function (x, y0) { return [[0, x, y0], [0.4, los4 - 1, 26 + 4.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; });
@@ -1217,6 +1237,16 @@
     if (S.presnap) S.presnap(SNAP);
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? Math.max(S.keyEnd || 0, S.texts.reduce(function (m, x) { return Math.max(m, x.t); }, 0)) : S.end * 0.6;   // when the fantasy score ticks up: the end of the play, never a mid-run call like TRUCKED!
     S.intro = 0;   // straight to the snap (no play-call board)
+    // getting up: a man who went down on a play that wasn't a score doesn't lie there until it fades: tacklers push themselves up off the pile one after
+    // another (the top of the pile first), then the carrier, all before the play ends
+    if (!S.tdT && S.end > 1.5) {
+      var upT = S.end - 0.5, ups = 0;
+      S.poses.slice().sort(function (m, n) { return (n.p === 'pile2') - (m.p === 'pile2') || m.t0 - n.t0; }).forEach(function (e) {
+        if (e.t1 < 99 || !/^(pile|pile2|down)$/.test(e.p) || upT - e.t0 < 1.15) return;
+        var u0 = upT - 0.95 + Math.min(ups++, 3) * 0.14; e.t1 = u0; S.poses.push({ a: e.a, t0: u0, t1: u0 + 0.42, p: e.p === 'pile2' ? 'rise2' : e.p === 'down' && e.d === 0 ? 'riseb' : 'rise', d: e.d });
+      });
+      if (S.down && !S.down.up && upT - S.down.t > 1.25) { S.down.up = upT - 0.25; S.poses.push({ a: S.down.a, t0: S.down.up, t1: S.down.up + 0.42, p: S.down.fwd ? 'rise' : 'riseb', d: 0 }); }
+    }
     S.dur = (S.intro + S.end + (S.slow ? (S.slow.b - S.slow.a) * (1 / S.slow.f - 1) : 0) + (S.imp || []).reduce(function (m, e) { var h = HSTOP[e.k]; return m + (h ? h[0] * (1 / h[1] - 1) : 0); }, 0)) / S.tempo;   // real seconds, intro and slow motion included
     return S;
   }
@@ -1613,8 +1643,12 @@
     var S = [T[0], hy + T[1]], HIP = [0, hy], CC = [S[0] + hd[0], S[1] + hd[1]];
     var leg = function (a, b, col) {   // thigh in pants (stripe down the side), shin in a sock with a band, a shoe with a lit toe
       var kn = JP(HIP[0], HIP[1], a, 4.8), ft = JP(kn[0], kn[1], a + b, 5.1), near = col === k.pants; ft[1] = Math.min(ft[1], 0);
-      LN(col, HIP[0], HIP[1], HIP[0] + (kn[0] - HIP[0]) * .6, HIP[1] + (kn[1] - HIP[1]) * .6, 4); LN(col, HIP[0], HIP[1], kn[0], kn[1], 3); if (near) LN(k.stripe, HIP[0] + 1, HIP[1] + 1, kn[0] + 1, kn[1], 1);   // a thick quad tapering to the knee
-      LN(near ? SOCK : shade(SOCK, .78), kn[0], kn[1] + 1, ft[0], ft[1] - 1, 2); if (near) LN(k.stripe, kn[0], kn[1] + 1.5, kn[0] + (ft[0] - kn[0]) * .2, kn[1] + 2.2, 2);
+      var rt = [HIP[0] + clamp((kn[0] - HIP[0]) * .4, -1.8, 1.8), HIP[1]], mq = [rt[0] + (kn[0] - rt[0]) * .55, rt[1] + (kn[1] - rt[1]) * .55], cf = [kn[0] + (ft[0] - kn[0]) * .35, kn[1] + (ft[1] - kn[1]) * .35];   // each leg hangs from its own hip socket (not one point between them, which made a cone), the thigh full to mid-way, the calf swelling under the knee
+      var sk2 = near ? SOCK : shade(SOCK, .7);
+      if (near) { var ink = shade(col, .4); LN(ink, mq[0], mq[1], kn[0], kn[1], 5); LN(ink, kn[0], kn[1] + 1, ft[0], ft[1] - 1, 3.6); }   // the near leg carries its own dark edge where it crosses the far one: two legs, never one shape
+      LN(col, rt[0], rt[1], mq[0], mq[1], 4); LN(col, rt[0], rt[1], kn[0], kn[1], 3);
+      if (near) { LN(shade(col, 1.18), rt[0] + 1, rt[1], mq[0] + .5, mq[1], 1); LN(k.stripe, rt[0] + 1, rt[1] + 1, kn[0] + 1, kn[1], 1); F(shade(col, 1.25), kn[0] - .5, kn[1] - .5, 1, 1); }   // a lit front of the thigh, the side stripe, a knee pad catching the light
+      LN(sk2, kn[0], kn[1] + 1, ft[0], ft[1] - 1, 2); LN(sk2, kn[0], kn[1] + 1.5, cf[0] - .5, cf[1], 3); if (near) LN(k.stripe, kn[0], kn[1] + 1.5, kn[0] + (ft[0] - kn[0]) * .2, kn[1] + 2.2, 2);
       var shc = near ? SH : shade(SH, .78); F(shc, ft[0] - 1.5, ft[1] - 2, 4, 1); F(shc, ft[0] - 1.5, ft[1] - 1, 5, 1); if (near) { F(shade(SH, lum(SH) > .5 ? .8 : 1.6), ft[0] + .5, ft[1] - 2, 1, 1); F(shade(SH, .45), ft[0] - 1.5, ft[1] - 1, 1, 1); }   // a slim cleat: a low heel collar, a pointed toe, a lit lace line, a heel stud
       if (lk.spats) F(near ? '#f4f4ee' : '#c8c8c0', ft[0] - 1.5, ft[1] - 3, 4, 2);   // spats: the ankle and the top of the cleat taped white
     };
@@ -1641,7 +1675,7 @@
       }
       return hn;
     };
-    var far = shade(k.pants, .72), farS = shade(k.shirt, .72);
+    var far = shade(k.pants, .64), farS = shade(k.shirt, .72);   // the far leg drops well back into shade: depth, and the two legs read apart
     if (running && (Math.floor(t * 14)) % 2 === 0) DUSTQ = D;
     arm(ar[0][0], ar[0][1], farS, false); leg(lg[0][0], lg[0][1], far);
     var nsteps = Math.max(3, Math.round(Math.abs(T[1]))), q2;
@@ -1664,7 +1698,10 @@
     F(lk.neck || shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck, or a turtleneck over it
     if (lk.roll) { F('#0a0a12', S[0] - 4, S[1] - 3, 8, 3); F(lk.roll === 'big' ? '#e6e6e0' : shade(k.shirt, 1.15), S[0] - 3, S[1] - 2.5, 6, 2); }   // a neck roll on the shoulder pads (a big 'washboard' one in white)
     var hcv = helmetCanvas(k.tm, false), ART = !!hcv.art, H0 = hx - 1, V0 = hy2 - (ART ? 2 : 1), HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (19 x 13 art, or the 17 x 12 stand-in), facing right
-    if (ART) { HP(k.skin, 12, 6, 5, 6); HP(shade(k.skin, .78), 12, 10, 5, 2); } else { HP(k.skin, 11, 6, 4, 3); HP(shade(k.skin, .78), 11, 9, 3, 1); }   // the face behind the mask, the jaw in shadow
+    if (ART) {   // the face in the helmet's shadow: a dark opening, the brow shaded by the brim, a lit cheekbone and nose toward the light, the jaw falling into shade
+      HP('#141018', 12, 5, 6, 8); HP(shade(k.skin, .5), 13, 6, 4, 1); HP(k.skin, 13, 7, 4, 4); HP(shade(k.skin, .66), 13, 7, 1, 4);
+      HP(shade(k.skin, 1.14), 15, 8, 2, 1); HP(k.skin, 17, 8, 1, 1); HP(shade(k.skin, .74), 14, 10, 3, 1); HP(shade(k.skin, .6), 14, 11, 2, 1);
+    } else { HP(k.skin, 11, 6, 4, 3); HP(shade(k.skin, .78), 11, 9, 3, 1); }   // the face behind the mask, the jaw in shadow
     if (lk.hair === 'long' || lk.hair === 'dreads') {   // the only hair that shows: long hair (a loose sheet from under the helmet over the neck to the pads) or dreads, swinging with the stride
       var hh = Math.round(hy2) + 5, hb = hx - 2, g2 = running ? -1 : 0, fl = running ? -(1 + (Math.floor(t * 14) % 2)) : (Math.round(Math.sin(t * 2)) > 0 ? -1 : 0), hi = shade(hc, 1.4), lw = shade(hc, .7);
       if (lk.hair === 'long') {
@@ -2619,7 +2656,7 @@
     })();
     return function () { live = false; cancelAnimationFrame(raf); };
   }
-  window.DTFRetro = { _helm: helmetCanvas, _bs: buildScale, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; return { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; }, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, setData: function (d) { DATA = d; }, scene: scene, play: play,
+  window.DTFRetro = { _routes: function () { return { CONC: CONC, PLAYRT: PLAYRT, RTAL: RTAL }; }, _helm: helmetCanvas, _bs: buildScale, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; return { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; }, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, setData: function (d) { DATA = d; }, scene: scene, play: play,
     // the sound bites land on the same moments on every page (the reel, the game viewer, the weekly recap): the third-down call on the snap, "all the way"
     // and the big-gain calls once he is running after the catch (and the touchdown call as he gets there), everything else as the play is decided.
     // fire(file) is the page's own player (it checks that the play is still on and the sound is up); tdFile is the touchdown call for a long score
