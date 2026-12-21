@@ -709,6 +709,7 @@
   function retroOf(m, force, any) {   // force: the clip would not play, so the pixel replay stands in for it
     if (!window.DTFRetro || m.group && !any || m.clips.length && !force) return null;
     var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
+    if (p && /blocked/i.test(p.label || '')) return null;   // a blocked kick only ever shows as the real video: the pixel version never looked like one
     var topPlay = p && (p.side === 'L' || p.reel || any); if (!p || (!topPlay && !bigPlay(p))) return null;   // every league top-10 play gets one when there is no clip
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
     var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid], ht: (PXB[q.sid] || [])[0], wt: (PXB[q.sid] || [])[1], name: nameOf(q.sid), look: LK[String(nameOf(q.sid)).toLowerCase()] } : null; };
@@ -729,7 +730,7 @@
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
     var cap = seq[i] && seq[i].cap && seq[i].cap - END_HOLD * .6; if (cap && sc.dur > cap) { var kq = Math.min(1.2, sc.dur / cap); sc.tempo = (sc.tempo || 1) * kq; sc.dur /= kq; }   // your game's replays run a little quicker to fit three minutes
     sc.endCard = true; sc.dur = (sc.dur || sc.end) + END_HOLD;   // the play's card is drawn in the game: hold the last frame long enough to read it
-    retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
+    whoopOn(i, sc); retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
     if (seq[i] && seq[i].tick) seq[i].tick((sc.scoreT || sc.end * .6) / (sc.tempo || 1) + 0.3);
     asCard(i, Math.max(RETRO, (sc.dur || sc.end) + 0.5));
   }
@@ -778,7 +779,7 @@
     var TO = function (e) { return /interception|fumble lost|fumble recovery|blocked (punt|kick|field goal|fg|pat)|safety/i.test(e[3] || ''); }, hasClip = function (e) { return playableClips(CL[e[1] + ':' + e[0]]).length > 0; };   // every turnover counts, whoever it is for: a pick thrown, a pick made, a fumble lost or taken away
     var FG = function (e) { return /field goal/i.test(e[3] || ''); }, shortFG = function (e) { return FG(e) && yd(e) < 50; }, score = function (e) { return Math.abs(e[2]) + swing(e) / 3 + (TO(e) ? 20 : 0) + (hasClip(e) ? 1 : 0); };
     var FF = function (e) { return /forced fumble/i.test(e[3] || '') && !/fumble lost|fumble recovery|recovered/i.test(e[3] || ''); };   // a forced fumble the offense kept is no turnover: never shown
-    var all = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && !FF(e) && !shortFG(e) && (e[2] > 0 || FG(e) || TO(e) || swing(e) >= SWING_BIG); });   // a long kick shows made or missed; a costly play (a pick, a fumble) only when it swung the game
+    var all = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && !FF(e) && !shortFG(e) && !(/blocked/i.test(e[3] || '') && !hasClip(e)) && (e[2] > 0 || FG(e) || TO(e) || swing(e) >= SWING_BIG); });   // a long kick shows made or missed; a costly play (a pick, a fumble) only when it swung the game
     var one = []; all.slice().sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) {   // a pass and its catch on one side are one play: keep the bigger share
       if (!one.some(function (q) { return Math.abs(q[0] - e[0]) < 2 && (own[q[1]] === own[e[1]] || TO(q) && TO(e)); })) one.push(e); });   // one turnover is one play, even when the pick is on one side and the passer on the other (the one with video wins)
     var pick = one.filter(function (e) { return e[2] > 3 || FG(e) || TO(e) || swing(e) >= SWING_BIG; });
@@ -837,8 +838,21 @@
     else if (/field goal/i.test(lab)) { if (y >= 50) k.push('fgLong'); k.push('fg'); }
     if (lv && (td || y >= 20)) k.push('raiders');
     if (tm === 'BUF' && (td || y >= 20)) k.push('bills');
-    if (td && y >= 40) k.push('tdLong'); if (td && /run/i.test(lab) && y >= 5 && y <= 20) k.push('tdRunMid'); if (td && /run/i.test(lab)) k.push('tdRun'); if (td && /catch|rec/i.test(lab) && y >= 15) k.push('tdCatch'); if (td) k.push('td', 'whoop'); if (y >= 30) k.push('bigGain');
+    if (td && y >= 40) k.push('tdLong'); if (td && /run/i.test(lab) && y >= 5 && y <= 20) k.push('tdRunMid'); if (td && /run/i.test(lab)) k.push('tdRun'); if (td && /catch|rec/i.test(lab) && y >= 15) k.push('tdCatch'); if (td) k.push('td'); if (y >= 30) k.push('bigGain');
     k.push('any'); return k;
+  }
+  function bite(f) {   // play one sound bite now; several can play on one clip
+    var src = /^(\/|https?:)/.test(f) ? f : SFX.base + f;
+    if (INREC && window.parent !== window) { tell({ dtfMatchup: 'sfx', src: src }); return; }   // inside the weekly recap the recap page plays it: phones won't let a frame nobody tapped make sound, but the page already playing the music can
+    var a = new Audio(src); a.volume = 1; a.muted = false;
+    tell({ dtfMatchup: 'duck', ms: 3200 }); musicDuck(true); a.onended = function () { musicDuck(false); };
+    a.addEventListener('loadedmetadata', function () { tell({ dtfMatchup: 'duck', ms: Math.round(a.duration * 1000) + 300 }); });
+    var pr = a.play(); if (pr && pr.catch) pr.catch(function () { musicDuck(false); });
+  }
+  function whoopOn(i, sc) {   // the commentator's WHOOP, right on the juke or spin of a touchdown run
+    var p = seq[i] && seq[i].m.plays[0], l = SFX.cues && SFX.cues.whoop;
+    if (!p || !l || !l.length || !/touchdown|\bTD\b/i.test(p.label || '') || !(sc.imp || []).some(function (e) { return e.k === 'juke' || e.k === 'spin'; })) return;
+    var done = false; sc.onImp = function (e) { if (done || (e.k !== 'juke' && e.k !== 'spin') || idx !== i || paused || muted) return; done = true; bite(l[0]); };
   }
   function sfxFor(i, s, delay) {
     var p = s.m.plays[0], keys = cueKeys(p), pickK = null, now = Date.now();
@@ -848,12 +862,7 @@
     var l = SFX.cues[pickK], f = l[Math.floor(Math.random() * l.length)];
     setTimeout(function () {
       if (idx !== i || paused || muted) return;
-      var src = /^(\/|https?:)/.test(f) ? f : SFX.base + f; SFX.last = pickK; SFX.gap = Date.now() + 2500;
-      if (INREC && window.parent !== window) { tell({ dtfMatchup: 'sfx', src: src }); return; }   // inside the weekly recap the recap page plays it: phones won't let a frame nobody tapped make sound, but the page already playing the music can
-      var a = new Audio(src); a.volume = 1; a.muted = false;
-      tell({ dtfMatchup: 'duck', ms: 3200 }); musicDuck(true); a.onended = function () { musicDuck(false); };
-      a.addEventListener('loadedmetadata', function () { tell({ dtfMatchup: 'duck', ms: Math.round(a.duration * 1000) + 300 }); });
-      var pr = a.play(); if (pr && pr.catch) pr.catch(function () { musicDuck(false); });
+      SFX.last = pickK; SFX.gap = Date.now() + 2500; bite(f);
     }, ((delay || 1.2) + 2) * 1000);   // two seconds into the play, so the call lands on the action rather than over the setup
   }
   window.__reelDump = function () { return seq.map(function (s) { var p = s.m.plays[0]; if (!p) return { gi: s.reel && s.reel.gi, card: true }; var o = s.reel && s.reel.opp; return { opp: o, clip: s.m.clips.length > 0, cap: s.cap, gi: s.reel && s.reel.gi, who: s.reel && (p.side === 'A' ? s.reel.A : s.reel.B).name, vs: s.reel && (p.side === 'A' ? s.reel.B : s.reel.A).name, pl: nameOf(p.sid), lab: p.label, pts: p.pts, clk: p.clk, game: s.m.game }; }); };

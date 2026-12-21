@@ -623,7 +623,7 @@
       } else if (rtype === 'jet') {   // jet sweep: he is already at full speed from the motion, takes it on the run in front of (or just behind) the quarterback, and races for the corner
         var mx = sgun ? qx2 + 1.2 : qx2 - 1.3;
         path = [[0, mx + 0.4, 26.5 - dr * 4.2], [0.3, mx, 26.5 + dr * 0.2], [0.75, los2 - 1, 26.5 + dr * 6.5], [1.2, los2 + 1.5, edge], [te2, endX2, sy + (26.5 - sy) * .4]];
-        S.preMo = { from: [los2 - 1.6, 26.5 - dr * 9.5], t0: .62 };
+        S.preMo = { from: [los2 - 1.6, 26.5 - dr * 9.5], t0: .3 };
         wb = { hold: [[0, 0.24, q2], [0.3, 99, null]], fly: [[0.24, 0.3, 0.1, null, null, HELD - 0.3, null]], qp: [0.05, 0.35], rp: [0.16, 0.4] };
       } else if (rtype === 'rev') {   // end around: from his spot out wide he comes back behind the quarterback, takes it going the other way and bends round the end
         var wx2 = qm - 1.2;
@@ -631,7 +631,7 @@
         wb = { hold: [[0, 0.86, q2], [0.97, 99, null]], fly: [[0.86, 0.97, 0.15, null, null, HELD - 0.3, null]], qp: [0.62, 1.02], rp: [0.76, 1.06] };
       } else if (rtype === 'toss') {   // motion into the backfield, then the pitch as he runs to the edge behind a pulling guard
         path = [[0, los2 - 6, 26.5 - dr * 1.2], [0.42, los2 - 5.3, 26.5 + dr * 3.4], [0.85, los2 - 2.2, 26.5 + dr * 9], [1.25, los2 + 1.2, edge], [te2, endX2, sy + (26.5 - sy) * .4]];
-        S.preMo = { from: [los2 - 1.6, 26.5 - dr * 8], t0: .45, set: .86 };
+        S.preMo = { from: [los2 - 1.6, 26.5 - dr * 8], t0: .22, set: .86 };
         wb = { hold: [[0, 0.18, q2], [0.42, 99, null]], fly: [[0.18, 0.42, 1.1, null, null, HELD, null]], qp: [0.04, 0.3], rp: null };
       } else if (rtype === 'sweep') {
         var sy2 = 26.5 + (sy - 26.5) * .7; path = [[0, bx0, by0], [0.4, hx, 26.4], [0.8, los2 - 1.5, 26.4 + (sy2 - 26.4) * .45], [1.25, los2 + 1, sy2], [Math.max(te2, 1.6), endX2, sy + (26.5 - sy) * .45]];   // the stretch: flat to the edge at a back's real speed, then turn it up
@@ -848,6 +848,8 @@
         else { P(d, tA + 0.04, tL - 0.2, 'lunge', fd); P(d, tL - 0.2, tL, 'dive', fd); P(d, tL, tR, 'pile', fd); P(d, tR, tR + 0.3, 'rise', fd); }
       };
       S.poses = S.poses.filter(function (e) { return !(e.a === rb && e.p === 'stiff'); });
+      // his build sets the mix: heavier carriers lower the shoulder and stiff-arm, lighter ones juke and spin; only backs and big receivers truck anyone
+      var wh1 = rb.role && hud && hud.ppl && hud.ppl[rb.role] || {}, wt1 = wh1.wt || (rb.pos === 'rb' ? 215 : rb.pos === 'te' ? 250 : 200), hv = clamp((wt1 - 190) / 40, 0, 1), canTruck = rb.pos === 'rb' || rb.pos === 'wr' && wt1 >= 215;
       for (var n = 0; n < nMax; n++) {
         var best = null, tLo = n ? used[n - 1].t + 0.95 : tFrom, tHi = Math.min(ev.t1, tEnd - 0.78);
         S.actors.forEach(function (d) {
@@ -855,7 +857,7 @@
           for (var t = tLo; t <= tHi; t += 0.05) { var u = at(rb.p, t), w = at(d.p, t), dd = Math.hypot(u.x - w.x, (u.y - w.y) * 1.3); if (dd < 4.4 && (!best || dd < best.dd)) best = { d: d, t: t, dd: dd }; }
         });
         if (!best) break;
-        var d = best.d, tm = best.t, prev = n ? used[n - 1].mv : '', mv = br('move' + (n || ''), [['juke', prev === 'juke' ? .8 : 3], ['spin', prev === 'spin' ? .6 : 2.2], ['stiff', 1.8], ['hurdle', .7], ['truck', 1.2]]);
+        var d = best.d, tm = best.t, prev = n ? used[n - 1].mv : '', mv = br('move' + (n || ''), [['juke', (prev === 'juke' ? .8 : 3) * (1.35 - hv)], ['spin', (prev === 'spin' ? .6 : 2.2) * (1.35 - hv)], ['stiff', 1.8 * (0.7 + hv)], ['hurdle', .7 * (1.2 - hv)], ['truck', canTruck ? 1.2 * (0.5 + 1.5 * hv) : 0]]);
         var u0 = at(rb.p, tm), w0 = at(d.p, tm), side = u0.y >= w0.y ? 1 : -1, sq;
         if (mv === 'juke') {   // he gears down, sells one way with a jab step and his shoulders, plants and cuts back the other; the defender bites on the fake, lunges at air and goes down
           sq = at(rb.p, tm - 0.14);
@@ -930,13 +932,14 @@
       var al = function (a) { var z = a.p.filter(function (q) { return q[0] >= SNAP - 1e-6; })[0] || a.p[a.p.length - 1]; return [z[1], z[2]]; };   // where he lines up at the snap
       var pre = function (a, pts) { a.p = pts.concat(a.p.filter(function (z) { return z[0] >= SNAP - 1e-6; })); };   // his path before the snap; the play itself is untouched
       var offs = S.actors.filter(function (a) { return a.o && (a.pos === 'wr' || a.pos === 'te' || a.pos === 'rb') && !a.role && a.p.length > 1 && !a.po2; }), m = null, mstart = null, mal = null, mt0 = .46 * SNAP;
-      var moP = RL && RL.ql ? (RL.mo ? 1 : 0) : S.book && S.book.mo ? 1 : (TEAMBOOK[offT] || {}).mo != null ? TEAMBOOK[offT].mo * .7 : .25;   // charted motion when FTN has the play, else the team's habit
+      var moP = RL && RL.ql ? (RL.mo ? .75 : 0) : S.book && S.book.mo ? .5 : (TEAMBOOK[offT] || {}).mo != null ? TEAMBOOK[offT].mo * .4 : .14;   // kept well under the real rate: on a replay this short, a man crossing the screen before every snap reads as noise   // charted motion when FTN has the play, else the team's habit
       if (live && offs.length && R() < moP && !S.preMo) {   // pre-snap motion, three kinds: a jet across the whole formation, a short shift to the other side of the ball, an orbit out of the backfield
         m = offs[Math.floor(R() * offs.length)]; mal = al(m); var kind = m.pos === 'rb' ? 'orbit' : R() < .35 ? 'jet' : 'short', sgn = mal[1] < 26.5 ? 1 : -1;
-        mstart = kind === 'jet' ? [Math.min(mal[0], los - 2.6), clamp(53 - mal[1] + (R() - .5) * 3, 3, 50)] : kind === 'orbit' ? [los - 1.4, clamp(mal[1] - sgn * 11, 3, 50)] : [mal[0], clamp(mal[1] - sgn * (6 + R() * 4), 3, 50)];
+        mstart = kind === 'jet' ? [Math.min(mal[0], los - 2.6), clamp(mal[1] - sgn * (7 + R() * 2.5), 3, 50)] : kind === 'orbit' ? [los - 1.4, clamp(mal[1] - sgn * 7, 3, 50)] : [mal[0], clamp(mal[1] - sgn * (3.5 + R() * 2.5), 3, 50)];
+        mt0 = Math.max(.15 * SNAP, SNAP - Math.hypot(mstart[0] - mal[0], mstart[1] - mal[1]) / (kind === 'jet' ? 8 : 6.5));   // a believable pace: a jog across for a shift, a run for a jet, never a blur
         S.motion = kind;
       }
-      var hx0 = los - 8 - R() * 1.5, huddle = live && SNAP > 2.4 && R() < .5, offA = S.actors.filter(function (z) { return z.o && !z.chase && z.p.length > 1 && z.p[0][0] === 0; });
+      var hx0 = los - 8 - R() * 1.5, huddle = live && SNAP > 2.4 && R() < .5 && !m, offA = S.actors.filter(function (z) { return z.o && !z.chase && z.p.length > 1 && z.p[0][0] === 0; });
       offA.forEach(function (z, i) {   // the huddle breaks: a ring about eight yards back, a jog up to the alignment, then the stance
         var f = al(z), an = Math.PI * 2 * i / offA.length + (z.pos === 'qb' ? Math.PI - (Math.PI * 2 * i / offA.length) : 0), ring = [0, hx0 + Math.cos(an) * 1.8, mid + Math.sin(an) * 3.2];
         var arr = function (x, y, t0, t1) { return Math.min(t1, Math.max(t0, Math.hypot(x - ring[1], y - ring[2]) / 8.5)); };   // he jogs out of the huddle at a believable pace: the far wideouts leave first and take longer
@@ -1298,6 +1301,16 @@
       }
       ex = pose === 'stiff' || GAIT && GAIT.two ? 'grit' : 'calm';
       if (trl) { hd = [0.1, -4.3]; if (ph > .4) ar[1] = [140 + 50 * Math.min(1, (ph - .4) * 2.5), 10]; ex = 'grit'; }
+    }
+    else if (pose === 'drop') {   // the quarterback's drop, side on: shoulders square to the sideline and eyes downfield while he gets depth with quick crossover steps, the ball up at his chest in both hands
+      running = true; th = GAIT ? GAIT.d * 3.4 : t * 14;
+      var c0 = -10, xa = 30, k0 = mx(0, cs(th + .4)), k1 = mx(0, cs(th + Math.PI + .4));
+      lg = [[c0 + xa * ss(th), -(10 + 38 * k0)], [c0 + xa * ss(th + Math.PI), -(10 + 38 * k1)]];   // the back foot reaches for depth, the front one crosses over behind it
+      T = [0.4, -7.3]; hd = [1.8, -4.1]; ar = [[44, 84], [34, 92]]; tuck = true; ex = 'calm';
+    }
+    else if (pose === 'qbset') {   // at the top of the drop: the hitch into a balanced base, knees flexed, feet alive under him, the ball high and ready
+      var ch = Math.floor(t * 7) % 2;
+      T = [1.3, -6.5]; hd = [1.8, -4]; lg = [[16, -(26 + ch * 10)], [-14, -(26 + (1 - ch) * 10)]]; ar = [[44, 84], [34, 92]]; tuck = true; ex = 'calm';
     }
     else if (pose === 'stand') { var br0 = Math.floor(t * 2) % 2 ? 0.4 : 0; T = [0, -7 + br0]; lg = [[-7, 0], [7, 0]]; ar = [[-6 + br0 * 6, 14], [7 - br0 * 6, 14]]; if (hasBall) { if (GAIT && GAIT.qb) { ar[1] = [34, 92]; ar[0] = [44, 84]; } else ar[1] = [28, 118]; tuck = true; } }
     else if (pose === 'set') { T = [6.4, -2.8]; hd = [2.2, -2.8]; lg = [[-44, 76], [-12, 44]]; ar = [[40, 74], [2, 0]]; ex = 'grit'; }
@@ -1826,6 +1839,7 @@
       var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, turned = !q.a.o && vx > 0.6, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? (/^(ol|dl|te)$/.test(q.a.pos || '') ? (t < S.snap * .72 ? 'ready' : q.a.pos === 'dl' ? 'four' : 'set') : q.a.pos === 'qb' && q.a.o ? 'stand' : q.a.o && q.a.pos === 'wr' && t >= S.snap * .72 ? 'wrset' : 'ready') : q.mv ? (turned ? 'run' : vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
       var lift = 0, ph = 0;
       var pd = 0; S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { pose = e.p; pd = e.d; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); if (pose === 'down') ph = Math.max(.001, (t - e.t0) / 0.3); } });
+      if (q.a.pos === 'qb' && q.a.o && !S.posts && S.los != null && t > (S.snap || 0) + 0.1 && q.x < S.los - 0.5 && holdAt(S.ball, t) === q.a) { if (pose === 'back') pose = 'drop'; else if (pose === 'stand') pose = 'qbset'; }   // his drop and his set, not a backpedal and a stand
       if (S.down && S.down.a === q.a && t >= S.down.t && !(S.down.up && t >= S.down.up)) { pose = 'down'; ph = (S.down.fwd ? -1 : 1) * Math.max(.001, (t - S.down.t) / 0.3); }
       var fd = q.a.o || turned ? 1 : -1, hq = holdAt(S.ball, t);
       if (t > (S.snap || 0) + 0.25 && hq !== q.a && (pose === 'run' || pose === 'back' || pose === 'stand') && (hq ? hq.o !== q.a.o : !q.a.o)) {   // anyone chasing the ball keeps his eyes on it: he faces the carrier (or the ball in the air), backpedals if he is drifting away from it, and only turns his back to run flat out
@@ -1863,21 +1877,27 @@
       for (var q = 0; q < 9; q++) { var an = q * 0.7 + 0.3, r = k * 4.2 * (0.6 + (q % 3) * 0.25); g.fillStyle = k < 0.5 ? '#e9e2c6' : '#c9bf9c'; g.fillRect(Math.round(X(e.x + Math.cos(an) * r)), Math.round(Y(e.y) - 4 - Math.abs(Math.sin(an)) * r * SY * 0.9), k < 0.6 ? 3 : 2, k < 0.6 ? 3 : 2); }
     });
     }
-    if (t >= 0 && t < (S.snap || 0) + 1.0 && (!S.posts || S.real)) {   // the situation, as a broadcast would put it: down and distance, the spot, the look
+    var oe = [S.tkT, S.down && S.down.t, S.tdT, S.scoreT].filter(function (v) { return typeof v === 'number' && v > (S.snap || 0); }).reduce(function (a, v) { return Math.min(a, v); }, S.end) + 0.35;   // it stays up through the play, until he is down or in
+    var crY = H - 12 - 7;
+    if (t >= 0 && t < oe && (!S.posts || S.real)) {   // the situation, as a broadcast would put it: down and distance, the spot, the look
       var RLo = S.real, dd = '';
       if (RLo && RLo.dn) { var ON = ['', '1ST', '2ND', '3RD', '4TH'][RLo.dn], sp = RLo.ydl > 50 ? 'OWN ' + (100 - RLo.ydl) : RLo.ydl === 50 ? 'MIDFIELD' : 'OPP ' + RLo.ydl; dd = ON + ' & ' + (RLo.ydl <= RLo.tg ? 'GOAL' : RLo.tg) + ' - ' + sp; }
-      var oe = (S.snap || 0) + 1.0, al = t > oe - 0.4 ? clamp((oe - t) / 0.4, 0, 1) : 1; g.globalAlpha = al;
+      var al = t > oe - 0.3 ? clamp((oe - t) / 0.3, 0, 1) : 1; g.globalAlpha = al;
       var nl = (dd ? 1 : 0) + (S.formation ? 1 : 0) + (S.shell ? 1 : 0);
-      if (nl) { g.fillStyle = '#0a0a12b0'; g.fillRect(0, HH + 1, W, nl * 9 + 3); }
-      var ly = HH + 4; if (dd) { text(g, dd, W / 2, ly, 1, '#ffffff', true, true); ly += 9; }
+      var by0 = H - 12 - (nl * 9 + 3);   // along the bottom, just above the score bug, so the play itself has the screen
+      if (nl) { g.fillStyle = '#0a0a12b0'; g.fillRect(0, by0, W, nl * 9 + 3); crY = by0 - 7; }
+      var ly = by0 + 3; if (dd) { text(g, dd, W / 2, ly, 1, '#ffffff', true, true); ly += 9; }
       if (S.formation) { text(g, S.formation.slice(0, 42), W / 2, ly, 1, '#9fd0ff', true, true); ly += 9; }
       if (S.shell) text(g, ('D: ' + S.shell).slice(0, 42), W / 2, ly, 1, '#ffd27a', true, true);
-      if (S.offT && S.defT && nl) { g.imageSmoothingEnabled = false; g.drawImage(helmetIcon(S.offT), 3, HH + 2); g.save(); g.translate(W - 3, HH + 2); g.scale(-1, 1); g.drawImage(helmetIcon(S.defT), 0, 0); g.restore(); }   // both teams' helmets at the ends of the call
+      if (S.offT && S.defT && nl) { g.imageSmoothingEnabled = false; g.drawImage(helmetIcon(S.offT), 3, by0 + 1); g.save(); g.translate(W - 3, by0 + 1); g.scale(-1, 1); g.drawImage(helmetIcon(S.defT), 0, 0); g.restore(); }   // both teams' helmets at the ends of the call
       g.globalAlpha = 1;
     }
-    if (S.tkName && t >= S.tkT && t < S.end) { var tl = 'TACKLE: ' + S.tkName; g.fillStyle = '#0a0a12b0'; g.fillRect(0, H - 34, W, 10); text(g, tl.slice(0, 40), W / 2, H - 32, 1, '#ffffff', true, true); }   // who made it, for real
+    if (S.tkName && t >= S.tkT && t < S.end) { var tl = 'TACKLE: ' + S.tkName; g.fillStyle = '#0a0a12b0'; g.fillRect(0, H - 23, W, 10); text(g, tl.slice(0, 40), W / 2, H - 21, 1, '#ffffff', true, true); }   // who made it, for real
     // the broadcast bars: the game up top, then the fantasy matchup, with this play's points counting up when it scores
+    // the manager's bar and the matchup up top; the game's score bug (score, clock, down and distance) along the bottom
     g.fillStyle = '#0a0a12e8'; g.fillRect(0, 0, W, 12); g.fillStyle = '#ffd23f'; g.fillRect(0, HH, W, 1);
+    g.fillStyle = '#0a0a12e8'; g.fillRect(0, H - 12, W, 12); g.fillStyle = '#ffd23f'; g.fillRect(0, H - 12, W, 1);
+    g.save(); g.translate(0, H - 11);
     var RB0 = S.real, tg = Math.max(0, t);
     if (RB0 && RB0.sc && RB0.ho) {   // the real game, as a broadcast bug: both scores (the play's own points land when it scores), the clock, down and distance
       var after = RB0.sc1 && tg >= (S.scoreT != null ? S.scoreT : S.end) , scn = after ? RB0.sc1 : RB0.sc, chg = after && tg < S.scoreT + 1.6;
@@ -1902,6 +1922,7 @@
       var hl = String(S.hud.l || ''), hr = String(S.hud.r || ''), tw2 = hl.length * 6 - 1 + (hr ? 10 + hr.length * 6 - 1 : 0), x1 = Math.round((W - tw2) / 2);
       text(g, hl, x1, 3, 1, '#ffffff', false, true); if (hr) { g.fillStyle = '#ffffff44'; g.fillRect(x1 + hl.length * 6 + 3, 3, 1, 7); text(g, hr, x1 + hl.length * 6 + 9, 3, 1, '#ffd23f', false, true); }
     }
+    g.restore();
     var sc = S.hud && S.hud.sc;
     if (sc) {
       var kS = clamp((tg - S.scoreT) / 0.6, 0, 1), va = sc.a0 + (sc.a1 - sc.a0) * kS, vb = sc.b0 + (sc.b1 - sc.b0) * kS, na = String(sc.an).toUpperCase().slice(0, 8), nb = String(sc.bn).toUpperCase().slice(0, 8);
@@ -1915,8 +1936,8 @@
       }
       var d0 = sc.a0 - sc.b0, d1 = sc.a1 - sc.b1;   // a lead change gets its own banner
       if (tg >= S.scoreT + 0.35 && tg < S.scoreT + 1.9 && (d0 > 0.004 && d1 < -0.004 || d0 < -0.004 && d1 > 0.004)) {
-        var nm = (d1 > 0 ? na : nb) + ' TAKES THE LEAD!'; g.fillStyle = '#0a0a12d8'; g.fillRect(0, H - 25, W, 12); text(g, nm, W / 2, H - 22, 1, Math.floor(tg * 5) % 2 ? '#ffffff' : '#ffd23f', true);
-      } else if (tg >= S.scoreT + 0.35 && tg < S.scoreT + 1.9 && Math.abs(d1) <= 0.004 && Math.abs(d0) > 0.004) { g.fillStyle = '#0a0a12d8'; g.fillRect(0, H - 25, W, 12); text(g, 'ALL TIED UP!', W / 2, H - 22, 1, '#ffd23f', true); }
+        var nm = (d1 > 0 ? na : nb) + ' TAKES THE LEAD!'; g.fillStyle = '#0a0a12d8'; g.fillRect(0, H - 24, W, 12); text(g, nm, W / 2, H - 21, 1, Math.floor(tg * 5) % 2 ? '#ffffff' : '#ffd23f', true);
+      } else if (tg >= S.scoreT + 0.35 && tg < S.scoreT + 1.9 && Math.abs(d1) <= 0.004 && Math.abs(d0) > 0.004) { g.fillStyle = '#0a0a12d8'; g.fillRect(0, H - 24, W, 12); text(g, 'ALL TIED UP!', W / 2, H - 21, 1, '#ffd23f', true); }
     }
     if (S.tdT != null && t >= S.tdT) {   // a score: a white flash, then confetti in both teams' colours
       var ct = t - S.tdT, pal = [S.off[0], S.off[1], '#ffd23f', '#ffffff', '#e84a4a'];
@@ -1933,16 +1954,16 @@
       var tw = tx0.s.length * 6 * kx - kx, ty0 = HH + 6; g.fillStyle = '#0a0a1299'; g.fillRect(Math.round(W / 2 - tw / 2) - 6, ty0 - 4, tw + 12, 5 * kx + 8);
       textOutlined(g, tx0.s, W / 2, ty0, kx, col);
     }
-    if (S.hud && S.hud.cap) { g.fillStyle = '#0a0a12e8'; g.fillRect(0, H - 11, W, 11); g.fillStyle = '#ffd23f'; g.fillRect(0, H - 11, W, 1); var wh = S.hud.who ? String(S.hud.who).toUpperCase().slice(0, 9) : '', ww = wh ? wh.length * 6 + 7 : 0;
-      if (wh) { g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(0, H - 10, ww, 10); text(g, wh, 4, H - 8, 1, '#ffffff', false, false); }
-      var capS = S.endCard && S.hud.endc && t >= (S.scoreT != null ? S.scoreT + 0.5 : S.end * .75) ? '' : t < (S.scoreT != null ? S.scoreT : S.end * .6) ? revealCap(S, t) : S.hud.cap; text(g, capS.slice(0, Math.floor((W - ww - 8) / 6)), ww + 4, H - 8, 1, '#ffffff', false, true); }   // the player only until the play ends, then what he did
+    if (S.hud && S.hud.cap) { g.fillStyle = '#0a0a12'; g.fillRect(0, 0, W, 12); var wh = S.hud.who ? String(S.hud.who).toUpperCase().slice(0, 9) : '', ww = wh ? wh.length * 6 + 7 : 0;
+      if (wh) { g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(0, 1, ww, 10); text(g, wh, 4, 3, 1, '#ffffff', false, false); }
+      var capS = S.endCard && S.hud.endc && t >= (S.scoreT != null ? S.scoreT + 0.5 : S.end * .75) ? '' : t < (S.scoreT != null ? S.scoreT : S.end * .6) ? revealCap(S, t) : S.hud.cap; text(g, capS.slice(0, Math.floor((W - ww - 8) / 6)), ww + 4, 3, 1, '#ffffff', false, true); }   // the player only until the play ends, then what he did
     if (t >= 0) weather(g, S, t, HH);
     if (t >= 0) endCard(g, S, t);
     // scanlines and a vignette: the old arcade look
     g.fillStyle = '#00000012'; for (var sl = 1; sl < H; sl += 2) g.fillRect(0, sl, W, 1);   // light scanlines: the look without the murk
     if (!S.vig) { var vc = document.createElement('canvas'); vc.width = W; vc.height = H; var vg = vc.getContext('2d'), gr = vg.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.38)'); vg.fillStyle = gr; vg.fillRect(0, 0, W, H); S.vig = vc; }
     g.drawImage(S.vig, 0, 0);
-    credit(g, H - (S.hud && S.hud.cap ? 11 : 0) - 7);
+    credit(g, crY);
   }
   // the sprite credit, tiny in the bottom right corner: the players and uniforms take their cue from JORDANTAS's football sprite sheets
   // the chain crew on the far sideline (the down box at the line of scrimmage, the stakes and chain to the line to gain) and, on the near sideline at the goal line,
@@ -1988,7 +2009,7 @@
     (function tick(now) {
       if (!live) return;
       var dt = Math.min(0.1, ((now || performance.now()) - last) / 1000); last = now || performance.now();
-      if (!isPaused()) { t = Math.min(S.end, t + dt * tempo * rateAt(S, t)); if (t >= S.end) S.postT += dt; if (loop && t >= S.end) { hold += dt; if (hold > 0.9) { hold = 0; t = -(S.intro || 0); var nx = S.rebuild && S.rebuild(); if (nx) { nx.fieldImg = S.fieldImg; nx.intro = S.intro; if (S.tempo) tempo = nx.tempo || 1; S = nx; } } } }
+      if (!isPaused()) { var t0 = t; t = Math.min(S.end, t + dt * tempo * rateAt(S, t)); if (S.onImp) (S.imp || []).forEach(function (e) { if (t0 < e.t && t >= e.t) S.onImp(e); }); if (t >= S.end) S.postT += dt; if (loop && t >= S.end) { hold += dt; if (hold > 0.9) { hold = 0; t = -(S.intro || 0); var nx = S.rebuild && S.rebuild(); if (nx) { nx.fieldImg = S.fieldImg; nx.intro = S.intro; if (S.tempo) tempo = nx.tempo || 1; S = nx; } } } }
       draw(g, S, t); raf = requestAnimationFrame(tick);
     })();
     return function () { live = false; cancelAnimationFrame(raf); };

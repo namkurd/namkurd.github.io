@@ -3,16 +3,19 @@
  "cues": {
   "fumble": [
    "fumble.mp3",
-   "fumble_loose_ball.mp3"
+   "fumble_loose_ball.mp3",
+   "fumble_2.mp3"
   ],
   "pick": [
    "intercepted.mp3",
    "interception.mp3",
-   "idea_interception.mp3"
+   "idea_interception.mp3",
+   "interception2.mp3"
   ],
   "pickSix": [
    "cant_believe.mp3",
-   "interception.mp3"
+   "interception.mp3",
+   "interception2.mp3"
   ],
   "sack": [
    "sack.mp3",
@@ -49,9 +52,12 @@
   ],
   "td": [
    "and_he_s_in_for_the_touchdown.mp3",
-   "everything_worked_touchdown.mp3"
+   "everything_worked_touchdown.mp3",
+   "touchdown2.mp3"
   ],
-  "whoop": [],
+  "whoop": [
+   "whoop.mp3"
+  ],
   "bigGain": [
    "cant_believe.mp3",
    "great_play.mp3"
@@ -69,7 +75,8 @@
    "huge_first_down.mp3"
   ],
   "fgMiss": [
-   "field_goal_miss.mp3"
+   "field_goal_miss.mp3",
+   "nogood_kick.mp3"
   ],
   "tdRunMid": [
    "rumble_stumble.mp3"
