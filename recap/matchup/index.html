@@ -321,7 +321,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var SLR = '/SleeperLiveRumbles/', API = 'https://api.sleeper.app/v1';
-  var CLIP_EXTRA = 2.5, END_HOLD = 1.1, CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 11, CLIPCUT = 0.65, START_WAIT = 4, RETRO = 3.0;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
+  var CLIP_EXTRA = 2.5, END_HOLD = 1.1, CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 11, CLIPCUT = 0.65, START_WAIT = 7, LOAD_WAIT = 9, RETRO = 3.0;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
   // a play worth its own pixel replay: a score or turnover, 4+ points, or a gain of 15+ yards
   function bigPlay(p) { var y = /(\d+)\s*yd/.exec(p.label || ''); return BIG.test(p.label) || Math.abs(p.pts) >= 4 || !!y && +y[1] >= 15; }
   // jersey numbers and skin tones for the little players: Sleeper's player list and data/skin.json (read off the headshots), loaded in the background
@@ -335,8 +335,8 @@
   var NOT_A_PLAY = /scoring adjustment|stat correction|allowed/i;
   var BIG = /\bTD\b|touchdown|interception|fumble|safety|blocked|-pt (pass|run|catch)|missed \d+ yd field goal/i;
   // shared with /recap and Rumble Central: clip id -> 1 plays here / 0 refused embedding
-  var EMB = (function () { try { return JSON.parse(localStorage.getItem('rumbles.embed') || '{}') || {}; } catch (e) { return {}; } })();
-  function embSet(id, ok) { EMB[id] = ok ? 1 : 0; try { localStorage.setItem('rumbles.embed', JSON.stringify(EMB)); } catch (e) { /* private mode */ } }
+  var EMB = (function () { try { return JSON.parse(localStorage.getItem('rumbles.embed2') || '{}') || {}; } catch (e) { return {}; } })();
+  function embSet(id, ok) { EMB[id] = ok ? 1 : 0; try { localStorage.setItem('rumbles.embed2', JSON.stringify(EMB)); } catch (e) { /* private mode */ } }
   function q(k) { var m = new RegExp('[?&]' + k + '=([^&]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
   function get(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
   function f2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
@@ -608,14 +608,14 @@
           var c = list.shift(); if (!c) { s.m.clips = []; return resolve(null); }
           try { rec.p && rec.p.destroy(); } catch (e) { /* gone */ }
           var host = document.createElement('div'), box = $(slot); box.innerHTML = ''; box.appendChild(host); box.classList.remove('show');
-          var done = false, t = setTimeout(function () { if (!done) { done = true; tryNext(); } }, START_WAIT * 1000);
+          var done = false, t = setTimeout(function () { if (!done) { done = true; tryNext(); } }, LOAD_WAIT * 1000);
           rec.c = c; rec.failed = false;
           rec.p = new Y.Player(host, { width: '100%', height: '100%', videoId: c.id,
             playerVars: { start: Math.floor(c.s || 0), end: Math.ceil(c.e || (c.s || 0) + 15), autoplay: 0, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, mute: 1, disablekb: 1, fs: 0, iv_load_policy: 3 },
             events: {
               onReady: function () { if (done) return; done = true; clearTimeout(t); resolve(rec); },
-              onError: function () {
-                embSet(c.id, false); s.m.clips = s.m.clips.filter(function (x) { return x.id !== c.id; });
+              onError: function (ev) {
+                if (ev && (ev.data === 100 || ev.data === 101 || ev.data === 150)) embSet(c.id, false);   // only a clip that is gone or refuses to embed is remembered as such; a passing error (network, player) is tried again next time s.m.clips = s.m.clips.filter(function (x) { return x.id !== c.id; });
                 if (!done) { done = true; clearTimeout(t); return tryNext(); }
                 rec.failed = true; if (prepared[rec.sec] === entry) delete prepared[rec.sec];
                 if (rec.onFail) rec.onFail();
