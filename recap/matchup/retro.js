@@ -1717,7 +1717,7 @@
     var LNT = function (c, x0, y0, x1, y1, w0, w1) { var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.5)); for (var q = 0; q <= n; q++) { var f = q / n, w = rW(w0 + (w1 - w0) * f), cx0 = x0 + (x1 - x0) * f - w / 2, cy0 = y0 + (y1 - y0) * f - w / 2; if (w < 3) F(c, cx0, cy0, w, w); else { F(c, cx0 + 1, cy0, w - 2, 1); F(c, cx0, cy0 + 1, w, w - 2); F(c, cx0 + 1, cy0 + w - 1, w - 2, 1); } } };   // a tapered limb, whole pixels only, its brush with the corners cut so limbs are round, never boxes
     var leg2 = function (a, b, near) {   // v2: a thigh that is full at the hip and tapers to the knee, a knee pad, a calf that swells behind the shin and thins to the ankle, a low cleat
       var col = near ? k.pants : shade(k.pants, .62), kn = JP(HIP[0], HIP[1], a, LTH), ft = JP(kn[0], kn[1], a + b, LSH); ft[1] = Math.min(ft[1], 0);
-      var rt = [HIP[0] + clamp((kn[0] - HIP[0]) * .35, -1.6, 1.6) + (near ? .4 : -.4), HIP[1]], TW = 4.3 + BK0 * 1.4, SW = 2.7 + BK0 * .8, sa2 = (a + b) * RAD, bkv = [-Math.cos(sa2), Math.sin(sa2)];
+      var rt = [HIP[0] + clamp((kn[0] - HIP[0]) * .35, -1.6, 1.6) + (near ? .4 : -.4), HIP[1]], TW = 4.3 + BK0 * .3, SW = 2.7 + BK0 * .2, sa2 = (a + b) * RAD, bkv = [-Math.cos(sa2), Math.sin(sa2)];
       var sk2 = near ? SOCK : shade(SOCK, .66), cf = [kn[0] + (ft[0] - kn[0]) * .3 + bkv[0] * .9, kn[1] + (ft[1] - kn[1]) * .3 + bkv[1] * .9];
       if (near) { var ink = shade(k.pants, .38); LNT(ink, rt[0], rt[1] + 1, kn[0], kn[1], TW + 1.2, TW); LNT(ink, kn[0], kn[1] + 1, ft[0], ft[1] - 1, SW + 1.4, SW + .6); }   // its own dark edge where it crosses the far leg
       LNT(sk2, kn[0], kn[1] + 1, ft[0], ft[1] - 1, SW + .4, SW - .6); LNT(sk2, kn[0], kn[1] + 1.2, cf[0], cf[1], SW, SW + .6);   // the sock over the calf, down to a thin ankle
@@ -1730,9 +1730,7 @@
       var shc = near ? SH : shade(SH, .7); F(shc, ft[0] - 1.5, ft[1] - 2, 4, 1); F(shc, ft[0] - 1.5, ft[1] - 1, 6, 1); F(shade(shc, .6), ft[0] - 1.5, ft[1], 6, 1);   // a low cleat with a pointed toe and a dark sole
       if (near) F(shade(SH, lum(SH) > .5 ? .78 : 1.7), ft[0] + 1.5, ft[1] - 1, 2, 1);
       if (lk.spats) F(near ? '#f4f4ee' : '#c8c8c0', ft[0] - 1.5, ft[1] - 3, 4, 2);
-      var jc = near ? k.shirt : shade(k.shirt, .66), tl0 = Math.hypot(kn[0] - rt[0], kn[1] - rt[1]) || 1, ux3 = (kn[0] - rt[0]) / tl0, uy3 = (kn[1] - rt[1]) / tl0, hw = rW(TW + .4), HM = 1.6;   // the jersey, tucked loose: its hem hangs a pixel or two over the top of each thigh and goes where the leg goes
-      var hm0 = [rt[0] + ux3 * .5, rt[1] + uy3 * .5]; LN(jc, hm0[0] - uy3 * (hw / 2 - .5), hm0[1] + ux3 * (hw / 2 - .5), hm0[0] + uy3 * (hw / 2 - .5), hm0[1] - ux3 * (hw / 2 - .5), 2);   // a band across the top of the thigh, never a patch
-      var he = [rt[0] + ux3 * HM, rt[1] + uy3 * HM]; LN(shade(jc, .6), he[0] - uy3 * hw / 2, he[1] + ux3 * hw / 2 - .5, he[0] + uy3 * hw / 2, he[1] - ux3 * hw / 2 - .5, 1);
+
     };
     var leg = function (a, b, col) {   // thigh in pants (stripe down the side), shin in a sock with a band, a shoe with a lit toe
       if (V2) return leg2(a, b, col === k.pants);
@@ -1751,7 +1749,7 @@
       var sd = near === (D > 0) ? 'right' : 'left', sv = lk.sleeve && (!lk.sleeveArm || lk.sleeveArm === sd);   // a sleeve on both arms, or on one (sleeveArm 'left' | 'right'), in the jersey colour or its own
       var svc = typeof lk.sleeve === 'string' ? (near ? lk.sleeve : shade(lk.sleeve, .85)) : col;
       if (near && (up > .2 || hn[1] < S[1] - 3)) { var ik = lum(k.helmet) < .2 ? '#6a7080' : '#0d1018'; LN(ik, sh[0], sh[1] + 1, el[0], el[1], 3); LN(ik, el[0], el[1], hn[0], hn[1], 3); F(ik, hn[0] - 1.5, hn[1] - 1.5, 4, 4); }   // thin, and a light rim instead of ink against a black shell   // a raised arm crosses the helmet: its own ink edge keeps it from melting into the shell
-      var AW = V2 ? 2.6 + BK0 * .8 : 2, SVW = V2 ? 4 + BK0 * .6 : 3;   // v2: a big man's arms are thicker, the sleeve hugs a bigger upper arm
+      var AW = V2 ? 2.6 + BK0 * .5 : 2, SVW = V2 ? 4 + BK0 * .4 : 3;   // v2: a big man's arms are thicker, the sleeve hugs a bigger upper arm
       if (V2) { LNT(sv ? svc : sk, sh[0], sh[1], el[0], el[1], AW + 1, AW); LNT(sv ? svc : sk, el[0], el[1], hn[0], hn[1], AW + .4, AW - .4); if (!sv) {   // muscle: the forearm lit along its top and shaded underneath, a bicep catching the light below the sleeve, a tricep in shadow
           var ux = el[0] - sh[0], uy = el[1] - sh[1], ul = Math.hypot(ux, uy) || 1, nx = -uy / ul, ny = ux / ul; if (nx * SL < 0) { nx = -nx; ny = -ny; }   // the normal toward the light
           var fx = hn[0] - el[0], fy = hn[1] - el[1], fl = Math.hypot(fx, fy) || 1, mx2 = -fy / fl, my2 = fx / fl; if (mx2 * SL < 0) { mx2 = -mx2; my2 = -my2; }
@@ -1783,15 +1781,15 @@
     var nsteps = Math.max(3, Math.round(Math.abs(T[1]))), q2;
     var BK = (k.bs && k.bs.bulk) || 0, BL = (k.bs && k.bs.belly) || 0;   // a slim, tapered torso (a V from the waist up) unless he is built big; a belly pushes out the front
     if (V2) {   // v2 torso: a narrow waist opening to a wide chest (the V of an athlete), a belly on the big men; lit on the screen's left, shaded on the right
-      var tw0 = 5 + BK * 2.4 + BL * 1.4, tw1 = 8 + BK * 2.6, tdx = S[0] - HIP[0], tdy = S[1] - HIP[1], tln = Math.hypot(tdx, tdy) || 1, tnx = -tdy / tln, tny = tdx / tln; if (tnx * SL + tny * -1 < 0) { tnx = -tnx; tny = -tny; }   // the torso is a tapered tube along the spine, so it keeps its thickness bent over in a stance; tn: its side toward the light
+      var tw0 = 5 + BK * 1.8 + Math.min(BL, .5) * 1.2, tw1 = 8 + BK * 1.8, tdx = S[0] - HIP[0], tdy = S[1] - HIP[1], tln = Math.hypot(tdx, tdy) || 1, tnx = -tdy / tln, tny = tdx / tln; if (tnx * SL + tny * -1 < 0) { tnx = -tnx; tny = -tny; }   // the torso is a tapered tube along the spine, so it keeps its thickness bent over in a stance; tn: its side toward the light
       var BP = function (f0) { return [HIP[0] + tdx * f0, HIP[1] + tdy * f0]; }, w0 = function (f0) { var e0 = f0 * f0 * (3 - 2 * f0); return tw0 + (tw1 - tw0) * e0; };
-      var f00 = clamp((tw0 / 2 + .2) / tln, .12, .45), p0 = BP(f00), p1 = BP(Math.max(.55, f00 + .1)), p2 = BP(1);   // the jersey's bottom edge sits on the hips: only the hems hang below
+      var f00 = clamp((tw0 / 2 - 1.4) / tln, .06, .45), p0 = BP(f00), p1 = BP(Math.max(.55, f00 + .1)), p2 = BP(1);   // the jersey's bottom edge sits on the hips: only the hems hang below
       LNT(k.pants, HIP[0], HIP[1] + .5, p0[0], p0[1] + .5, tw0, tw0);   // the hips in the pants, under the jersey's hem
       LNT(shade(k.shirt, .7), p0[0] - tnx * .8, p0[1] - tny * .8, p1[0] - tnx * .8, p1[1] - tny * .8, w0(f00), w0(.55)); LNT(shade(k.shirt, .7), p1[0] - tnx * .8, p1[1] - tny * .8, p2[0] - tnx * .8, p2[1] - tny * .8, w0(.55), w0(1));   // the shadow side
       LNT(k.shirt, p0[0], p0[1], p1[0], p1[1], w0(f00) - .6, w0(.55) - .6); LNT(k.shirt, p1[0], p1[1], p2[0], p2[1], w0(.55) - .6, w0(1) - .6);
       LN(shade(k.shirt, 1.18), p0[0] + tnx * (w0(f00) / 2 - .8), p0[1] + tny * (w0(f00) / 2 - .8), p2[0] + tnx * (w0(1) / 2 - 1), p2[1] + tny * (w0(1) / 2 - 1), 1);   // the lit edge
-      if (BL > 0) { var bp = BP(.32); LNT(k.shirt, bp[0], bp[1], bp[0] + (D > 0 ? 1 : 1) * BL * 1.6, bp[1], w0(.32) - 1, w0(.32) - 1.6); }   // a belly out front
-      var PW2 = rW(10 + BK * 3), PX2 = S[0] + 1.5 - PW2 / 2, PT = S[1] - 2, PS = shade(k.shirt, .58), PL = shade(k.shirt, 1.42);   // shoulder pads: a dome that rides higher than the neck (the helmet nests between them), rounded at both ends
+      if (BL > 0) { var bp = BP(.32); LNT(k.shirt, bp[0], bp[1], bp[0] + Math.min(BL, .5) * 1.6, bp[1], w0(.32) - 1, w0(.32) - 1.6); }   // a belly out front
+      var PW2 = rW(10 + BK * 2), PX2 = S[0] + 1.5 - PW2 / 2, PT = S[1] - 2, PS = shade(k.shirt, .58), PL = shade(k.shirt, 1.42);   // shoulder pads: a dome that rides higher than the neck (the helmet nests between them), rounded at both ends
       F(k.shirt, PX2 + 2, PT, PW2 - 4, 1); F(k.shirt, PX2 + 1, PT + 1, PW2 - 2, 1); F(k.shirt, PX2, PT + 2, PW2, 2); F(PS, PX2 + 1, PT + 4, PW2 - 2, 1);
       F(PL, PX2 + 2 + (D > 0 ? 0 : PW2 - 8), PT, 4, 1); F(PL, D > 0 ? PX2 + 1 : PX2 + PW2 - 2, PT + 1, 1, 2); F(PS, D > 0 ? PX2 + PW2 - 1 : PX2, PT + 2, 1, 2);
       F(k.stripe, PX2 + 1, PT + 3, PW2 - 2, 1);
