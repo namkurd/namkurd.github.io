@@ -946,7 +946,7 @@
   // Rumble Replay speed and how much is drawn on them. A first visit starts on scoring plays at 1.5x, clean
   var HOW = { tier: (function () { try { var t = localStorage.getItem('dtf.recap.tier'); if (/^(video|big|scoring|all)$/.test(t || '')) return t; } catch (e) { /* private mode */ } return voOn() ? 'video' : 'scoring'; })(), est: null };
   var TIERN = [['video', 'Video only', 'Real game clips only. No Rumble Replays.'], ['big', 'Big plays', 'Rumble Replays of the touchdowns, turnovers and 6+ point plays in your matchup, then the week\u2019s top 5.'],
-    ['scoring', 'Scoring plays', 'Every significant scoring play in your matchup, then the week\u2019s top 10.'], ['all', 'My whole matchup', 'Every play that scored or swung your matchup, then the top 10.']];
+    ['scoring', 'Scoring plays', 'Every significant scoring play in your matchup, then the week\u2019s top 10.'], ['all', 'My whole matchup', 'Every play in your matchup worth more than 2 points, plus turnovers and big swings, then the top 10.']];
   function rpGet() { try { var r = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); return { speed: [0.5, 1, 1.5, 2, 4].indexOf(r.speed) >= 0 ? r.speed : 1.5, view: /^(clean|tv|coach)$/.test(r.view || '') ? r.view : r.speed == null ? 'clean' : 'tv' }; } catch (e) { return { speed: 1.5, view: 'clean' }; } }
   function rpSet(o) { var r = rpGet(); for (var k in o) r[k] = o[k]; try { localStorage.setItem('dtf.rp', JSON.stringify(r)); } catch (e) { /* private mode */ } }
   function restSecs() { return raw.filter(function (x) { return x.type !== 'clips' && x.type !== 'matchup'; }).reduce(function (t, x) { return t + (x.dur || 8); }, 0); }

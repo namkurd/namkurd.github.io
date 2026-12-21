@@ -814,8 +814,8 @@
     var all = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && !FF(e) && !shortFG(e) && !(/blocked/i.test(e[3] || '') && !hasClip(e)) && (e[2] > 0 || FG(e) || TO(e) || swing(e) >= SWING_BIG); });   // a long kick shows made or missed; a costly play (a pick, a fumble) only when it swung the game
     var one = []; all.slice().sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) {   // a pass and its catch on one side are one play: keep the bigger share
       if (!one.some(function (q) { return Math.abs(q[0] - e[0]) < 2 && (own[q[1]] === own[e[1]] || TO(q) && TO(e)); })) one.push(e); });   // one turnover is one play, even when the pick is on one side and the passer on the other (the one with video wins)
-    if (tier === 'all') {   // the whole matchup: every play that put up points or swung it, short field goals too
-      var allP = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && !FF(e) && !(/blocked/i.test(e[3] || '') && !hasClip(e)) && (e[2] > 0 || FG(e) || TO(e) || swing(e) >= SWING_BIG); }), oneA = [];
+    if (tier === 'all') {   // the whole matchup: every play worth more than 2 points, and every turnover, long kick and big swing
+      var allP = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && !FF(e) && !(/blocked/i.test(e[3] || '') && !hasClip(e)) && (e[2] > 2 || FG(e) && yd(e) >= 50 || TO(e) || swing(e) >= SWING_BIG); }), oneA = [];   // only plays worth more than 2 points (turnovers, long kicks and big swings still count)
       allP.slice().sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) { if (!oneA.some(function (q) { return Math.abs(q[0] - e[0]) < 2 && (own[q[1]] === own[e[1]] || TO(q) && TO(e)); })) oneA.push(e); });
       return oneA.sort(function (x, y) { return x[0] - y[0]; });
     }
