@@ -249,7 +249,7 @@
   var CONC = {
         smash: { wide: 'curl', slot: 'corner', far: 'go', te: 'flat', slot2: 'out', te2: 'flat' }, mesh: { wide: 'go', slot: 'mesh1', far: 'mesh2', te: 'spot', slot2: 'flat', te2: 'flat' },
         verticals: { wide: 'go', slot: 'seam', far: 'go', te: 'seam', slot2: 'go', te2: 'seam' }, levels: { wide: 'dig', slot: 'cross', far: 'go', te: 'out', slot2: 'cross', te2: 'flat' },
-        flood: { wide: 'fl3', slot: 'fl2', far: 'go', te: 'fl1', slot2: 'fl2', te2: 'fl1' }, stick: { te: 'stick', slot: 'flat', wide: 'go', far: 'curl', slot2: 'flat', te2: 'flat' },
+        flood: { wide: 'corner', slot: 'out', far: 'dig', te: 'flat', slot2: 'out', te2: 'flat' }, stick: { te: 'stick', slot: 'flat', wide: 'go', far: 'curl', slot2: 'flat', te2: 'flat' },
         spacing: { wide: 'curl', slot: 'stick', far: 'curl', te: 'stick', slot2: 'stick', te2: 'stick' }, dagger: { slot: 'dig', wide: 'go', far: 'post', te: 'flat', slot2: 'seam', te2: 'flat' },
         postwheel: { slot: 'post', wide: 'wheel', far: 'go', te: 'stick', slot2: 'wheel', te2: 'stick' },
         yankee: { wide: 'post', far: 'dig', slot: 'seam', te: 'flat', slot2: 'drag', te2: 'flat' }, curlflat: { wide: 'curl', far: 'curl', slot: 'flat', slot2: 'flat', te: 'stick', te2: 'flat' },
@@ -365,10 +365,10 @@
         var dA = S.actors[S.actors.length - 1]; if (!blk && edge) { P(dA, 0.3, 1.2, 'run'); P(dA, 1.2, 3.5, i % 2 ? 'rip' : 'swim'); } else dlPose(dA, i);
       });
       // route concepts: the target's route is one piece of a design, and the other receivers run what the concept calls for from where they line up
-      var Ts = (opt.T || 1.3) / 1.3, inwR = function (y) { return y < 26.5 ? 1 : -1; };
+      var Ts = clamp((opt.T || 1.3) / 1.3, 0.85, 1.12), inwR = function (y) { return y < 26.5 ? 1 : -1; };
       var rpath = function (kd, y, d, dx) {
-        var so = -inwR(y), iw = inwR(y), x0 = los - 1 - dx, st = [[0, x0, y], [0.25 * Ts, x0, y]], q = function (t, x, yy) { st.push([t * Ts, los + x, yy]); };
-        if (kd === 'go') { q(1.4, d + 7, y + so * .3); q(2.6, d + 17, y + so * .5); }
+        var so = -inwR(y), iw = inwR(y), x0 = los - 1 - dx, st = [[0, x0, y], [0.14 * Ts, x0, y]], q = function (t, x, yy) { st.push([(t < 1.3 ? t * 0.88 : t - 0.156) * Ts, los + x, yy]); };   // a quick, explosive release: the first steps come at 88% of the old time
+        if (kd === 'go') { q(0.5, 2.6, y + iw * 1.1); q(1.0, 6.5, y + so * 0.9); q(1.9, d + 8, y + so * 1.8); q(2.8, d + 19, y + so * 3.2); }   // a release move (a jab step inside, then back out), then up the sideline
         else if (kd === 'seam') { q(1.4, d + 7, y + iw * 1.4); q(2.6, d + 17, y + iw * 2); }
         else if (kd === 'post') { q(1.0, d * .8, y); q(1.8, d + 8, y + iw * 6); q(2.6, d + 16, y + iw * 9); }
         else if (kd === 'corner') { q(1.0, d * .8, y); q(1.8, d + 8, y + so * 7); q(2.6, d + 15, y + so * 10); }
@@ -399,6 +399,10 @@
         else if (kd === 'fl3') { q(1.5, 14.5, y); q(2.2, 15, y + iw * 9); q(3.0, 15.5, y + iw * 17); }   // and a deep in at fifteen
         else if (kd === 'block') { q(0.4, 1.5, y + iw * .5); }
         else { q(1.6, d, y); }
+        if (!/^(hitch|curl|stick|spot|comeback|block|whip)$/.test(kd) && st.length > 2) {   // a route does not just end: the receiver keeps working on the same line until the ball is out
+          var l1 = st[st.length - 1], l0 = st[st.length - 2], dtl = Math.max(0.1, l1[0] - l0[0]), ex = 1.6 * Ts;
+          st.push([l1[0] + ex, clamp(l1[1] + (l1[1] - l0[1]) / dtl * ex * 0.7, 1, 109), clamp(l1[2] + (l1[2] - l0[2]) / dtl * ex * 0.7, 2, 51)]);
+        }
         return st;
       };
       var CR = opt.routes || CONC[opt.concept] || null;
@@ -633,7 +637,7 @@
       if (RL && RL.ob && !K.td && !K.inc) ey = cy < 26.5 ? clamp(cy * .5, 2.4, 9) : clamp(53 - (53 - cy) * .5, 44, 50.6);   // he caught it and carried it out: toward the sideline he was already near
       var ad = Math.sqrt((cx - qd) * (cx - qd) + (cy - 26.5) * (cy - 26.5));
       var qT = RL && RL.qttt ? clamp(RL.qttt / 2.7, .82, 1.25) : 1, tt = (1.0 + clamp(air, 0, 35) * 0.012) * qT, dlt = 0.3 + ad * 0.012 + Math.max(0, ad - 18) * 0.009;
-      if (rt !== 'screen') tt = Math.max(tt, 0.55 + 1.5 * dlt);   // the receiver's break comes at 60% of the way to the catch: the ball is not thrown until he has made it (a tenth of a second later)
+      if (rt !== 'screen') tt = Math.max(tt, 0.55 + 1.5 * dlt, air <= 6 ? 0.95 : air <= 14 ? 1.45 : 1.9);   // time to throw by the depth of the read: a three-step quick game ball, a five-step intermediate, a seven-step deep shot, with the pocket and the routes given time to develop   // the receiver's break comes at 60% of the way to the catch: the ball is not thrown until he has made it (a tenth of a second later)
       var tc = tt + dlt, te = Math.min(5.6, tc + 0.3 + Math.max(0, y - air) * 0.058 * carryF + Math.abs(ey - cy) * (RL && RL.ob ? 0.115 : 0.03));
       if (K.inc) te = tc + 1.2;   // after the catch he runs at a believable speed (about 8 yards a second)
       var endX = K.td ? 112.5 : los + y;
@@ -643,7 +647,11 @@
       var taOut = !!(RL && RL.ta && K.inc && !K.two && rt !== 'screen' && (RL.oop || RB() < .5));
       var roll = taOut || RL && RL.oop && !K.two && rt !== 'screen' ? (cy < 26.5 ? -1 : 1) * (taOut ? 9.5 : 7) : 0; if (roll) qfwd = taOut ? 1.6 : 0.5;   // FTN charted him out of the pocket (or the throw-away needs it): he rolls out toward the side he throws to
       if (taOut) { caves = false; qlat = 0; }   // FTN charted him out of the pocket: he rolls out toward the side he throws to
-      var qdt = Math.min(tt - 0.2, playAct ? .82 : air <= 6 ? .36 : air >= 20 ? .68 : .5), qb = A(true, [[0, qx, 26.5]].concat(playAct ? [[0.38, shot ? qx - 0.3 : los - 3.7, 26.5]] : []).concat([[qdt, qd, 26.5], [tt, qd + qfwd, 26.5 + qlat + roll], [te, qd + qfwd, 26.5 + qlat + roll]]), K.qb && !ourIsDef, 'qb'); qb.role = K.qb ? 'main' : 'mate';
+      var qdt = Math.min(tt - 0.2, playAct ? 1.1 : air <= 6 ? .5 : air >= 20 ? 1.1 : .8), qb = A(true, [[0, qx, 26.5]].concat(playAct ? [[0.38, shot ? qx - 0.3 : los - 3.7, 26.5]] : []).concat([[qdt, qd, 26.5], [tt, qd + qfwd, 26.5 + qlat + roll], [te, qd + qfwd, 26.5 + qlat + roll]]), K.qb && !ourIsDef, 'qb'); qb.role = K.qb ? 'main' : 'mate';
+      if (rt !== 'screen' && !taOut && tt - qdt > 0.5) {   // going through his progression: one read for a quick ball, two in the middle, three on a deep shot, the throw going to the last
+        var nR = air <= 6 ? 1 : air <= 14 ? 2 : 3, rA = qdt + 0.1, rB = tt - 0.05, rW = (rB - rA) / nR;
+        for (var rn = 0; rn < nR; rn++) S.texts.push({ t: rA + rW * rn, until: rA + rW * (rn + 1) - 0.03, s: ['1ST', '2ND', '3RD'][rn] + ' READ' });
+      }
       var rbFake = playAct && algn === 'back' && tc > 1.25 && rt !== 'screen';   // the back is the receiver: he is the one who fakes the handoff, then slips out of the backfield for the pass
       if (playAct && algn === 'back' && !rbFake) playAct = false;
       var fsd = rbFake ? (ws < 26.5 ? -1 : 1) : pick([-1, 1]);
