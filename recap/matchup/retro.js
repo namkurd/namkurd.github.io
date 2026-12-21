@@ -106,7 +106,8 @@
   // the helmets themselves: the art from the owner's helmet sheets (helmets.png: each team 46 x 31 for the banners, and the same shrunk to 19 x 13
   // for a player's head, the dark behind the mask cleared so his face shows); the hand-drawn helmet above stands in until it loads
   var HORD = ['ARI',  'ATL',  'BAL',  'BUF',  'CAR',  'CHI',  'CIN',  'CLE',  'DAL',  'DEN',  'DET',  'GB',  'HOU',  'IND',  'JAX',  'KC',  'LAC',  'LAR',  'LV',  'MIA',  'MIN',  'NE',  'NO',  'NYG',  'NYJ',  'PHI',  'PIT',  'SEA',  'SF',  'TB',  'TEN',  'WAS'], HATL = null;
-  if (typeof Image !== 'undefined') { HATL = new Image(); HATL.onload = function () { HATL.ok = true; HELMC = {}; }; HATL.src = '/recap/matchup/helmets.png'; }
+  if (typeof Image !== 'undefined') { HATL = new Image(); HATL.onload = function () { HATL.ok = true; HELMC = {}; }; var classic = false; try { classic = /[?&]helmets=classic/.test(location.search) || localStorage.getItem('dtf.helmets') === 'classic'; } catch (e) { /* default */ }   // the previous helmet sheet is kept as an alternate: ?helmets=classic, or localStorage dtf.helmets = 'classic'
+    HATL.src = classic ? '/recap/matchup/helmets_classic.png' : '/recap/matchup/helmets.png'; }
   function helmetArt(tm, big) {
     var i = HORD.indexOf(tm); if (i < 0 || !HATL || !HATL.ok) return null;
     var w = big ? 46 : 19, h = big ? 31 : 13, c = document.createElement('canvas'); c.width = w; c.height = h; var cg = c.getContext('2d'); cg.drawImage(HATL, i * 46, big ? 0 : 31, w, h, 0, 0, w, h); c.art = true;
