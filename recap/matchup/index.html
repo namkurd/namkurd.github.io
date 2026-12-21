@@ -634,7 +634,7 @@
   // ------------------------------------------------------------------ playback
   function clearTimers() { clearTimeout(timer); clearTimeout(clipWatch); timer = clipWatch = 0; }
   // ---- the pixel replay: a big play with no clip is re-enacted 8-bit style (retro.js) in the video frame. An illustration, labelled so.
-  var retroEnd = null;
+  var retroEnd = null, retroIdx = -1;
   var sprStops = [];   // the animated sprites on the play card: restarted whenever the card is redrawn
   function mountSprites() {
     sprStops.forEach(function (f) { f(); }); sprStops = [];
@@ -742,9 +742,9 @@
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
     var cap = seq[i] && seq[i].cap && seq[i].cap - END_HOLD * .6; if (cap && sc.dur > cap) { var kq = Math.min(1.2, sc.dur / cap); sc.tempo = (sc.tempo || 1) * kq; sc.dur /= kq; }   // your game's replays run a little quicker to fit three minutes
     sc.endCard = true; sc.dur = (sc.dur || sc.end) + END_HOLD;   // the play's card is drawn in the game: hold the last frame long enough to read it
-    whoopOn(i, sc); sfxAt(i, sc); retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
+    whoopOn(i, sc); sfxAt(i, sc); retroIdx = i; retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; }, false, { hold: END_HOLD + 0.5, onDone: function () { if (idx === i && !paused) go(i + 1); } });   // the replay says when it is done: right at any speed, after a pause, a rewind or a replay
     if (seq[i] && seq[i].tick) seq[i].tick((sc.scoreT || sc.end * .6) / (sc.tempo || 1) + 0.3);
-    asCard(i, Math.max(RETRO, (sc.dur || sc.end) + 0.5));
+    var sd = seq[i]; if (sd) sd.dur = Math.max(RETRO, (sc.dur || sc.end) / (DTFRetro.speed ? DTFRetro.speed() : 1) + 0.5);   // an estimate, for the reel's running time; the replay itself moves the reel on
   }
   function stop() {
     clearTimers(); retroStop(); musicDuck(false); started = false; ended = false; idx = -1;
@@ -866,10 +866,9 @@
     a.addEventListener('loadedmetadata', function () { tell({ dtfMatchup: 'duck', ms: Math.round(a.duration * 1000) + 300 }); });
     var pr = a.play(); if (pr && pr.catch) pr.catch(function () { musicDuck(false); });
   }
-  function whoopOn(i, sc) {   // the commentator's WHOOP, right on the juke or spin of a touchdown run
-    var p = seq[i] && seq[i].m.plays[0], l = SFX.cues && SFX.cues.whoop;
-    if (!p || !l || !l.length || !/touchdown|\bTD\b/i.test(p.label || '') || !(sc.imp || []).some(function (e) { return e.k === 'juke' || e.k === 'spin'; })) return;
-    var done = false; sc.onImp = function (e) { if (done || (e.k !== 'juke' && e.k !== 'spin') || idx !== i || paused || muted) return; done = true; bite(l[0]); };
+  function whoopOn(i, sc) {   // the commentator's WHOOP, right on the juke or spin of a touchdown run (the engine knows when; the same on every page)
+    var l = SFX.cues && SFX.cues.whoop; if (!l || !l.length || !DTFRetro.whoopAt) return;
+    DTFRetro.whoopAt(sc, l[0], function (f) { if (idx === i && !paused && !muted) bite(f); });
   }
   function sfxFor(i, s, delay) {
     var p = s.m.plays[0], keys = cueKeys(p), pickK = null, now = Date.now();
@@ -886,15 +885,8 @@
   // a pixel replay knows exactly when things happen, so the call is played then: the touchdown call as he scores, "all the way" and "that's a good play" once
   // he is running after the catch (or into the carry), the third-down call on the snap, everything else as the play ends
   function sfxAt(i, sc) {
-    var s = seq[i]; if (!s || !s.sfxKey) return; clearTimeout(s.sfxTm); var key = s.sfxKey, f = s.sfxFile;
-    var YAC = { tdLong: 1, bigGain: 1 }, SCORE = sc.scoreT != null ? sc.scoreT : sc.end * .6, at = [];
-    var fire = function (k, file) { return function () { if (idx !== i || paused || muted) return; SFX.last = k; SFX.gap = Date.now() + 2500; bite(file); }; };
-    if (key === 'thirdDown') at.push({ t: (sc.snap || 0) + 0.25, fn: fire(key, f) });
-    else if (YAC[key]) {
-      at.push({ t: sc.cue && sc.cue.yac != null ? sc.cue.yac : SCORE * .6, fn: fire(key, f) });
-      var tdl = (SFX.cues.tdRun || SFX.cues.td || [])[0]; if (key === 'tdLong' && tdl && /\bTD\b/.test(s.m.plays[0].label || '')) at.push({ t: SCORE, fn: function () { if (idx === i && !paused && !muted) bite(tdl); } });   // and the touchdown call itself when he gets there
-    } else at.push({ t: SCORE, fn: fire(key, f) });
-    sc.onAt = (sc.onAt || []).concat(at);
+    var s = seq[i]; if (!s || !s.sfxKey) return; clearTimeout(s.sfxTm); var key = s.sfxKey;
+    DTFRetro.cueAt(sc, key, s.sfxFile, function (f, extra) { if (idx !== i || paused || muted) return; if (!extra) { SFX.last = key; SFX.gap = Date.now() + 2500; } bite(f); }, (SFX.cues.tdRun || SFX.cues.td || [])[0]);
   }
   window.__reelDump = function () { return seq.map(function (s) { var p = s.m.plays[0]; if (!p) return { gi: s.reel && s.reel.gi, card: true }; var o = s.reel && s.reel.opp; return { opp: o, clip: s.m.clips.length > 0, cap: s.cap, gi: s.reel && s.reel.gi, who: s.reel && (p.side === 'A' ? s.reel.A : s.reel.B).name, vs: s.reel && (p.side === 'A' ? s.reel.B : s.reel.A).name, pl: nameOf(p.sid), lab: p.label, pts: p.pts, clk: p.clk, game: s.m.game }; }); };
 
@@ -1149,6 +1141,7 @@
       var at = idx, left = 2; try { left = Math.max(0.5, r.stopAt - r.p.getCurrentTime()); } catch (e) { /* not ready */ }
       clipWatch = setTimeout(function () { if (idx === at && !paused) go(at + 1); }, (left + 0.4) * 1000);
       setTimeout(function () { if (!paused) $('vid').classList.remove('held'); }, 350); }
+    else if (retroEnd && retroIdx === idx && $('vid').classList.contains('rt')) { /* a pixel replay: it carries on from where it stopped and moves the reel on itself */ }
     else go(idx + 1);
   }
 

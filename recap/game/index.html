@@ -103,7 +103,6 @@
       <button id="prev" aria-label="Previous play">&#9664;&#9664;</button><button id="pp" class="p" aria-label="Pause">&#10074;&#10074;</button><button id="next" aria-label="Next play">&#9654;&#9654;</button>
       <button id="snd" aria-label="Sound" aria-pressed="true">&#128266;</button>
       <button class="fsb" id="fsb" aria-label="Full screen">&#9974;</button><button class="xfs" id="xfs" aria-label="Exit full screen">&#10005; Exit</button>
-      <div class="sp" id="sp"><button data-s="1" class="on">1&times;</button><button data-s="2">2&times;</button><button data-s="4">4&times;</button></div>
     </div>
     <div id="side"><div class="filters">
       <div class="chips" id="fl"></div>
@@ -128,7 +127,7 @@
 
   var WK = +q('w') || 0, GAME = q('g'), FOCUS = q('p'), LID = q('lid');
   var G = null, ADV = {}, plays = [], PN = {}, PNUM = {}, PSKIN = {}, PBLD = {}, PPOS = {}, LK = {}, SC = {}, OWN = {}, ROS = {}, NAMEOF = {}, QBOF = {};
-  var filter = FOCUS ? 'me' : 'big', bigOn = { fan: true, sco: true, gam: true }, shown = [], cur = -1, paused = false, speed = 1, stopPlay = null, timer = 0, tstart = 0, tdur = 0, curScene = null;
+  var filter = FOCUS ? 'me' : 'big', bigOn = { fan: true, sco: true, gam: true }, shown = [], cur = -1, paused = false, stopPlay = null, timer = 0, tstart = 0, tdur = 0, curScene = null;
   var BIGFP = 6, BIGWPA = 0.06;
 
   // ---------------------------------------------------------------- scoring: a per-play stat line through the league's own scoring_settings
@@ -316,7 +315,6 @@
     var sl = statLines(p, main); if (sl.length) hud.sl = sl;
     var sc = DTFRetro.scene(lab, offT, defT, false, hud, p.i * 7919 + 13);
     if (sc && big) sc.endCard = true;
-    if (sc) { sc.tempo = speed; }
     return sc;
   }
 
@@ -409,13 +407,16 @@
     if (p.dn === 3) k.push('thirdDown');
     k.push('any'); return k;
   }
+  function spd() { return window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1; }   // one speed for the whole site: the replay's own control sets it
   function sfxFor(p, sc, j) {   // one call per play at most, landing on the action, never on top of the last one
-    if (!SND.on || speed > 2 || Date.now() < SND.gap) return;
+    if (!SND.on || spd() > 2 || Date.now() < SND.gap) return;
     var keys = cueKeys(p), pk = null;
     for (var i = 0; i < keys.length; i++) { var l = SND.cues[keys[i]]; if (l && l.length && keys[i] !== SND.last && (keys[i] !== 'any' || (p.i * 7 + j) % 5 < 2)) { pk = keys[i]; break; } }
     if (!pk) return;
-    var l2 = SND.cues[pk], f = l2[Math.floor(Math.random() * l2.length)], at = Math.max(1.2, ((sc && sc.scoreT != null ? sc.scoreT : 2.4)) / speed - 0.9);
-    clearTimeout(SND.tm); SND.tm = setTimeout(function () { if (cur !== j || paused || !SND.on || Date.now() < SND.gap) return; SND.last = pk; SND.gap = Date.now() + 2500; bite(f); }, at * 1000);
+    var l2 = SND.cues[pk], f = l2[Math.floor(Math.random() * l2.length)], fire = function () { if (cur !== j || paused || !SND.on || Date.now() < SND.gap) return; SND.last = pk; SND.gap = Date.now() + 2500; bite(f); };
+    clearTimeout(SND.tm);
+    if (sc) DTFRetro.cueAt(sc, pk, f, function (file, extra) { if (cur !== j || paused || !SND.on) return; if (extra) { bite(file); return; } if (Date.now() < SND.gap) return; SND.last = pk; SND.gap = Date.now() + 2500; bite(file); }, (SND.cues.tdRun || SND.cues.td || [])[0]);   // on the moment itself, timed by the engine the same way as in the reel, in the replay's own time: right at any speed, after a pause or a replay
+    else SND.tm = setTimeout(fire, Math.max(1.2, 1.4 / spd()) * 1000);
   }
   function clear() { if (stopPlay) { stopPlay(); stopPlay = null; } clearInterval(timer); timer = 0; }
   function playAt(j) {
@@ -426,20 +427,22 @@
     var od = $('cap').querySelector('.onf'); if (od) od.addEventListener('toggle', function () { ONF = od.open; });
     curScene = sc; tstart = performance.now(); var scoreAt = 0; clearTimeout(SND.tm); if (!SND.a && SND.on) musicNext();
     if (sc) {
-      sc.tempo = speed; stopPlay = DTFRetro.play(cv, sc, function () { return paused; }, false, { seek: true }); tdur = (sc.end || 4) / speed + (sc.endCard ? 1.85 : 1.1); scoreAt = ((sc.scoreT != null ? sc.scoreT : sc.end * .6) / speed);
+      (sc.onAt = sc.onAt || []).push({ t: sc.scoreT != null ? sc.scoreT : sc.end * .6, fn: function () { if (cur === j) board(p, true); } });   // the scoreboard ticks over when the play scores
+      stopPlay = DTFRetro.play(cv, sc, function () { return paused; }, false, { onDone: function () { if (cur !== j) return; if (cur + 1 < shown.length) playAt(cur + 1); else done(); }, onReplay: function () { if (cur === j) board(p, false); } });   // the replay says when it is done: right at any speed, however long it was paused, rewound or watched again
     } else {
-      tdur = 2.6 / speed; var t0 = performance.now(), acc = 0, last = t0;
-      var draw = function () { var now = performance.now(); if (!paused) acc += (now - last) / 1000 * speed; last = now; slate(g, p, Math.min(acc, 2.6), 2.6); };
-      draw(); stopPlay = (function () { var id = setInterval(draw, 33); return function () { clearInterval(id); }; })(); scoreAt = 1.4 / speed;
+      var t0 = performance.now(), acc = 0, last = t0;
+      var draw = function () { var now = performance.now(); if (!paused) acc += (now - last) / 1000 * spd(); last = now; slate(g, p, Math.min(acc, 2.6), 2.6); };
+      draw(); stopPlay = (function () { var id = setInterval(draw, 33); return function () { clearInterval(id); }; })();
     }
-    sfxFor(p, sc, j);
-    var el = 0, last2 = performance.now(), scored = false; window.__dtfSeek = false;
-    var onSeek = function (e) { window.__dtfSeek = false; if (sc && e.detail && e.detail.t != null) el = Math.max(0, e.detail.t / speed); }; if (window.__dtfSeekFn) window.removeEventListener('dtf-seek', window.__dtfSeekFn); window.__dtfSeekFn = onSeek; window.addEventListener('dtf-seek', onSeek);
-    timer = setInterval(function () {
-      var now = performance.now(), dt = (now - last2) / 1000; last2 = now; if (paused || window.__dtfSeek) return; el += dt;
-      if (!scored && el >= scoreAt) { scored = true; board(p, true); }
-      if (el >= tdur) { clearInterval(timer); timer = 0; if (cur + 1 < shown.length) playAt(cur + 1); else done(); }
-    }, 50);
+    sfxFor(p, sc, j); if (sc && SND.on && spd() <= 2) { var wl = SND.cues.whoop; if (wl && wl.length) DTFRetro.whoopAt(sc, wl[0], function (f) { if (cur === j && !paused && SND.on) bite(f); }); }   // and the WHOOP on a touchdown run's juke or spin, as in the reel
+    if (!sc) {   // a slate: a short timer of its own, at the same speed
+      var el = 0, last2 = performance.now(), scored = false;
+      timer = setInterval(function () {
+        var now = performance.now(), dt = (now - last2) / 1000 * spd(); last2 = now; if (paused) return; el += dt;
+        if (!scored && el >= 1.4) { scored = true; board(p, true); }
+        if (el >= 2.6 + 0.9) { clearInterval(timer); timer = 0; if (cur + 1 < shown.length) playAt(cur + 1); else done(); }
+      }, 50);
+    }
   }
   function done() { $('cap').innerHTML = '<b>END OF SELECTION</b><small>Pick another filter, tap a play in the list, or watch it again.</small>'; }
   function toggle(force) { paused = force != null ? force : !paused; if (FSMODE) idleKick(); if (SND.a) { if (paused) SND.a.pause(); else if (SND.on) { var pp0 = SND.a.play(); if (pp0 && pp0.catch) pp0.catch(function () { /* needs a tap */ }); } } $('vid').classList.toggle('paused', paused); $('pp').innerHTML = paused ? '&#9654;' : '&#10074;&#10074;'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
@@ -491,7 +494,6 @@
     $('pp').onclick = function () { toggle(); };
     $('snd').onclick = function () { SND.on = !SND.on; sApply(); }; sApply();
     $('next').onclick = function () { if (cur + 1 < shown.length) playAt(cur + 1); }; $('prev').onclick = function () { playAt(Math.max(0, cur - 1)); };
-    $('sp').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; speed = +b.getAttribute('data-s'); [].forEach.call($('sp').children, function (x) { x.classList.toggle('on', x === b); }); if (curScene) curScene.tempo = speed; playAt(cur); };
     $('list').onclick = function (e) { var b = e.target.closest('.row'); if (b) { toggle(false); playAt(+b.getAttribute('data-j')); } };
     $('fl').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; filter = b.getAttribute('data-f'); var keep = cur >= 0 && shown[cur] ? shown[cur].i : null; var ix = refilter(keep); cur = -1; var nx = shown.findIndex(function (p) { return keep != null && p.i >= keep; }); toggle(false); playAt(Math.max(0, ix >= 0 ? ix : nx >= 0 ? nx : 0)); };
     $('bsub').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var k = b.getAttribute('data-b'); bigOn[k] = !bigOn[k]; if (!bigOn.fan && !bigOn.sco && !bigOn.gam) bigOn[k] = true; var keep = cur >= 0 && shown[cur] ? shown[cur].i : null; refilter(keep); toggle(false); var nx = shown.findIndex(function (p) { return keep != null && p.i >= keep; }); playAt(Math.max(0, nx)); };
