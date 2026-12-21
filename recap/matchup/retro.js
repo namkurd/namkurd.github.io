@@ -780,23 +780,23 @@
       var rush = K.off ? takeDef('lb', 21, function (x, y0) { return [[0, x, y0], [hit, hc.x + 0.6, hc.y - 0.6]]; }) : sv === 'blitz' ? takeDef('lb', 26.5 + 5 * rsd, function (x, y0) { return [[0, x, y0], [0.45, x, y0], [hit - 0.25, los4 + 0.5, 26.3 + 1.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.5 * rsd]]; }) : sv === 'stunt' ? takeDef('dl', 26.5 + 2 * rsd, function (x, y0) { return [[0, x, y0], [0.3, los4 + 0.8, 26.5 - 2.5 * rsd], [0.7, los4 - 2, 26.5 - 1 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; }) : takeDef('dl', 26.5 + 4 * rsd, function (x, y0) { return [[0, x, y0], [0.4, los4 - 1, 26 + 4.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; });
       if (sv === 'stunt' || sv !== 'edge' && R() < .5 || K.k === 'sack' && R() < .3) {   // a second man comes free and joins the pile
         var r2 = takeDef('dl', 26.5 - 4 * rsd, function (x, y0) { return [[0, x, y0], [0.35, los4 + 0.6, 26.5 + (sv === 'stunt' ? 2.5 : 0) * rsd], [hit + 0.1, hc.x + 0.3, hc.y - 0.7 * rsd], [hit + 0.45, hc.x - 0.4, hc.y - 0.5 * rsd]]; });
-        if (r2 && K.k === 'sack') { r2.p.push([hit + 1.0, hc.x - 0.3, hc.y - 0.6 * rsd]); P(r2, hit + 0.7, hit + 1.05, 'dive'); P(r2, hit + 1.05, 99, 'pile2'); }   // a second man piles on once the two are going down
+        if (r2 && K.k === 'sack') { r2.p.push([hit + 0.5, hc.x - 0.3, hc.y - 0.6 * rsd]); P(r2, hit + 0.25, hit + 0.5, 'dive'); P(r2, hit + 0.5, 99, 'pile2'); }   // a second man piles on once the two are going down
         else if (r2) { P(r2, hit - 0.2, hit + 0.12, 'dive'); P(r2, hit + 0.12, 99, 'pile'); }
       }
       rush.hl = ourIsDef && K.k === 'sack';
       if (K.k === 'sack') {   // four beats: the HIT (a freeze, a burst and a shake), the WRAP (the two locked together), the FALL (both tip over slowly as one) and the GROUND (he lies flat with the rusher across him)
-        var shy = hc.y + 0.25 * rsd; slow(hit - 0.3, hit + 1.5, 0.6);
+        var shy = hc.y + 0.25 * rsd; slow(hit, hit + 0.5, 0.6);
         imp('sack', hit, hc.x + 0.35, hc.y, [rush, carrier]);
-        rush.p = rush.p.filter(function (z) { return z[0] < hit - 0.01; }).concat([[hit, hc.x + 0.7, shy], [hit + 0.4, hc.x + 0.55, shy], [hit + 1.4, hc.x - 0.2, shy + 0.05]]);
-        carrier.p = carrier.p.filter(function (z) { return z[0] < hit - 0.01; }).concat([[hit, hc.x, hc.y], [hit + 0.4, hc.x - 0.05, hc.y], [hit + 1.4, hc.x - 0.9, hc.y]]);
-        P(rush, hit - 0.32, hit + 0.4, 'lunge', -1); P(rush, hit + 0.4, hit + 1.4, 'fallf', -1); P(rush, hit + 1.4, K.safe ? 99 : hit + 1.9, 'laidf', -1);
-        P(carrier, hit - 0.1, hit + 0.4, 'hit'); P(carrier, hit + 0.4, hit + 1.4, 'fall'); P(carrier, hit + 1.4, 99, 'laid');
+        rush.p = rush.p.filter(function (z) { return z[0] < hit - 0.01; }).concat([[hit, hc.x + 0.7, shy], [hit + 0.1, hc.x + 0.6, shy], [hit + 0.5, hc.x - 0.2, shy + 0.05]]);
+        carrier.p = carrier.p.filter(function (z) { return z[0] < hit - 0.01; }).concat([[hit, hc.x, hc.y], [hit + 0.1, hc.x - 0.05, hc.y], [hit + 0.5, hc.x - 0.9, hc.y]]);
+        P(rush, hit - 0.25, hit + 0.1, 'lunge', -1); P(rush, hit + 0.1, hit + 0.5, 'fallf', -1); P(rush, hit + 0.5, K.safe ? 99 : hit + 0.95, 'laidf', -1);
+        P(carrier, hit - 0.1, hit + 0.1, 'hit'); P(carrier, hit + 0.1, hit + 0.5, 'fall'); P(carrier, hit + 0.5, 99, 'laid');
       } else { S.down = { a: carrier, t: hit }; slow(hit - 0.25, hit + 0.3, 0.5);
       P(rush, hit - 0.3, hit + 0.08, 'dive'); P(rush, hit + 0.08, 99, 'pile'); rush.p.push([hit + 0.45, hc.x - 0.1, hc.y + 0.5]); carrier.p.push([hit + 0.45, hc.x - 0.8, hc.y]); }
       if (K.k === 'sack') {
         S.ball = { hold: [[0, 99, carrier]], fly: [] };
-        if (K.safe) { S.tdT = hit; S.texts.push({ t: hit, s: 'SAFETY!', big: true, flash: true }); S.end = hit + 2.6; }
-        else { S.texts.push({ t: hit, s: 'SACK!', big: true, flash: true }); P(rush, hit + 1.9, hit + 2.25, 'riseb', -1); rush.p.push([hit + 2.25, hc.x - 0.7, shy + 0.7]); celebrate(rush, hit + 2.25, null); S.end = hit + 3.4; S.name = { edge: 'PASS - EDGE RUSH', blitz: 'PASS - BLITZ', roll: 'PASS - ROLLOUT', stunt: 'PASS - STUNT' }[sv]; (S.shake = S.shake || []).push({ t: hit, a: 1.4 }); }
+        if (K.safe) { S.tdT = hit; S.texts.push({ t: hit, s: 'SAFETY!', big: true, flash: true }); S.end = hit + 2.0; }
+        else { S.texts.push({ t: hit, s: 'SACK!', big: true, flash: true }); P(rush, hit + 0.95, hit + 1.3, 'riseb', -1); rush.p.push([hit + 1.3, hc.x - 0.7, shy + 0.7]); celebrate(rush, hit + 1.3, null); S.end = hit + 2.3; S.name = { edge: 'PASS - EDGE RUSH', blitz: 'PASS - BLITZ', roll: 'PASS - ROLLOUT', stunt: 'PASS - STUNT' }[sv]; (S.shake = S.shake || []).push({ t: hit, a: 1.4 }); }
       } else {   // a fumble: stripped from behind, punched out from the side, or dropped in a botched handoff; the ball bounces loose and everybody dives
         var fv = pick(['strip', 'punch', 'gang']), sd = hc.y > 26.5 ? -1 : 1;
         var l1 = [hc.x + 3.2, hc.y + 2.4 * sd], l2 = [l1[0] + 2.4, l1[1] + 1.6 * sd], l3 = [l2[0] + 1.3, l2[1] + 0.7 * sd];
@@ -2044,7 +2044,7 @@
 
   // time dilation: hit-stop on a collision (the game all but freezes for a few frames so the hit lands), a slow beat through a juke or spin
   // so the eye can follow the cut, on top of the play's own slow motion. [scene seconds affected, speed]
-  var HSTOP = { get: [0.1, 0.2], fake: [0.2, 0.3], int: [0.05, 0.14], fum: [0.05, 0.14], truck: [0.05, 0.12], sack: [0.4, 0.04], stiff: [0.03, 0.22], juke: [0.22, 0.45], spin: [0.16, 0.5] };
+  var HSTOP = { get: [0.1, 0.2], fake: [0.2, 0.3], int: [0.05, 0.14], fum: [0.05, 0.14], truck: [0.05, 0.12], sack: [0.015, 0.1], stiff: [0.03, 0.22], juke: [0.22, 0.45], spin: [0.16, 0.5] };
   function rateAt(S, t) {
     var f = S.slow && t >= S.slow.a && t < S.slow.b ? S.slow.f : 1;
     (S.imp || []).forEach(function (e) { var h = HSTOP[e.k]; if (h && t >= e.t && t < e.t + h[0]) f = Math.min(f, h[1]); });
