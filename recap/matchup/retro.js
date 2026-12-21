@@ -26,6 +26,12 @@
     if (!L.ok && cb) L.cbs.push(cb);
     return L;
   }
+  var TROPHY = null;   // the DTF club trophy (the same art as the Hall of Champions), painted on the field in the playoffs
+  function trophy(cb) {
+    if (!TROPHY) { TROPHY = { ok: false, cbs: [], img: new Image(), big: null }; TROPHY.img.onload = function () { TROPHY.ok = true; TROPHY.cbs.forEach(function (f) { try { f(); } catch (e) { /* fine */ } }); TROPHY.cbs = []; }; TROPHY.img.src = '/shell/icons/trophy.png'; }
+    if (!TROPHY.ok && cb) TROPHY.cbs.push(cb);
+    return TROPHY;
+  }
   function chunky(L, px, up) {   // the logo squeezed to px pixels and blown back up with hard edges
     var key = px + 'x' + up; if (L.big[key]) return L.big[key];
     var c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(L.img, 0, 0, px, px);
@@ -300,7 +306,7 @@
     S.rebuild = function () { return scene(lab, offT, defT, ourIsDef, hud, Math.floor(Math.random() * 1e9)); };
     var RL = hud && hud.real || null; S.real = RL; S.vis = hud && hud.l ? String(hud.l).split('@')[0].trim() : null;
     S.home = hud && hud.l ? String(hud.l).split('@')[1] : null; if (S.home) { S.home = S.home.trim(); logo(S.home, function () { S.fieldImg = null; }); }
-    var reField = function () { S.fieldImg = null; }; logo(offT, reField); logo(defT, reField);
+    var reField = function () { S.fieldImg = null; }; logo(offT, reField); logo(defT, reField); if (hud && hud.po) trophy(reField);
     var qn = RL && RL.q || (hud && /Q(\d)/.test(hud.r || '') ? +/Q(\d)/.exec(hud.r)[1] : 0), hmT = RL && RL.ho || S.home;
     S.flip = !!(qn && hmT) && ((offT === hmT) !== (qn % 2 === 1));   // which way the offense goes: teams change ends every quarter (the home side going right in the 1st and 3rd), so the picture turns round, the camera on the other sideline
     var A = function (o, p, hl, pos) { var a = { o: o, p: p, hl: !!hl, pos: pos }; S.actors.push(a); return a; };
@@ -553,7 +559,8 @@
       var endX = K.td ? 112.5 : los + y;
       var caves = RB() < (RL && RL.bl != null ? (RL.bl >= 2 ? .6 : RL.bl === 1 ? .35 : .12) : (TDF.press != null ? clamp(TDF.press * 1.6, .12, .65) : .4)) * (playAct ? .8 : 1);   // the pocket caves in
       var pocket = caves ? 'flush' : br('pocket', [['sit', 3], ['climb', 2], ['slide', 2]]), qfwd = pocket === 'climb' ? 1.6 : 0, qlat = pocket === 'slide' ? pickb([-2.2, 2.2]) : pocket === 'flush' ? pickb([-1.8, 1.8]) : 0;
-      var qdt = Math.min(tt - 0.2, playAct ? .82 : air <= 6 ? .36 : air >= 20 ? .68 : .5), qb = A(true, [[0, qx, 26.5]].concat(playAct ? [[0.38, shot ? qx - 0.3 : los - 3.7, 26.5]] : []).concat([[qdt, qd, 26.5], [tt, qd + qfwd, 26.5 + qlat], [te, qd + qfwd, 26.5 + qlat]]), K.qb && !ourIsDef, 'qb'); qb.role = K.qb ? 'main' : 'mate';
+      var roll = RL && RL.oop && !K.two && rt !== 'screen' ? (onLeft ? -7 : 7) : 0; if (roll) qfwd = 0.5;   // FTN charted him out of the pocket: he rolls out toward the side he throws to
+      var qdt = Math.min(tt - 0.2, playAct ? .82 : air <= 6 ? .36 : air >= 20 ? .68 : .5), qb = A(true, [[0, qx, 26.5]].concat(playAct ? [[0.38, shot ? qx - 0.3 : los - 3.7, 26.5]] : []).concat([[qdt, qd, 26.5], [tt, qd + qfwd, 26.5 + qlat + roll], [te, qd + qfwd, 26.5 + qlat + roll]]), K.qb && !ourIsDef, 'qb'); qb.role = K.qb ? 'main' : 'mate';
       var rbFake = playAct && algn === 'back' && tc > 1.25 && rt !== 'screen';   // the back is the receiver: he is the one who fakes the handoff, then slips out of the backfield for the pass
       if (playAct && algn === 'back' && !rbFake) playAct = false;
       var fsd = rbFake ? (ws < 26.5 ? -1 : 1) : pick([-1, 1]);
@@ -1207,7 +1214,14 @@
     g.fillRect(X(0), Y(0) - 2, X(120) - X(0), 2); g.fillRect(X(0), Y(53.3), X(120) - X(0), 2); g.fillRect(X(0) - 1, Y(0), 2, Y(53.3) - Y(0)); g.fillRect(X(120) - 1, Y(0), 2, Y(53.3) - Y(0));
     for (yd = 10; yd <= 110; yd += 5) g.fillRect(X(yd), Y(0), yd % 10 ? 1 : 2, Y(53.3) - Y(0));
     for (yd = 11; yd < 110; yd++) if (yd % 5) [[0.5, 2], [23.3, 3], [29.4, 3], [52.5, 2]].forEach(function (h) { g.fillRect(X(yd), Y(h[0]), 1, h[1]); });
-    [35, 85].forEach(function (q) { var L = S.home && LOGOS[S.home]; if (L && L.ok) { var im = chunky(L, 14, 2); g.globalAlpha = .5; g.drawImage(im, X(q) - im.width / 2, Y(26.65) - im.height / 2); g.globalAlpha = 1; } });   // the home team's small logos on the 25s
+    [35, 85].forEach(function (q) {   // the quarter-field logos sit on each side of the field at the 25s, between the numbers and the hash marks, not down the middle
+      var L = S.home && LOGOS[S.home];
+      if (L && L.ok) { var im = chunky(L, 15, 2); g.globalAlpha = .55; [15.5, 37.8].forEach(function (yy) { g.drawImage(im, X(q) - im.width / 2, Y(yy) - im.height / 2); }); g.globalAlpha = 1; }
+      var TR = S.hud && S.hud.po && trophy(function () { S.fieldImg = null; }); if (TR && TR.ok) {   // playoffs: the DTF club trophy down the middle of the field at each 25
+        if (!TR.big) { var tc2 = document.createElement('canvas'); tc2.width = 12; tc2.height = 23; tc2.getContext('2d').drawImage(TR.img, 0, 0, 12, 23); var up = document.createElement('canvas'); up.width = 36; up.height = 69; var ug = up.getContext('2d'); ug.imageSmoothingEnabled = false; ug.drawImage(tc2, 0, 0, 36, 69); TR.big = up; }
+        g.globalAlpha = .9; g.drawImage(TR.big, X(q) - TR.big.width / 2, Y(26.65) - TR.big.height / 2); g.globalAlpha = 1;
+      }
+    });
     if (SNOW) {   // snow: lumpy white drifts over the turf, thicker toward the sidelines, grey where they overhang
       var sl = blobLayer(fw, fh, 5, 22, .6, function (n, top, bot) { return bot ? [196, 208, 228, 255] : top ? [255, 255, 255, 255] : n > .74 ? [250, 252, 255, 255] : [236, 242, 252, 255]; });
       g.globalAlpha = .96; g.drawImage(sl, 0, 0); g.globalAlpha = 1;
@@ -1488,7 +1502,7 @@
     var PW = Math.round(11 + BK * 3), PX = S[0] - PW / 2;   // modern shoulder pads: wider than the chest and rounded at both ends, a lit crown, a shaded shelf under them, a trim line
     F(k.shirt, PX + 1, S[1] - 1.5, PW - 2, 1); F(k.shirt, PX, S[1] - .5, PW, 2); F(shade(k.shirt, 1.3), PX + 2, S[1] - 1.5, PW - 4, 1); F(shade(k.shirt, .72), PX + 1, S[1] + 1.5, PW - 2, 1); F(k.stripe, PX + 2, S[1] + 2.5, PW - 4, 1);
     F(shade(k.pants, 1.2), HIP[0] - 3.5, HIP[1] - 1, 7, 1); F(k.stripe, HIP[0] - 3.5, HIP[1], 7, 1);
-    var no = String(k.no), nw = no.length * 4 - 1, nx0 = (S[0] + HIP[0]) / 2 - nw / 2 + .5, ny0 = Math.min(S[1], HIP[1]) + 4;
+    var no = String(k.no), nw = no.length * 4 - 1, nx0 = (S[0] + HIP[0]) / 2 - nw / 2 + .5, ny0 = Math.min(S[1], HIP[1]) + 3;
     // on the end card's big sprite only: his real number on the jersey (at field size it would just be noise)
     if (OWNBALL && k.realNo && /^\d{1,2}$/.test(no) && k.num && Math.abs(T[0]) < 3.5 && S[1] < HIP[1] - 8) for (i = 0; i < no.length; i++) { var gl = JDIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) F(k.num, nx0 + (D > 0 ? i * 4 + c : (no.length - 1 - i) * 4 + 2 - c), ny0 + r, 1, 1); }   // read left to right whichever way he faces
     if (lk.towel) F('#f2f2f2', HIP[0] - 5.5, HIP[1] - 2, 2, 6);
