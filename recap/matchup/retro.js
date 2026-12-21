@@ -2176,7 +2176,7 @@
       var hp0 = S.hud && S.hud.ppl, hw = hp0 && (hq0.role && hp0[hq0.role] || (hq0.o && hq0.pos === 'qb' && hp0.qb)), hn = hw && initName(hw.name), hqq = list.filter(function (q) { return q.a === hq0; })[0];
       if (hn && hqq) { var lw = hn.length * 6, lx0 = clamp(Math.round(X(hqq.x)), lw / 2 + 2, W - lw / 2 - 2); textOutlined(g, hn, lx0, Math.min(Math.round(Y(hqq.y)) + 5, H - 26), 1, '#ffffff'); }
     }
-    routeArt(g, S, t, X, Y);   // the play art, over everyone
+    if (RP.art) routeArt(g, S, t, X, Y);   // the play art, over everyone (the viewer's ART switch)
     if (S.posts) posts();
     sideline(g, S, t, X, Y);
     // the ball: a shadow on the grass and the ball above it by its height
@@ -2204,7 +2204,7 @@
     }
     var oe = [S.tkT, S.down && S.down.t, S.tdT, S.scoreT].filter(function (v) { return typeof v === 'number' && v > (S.snap || 0); }).reduce(function (a, v) { return Math.min(a, v); }, S.end) + 0.35; oe = S.end + 0.3;   // the call stays up for the whole play (and its closing hold)
     var crY = H - 12 - 7;
-    if (t >= 0 && t <= oe && (!S.posts || S.real)) {   // the situation, as a broadcast would put it: down and distance, the spot, the look
+    if (RP.desc && t >= 0 && t <= oe && (!S.posts || S.real)) {   // the situation, as a broadcast would put it: down and distance, the spot, the look
       var RLo = S.real, dd = '';
       if (RLo && RLo.dn) { var ON = ['', '1ST', '2ND', '3RD', '4TH'][RLo.dn], sp = RLo.ydl > 50 ? 'OWN ' + (100 - RLo.ydl) : RLo.ydl === 50 ? 'MIDFIELD' : 'OPP ' + RLo.ydl; dd = ON + ' & ' + (RLo.ydl <= RLo.tg ? 'GOAL' : RLo.tg) + ' - ' + sp; }
       var al = t > oe - 0.3 ? clamp((oe - t) / 0.3, 0, 1) : 1; g.globalAlpha = al;
@@ -2221,7 +2221,7 @@
       if (S.offT && S.defT && nl) { var hO = helmetIcon(S.offT), hD = helmetIcon(S.defT), hw = Math.round(hO.width * hs), hh = Math.round(hO.height * hs), hy0 = byC + Math.max(1, (shC - hh) >> 1); g.imageSmoothingEnabled = false; g.drawImage(hO, 3, hy0, hw, hh); g.save(); g.translate(W - 3, hy0); g.scale(-1, 1); g.drawImage(hD, 0, 0, hw, hh); g.restore(); }   // both teams' helmets at the ends of the call
       g.globalAlpha = 1;
     }
-    if (S.tkName && t >= S.tkT && t < S.end) { var tl = 'TACKLE: ' + S.tkName; g.fillStyle = '#0a0a12b0'; g.fillRect(0, H - 23, W, 10); text(g, tl.slice(0, 40), W / 2, H - 21, 1, '#ffffff', true, true); }   // who made it, for real
+    if (RP.desc && S.tkName && t >= S.tkT && t < S.end) { var tl = 'TACKLE: ' + S.tkName; g.fillStyle = '#0a0a12b0'; g.fillRect(0, H - 23, W, 10); text(g, tl.slice(0, 40), W / 2, H - 21, 1, '#ffffff', true, true); }   // who made it, for real
     // the broadcast bars: the game up top, then the fantasy matchup, with this play's points counting up when it scores
     // the manager's bar and the matchup up top; the game's score bug (score, clock, down and distance) along the bottom
     g.fillStyle = '#0a0a12e8'; g.fillRect(0, 0, W, 12); g.fillStyle = '#ffd23f'; g.fillRect(0, HH, W, 1);
@@ -2277,7 +2277,7 @@
       if (ct < 0.15) { g.fillStyle = 'rgba(255,255,255,' + (0.6 * (1 - ct / 0.15)).toFixed(2) + ')'; g.fillRect(0, 0, W, H); }
     }
     downPop(g, S, t, W, HH);
-    var tx0 = null; S.texts.forEach(function (x) { if (t >= x.t && t <= (x.until || 99) && (!tx0 || x.t >= tx0.t)) tx0 = x; });   // one call at a time: the newest replaces the last
+    var tx0 = null; if (RP.desc) S.texts.forEach(function (x) { if (t >= x.t && t <= (x.until || 99) && (!tx0 || x.t >= tx0.t)) tx0 = x; });   // one call at a time: the newest replaces the last
     if (tx0) {
       var col = tx0.flash && Math.floor(t * 6) % 2 ? '#ffffff' : tx0.col || '#ffd23f', kx = Math.max(2, Math.min(3, Math.floor((W - 10) / (tx0.s.length * 6)))), age = t - tx0.t;
       if (age < 0.08 && kx > 2) kx--;   // it pops in
@@ -2374,6 +2374,25 @@
     (S.imp || []).forEach(function (e) { var h = HSTOP[e.k]; if (h && t >= e.t && t < e.t + h[0]) f = Math.min(f, h[1]); });
     return f;
   }
+  // viewer switches, shared by every page that plays a pixel replay and remembered between visits: speed, the text (call, down and distance, callouts) and the play art.
+  // Read on every frame, so a switch takes effect at once, mid-play, with no restart.
+  var RP = { speed: 1, desc: true, art: true }, SPEEDS = [0.5, 0.75, 1, 1.5, 2];
+  try { var rp0 = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); if (SPEEDS.indexOf(rp0.speed) >= 0) RP.speed = rp0.speed; if (rp0.desc === false) RP.desc = false; if (rp0.art === false) RP.art = false; } catch (e) { /* no storage */ }
+  function rpSave() { try { localStorage.setItem('dtf.rp', JSON.stringify(RP)); } catch (e) { /* private mode */ } try { window.dispatchEvent(new Event('dtf-rp')); } catch (e) { /* old browser */ } }
+  function rpPill(canvas) {
+    var par = canvas.parentNode; if (!par) return null;
+    [].forEach.call(par.querySelectorAll('.dtf-rp'), function (n) { n.remove(); });
+    if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+    var bar = document.createElement('div'); bar.className = 'dtf-rp';
+    bar.style.cssText = 'position:absolute;top:5px;right:5px;z-index:7;display:flex;gap:3px;font:800 11px/1 system-ui,sans-serif;letter-spacing:.05em;opacity:.55;transition:opacity .15s';
+    var mk = function (fn) { var b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'all:unset;box-sizing:border-box;cursor:pointer;padding:5px 7px;min-width:34px;text-align:center;border-radius:3px;background:#000000b8;color:#fff;border:1px solid #ffffff55;-webkit-tap-highlight-color:transparent'; b.onclick = function (e) { e.stopPropagation(); e.preventDefault(); fn(); paint(); rpSave(); }; ['pointerdown', 'touchstart', 'mousedown', 'dblclick'].forEach(function (ev) { b.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true }); }); bar.appendChild(b); return b; };
+    var bs = mk(function () { RP.speed = SPEEDS[(SPEEDS.indexOf(RP.speed) + 1) % SPEEDS.length]; }), bt = mk(function () { RP.desc = !RP.desc; }), ba = mk(function () { RP.art = !RP.art; });
+    bs.title = 'Replay speed'; bt.title = 'Play descriptions on / off'; ba.title = 'Play art on / off';
+    function paint() { bs.textContent = RP.speed + '\u00d7'; bt.textContent = 'TEXT'; ba.textContent = 'ART'; [[bt, RP.desc], [ba, RP.art]].forEach(function (x) { x[0].style.background = x[1] ? '#ffd23f' : '#000000b8'; x[0].style.color = x[1] ? '#111' : '#ffffffaa'; }); bs.style.background = RP.speed === 1 ? '#000000b8' : '#2b6cff'; }
+    bar.onmouseenter = function () { bar.style.opacity = 1; }; bar.onmouseleave = function () { bar.style.opacity = .55; };
+    window.addEventListener('dtf-rp', paint); bar._off = function () { window.removeEventListener('dtf-rp', paint); bar.remove(); };
+    paint(); par.appendChild(bar); return bar;
+  }
   function play(canvas, S, isPaused, loop) {   // loop: run again after a short hold (the little replays on the matchup card)
     var g = canvas.getContext('2d'); g.imageSmoothingEnabled = false;
     var t = -(S.intro || 0), last = performance.now(), raf = 0, live = true, hold = 0, tempo = S.tempo || 1, ss = 0, ssN = 0, small = false; S.postT = 0;
@@ -2385,15 +2404,16 @@
       small = cw > 0 && cw < 460;
       if (ss > 1) canvas.style.imageRendering = Math.abs(cw * d - W * ss) < 1 ? 'pixelated' : 'auto'; else if (canvas.style.imageRendering) canvas.style.imageRendering = '';
     }
+    var pill = !loop && canvas.clientWidth >= 300 ? rpPill(canvas) : null;   // not on the little looping replays of a matchup card
     (function tick(now) {
       if (!live) return;
       if (canvas.width % W === 0 && ssN++ % 20 === 0) fit();
       var dt = Math.min(0.1, ((now || performance.now()) - last) / 1000); last = now || performance.now();
-      if (!isPaused()) { var t0 = t; t = Math.min(S.end, t + dt * tempo * rateAt(S, t)); if (S.onImp) (S.imp || []).forEach(function (e) { if (t0 < e.t && t >= e.t) S.onImp(e); }); if (t >= S.end) S.postT += dt; if (loop && t >= S.end) { hold += dt; if (hold > 0.9) { hold = 0; t = -(S.intro || 0); var nx = S.rebuild && S.rebuild(); if (nx) { nx.fieldImg = S.fieldImg; nx.intro = S.intro; if (S.tempo) tempo = nx.tempo || 1; S = nx; } } } }
+      if (!isPaused()) { var t0 = t; t = Math.min(S.end, t + dt * tempo * rateAt(S, t) * RP.speed); if (S.onImp) (S.imp || []).forEach(function (e) { if (t0 < e.t && t >= e.t) S.onImp(e); }); if (t >= S.end) S.postT += dt; if (loop && t >= S.end) { hold += dt; if (hold > 0.9) { hold = 0; t = -(S.intro || 0); var nx = S.rebuild && S.rebuild(); if (nx) { nx.fieldImg = S.fieldImg; nx.intro = S.intro; if (S.tempo) tempo = nx.tempo || 1; S = nx; } } } }
       S.small = small; g.setTransform(ss || 1, 0, 0, ss || 1, 0, 0); g.imageSmoothingEnabled = false;
       draw(g, S, t); raf = requestAnimationFrame(tick);
     })();
-    return function () { live = false; cancelAnimationFrame(raf); };
+    return function () { live = false; cancelAnimationFrame(raf); if (pill && pill._off) pill._off(); };
   }
   // a little animated mascot of one player: his team's colours, number, skin tone and build, looping through a run, a catch and a celebration
   function sprite(cv, o) {

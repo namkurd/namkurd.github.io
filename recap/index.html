@@ -324,6 +324,7 @@
   .cover { position: absolute; inset: 0; z-index: 10; background: #0b0c10; overflow: hidden; display: flex; flex-direction: column; } .cover[hidden] { display: none; } #cvp { flex: 1; position: relative; min-height: 0; }
   .cover .portal { position: absolute; inset: 0; } .cover .portal .ptz { bottom: 12px; }
   .cover .cvb { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 22px; z-index: 2; position: relative; }
+  .cover .vo { display: flex; align-items: center; gap: 7px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: .8rem; color: #fff; background: #000000a0; padding: 4px 12px; cursor: pointer; } .cover .vo input { width: 16px; height: 16px; accent-color: var(--gold); }
   .cover .cvn { position: absolute; left: 14px; top: 12px; z-index: 2; background: #000000a0; padding: 3px 10px; } .cover .cvn[hidden], .cover .cvb [hidden] { display: none; }
   .cover[hidden] { display: none; }
   button:focus-visible, a:focus-visible, .bars i:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -374,7 +375,7 @@
   <div class="cover" id="cover">
     <div id="cvp"></div><a class="cvn" href="/">&larr; Hub</a>
     <div class="cvb"><div class="st"><span id="cst">Loading&hellip;</span> <span class="dim" id="cs"></span></div>
-    <button id="go" disabled>&#9654; Watch</button><a id="mrl" href="/recap/matchup/" hidden>Your matchup, play by play &rarr;</a><span class="kb">← → move · space pause</span><i hidden id="cw"></i><i hidden id="ch"></i></div>
+    <label class="vo" title="Skip the pixel replays and cards in the highlight reel: only plays that have a real video clip"><input type="checkbox" id="vo"> Video clips only</label><button id="go" disabled>&#9654; Watch</button><a id="mrl" href="/recap/matchup/" hidden>Your matchup, play by play &rarr;</a><span class="kb">← → move · space pause</span><i hidden id="cw"></i><i hidden id="ch"></i></div>
   </div>
 </div></div>
 <script>
@@ -743,7 +744,7 @@
     return '<div class="sit in"' + ds(2) + '><span><b>' + esc(si.team) + '</b> ' + (si.at ? '@' : 'vs') + ' <b>' + esc(si.opp) + '</b></span><s>' + q + ' ' + esc(si.clock) + '</s><span>' + si.tm + '–' + si.op + '</span>' + (et ? '<span>' + esc(et.replace(/ ([AP])M$/, function (m, x) { return x.toLowerCase(); })) + '</span>' : '') + '</div>';
   }
   function render(s) {
-    if (s.type === 'matchup') return '<iframe id="mfr" title="Your matchup highlights" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&reel=1&week=' + encodeURIComponent(D.week) + '"></iframe>';
+    if (s.type === 'matchup') return '<iframe id="mfr" title="Your matchup highlights" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&reel=1' + (voOn() ? '&vo=1' : '') + '&week=' + encodeURIComponent(D.week) + '"></iframe>';
     if (s.type === 'intro') {
       var ids = []; raw.forEach(function (x) { if (x.type === 'clips' && !x.turn) x.cands.forEach(function (c) { if (c.clip && ids.indexOf(c.clip.id) < 0 && ids.length < 10) ids.push(c.clip.id); }); });
       var tiles = ids.map(function (id, i) { var a = (i * 137.5) % 360, r = 110 + (i % 4) * 32, d = -(i * 12 / Math.max(ids.length, 1));
@@ -921,6 +922,8 @@
   }
   musicIntro();
   function begin(at) { audUnlock(); $('cover').hidden = true; started = true; musicStart(); if (segs[0] && segs[0].type === 'intro') voPlay('intro'); ended = false; last = performance.now(); go(at); requestAnimationFrame(tick); }
+  function voOn() { try { return localStorage.getItem('dtf.recap.vo') === '1'; } catch (e) { return false; } }
+  (function () { var b = $('vo'); b.checked = voOn(); b.onchange = function () { try { localStorage.setItem('dtf.recap.vo', b.checked ? '1' : '0'); } catch (e) { /* private mode */ } }; })();   // the reel is built when the Watch button is hit, so the box is read then
   $('go').onclick = function () { begin(startAt != null && startAt > 0 ? startAt : 1); };
   $('pp').onclick = toggle;
   $('next').onclick = function () { if (ended || !started) return; go(idx + 1); };
