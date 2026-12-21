@@ -40,7 +40,8 @@ def tm(t): return FIX.get(t, t)
 
 def main():
     stamp = os.path.join(OUT, '.stamp')
-    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat():
+    VERSION = 'v2'   # bump when the file format gains fields: one rebuild even if it already ran today
+    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|' + VERSION:
         print('already built today'); return
     ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1)
     pbp = fetch('pbp/play_by_play_%d.csv.gz' % ssn, True)
@@ -72,6 +73,14 @@ def main():
     for gid, rows in games.items():
         if not any(x['play_type_nfl'] == 'END_GAME' for x in rows): continue   # only finished games
         ho, aw = tm(rows[0]['home_team']), tm(rows[0]['away_team']); wk = int(rows[0]['week'])
+        r0 = dict(rows[0])
+        for k_ in ('roof', 'surface', 'weather', 'temp', 'wind', 'start_time', 'stadium'):   # the first row that has it (the opening kickoff row can be blank)
+            for rr in rows:
+                if rr.get(k_): r0[k_] = rr[k_]; break
+        wxo = {'roof': r0.get('roof') or '', 'surf': r0.get('surface') or '', 'text': r0.get('weather') or '', 'stad': r0.get('stadium') or ''}   # the real conditions: roof, surface, temperature, wind, sky
+        m = re.search(r'Temp:\s*(-?\d+)', wxo['text']); wxo['temp'] = int(m.group(1)) if m else ival(r0.get('temp'), None) if r0.get('temp') else None
+        m = re.search(r'Wind:\s*([A-Z]+)\s*(\d+)', wxo['text']); wxo['wd'] = m.group(1) if m else ''; wxo['wind'] = int(m.group(2)) if m else (ival(r0.get('wind')) if r0.get('wind') else 0)
+        m = re.search(r'(\d+):(\d+):\d+$', r0.get('start_time') or ''); wxo['hr'] = int(m.group(1)) if m else 13   # kickoff hour, Eastern
         plays = []
         for r in rows:
             pt, nfl = r['play_type'], r['play_type_nfl']
@@ -128,6 +137,8 @@ def main():
                     else:
                         e['comp'] = 0; e['y'] = 0; add(qb, 'pass_inc')
                     if r['qb_hit'] == '1': e['hit'] = 1
+                    if num(r['cp']) is not None: e['cp'] = round(num(r['cp']), 2)   # the model's completion probability: how tight the window was
+                    if num(r['xyac_mean_yardage']) is not None: e['xyac'] = round(num(r['xyac_mean_yardage']), 1)
                     if r['pass_defense_1_player_id'] and e.get('comp') == 0: e['pd'] = [g2s.get(r['pass_defense_1_player_id'], '') or '', r['pass_defense_1_player_name']]
             elif pt == 'run' or pt == 'qb_kneel':
                 ru = sid(r['rusher_player_id'], r['rusher_player_name'], o)
@@ -205,11 +216,11 @@ def main():
             plays.append(e)
         prev = [0, 0]   # points this play put on the board (the defense is the other team and the page works the score before each snap out from the one before it)
         for e in plays: e['pts'] = (e['sc1'][0] - prev[0]) + (e['sc1'][1] - prev[1]); prev = e['sc1']
-        json.dump({'id': gid, 'w': wk, 'ho': ho, 'aw': aw, 'plays': plays}, open(os.path.join(OUT, gid + '.json'), 'w'), separators=(',', ':'))
+        json.dump({'id': gid, 'w': wk, 'ho': ho, 'aw': aw, 'wx': wxo, 'plays': plays}, open(os.path.join(OUT, gid + '.json'), 'w'), separators=(',', ':'))
         index.setdefault(str(wk), {})[aw + '@' + ho] = gid
     json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), separators=(',', ':'), sort_keys=True)
     print('games', sum(len(v) for v in index.values()))
-    open(stamp, 'w').write(dt.date.today().isoformat())
+    open(stamp, 'w').write(dt.date.today().isoformat() + '|' + VERSION)
 
 
 if __name__ == '__main__':

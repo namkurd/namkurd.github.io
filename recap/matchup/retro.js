@@ -518,7 +518,7 @@
       var ey = clamp(cy + (yacm === 'up' ? awayD * (0.5 + RB() * 2) : yacm === 'away' ? awayD * (4 + RB() * 2) : -awayD * (3 + RB() * 2)), K.td ? 10 : 4, K.td ? 43 : 49);
       if (y - air >= 6 && yacm !== 'back' && br('sl', [['sl', 3], ['mid', 2]]) === 'sl') ey = cy < 26.5 ? clamp(cy * .4, K.td ? 8 : 4.5, 14) : clamp(53 - (53 - cy) * .4, K.td ? 39 : 39, K.td ? 45 : 48.5);   // open field with nobody in front: he bends to the sideline and runs it down
       var ad = Math.sqrt((cx - qd) * (cx - qd) + (cy - 26.5) * (cy - 26.5));
-      var tt = 1.0 + clamp(air, 0, 35) * 0.012, tc = tt + 0.3 + ad * 0.012 + Math.max(0, ad - 18) * 0.009, te = Math.min(5.6, tc + 0.3 + Math.max(0, y - air) * 0.058 + Math.abs(ey - cy) * 0.03);
+      var qT = RL && RL.qttt ? clamp(RL.qttt / 2.7, .82, 1.25) : 1, tt = (1.0 + clamp(air, 0, 35) * 0.012) * qT, tc = tt + 0.3 + ad * 0.012 + Math.max(0, ad - 18) * 0.009, te = Math.min(5.6, tc + 0.3 + Math.max(0, y - air) * 0.058 + Math.abs(ey - cy) * 0.03);
       if (K.inc) te = tc + 1.2;   // after the catch he runs at a believable speed (about 8 yards a second)
       var endX = K.td ? 112.5 : los + y;
       var caves = RB() < (RL && RL.bl != null ? (RL.bl >= 2 ? .6 : RL.bl === 1 ? .35 : .12) : (TDF.press != null ? clamp(TDF.press * 1.6, .12, .65) : .4)) * (playAct ? .8 : 1);   // the pocket caves in
@@ -559,11 +559,15 @@
       var tier = air <= 5 ? { stick: 3, mesh: 2, curlflat: 2, snag: 2, spacing: 1.5, screen: rt === 'screen' ? 3 : .2 } : air <= 13 ? { smash: 2, curlflat: 2, snag: 2, levels: 1.5, drive: 2, whipc: 1.2, spacing: 1 } : air <= 24 ? { dagger: 2, levels: 1.5, yankee: 2, drive: 1.5, sail: 2 } : { verticals: 3, postwheel: 2, yankee: 2, sail: 2, flood: 1.5 };
       Object.keys(tier).forEach(function (kc) { cw[kc] = (cw[kc] || .3) * tier[kc]; }); S.concept = wpick(R, cw); if (bk) S.concept = bk.p.concept;   // the other receivers run the Madden play's concept
       line(los, Math.max(0.9, tt), algn === 'back' || playAct, fy, false, { concept: S.concept, T: tc, goal: K.td && y <= 3, qx: qx, skip: { back: 'rb', inline: 'te', slot: 'slot', wide: 'wide' }[algn], twoTE: twoTE && algn !== 'slot', form: form, avoid: ws, shot: shot });
+      var cp0 = RL && RL.cp != null ? RL.cp : null, sepG = RL && RL.sep != null ? RL.sep : null;   // Next Gen: his average separation, cushion and the quarterback's aggressiveness this game; the model's completion chance for this throw
+      var sepP = sepG != null ? clamp(sepG * (cp0 != null ? 0.45 + 1.1 * cp0 : 1) * (RL.agg != null ? clamp(1.15 - RL.agg / 60, .8, 1.05) : 1), 0.3, 6.5) : cp0 != null ? clamp(0.4 + cp0 * 4, 0.3, 5) : null;   // how much room he really had on this throw: tight windows for aggressive quarterbacks and low-probability throws
+      var cushP = RL && RL.cush != null ? clamp(RL.cush, 0.8, 9.5) : null, tight = sepP != null && sepP < 1.15;
       var cb1 = takeDef(algn === 'wide' ? 'db' : algn === 'slot' ? 'db' : 'lb', ws, function (x, y0) {   // the man on him: backpedals and mirrors him with his cushion shrinking, then (a beat after the throw) plants and drives on the ball, and chases
+        if (cushP != null && (algn === 'wide' || algn === 'slot')) x = los + cushP;   // lined up as far off him as he really was at the snap
         var pc = [[0, x, y0]], tb = Math.min(tt + 0.16, tc - 0.22), lv = (lev === 'in' ? inw : -inw) * (dz ? 0.6 : 1.1);
-        for (var t9 = 0.3; t9 < tb - 0.1; t9 += 0.3) { var w9 = at(wpath, t9); pc.push([t9, Math.max(w9.x + (dz ? 2.2 : 1.1), Math.min(x, w9.x + 6) + t9 * 1.4), w9.y + lv * Math.min(1, t9 / tb)]); }
+        for (var t9 = 0.3; t9 < tb - 0.1; t9 += 0.3) { var w9 = at(wpath, t9); pc.push([t9, Math.max(w9.x + (dz ? 2.2 : 1.1) * (cushP != null ? clamp(cushP / 5, .5, 1.8) : 1), Math.min(x, w9.x + 6) + t9 * 1.4), w9.y + lv * Math.min(1, t9 / tb)]); }
         if (tb > 0.35) { var wb9 = at(wpath, tb); pc.push([tb, Math.max(wb9.x + (dz ? 2 : 1), Math.min(x, wb9.x + 6) + tb * 1.4), wb9.y + lv]); }
-        return pc.concat([[tc, cx + (dz ? 1.6 : -1.2), cy + lv], [te, endX - (K.td ? 6 : 1), ey - 1.2]]);
+        return pc.concat([[tc, cx + (dz ? (sepP != null ? clamp(sepP * .55, .5, 3) : 1.6) : -(sepP != null ? clamp(sepP * .8, .3, 5) : 1.2)), cy + lv * (sepP != null ? clamp(sepP / 2.4, .25, 1.6) : 1)], [te, endX - (K.td ? 6 : 1), ey - 1.2]]);   // the room he had when it got there
       });
       takeDef('sf', ey, function (x, y0) { var tr = Math.min(tt + 0.2, te - 0.4); return [[0, x, y0], [tr, x + 1.4, y0 + (ey - y0) * .08], [te, endX - (K.td ? 4 : 0.6), ey + (K.td ? 5 : -1.5)]]; });   // the safety sits in his backpedal reading the quarterback, then breaks on the throw and closes in
       if (caves) {   // the pocket caves in: the quarterback gets the ball away and takes the hit
@@ -577,7 +581,7 @@
       });
       if (playAct) S.actors.forEach(function (o2) { if (o2.o && o2.pos === 'ol') { P(o2, 0.3, 0.9, 'rblock'); P(o2, 0.9, 3.5, 'pblock'); } });   // the line fires out as if it is a run, then sets for pass protection
       P(qb, tt - 0.15, tt + 0.3, 'throw');
-      var jump = y >= 18 && RB() < .65;   // a deep ball: the receiver leaps for it, the corner right there
+      var jump = y >= 18 && RB() < .65 || tight && RB() < .6;   // a deep ball, or a tight window: he goes up for it with the defender right there   // a deep ball: the receiver leaps for it, the corner right there
       if (jump) { P(wr, tc - 0.25, tc + 0.28, 'leap'); if (cb1) P(cb1, tc - 0.25, tc + 0.28, 'leap'); } else P(wr, tc - 0.18, tc + 0.12, 'catch');
       if (cb1 && cb1.pos === 'db' && rt !== 'screen') {   // the man on him reads the route: on a vertical one he opens his hips and runs with him, eyes back for the ball late; on a break he sticks his foot in the ground and drives on it
         var deep = /^(go|post|corner|wheel)$/.test(rt) || air >= 15, tq9 = null, tLk = jump ? tc - 0.25 : tc - 0.02;
@@ -604,7 +608,7 @@
       var yacN = Math.max(0, y - Math.round(air)); if (air >= 2 && te - tc > 0.45 && !K.two) S.texts.push({ t: tc + 0.05, s: Math.round(air) + ' YD IN THE AIR', big: true, until: Math.min(te - 0.05, tc + 1.5) });   // where the catch is made: the air yards, then what he adds after it
       if (K.td) { tdText(te + 0.05, null, K.two); celebrate(wr, te, S.ball); slow(te - 0.5, te, 0.5); } else { S.texts.push({ t: te + 0.05, s: yacN >= 2 ? y + ' YD (+' + yacN + ' YAC)' : y + ' YD CATCH', big: true }); slow(tc - 0.2, tc + 0.2, 0.55); }
       S.end = te + (K.td ? 1.5 : 0.9); S.key = wr; S.keyEnd = te;
-      S.name = (playAct ? 'PLAY ACTION ' : '') + { screen: 'SCREEN PASS', flat: 'FLAT ROUTE', angle: 'ANGLE ROUTE', slant: 'SLANT', out: 'OUT ROUTE', curl: 'CURL ROUTE', dig: 'DIG ROUTE', post: 'POST ROUTE', cross: 'CROSSER', corner: 'CORNER ROUTE', wheel: 'WHEEL ROUTE', go: y >= 40 ? 'BOMB' : 'GO ROUTE' }[rt];
+      S.name = (playAct ? 'PLAY ACTION ' : '') + (tight && !K.inc ? 'CONTESTED ' : '') + { screen: 'SCREEN PASS', flat: 'FLAT ROUTE', angle: 'ANGLE ROUTE', slant: 'SLANT', out: 'OUT ROUTE', curl: 'CURL ROUTE', dig: 'DIG ROUTE', post: 'POST ROUTE', cross: 'CROSSER', corner: 'CORNER ROUTE', wheel: 'WHEEL ROUTE', go: y >= 40 ? 'BOMB' : 'GO ROUTE' }[rt];
       S.formation = bk ? bookLab(bk) : (FORMLAB[form] || (shot ? 'SHOTGUN TWINS' : 'UNDER CENTER')) + ' ' + (twoTE ? '12' : '11') + ' - ' + { back: 'BACK', inline: 'TIGHT END', slot: 'SLOT', wide: 'WIDE' }[algn] + ' / ' + String(S.concept).replace('postwheel', 'post-wheel').toUpperCase();
       }
       S.note = (TO.sg != null ? Math.round(TO.sg * 100) + '% OF ' + offT + ' SNAPS ARE SHOTGUN' : '');
@@ -2046,6 +2050,7 @@
   // so the eye can follow the cut, on top of the play's own slow motion. [scene seconds affected, speed]
   var HSTOP = { get: [0.1, 0.2], fake: [0.2, 0.3], int: [0.05, 0.14], fum: [0.05, 0.14], truck: [0.05, 0.12], sack: [0.015, 0.1], stiff: [0.03, 0.22], juke: [0.22, 0.45], spin: [0.16, 0.5] };
   function rateAt(S, t) {
+    if (S.hud && S.hud.live) return 1;   // a full-game replay runs at normal speed: no slow motion, no hit-stops
     var f = S.slow && t >= S.slow.a && t < S.slow.b ? S.slow.f : 1;
     (S.imp || []).forEach(function (e) { var h = HSTOP[e.k]; if (h && t >= e.t && t < e.t + h[0]) f = Math.min(f, h[1]); });
     return f;
