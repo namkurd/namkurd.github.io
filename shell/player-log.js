@@ -236,7 +236,9 @@
     wk.forEach(function (w, i) {
       var e = lines[i], bye = (byeWk === w || (sch && !sch[w])) && !e, up = !e && !bye && sch && sch[w], opp = e && e.opponent ? (e.is_away_team ? '@' : '') + e.opponent : bye ? 'BYE' : up ? sch[w] : '\u2013';
       var oc = e ? (bars ? fpTier(fp[i]) : shade(fp, i, 1)).trim() : '';
-      h += '<tr><td class="s1">' + w + '</td><td class="s2' + (bye ? ' bye' : '') + (up ? ' up' : '') + (oc && !dvPos ? ' o' + oc : '') + '"' + (dvPos && oppCol(opp) ? ' style="' + oppCol(opp) + '"' : '') + '>' + esc(opp) + '</td>';
+      var gm = '';   // a played game of the current season opens its full pixel replay (/recap/game/): the player, every rostered player, the big plays or every snap
+      if (e && e.opponent && (e.team || team) && Number(season) >= new Date().getFullYear() - (new Date().getMonth() < 8 ? 1 : 0)) gm = ' data-gm="' + esc(w + '|' + (e.is_away_team ? (e.team || team) + '@' + e.opponent : e.opponent + '@' + (e.team || team)) + '|' + __id) + '" title="Watch this game in the pixel replay"';
+      h += '<tr><td class="s1">' + w + '</td><td class="s2' + (bye ? ' bye' : '') + (up ? ' up' : '') + (gm ? ' gmk' : '') + (oc && !dvPos ? ' o' + oc : '') + '"' + gm + (dvPos && oppCol(opp) ? ' style="' + oppCol(opp) + '"' : '') + '>' + esc(opp) + '</td>';
       if (bye) { h += '<td class="n s3 bye"></td>' + (showSnp ? '<td class="n bye"></td>' : '') + (showGp ? '<td class="n bye"></td>' : '') + (showRk ? '<td class="n bye"></td>' : '') + cols.map(function (c, j) { return '<td class="n bye' + (gb[j] ? ' gb' : '') + '"></td>'; }).join('') + '</tr>'; return; }
       h += '<td class="n s3 ' + (e ? 'fp' + (bars ? fpTier(fp[i]) : shade(fp, i, 1)) : 'd') + '">' + (fp[i] == null ? '-' : fp[i].toFixed(2)) + '</td>' + (showSnp ? '<td class="n' + (e ? (th ? tier('SNP%', P0, snp[i]) : shade(snp, i, 1)) : ' d') + '">' + (snp[i] == null ? '-' : snp[i]) + '</td>' : '') + (showGp ? '<td class="n' + (e ? '' : ' d') + '">' + (isPlayed(e) ? 1 : e ? 0 : '-') + '</td>' : '') + (showRk ? (function () { var rv = e && wkRk ? wkRk[w - 1] : 0; return '<td class="n' + (rv ? rkTier(rv) : ' d') + '">' + (rv ? rv : '-') + '</td>'; })() : '');
       cols.forEach(function (c, j) { h += '<td class="n' + (gb[j] ? ' gb' : '') + (e ? (th ? tier(c[0], P0, cv[j][i]) : shadeR(c, cv[j], i, colSign(c, sc), !!c[6] && !LOWER[c[0]])) : ' d') + '">' + (e ? fmt(cv[j][i]) : '-') + '</td>'; });
@@ -707,7 +709,7 @@
     '.gl th{font-size:.72rem;font-weight:700;letter-spacing:.02em;color:#fff;text-align:center;padding:4px 2px;white-space:nowrap;background:#11152b;text-transform:uppercase}' +
     '.gl tr.gg th{font-size:.82rem;font-weight:700;letter-spacing:.02em;color:#fff;padding:6px 2px 4px;border-bottom:0}' +
     '.gl td{padding:0 1px;box-sizing:border-box;width:38px;min-width:38px;height:20px;line-height:20px;text-align:center;border-radius:3px;font-weight:600;font-size:.7rem;letter-spacing:0;background:#333b50;color:#8a93aa;white-space:nowrap}.gl td.n{color:#454850}.gl td.n.f{background:#cdd0d8}' +
-    '.gl td.s1,.gl td.s2{background:#11152b;color:#95a2c6;width:auto;min-width:0;border-radius:0;font-weight:600}.gl td.s2{font-weight:600;color:#ea8a3b;font-size:.7rem}.gl td.s2.og{color:#6fd07a}.gl td.s2.oy{color:#ffa24a}.gl td.s2.or{color:#ff7d6e}.gl td.s2.rk{display:table-cell}.gl td.s2.rk.g{background:#a6d68a;color:#11152b}.gl td.s2.rk.y{background:#f6e29a;color:#11152b}.gl td.s2.rk.r{background:#ecaaa8;color:#11152b}.gl td.s2.bye{color:#c9cee6}.gl td.s2.up{color:#8f98bb}' +
+    '.gl td.s1,.gl td.s2{background:#11152b;color:#95a2c6;width:auto;min-width:0;border-radius:0;font-weight:600}.gl td.s2{font-weight:600;color:#ea8a3b;font-size:.7rem}.gl td.s2.gmk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px}.gl td.s2.gmk:hover{text-decoration:underline}.gl td.s2.og{color:#6fd07a}.gl td.s2.oy{color:#ffa24a}.gl td.s2.or{color:#ff7d6e}.gl td.s2.rk{display:table-cell}.gl td.s2.rk.g{background:#a6d68a;color:#11152b}.gl td.s2.rk.y{background:#f6e29a;color:#11152b}.gl td.s2.rk.r{background:#ecaaa8;color:#11152b}.gl td.s2.bye{color:#c9cee6}.gl td.s2.up{color:#8f98bb}' +
     '.gl th.s1,.gl td.s1{position:sticky;left:0;z-index:2;width:20px;min-width:20px;padding:0 2px;box-shadow:-4px 0 0 #11152b,3px 0 0 #11152b}.gl th.s2,.gl td.s2{position:sticky;left:23px;z-index:2;width:36px;min-width:36px;padding:0 2px}' +
     '.gl:not(.lb) th.s3,.gl:not(.lb) td.s3{position:sticky;left:65px;z-index:2;box-shadow:3px 0 0 #11152b,-2px 0 0 #11152b}.gl:not(.lb) th.s3{background:#11152b}' +
     '.gl td.g{background:#a6d68a}.gl td.y{background:#f6e29a}.gl td.r{background:#ecaaa8}.gl td.n:not(.g):not(.y):not(.r):not(.f):not(.d){background:#cdd0d8}.gl td.n.d{background:#333b50;color:#8a93aa}.gl td.n.bye{background:#a4a6ab}.gl td.n[colspan]{background:#333b50}' +
@@ -728,5 +730,10 @@
       return weeksOf(String(id), String(season)).then(function (W) { var o = {}; Object.keys(W.weeks).forEach(function (w) { o[w] = score(W.weeks[w].stats || {}, sc); }); return o; });
     });
   }
+  document.addEventListener('click', function (ev) {   // an opponent cell in a game log opens that game's pixel replay
+    var c = ev.target && ev.target.closest && ev.target.closest('td[data-gm]'); if (!c) return;
+    var p = String(c.getAttribute('data-gm')).split('|'); if (p.length < 3) return;
+    location.href = '/recap/game/?w=' + encodeURIComponent(p[0]) + '&g=' + encodeURIComponent(p[1]) + '&p=' + encodeURIComponent(p[2]);
+  });
   window.DTFLog = { score: score, weekPts: weekPts, injEmoji: injEmoji, injView: injView, injCss: injCss, isDtf: isDtf, leagueHistory: leagueHistory, leagueInjuries: leagueInjuries, render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, ownerInfo: ownerInfo, teamOf: teamOf, fitNames: fitNames, lbTable: lbTable, seasonList: seasonList, css: CSS };
 })();

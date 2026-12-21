@@ -133,6 +133,9 @@ jobs:
       - name: "The real plays behind the pixel replays (nflverse, once a day)"
         continue-on-error: true
         run: python3 tools/build_realplays.py --daily
+      - name: "Every snap of every finished game, for the full-game pixel replay (nflverse, once a day)"
+        continue-on-error: true
+        run: python3 tools/build_gameplays.py --daily
       - name: "Management grades"
         continue-on-error: true
         run: python3 tools/build_grades.py --rb recordbook
