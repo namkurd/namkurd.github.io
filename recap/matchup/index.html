@@ -373,6 +373,7 @@
       av: md.avatar || (u.avatar ? 'https://sleepercdn.com/avatars/thumbs/' + u.avatar : '') };
   }
   function loadWeek(w) {
+    ADV = {}; fetch('/data/advw/' + (league && league.season || new Date().getFullYear()) + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { ADV = (d && d.p) || {}; }).catch(function () {});   // Next Gen, per player per week
     RP = {}; fetch('/data/realplays/w' + w + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { RP = d || {}; }).catch(function () {});
     week = w; $('cwk').textContent = 'Week ' + w; $('cst').textContent = 'Loading week ' + w + '\u2026'; $('go').disabled = true;
     return Promise.all([get(SLR + 'wp_timeline/week_' + w + '.json'), get(SLR + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w)]).then(function (r) {
@@ -659,6 +660,15 @@
     var cs = getComputedStyle(document.documentElement);
     return { an: A.name, bn: B.name, ac: cs.getPropertyValue('--a').trim() || '#4fc3f7', bc: cs.getPropertyValue('--b').trim() || '#ff8a65', a0: m.score.A - da, b0: m.score.B - db, a1: m.score.A, b1: m.score.B };
   }
+  var ADV = {};
+  function advOf(id) { var r = ADV[id] && ADV[id][week]; return r || null; }
+  function nextGen(e) {   // Next Gen: the cushion and separation the receiver got this game, how aggressive and how patient the quarterback was (all averages over his targets or attempts)
+    if (!e || !e.p || e.ng) return e; e.ng = 1;
+    var ra = advOf((e.rc || [])[0]), qa = advOf(e.qb);
+    if (ra && ra.nt) { e.cush = ra.ncush / ra.nt; e.sep = ra.nsep / ra.nt; }
+    if (qa && qa.nq) { e.agg = qa.nagg / qa.nq; e.qttt = qa.nttt / qa.nq; e.xc = qa.nxc / qa.nq; }
+    return e;
+  }
   function realOf(p, game) {   // the real play behind a label like "34 yd TD catch": the same player, yards and result, in this game
     if (isDef(p.sid)) {   // a takeaway: how far it really came back
       var dl = RP['D:' + p.sid], lb = p.label || ''; if (!dl) return null;
@@ -713,7 +723,7 @@
     var topPlay = p && (p.side === 'L' || p.reel || any); if (!p || (!topPlay && !bigPlay(p))) return null;   // every league top-10 play gets one when there is no clip
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
     var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid], ht: (PXB[q.sid] || [])[0], wt: (PXB[q.sid] || [])[1], name: nameOf(q.sid), look: LK[String(nameOf(q.sid)).toLowerCase()] } : null; };
-    var rl0 = realOf(p, g.game), ppl = { main: one(p), mate: one(mate) };
+    var rl0 = nextGen(realOf(p, g.game)), ppl = { main: one(p), mate: one(mate) };
     var real = function (id, nm) { var n = PNM[id] || nm || ''; return { no: PXN[id], skin: PXS[id], ht: (PXB[id] || [])[0], wt: (PXB[id] || [])[1], name: n, look: LK[String(n).toLowerCase()] }; };   // a real player from the play-by-play: his own number, skin, build and look in every replay
     if (!ppl.mate && rl0) { if (rl0.qb && rl0.qb !== p.sid) ppl.mate = real(rl0.qb, rl0.qn); else if (rl0.rc && rl0.rc[0] && rl0.rc[0] !== p.sid) ppl.mate = real(rl0.rc[0], rl0.rc[1]); }   // the real passer (or receiver) when no one in the matchup had him
     var offTm = (/interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def) ? other : mine, qbId = rl0 && rl0.qb, qbNm = rl0 && rl0.qn;
