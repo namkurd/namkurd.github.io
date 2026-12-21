@@ -1644,7 +1644,7 @@
       T = [1.3, -6.5]; hd = [1.8, -4]; lg = [[16, -(26 + ch * 10)], [-14, -(26 + (1 - ch) * 10)]]; ar = [[44, 84], [34, 92]]; tuck = true; ex = 'calm';
     }
     else if (pose === 'stand') { var br0 = Math.floor(t * 2) % 2 ? 0.4 : 0; T = [0, -7 + br0]; lg = [[-7, 0], [7, 0]]; ar = [[-6 + br0 * 6, 14], [7 - br0 * 6, 14]]; if (hasBall) { if (GAIT && GAIT.qb) { ar[1] = [34, 92]; ar[0] = [44, 84]; } else ar[1] = [28, 118]; tuck = true; } }
-    else if (pose === 'set') { T = [6.4, -2.8]; hd = [2.2, -2.8]; lg = [[-44, 76], [-12, 44]]; ar = [[40, 74], [2, 0]]; ex = 'grit'; }
+    else if (pose === 'set') { T = [7, -2]; hd = [2.8, -3.2]; lg = [[-8, -58], [24, -74]]; ar = [[22, -12], [4, 2]]; ex = 'grit'; }   // a three-point stance: feet staggered, knees bent and ahead of the hips, a flat back, the near hand straight down to the grass, the other forearm resting on the thigh, eyes up
     else if (pose === 'four') { var fb = Math.floor(t * 2.4) % 2 ? .5 : 0; T = [6.6, -3.6 - fb * .3]; hd = [2.4, -2.4]; lg = [[22, -64], [-4, -34]]; ar = [[8, 2], [0, 0]]; ex = 'grit'; }   // a defensive lineman's four-point stance: weight on the fingertips, hips up and back, shoulders low over the hands, eyes up, the heart barely moving
     else if (pose === 'wrset') { T = [2.6, -6.4]; hd = [1.6, -3.9]; lg = [[26, -34], [-20, -8]]; ar = [[-34, 50], [44, 62]]; ex = 'grit'; }   // a receiver's staggered two-point stance, leaning over the front foot
     else if (pose === 'uc') { T = [3.4, -5.6]; hd = [1.6, -3.8]; lg = [[34, -56], [28, -50]]; ar = [[74, 12], [68, 16]]; ex = 'calm'; }   // under centre: knees bent, hands under the centre for the snap
@@ -1780,10 +1780,9 @@
         if (fr2 >= .14) { F(shade(k.shirt, .74), D > 0 ? lx2 + wd2 - 2 : lx2, py2 - .5, 2, 2); F(shade(k.shirt, 1.16), D > 0 ? lx2 : lx2 + wd2 - 1, py2 - .5, 1, 2); }
       }
       F(k.stripe, HIP[0] - tw0 / 2, HIP[1] - 1, rW(tw0) + 1, 1);   // the belt line
-      var PW2 = rW(12 + BK * 3.5), PX2 = S[0] - 1 - PW2 / 2, PT = S[1] - 2.5, PS = shade(k.shirt, .7), PL = shade(k.shirt, 1.3);   // shoulder pads: a dome that rides higher than the neck (the helmet nests between them), rounded at both ends
+      var PW2 = rW(9 + BK * 3), PX2 = S[0] + 1.5 - PW2 / 2, PT = S[1] - 2, PS = shade(k.shirt, .7), PL = shade(k.shirt, 1.3);   // shoulder pads: a dome that rides higher than the neck (the helmet nests between them), rounded at both ends
       F(k.shirt, PX2 + 2, PT, PW2 - 4, 1); F(k.shirt, PX2 + 1, PT + 1, PW2 - 2, 1); F(k.shirt, PX2, PT + 2, PW2, 2); F(PS, PX2 + 1, PT + 4, PW2 - 2, 1);
       F(PL, PX2 + 2 + (D > 0 ? 0 : PW2 - 8), PT, 4, 1); F(PL, D > 0 ? PX2 + 1 : PX2 + PW2 - 2, PT + 1, 1, 2); F(PS, D > 0 ? PX2 + PW2 - 1 : PX2, PT + 2, 1, 2);
-      F(k.shirt, PX2 + 1, PT - 1, 4, 1); F(PL, PX2 + 2, PT - 1, 2, 1);   // the hump of the pads behind the helmet
       F(k.stripe, PX2 + 1, PT + 3, PW2 - 2, 1);
     } else
     for (q2 = 0; q2 <= nsteps; q2++) {
