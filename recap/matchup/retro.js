@@ -1015,7 +1015,8 @@
     // before the snap: a man in motion, safeties disguising the coverage and rotating at the last second, the quarterback calling it out
     S.presnap = function (SNAP) {
       var los = S.los || 30, live = !S.posts && K.k !== 'ret';
-      var mid = 26.5 + (S.hy || 0); if (live) S.actors.forEach(function (a) { if (a.pos === 'ol' || a.pos === 'dl') { var sh = (a.p[0][2] - mid) * 0.5; a.p.forEach(function (z) { z[2] += sh * clamp(1 - (z[0] - SNAP - 0.3) / 1.0, 0, 1); }); } });   // the line is spread out so each man can be seen (a real split is a yard or two; here it is the readable version): each man slides over as a whole and eases back once the play is on, so a pull or a rush keeps its speed and still ends where it was aimed
+      var mid = 26.5 + (S.hy || 0); if (live) S.actors.forEach(function (a) { if (!a.o && a.pos === 'dl') a.p.forEach(function (z) { z[1] += 2.8 * clamp(1 - (z[0] - SNAP - 0.15) / 0.45, 0, 1); }); });   // the d-line sets up a few yards off the o-line in the neutral zone, then closes it in the first half second of the snap
+      if (live) S.actors.forEach(function (a) { if (a.pos === 'ol' || a.pos === 'dl') { var sh = (a.p[0][2] - mid) * 0.5; a.p.forEach(function (z) { z[2] += sh * clamp(1 - (z[0] - SNAP - 0.3) / 1.0, 0, 1); }); } });   // the line is spread out so each man can be seen (a real split is a yard or two; here it is the readable version): each man slides over as a whole and eases back once the play is on, so a pull or a rush keeps its speed and still ends where it was aimed
       var al = function (a) { var z = a.p.filter(function (q) { return q[0] >= SNAP - 1e-6; })[0] || a.p[a.p.length - 1]; return [z[1], z[2]]; };   // where he lines up at the snap
       var pre = function (a, pts) { a.p = pts.concat(a.p.filter(function (z) { return z[0] >= SNAP - 1e-6; })); };   // his path before the snap; the play itself is untouched
       var offs = S.actors.filter(function (a) { return a.o && (a.pos === 'wr' || a.pos === 'te' || a.pos === 'rb') && !a.role && a.p.length > 1 && !a.po2; }), m = null, mstart = null, mal = null, mt0 = .46 * SNAP;
@@ -1411,7 +1412,7 @@
     }
     else if (pose === 'stand') { var br0 = Math.floor(t * 2) % 2 ? 0.4 : 0; T = [0, -7 + br0]; lg = [[-7, 0], [7, 0]]; ar = [[-6 + br0 * 6, 14], [7 - br0 * 6, 14]]; if (hasBall) { if (GAIT && GAIT.qb) { ar[1] = [34, 92]; ar[0] = [44, 84]; } else ar[1] = [28, 118]; tuck = true; } }
     else if (pose === 'set') { T = [6.4, -2.8]; hd = [2.2, -2.8]; lg = [[-44, 76], [-12, 44]]; ar = [[40, 74], [2, 0]]; ex = 'grit'; }
-    else if (pose === 'four') { T = [8.4, -1.4]; hd = [2.6, -2.2]; lg = [[-52, 84], [-38, 70]]; ar = [[6, 0], [-4, 0]]; ex = 'grit'; }   // a defensive lineman's four-point stance: both hands in the dirt, hips up, coiled
+    else if (pose === 'four') { var fb = Math.floor(t * 2.4) % 2 ? .5 : 0; T = [5.6, -4.2 - fb * .3]; hd = [2.2, -2.6]; lg = [[-40, 44], [-22, 34]]; ar = [[14, 8], [4, 4]]; ex = 'grit'; }   // a defensive lineman's four-point stance: weight on the fingertips, hips up and back, shoulders low over the hands, eyes up, the heart barely moving
     else if (pose === 'wrset') { T = [2.6, -6.4]; hd = [1.6, -3.9]; lg = [[26, -34], [-20, -8]]; ar = [[-34, 50], [44, 62]]; ex = 'grit'; }   // a receiver's staggered two-point stance, leaning over the front foot
     else if (pose === 'uc') { T = [3.4, -5.6]; hd = [1.6, -3.8]; lg = [[34, -56], [28, -50]]; ar = [[74, 12], [68, 16]]; ex = 'calm'; }   // under centre: knees bent, hands under the centre for the snap
     else if (pose === 'pblock') { var pf = Math.floor(t * 6) % 2; T = [2, -6.5]; lg = [[-30, 25], [30, -45]]; ar = [[84 + pf * 6, 8], [80 - pf * 6, 14]]; ex = 'grit'; }
