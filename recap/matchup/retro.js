@@ -761,7 +761,8 @@
       } else if (rtype === 'draw') {
         path = [[0, qx2, 26.5], [0.4, qx2 - 0.2, 26.5], [0.85, los2 - 0.6, 26.5 + dr * 2.2], [1.35, los2 + 1.6, 26.5 + dr * 8], [te2, endX2, clamp(26.5 + dr * 12 + (R() - .5) * 4, 5, 48)]];   // a designed keeper: the mesh with the back, then he pulls it and goes the other way, round the end
       } else if (rtype === 'scramble') {
-        path = [[0, qx2, 26.5], [0.45, qx2 - 1.2, 26.5], [1.0, los2 - 1, 26.5 + 8 * dr], [te2, endX2, clamp(26.5 + 8 * dr + (R() - .5) * 8, 4, 49)]];
+        te2 = Math.max(te2, 2.9);   // a called pass that breaks down: he drops, looks downfield, the pocket collapses, he tucks it and goes
+        path = [[0, qx2, 26.5], [0.45, qx2 - 1.2, 26.5], [1.3, qx2 - 2.0, 26.5 - dr * 0.4], [1.75, los2 - 2.2, 26.5 + dr * 2.2], [2.2, los2 + 0.4, 26.5 + dr * 8], [te2, endX2, clamp(26.5 + 8 * dr + (R() - .5) * 8, 4, 49)]];
         C(false, los2 + 1, 26.5 - 4 * dr, 0.45, 8.5, 'dl');   // a lineman breaks free and gives chase
       } else if (rtype === 'jet') {   // jet sweep: he is already at full speed from the motion, takes it on the run in front of (or just behind) the quarterback, and races for the corner
         var mx = sgun ? qx2 + 1.2 : qx2 - 1.3;
@@ -788,13 +789,15 @@
       }
       if (obRun) path = path.map(function (z) { var k = clamp((z[0] - 0.9) / Math.max(0.5, te2 - 0.9), 0, 1); k = k * k * (3 - 2 * k); return k > 0 ? [z[0], z[1], z[2] + (obY - z[2]) * k] : z; });   // the run drifts to the sideline over the whole carry, so what happens at the end has a reason
       var rb = A(true, path, !ourIsDef, rtype === 'scramble' || rtype === 'draw' || sneak ? 'qb' : posMap[mp] || 'rb'); rb.role = 'main'; if (S.preMo) S.preMo.a = rb; if (wb) wb.hold[1][2] = rb;
+      if (rtype === 'scramble') P(rb, 1.1, 1.5, 'throw');   // eyes downfield, a pump, nothing there
       if (rtype === 'draw' && form !== 'empty') {   // the decoy (an empty set has no back to fake to): the back takes the fake handoff and dives into the line the other way while the quarterback keeps it
         A(true, [[0, bx0, 26.5 - 2.7 * dr], [0.4, hx, 26.4 - dr * 0.4], [0.75, los2 + 0.6, 26.5 - dr * 1.6], [Math.max(te2, 1.6), los2 + 3.5, 26.5 - dr * 2.6]], false, 'rb'); S.poses = S.poses.filter(function (e) { return e.a !== rb; }); P(rb, 0.28, 0.62, 'hand');
       }
       var fb = false;   // an I-formation: a fullback leads through the hole
       if (fb) takeOff('wr', 19.5, function () { return [[0, los2 - 4, 24.5], [0.3, los2 - 4, 24.5], [0.75, los2 + 1, 25 + dr], [Math.max(te2 * 0.8, 1.15), los2 + 5, 25 + dr * 1.5]]; });   // the slot receiver is a fullback here
       if (sneak) twoR = true;   // the push sneak is heavy personnel: a second tight end instead of the slot
-      line(los2, rtype === 'scramble' || rtype === 'draw' ? 0.9 : 0.7, rtype === 'scramble' || rtype === 'draw' || rtype === 'jet' || rtype === 'rev' ? false : true, null, rtype !== 'scramble' && rtype !== 'draw', { twoTE: twoR || rtype === 'toss', form: form, shot: sgun, goal: K.td && y2 <= 3, qx: qx2, skip: wrun ? 'slot' : null });   // a receiver's run: he is the slot man, and the back stays in
+      var bkS = rtype === 'scramble' ? bookPick({ gun: sgun ? 'G' : 'U', air: 12, pa: false }) : null;   // the pass that was called: the receivers run its routes while the quarterback runs
+      line(los2, rtype === 'scramble' ? 1.8 : rtype === 'draw' ? 0.9 : 0.7, rtype === 'scramble' || rtype === 'draw' || rtype === 'jet' || rtype === 'rev' ? false : true, null, rtype !== 'scramble' && rtype !== 'draw', { twoTE: twoR || rtype === 'toss', form: form, shot: sgun, goal: K.td && y2 <= 3, qx: qx2, skip: wrun ? 'slot' : null, concept: bkS ? bkS.p.concept : null, routes: bkS && PLAYRT[bkS.n] || null });   // a receiver's run: he is the slot man, and the back stays in
       if (sneak) {   // the scrum: the line surges, the front seven collapse on the pile and the quarterback is carried over the top
         S.actors.forEach(function (a2) {
           if (a2 === rb || a2.chase) return; var g1 = a2.p[0];
@@ -824,9 +827,9 @@
       if (K.td) { tdText(te2 + 0.05, null, K.two); celebrate(rb, te2, S.ball); slow(te2 - 0.5, te2, 0.5); } else { S.texts.push({ t: te2 + 0.05, s: y2 + ' YD RUN', big: true, res: true }); slow(tm - 0.15, tm + 0.25, 0.55); }
       var fd2 = firstDown(y2, te2 + 0.6); if (S.obT) { var ob2 = S.texts.filter(function (x) { return x.s === 'OUT OF BOUNDS'; })[0]; if (ob2 && fd2) ob2.t = te2 + 1.2; }
       S.end = te2 + (K.td ? 1.5 : S.obT ? (fd2 ? 2.2 : 1.7) : fd2 ? 1.6 : 0.9); S.key = rb; S.keyEnd = te2;
-      S.name = { dive: 'GOAL LINE DIVE', inside: 'INSIDE RUN', cut: 'CUTBACK RUN', sweep: mp === 'TE' ? 'TIGHT END AROUND' : 'SWEEP', jet: 'JET SWEEP', rev: 'END AROUND', toss: 'WR TOSS', break: 'POWER RUN', scramble: 'QB SCRAMBLE', draw: 'QB DRAW', sneak: 'QB SNEAK' }[rtype];
+      S.name = { dive: 'GOAL LINE DIVE', inside: 'INSIDE RUN', cut: 'CUTBACK RUN', sweep: mp === 'TE' ? 'TIGHT END AROUND' : 'SWEEP', jet: 'JET SWEEP', rev: 'END AROUND', toss: 'WR TOSS', break: 'POWER RUN', scramble: bkS ? bkS.n.toUpperCase() : 'DROPBACK PASS', draw: 'QB DRAW', sneak: 'QB SNEAK' }[rtype];
       if (sneak && (offT === 'PHI' || offT === 'BUF')) S.name = offT === 'PHI' ? 'TUSH PUSH' : 'BROTHERLY SHOVE';   // the push sneak those two made famous
-      S.formation = bk ? bookLab(bk) : (FORMLAB[form] || (sgun ? 'SHOTGUN TWINS' : 'SINGLEBACK')) + ' / ' + ({ dive: 'DIVE', inside: 'INSIDE ZONE', cut: 'POWER', sweep: 'STRETCH', jet: 'JET MOTION', rev: 'REVERSE', toss: 'TOSS', break: 'COUNTER', scramble: 'SCRAMBLE', draw: 'DRAW', sneak: 'SNEAK / SCRUM' }[rtype] || 'RUN') + (S.pulled ? ' (GUARD PULLS)' : '');
+      S.formation = bk ? bookLab(bk) : bkS ? bookLab(bkS) : (FORMLAB[form] || (sgun ? 'SHOTGUN TWINS' : 'SINGLEBACK')) + ' / ' + ({ dive: 'DIVE', inside: 'INSIDE ZONE', cut: 'POWER', sweep: 'STRETCH', jet: 'JET MOTION', rev: 'REVERSE', toss: 'TOSS', break: 'COUNTER', scramble: 'DROPBACK', draw: 'DRAW', sneak: 'SNEAK / SCRUM' }[rtype] || 'RUN') + (S.pulled ? ' (GUARD PULLS)' : '');
       S.note = gk && gp ? Math.round((gp[gk] || 0) * 100) + '% OF RUNS GO TO THE ' + gk.toUpperCase() : '';
     } else if (K.k === 'fg') {
       var spot = 120 - K.y, kt = 0.55, fl = 0.8 + K.y * 0.012, fy2 = 26.5;   // the hash comes later, with the rest of the play
