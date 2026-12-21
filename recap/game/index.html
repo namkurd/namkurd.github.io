@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game Replay</title>
+<meta name="description" content="A whole NFL game in the pixel replay: your player, every rostered player, the big plays, or every snap.">
+<meta name="theme-color" content="#0f1115">
+<link rel="stylesheet" href="/shell/tokens.css">
+<style>
+  :root { --gold: #f0914a; --cream: #e8eaf0; --bg: #0f1115; --card: #181b22; --line: #2a2f3a; --dim: #9097a8; --win: #3fb56b; --bad: #ef6a5b; --cond: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--cream); font-family: var(--cond); -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100dvh; display: flex; justify-content: center; }
+  .app { width: min(100vw, 560px); padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 24px); display: flex; flex-direction: column; gap: 10px; }
+  a { color: var(--gold); text-decoration: none; font-weight: 700; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .top { display: flex; align-items: center; justify-content: space-between; font-size: .82rem; letter-spacing: .08em; text-transform: uppercase; }
+  .top span { color: var(--dim); }
+  .sb { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .sb .tm { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.05rem; letter-spacing: .04em; }
+  .sb .tm.r { justify-content: flex-end; flex-direction: row-reverse; }
+  .sb .tm i { width: 10px; height: 26px; border-radius: 3px; flex: none; }
+  .sb .tm b { font-size: 1.6rem; font-variant-numeric: tabular-nums; min-width: 1.4em; text-align: center; }
+  .sb .tm.hasb b { color: var(--gold); }
+  .sb .mid { text-align: center; font-size: .75rem; color: var(--dim); line-height: 1.25; letter-spacing: .04em; }
+  .sb .mid strong { display: block; color: var(--cream); font-size: .9rem; }
+  .vid { position: relative; aspect-ratio: 16 / 9; background: #000; border: 3px solid var(--gold); box-shadow: 0 8px 22px #0009; overflow: hidden; }
+  .vid canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .vid .held { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #000a; font-weight: 900; font-size: 1.3rem; color: var(--gold); letter-spacing: .12em; }
+  .vid.paused .held { display: flex; }
+  .cap { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: .88rem; line-height: 1.35; min-height: 3.6em; }
+  .cap b { color: var(--gold); letter-spacing: .04em; }
+  .cap small { display: block; color: var(--dim); margin-top: 2px; }
+  .ctl { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .ctl button { background: var(--card); border: 1px solid var(--line); border-radius: 999px; min-width: 46px; height: 42px; padding: 0 14px; font-weight: 800; }
+  .ctl button.p { background: var(--gold); color: #1a1208; border-color: var(--gold); min-width: 64px; }
+  .ctl .sp { margin-left: 8px; display: flex; gap: 4px; }
+  .ctl .sp button { min-width: 0; padding: 0 10px; height: 34px; font-size: .78rem; }
+  .ctl .sp button.on { border-color: var(--gold); color: var(--gold); }
+  .filters { display: flex; flex-direction: column; gap: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: .82rem; }
+  .chip.on { background: var(--gold); color: #1a1208; border-color: var(--gold); }
+  .chip[hidden] { display: none; }
+  .sub { display: none; gap: 6px; flex-wrap: wrap; padding-left: 6px; align-items: center; font-size: .75rem; color: var(--dim); }
+  .sub.on { display: flex; }
+  .sub .chip { font-size: .74rem; padding: 4px 10px; }
+  .cnt { font-size: .75rem; color: var(--dim); }
+  .list { display: flex; flex-direction: column; gap: 3px; max-height: 46vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 4px; background: #0c0e12; }
+  .row { display: grid; grid-template-columns: 54px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 7px; background: transparent; border: 0; text-align: left; width: 100%; }
+  .row:hover { background: #ffffff0a; }
+  .row.on { background: #f0914a26; outline: 1px solid var(--gold); }
+  .row .q { font-size: .7rem; color: var(--dim); line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .row .q b { display: block; color: var(--cream); font-size: .74rem; }
+  .row .d { font-size: .8rem; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .row .d em { font-style: normal; color: var(--gold); font-weight: 800; margin-right: 4px; }
+  .row .f { font-size: .72rem; font-weight: 800; text-align: right; line-height: 1.25; max-width: 110px; }
+  .row .f span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--win); }
+  .row .f span.n { color: var(--bad); }
+  .row .f small { display: block; font-weight: 600; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msg { text-align: center; color: var(--dim); padding: 30px 10px; }
+  .note { color: var(--dim); font-size: .72rem; line-height: 1.4; }
+</style></head>
+<body><div class="app">
+  <div class="top"><a href="javascript:history.back()" id="back">&larr; Back</a><span id="ttl">Loading&hellip;</span></div>
+  <div id="main" hidden>
+    <div class="sb" id="sb"></div>
+    <div class="vid" id="vid"><canvas id="cv" width="528" height="297"></canvas><div class="held">&#10074;&#10074; PAUSED</div></div>
+    <div class="cap" id="cap"></div>
+    <div class="ctl">
+      <button id="prev" aria-label="Previous play">&#9664;&#9664;</button><button id="pp" class="p" aria-label="Pause">&#10074;&#10074;</button><button id="next" aria-label="Next play">&#9654;&#9654;</button>
+      <div class="sp" id="sp"><button data-s="1" class="on">1&times;</button><button data-s="2">2&times;</button><button data-s="4">4&times;</button></div>
+    </div>
+    <div class="filters">
+      <div class="chips" id="fl"></div>
+      <div class="sub" id="bsub"><span>Big in terms of</span></div>
+      <div class="cnt" id="cnt"></div>
+    </div>
+    <div class="list" id="list" role="list"></div>
+    <p class="note">Every snap of the game, staged from the real play-by-play: the same pixel replay as the matchup recap. Plays the replay can&rsquo;t stage yet (incompletions, punts, kickoffs, penalties&hellip;) are shown on a quick field slate. Fantasy points use this league&rsquo;s scoring.</p>
+  </div>
+  <div class="msg" id="msg">Loading the game&hellip;</div>
+</div>
+<script src="/recap/matchup/retro.js"></script>
+<script>
+(function () {
+  'use strict';
+  var API = 'https://api.sleeper.app/v1', $ = function (id) { return document.getElementById(id); };
+  function q(k) { var m = new RegExp('[?&]' + k + '=([^&]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
+  function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function f1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+
+  var WK = +q('w') || 0, GAME = q('g'), FOCUS = q('p'), LID = q('lid');
+  var G = null, plays = [], PN = {}, PNUM = {}, PSKIN = {}, PBLD = {}, PPOS = {}, LK = {}, SC = {}, OWN = {}, ROS = {}, NAMEOF = {}, QBOF = {};
+  var filter = FOCUS ? 'me' : 'big', bigOn = { fan: true, sco: true, gam: true }, shown = [], cur = -1, paused = false, speed = 1, stopPlay = null, timer = 0, tstart = 0, tdur = 0, curScene = null;
+  var BIGFP = 6, BIGWPA = 0.06;
+
+  // ---------------------------------------------------------------- scoring: a per-play stat line through the league's own scoring_settings
+  function val(s, k) { var v = s[k]; if (typeof v === 'number') return v; if (k === 'fgmiss') { var t = 0; for (var x in s) if (x.indexOf('fgmiss_') === 0) t += s[x]; return t; } return 0; }
+  function fpts(stl) { var t = 0; for (var k in SC) { var w = SC[k]; if (typeof w !== 'number' || !w) continue; var v = val(stl, k); if (v) t += w * v; } return t; }
+
+  function boot() {
+    if (!WK || !GAME) return fail('No game chosen. Open one from a player&rsquo;s game log.');
+    var lg = LID ? Promise.resolve({ league_id: LID }) : get('/league.json');
+    Promise.all([lg, get('/data/games/index.json').catch(function () { return {}; })]).then(function (r) {
+      LID = String(r[0].league_id); var gid = ((r[1] || {})[WK] || {})[GAME];
+      if (!gid) throw new Error('There is no pixel replay for ' + GAME.replace('@', ' @ ') + ' in week ' + WK + ' yet.');
+      return Promise.all([get('/data/games/' + gid + '.json'), get(API + '/league/' + LID).catch(function () { return {}; }), get(API + '/league/' + LID + '/rosters').catch(function () { return []; }), get(API + '/league/' + LID + '/users').catch(function () { return []; }),
+        get('/data/players_slim.json').catch(function () { return {}; }), get('/data/skin.json').catch(function () { return {}; }), get('/data/builds.json').catch(function () { return {}; }), get('/data/looks.json').catch(function () { return {}; }), get('/data/tendencies.json').catch(function () { return null; }), get('/managers.json').catch(function () { return { managers: [] }; })]);
+    }).then(function (a) {
+      G = a[0]; SC = (a[1] || {}).scoring_settings || { pass_yd: .04, pass_td: 4, pass_int: -2, rush_yd: .1, rush_td: 6, rec: 1, rec_yd: .1, rec_td: 6, fum_lost: -2, fgm: 3, xpm: 1 };
+      var users = {}; (a[3] || []).forEach(function (u) { users[u.user_id] = u; });
+      var mg = {}; ((a[9] || {}).managers || []).forEach(function (m) { mg[m.roster_id] = m.name; });
+      (a[2] || []).forEach(function (r) { var nm = mg[r.roster_id] || (users[r.owner_id] || {}).display_name || ('Team ' + r.roster_id); (r.players || []).forEach(function (p) { OWN[String(p)] = nm; }); });
+      var ps = a[4] || {}; Object.keys(ps).forEach(function (k) { var p = ps[k]; if (!p) return; if (p.number != null) PNUM[k] = p.number; if (p.full_name) PN[k] = p.full_name; if (p.position) PPOS[k] = p.position; });
+      PSKIN = a[5] || {}; PBLD = a[6] || {}; LK = a[7] || {};
+      if (a[8] && window.DTFRetro) DTFRetro.setData(a[8]);
+      prep(); start();
+    }).catch(function (e) { fail(esc(e && e.message || e)); });
+  }
+  function fail(m) { $('msg').innerHTML = m + '<br><br><a href="javascript:history.back()">&larr; Back</a>'; $('ttl').textContent = ''; }
+
+  // ---------------------------------------------------------------- the plays
+  function prep() {
+    plays = G.plays; var cnt = {};
+    plays.forEach(function (p, i) {
+      p.i = i; p.d = p.o === G.ho ? G.aw : G.ho; p.sc = i ? plays[i - 1].sc1 : [0, 0];
+      p.fp = {}; p.maxfp = 0; p.mine = false; p.ros = [];
+      Object.keys(p.st || {}).forEach(function (id) {
+        var v = fpts(p.st[id]); p.fp[id] = v; if (Math.abs(v) > Math.abs(p.maxfp)) p.maxfp = v;
+        if (OWN[id]) p.ros.push(id); if (id === FOCUS) p.mine = true;
+      });
+      if (p.t === 'pass' || p.t === 'int' || p.t === 'sack') { var k = p.o + '|' + p.qb; if (p.qb) cnt[k] = (cnt[k] || 0) + 1; }
+      p.sco = p.pts > 0 && p.t !== 'xp';
+    });
+    [G.ho, G.aw].forEach(function (t) { var best = 0; Object.keys(cnt).forEach(function (k) { if (k.indexOf(t + '|') === 0 && cnt[k] > best) { best = cnt[k]; QBOF[t] = k.split('|')[1]; } }); });
+    if (FOCUS && !plays.some(function (p) { return p.mine; })) { filter = 'big'; FOCUS = ''; }
+  }
+  function nameOf(id, fb) { return PN[id] || (id && id.length <= 3 ? id + ' D/ST' : fb) || fb || ''; }
+  function isBig(p) { return bigOn.fan && Math.abs(p.maxfp) >= BIGFP || bigOn.sco && p.sco || bigOn.gam && Math.abs(p.wpa) >= BIGWPA; }
+  function pass(p) {
+    if (filter === 'all') return true; if (filter === 'me') return p.mine; if (filter === 'ros') return p.ros.length > 0; return isBig(p);
+  }
+  function refilter(keepId) {
+    shown = plays.filter(pass); var ix = keepId != null ? shown.map(function (p) { return p.i; }).indexOf(keepId) : -1;
+    renderChips(); renderList(); return ix;
+  }
+  function short(p) { return (p.desc || '').replace(/^\(\d+:\d+\)\s*/, '').replace(/^\(Shotgun\)\s*/i, ''); }
+  function dnd(p) { return p.dn ? ['', '1st', '2nd', '3rd', '4th'][p.dn] + ' & ' + (p.ydl - p.tg <= 0 ? 'Goal' : p.tg) : ''; }
+  function spot(p) { return p.ydl > 50 ? p.d + ' ' + (p.ydl - 50 > 0 ? 100 - p.ydl : 50) : p.ydl === 50 ? '50' : p.o + ' ' + (100 - p.ydl); }
+  function tag(p) { return { pass: p.comp ? 'PASS' : 'INC', run: 'RUN', sack: 'SACK', int: 'INT', fg: p.made ? 'FG GOOD' : 'FG NO GOOD', xp: p.made ? 'XP' : 'XP MISS', '2pt': '2-PT', punt: 'PUNT', ko: 'KICKOFF', pen: 'FLAG', kneel: 'KNEEL', spike: 'SPIKE' }[p.t] || ''; }
+
+  // ---------------------------------------------------------------- UI
+  function renderChips() {
+    var h = '';
+    if (FOCUS) h += '<button class="chip' + (filter === 'me' ? ' on' : '') + '" data-f="me">' + esc(nameOf(FOCUS, 'My player')) + '</button>';
+    h += '<button class="chip' + (filter === 'ros' ? ' on' : '') + '" data-f="ros">All rostered players</button>';
+    h += '<button class="chip' + (filter === 'big' ? ' on' : '') + '" data-f="big">Big plays</button>';
+    h += '<button class="chip' + (filter === 'all' ? ' on' : '') + '" data-f="all">All plays</button>';
+    $('fl').innerHTML = h;
+    var sub = $('bsub'); sub.classList.toggle('on', filter === 'big');
+    sub.innerHTML = '<span>Big in terms of</span><button class="chip' + (bigOn.fan ? ' on' : '') + '" data-b="fan">Fantasy points</button><button class="chip' + (bigOn.sco ? ' on' : '') + '" data-b="sco">Scoring plays</button><button class="chip' + (bigOn.gam ? ' on' : '') + '" data-b="gam">Moved the game</button>';
+    $('cnt').textContent = shown.length + ' of ' + plays.length + ' plays';
+  }
+  function renderList() {
+    if (!shown.length) { $('list').innerHTML = '<div class="msg">No plays match.</div>'; return; }
+    $('list').innerHTML = shown.map(function (p, j) {
+      var ids = (filter === 'me' && FOCUS ? [FOCUS] : Object.keys(p.fp).filter(function (id) { return OWN[id] || id === FOCUS; }));
+      if (!ids.length && Math.abs(p.maxfp) >= BIGFP) ids = Object.keys(p.fp).filter(function (id) { return Math.abs(p.fp[id]) === Math.abs(p.maxfp); });
+      ids = ids.filter(function (id) { return p.fp[id] != null && Math.abs(p.fp[id]) >= .05; }).sort(function (a, b) { return Math.abs(p.fp[b]) - Math.abs(p.fp[a]); }).slice(0, 2);
+      var fh = ids.map(function (id) { var v = p.fp[id]; return '<span class="' + (v < 0 ? 'n' : '') + '">' + (v > 0 ? '+' : '') + f1(v) + ' ' + esc((nameOf(id, '').split(' ').pop())) + '</span>' + (OWN[id] ? '<small>' + esc(OWN[id]) + '</small>' : ''); }).join('');
+      return '<button class="row" role="listitem" data-j="' + j + '"><div class="q"><b>Q' + p.q + ' ' + esc(p.c.replace(/^0/, '')) + '</b>' + esc(p.o) + (p.dn ? ' ' + p.dn + '&amp;' + (p.tg || 'G') : '') + '</div><div class="d"><em>' + tag(p) + '</em>' + esc(short(p)) + '</div><div class="f">' + fh + '</div></button>';
+    }).join('');
+    markRow();
+  }
+  function markRow() { [].forEach.call($('list').children, function (el) { el.classList.toggle('on', +el.getAttribute('data-j') === cur); }); var on = $('list').querySelector('.row.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
+  function board(p, after) {
+    var sc = after ? p.sc1 : p.sc, A = G.aw, H = G.ho, ka = kit(A), kh = kit(H), lead = sc[0] === sc[1] ? '' : sc[0] > sc[1] ? 'h' : 'a';
+    $('sb').innerHTML = '<div class="tm' + (lead === 'a' ? ' hasb' : '') + '"><i style="background:' + ka.sock + '"></i>' + A + '<b>' + sc[1] + '</b></div><div class="mid"><strong>Q' + p.q + ' ' + esc((p.c || '').replace(/^0/, '')) + '</strong>' + esc(dnd(p) ? dnd(p) + ' · ' + spot(p) : p.t === 'ko' ? 'Kickoff' : '') + '</div><div class="tm r' + (lead === 'h' ? ' hasb' : '') + '"><i style="background:' + kh.sock + '"></i>' + H + '<b>' + sc[0] + '</b></div>';
+  }
+  function kit(t) { try { return DTFRetro._kit(t, true, 2, 1); } catch (e) { return { sock: '#888', stripe: '#ccc' }; } }
+
+  // ---------------------------------------------------------------- staging a play
+  function labelOf(p) {
+    var y = Math.max(1, p.y || 1), T = p.td ? 'TD ' : '';
+    if (p.t === 'pass' && p.comp) return y + ' yd ' + T + 'catch';
+    if (p.t === 'run') return p.dtd ? (Math.max(1, p.ry || 20)) + ' yd fumble return TD' : p.fl && !p.td ? y + ' yd run fumble' : y + ' yd ' + T + 'run';
+    if (p.t === 'sack') return p.safe ? 'safety' : 'sack';
+    if (p.t === 'int') return p.td ? Math.max(5, p.ry || 20) + ' yd interception return TD' : 'interception';
+    if (p.t === 'fg' && !p.blk) return Math.max(18, p.y || 35) + ' yd field goal' + (p.made ? '' : ' missed');
+    if (p.t === 'punt' && p.td && p.ry) return p.ry + ' yd punt return TD';
+    if (p.t === 'ko' && p.td && p.ry) return p.ry + ' yd kick return TD';
+    if (p.t === '2pt' && p.good) return p.p ? '2-pt pass' : '2-pt run';
+    return null;
+  }
+  function who(id, nm) { var n = PN[id] || nm || ''; return { no: PNUM[id], skin: PSKIN[id], ht: (PBLD[id] || [])[0], wt: (PBLD[id] || [])[1], name: n, look: LK[String(n).toLowerCase()] }; }
+  function sceneOf(p) {
+    var lab = labelOf(p); if (!lab || !window.DTFRetro) return null;
+    var ret = p.t === 'punt' || p.t === 'ko' || p.dtd, offT = ret ? p.d : p.o, defT = ret ? p.o : p.d;
+    var real = {}; Object.keys(p).forEach(function (k) { real[k] = p[k]; }); real.ho = G.ho; real.aw = G.aw; real.o = p.o; real.sc = p.sc; real.sc1 = p.sc1; real.ydl = p.ydl;
+    var main = p.t === 'pass' ? (p.rc || [])[0] : p.t === 'run' || p.t === '2pt' && !p.p ? (p.ru || [])[0] : p.t === 'int' || p.t === 'sack' ? p.qb : p.t === 'fg' ? (p.kk || [])[0] : (p.rt || [])[0];
+    var mate = p.t === 'pass' ? p.qb : '', ppl = { main: who(main, p.t === 'pass' ? (p.rc || [])[1] : (p.ru || p.kk || p.rt || [])[1]) };
+    if (p.t === 'pass' && p.qb) ppl.mate = who(p.qb, p.qn);
+    var qb = p.p ? p.qb : QBOF[p.o]; if (qb) ppl.qb = who(qb, p.qn);
+    (p.tk || []).forEach(function (x, i) { if (x[0] || x[1]) ppl['tk' + (i ? 2 : '')] = who(x[0], x[1]); });
+    var hud = { force: true, wx: null, real: real, ppl: ppl, ids: { main: main, mate: mate }, matePos: p.t === 'pass' ? 'QB' : '', pos: PPOS[main] || '', l: G.aw + ' ' + '@' + ' ' + G.ho, r: 'Q' + p.q + ' ' + String(p.c || '').replace(/^0/, ''), who: '', col: kit(p.o).sock,
+      nm: nameOf(main, ''), cap: short(p).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim().slice(0, 70) };
+    var sc = DTFRetro.scene(lab, offT, defT, false, hud, p.i * 7919 + 13);
+    if (sc) { sc.tempo = speed; }
+    return sc;
+  }
+
+  // a play the engine can't stage (incompletions, punts, kickoffs, flags, kneels ...): a quick field slate with the ball
+  function slate(g, p, t, dur) {
+    var W = 528, H = 297, ka = kit(p.o), kd = kit(p.d), X0 = 24, PX = 4, fy = 62, fh = 142, u = Math.min(1, t / dur);
+    g.fillStyle = '#0d1f12'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0a0a12'; g.fillRect(0, 0, W, 22); g.fillStyle = '#fff'; g.font = '700 11px ui-monospace,Menlo,monospace'; g.textBaseline = 'middle';
+    g.fillText(G.aw + ' ' + p.sc[1] + '  -  ' + G.ho + ' ' + p.sc[0] + '    Q' + p.q + ' ' + String(p.c).replace(/^0/, '') + (dnd(p) ? '    ' + dnd(p) : ''), 8, 11);
+    for (var i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#16331c' : '#1a3b21'; g.fillRect(X0 + i * 10 * PX, fy, 10 * PX, fh); }
+    g.fillStyle = ka.sock; g.fillRect(X0, fy, 10 * PX, fh); g.fillStyle = kd.sock; g.fillRect(X0 + 110 * PX, fy, 10 * PX, fh);
+    g.fillStyle = '#ffffff88'; for (var y = 20; y <= 100; y += 10) g.fillRect(X0 + (10 + y) * PX, fy, 1, fh);
+    g.fillStyle = '#ffffffcc'; g.fillRect(X0 + 10 * PX, fy, 2, fh); g.fillRect(X0 + 110 * PX, fy, 2, fh); g.fillStyle = '#fff'; g.font = '700 9px ui-monospace,Menlo,monospace'; g.textAlign = 'center';
+    g.save(); g.translate(X0 + 5 * PX, fy + fh / 2); g.rotate(-Math.PI / 2); g.fillText(p.o, 0, 0); g.restore(); g.save(); g.translate(X0 + 115 * PX, fy + fh / 2); g.rotate(Math.PI / 2); g.fillText(p.d, 0, 0); g.restore();
+    var los = p.ydl >= 0 && p.t !== 'ko' ? 100 - p.ydl : 35, bx = function (yd) { return X0 + (10 + yd) * PX; }, my = fy + fh / 2, head = '', sub = '', ball = null, a, col = '#ffd23f';
+    if (p.t !== 'ko') { g.fillStyle = '#3a7bff'; g.fillRect(bx(los) - 1, fy, 2, fh); var fd = Math.min(100, los + p.tg); if (p.dn) { g.fillStyle = '#ffd23f'; g.fillRect(bx(fd) - 1, fy, 2, fh); } }
+    var arc = function (x0, x1, k, h) { h *= 1.7; var o = { x: x0 + (x1 - x0) * k, y: my - Math.sin(Math.PI * k) * h, tr: [] }; for (var m = 1; m <= 6; m++) { var kk = Math.max(0, k - m * .035); o.tr.push([x0 + (x1 - x0) * kk, my - Math.sin(Math.PI * kk) * h]); } return o; };
+    if (p.t === 'pass') {   // an incompletion: the ball sails to the target and falls away
+      var tx = Math.max(2, Math.min(108, los + (p.ay != null ? p.ay : 8))); a = Math.min(1, Math.max(0, (u - .2) / .5)); ball = arc(bx(los), bx(tx), a, 18 + Math.abs(tx - los) * .5); head = 'INCOMPLETE'; col = '#ff8a7a';
+      if (a >= 1) { ball.y = my + Math.min(14, (u - .7) * 60); }
+      sub = p.pd && p.pd[1] ? 'Broken up by ' + p.pd[1] : p.rc && p.rc[1] ? 'Intended for ' + p.rc[1] : '';
+    } else if (p.t === 'punt') {
+      var land = Math.min(118, los + (p.y || 40)); a = Math.min(1, Math.max(0, (u - .15) / .55)); ball = arc(bx(los), bx(land), a, 34); head = p.blk ? 'PUNT BLOCKED' : 'PUNT ' + (p.y || '') + ' YDS'; sub = p.rt && p.rt[1] ? (p.ry ? p.rt[1] + ' returns it ' + p.ry : p.rt[1] + ' fair catch') : p.tb ? 'Touchback' : '';
+    } else if (p.t === 'ko') {
+      var land2 = Math.min(118, 35 + (p.y || 62)), a2 = Math.min(1, Math.max(0, (u - .15) / .55)); ball = arc(bx(35), bx(land2), a2, 40); head = 'KICKOFF'; sub = p.tb ? 'Touchback' : p.rt && p.rt[1] ? p.rt[1] + ' returns it ' + (p.ry || 0) : '';
+    } else if (p.t === 'pen') { head = 'FLAG'; col = '#ffd23f'; sub = (p.pt ? p.pt + ' ' : '') + (p.pn || 'penalty') + (p.py ? ', ' + p.py + ' yards' : ''); ball = { x: bx(los), y: my };
+      g.fillStyle = '#ffd23f'; var fxp = bx(los) + 12, fyp = my - 24 - Math.abs(Math.sin(u * 9)) * 3; g.fillRect(fxp, fyp, 10, 7); g.fillStyle = '#fff'; g.fillRect(fxp - 1, fyp, 1, 22);
+    } else if (p.t === 'kneel') { head = 'KNEEL DOWN'; sub = 'Taking a knee'; ball = { x: bx(los), y: my }; }
+    else if (p.t === 'spike') { head = 'SPIKE'; sub = 'Clock stopped'; ball = { x: bx(los), y: my + (u > .4 ? 8 : 0) }; }
+    else if (p.t === 'xp') { a = Math.min(1, Math.max(0, (u - .2) / .5)); ball = arc(bx(98), bx(110), a, 22); head = p.made ? 'EXTRA POINT GOOD' : 'EXTRA POINT NO GOOD'; col = p.made ? '#7cf0a0' : '#ff8a7a'; }
+    else if (p.t === 'fg') { a = Math.min(1, Math.max(0, (u - .2) / .5)); ball = arc(bx(los - 7), bx(110), a, 26); head = 'FIELD GOAL ' + (p.blk ? 'BLOCKED' : 'NO GOOD'); col = '#ff8a7a'; }
+    else if (p.t === '2pt') { head = '2-POINT TRY FAILS'; col = '#ff8a7a'; ball = { x: bx(98), y: my }; }
+    else { head = tag(p); ball = { x: bx(los), y: my }; }
+    if (ball) {
+      (ball.tr || []).forEach(function (q, m) { g.fillStyle = 'rgba(255,255,255,' + (0.35 - m * .05).toFixed(2) + ')'; g.fillRect(Math.round(q[0]) - 1, Math.round(q[1]) - 1, 3, 3); });
+      g.fillStyle = '#00000077'; g.fillRect(Math.round(ball.x) - 6, my + 26, 12, 3);
+      g.fillStyle = '#6b3a14'; g.fillRect(Math.round(ball.x) - 7, Math.round(ball.y) - 3, 14, 7); g.fillStyle = '#8a4b1e'; g.fillRect(Math.round(ball.x) - 5, Math.round(ball.y) - 4, 10, 9);
+      g.fillStyle = '#fff'; g.fillRect(Math.round(ball.x) - 3, Math.round(ball.y), 6, 1); g.fillRect(Math.round(ball.x) - 2, Math.round(ball.y) - 2, 1, 4); g.fillRect(Math.round(ball.x) + 1, Math.round(ball.y) - 2, 1, 4);
+    }
+    g.textAlign = 'center'; g.fillStyle = '#000b'; g.fillRect(0, 222, W, 52); g.fillStyle = col; g.font = '800 24px ui-monospace,Menlo,monospace'; g.fillText(head, W / 2, 238);
+    g.fillStyle = '#e8eaf0'; g.font = '600 13px ui-monospace,Menlo,monospace'; g.fillText(String(sub).slice(0, 60), W / 2, 261); g.textAlign = 'left';
+  }
+
+  // ---------------------------------------------------------------- playback
+  function clear() { if (stopPlay) { stopPlay(); stopPlay = null; } clearInterval(timer); timer = 0; }
+  function playAt(j) {
+    if (j < 0 || j >= shown.length) return; clear(); cur = j; var p = shown[j], cv = $('cv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false; markRow(); board(p, false);
+    var sc = null; try { sc = sceneOf(p); } catch (e) { sc = null; }
+    var prevI = j ? shown[j - 1].i : -1, skip = p.i - prevI - 1;
+    $('cap').innerHTML = '<b>' + tag(p) + '</b> · Q' + p.q + ' ' + esc(String(p.c).replace(/^0/, '')) + (dnd(p) ? ' · ' + dnd(p) : '') + ' · ' + esc(p.o) + ' ball' + '<br>' + esc(short(p)) + (skip > 0 && j ? '<small>' + skip + ' play' + (skip > 1 ? 's' : '') + ' skipped since the last one</small>' : '');
+    curScene = sc; tstart = performance.now(); var scoreAt = 0;
+    if (sc) {
+      sc.tempo = speed; stopPlay = DTFRetro.play(cv, sc, function () { return paused; }); tdur = (sc.end || 4) / speed + 1.1; scoreAt = ((sc.scoreT != null ? sc.scoreT : sc.end * .6) / speed);
+    } else {
+      tdur = 2.6 / speed; var t0 = performance.now(), acc = 0, last = t0;
+      var draw = function () { var now = performance.now(); if (!paused) acc += (now - last) / 1000 * speed; last = now; slate(g, p, Math.min(acc, 2.6), 2.6); };
+      draw(); stopPlay = (function () { var id = setInterval(draw, 33); return function () { clearInterval(id); }; })(); scoreAt = 1.4 / speed;
+    }
+    var el = 0, last2 = performance.now(), scored = false;
+    timer = setInterval(function () {
+      var now = performance.now(), dt = (now - last2) / 1000; last2 = now; if (paused) return; el += dt;
+      if (!scored && el >= scoreAt) { scored = true; board(p, true); }
+      if (el >= tdur) { clearInterval(timer); timer = 0; if (cur + 1 < shown.length) playAt(cur + 1); else done(); }
+    }, 50);
+  }
+  function done() { $('cap').innerHTML = '<b>END OF SELECTION</b><small>Pick another filter, tap a play in the list, or watch it again.</small>'; }
+  function toggle(force) { paused = force != null ? force : !paused; $('vid').classList.toggle('paused', paused); $('pp').innerHTML = paused ? '&#9654;' : '&#10074;&#10074;'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
+
+  function start() {
+    $('msg').hidden = true; $('main').hidden = false; $('main').style.display = 'flex'; $('main').style.flexDirection = 'column'; $('main').style.gap = '10px';
+    $('ttl').textContent = G.aw + ' @ ' + G.ho + ' · Week ' + G.w; document.title = G.aw + ' @ ' + G.ho + ' replay';
+    refilter(); if (shown.length) { board(shown[0], false); playAt(0); } else { filter = 'big'; refilter(); if (shown.length) playAt(0); }
+    $('pp').onclick = function () { toggle(); };
+    $('next').onclick = function () { if (cur + 1 < shown.length) playAt(cur + 1); }; $('prev').onclick = function () { playAt(Math.max(0, cur - 1)); };
+    $('sp').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; speed = +b.getAttribute('data-s'); [].forEach.call($('sp').children, function (x) { x.classList.toggle('on', x === b); }); if (curScene) curScene.tempo = speed; playAt(cur); };
+    $('list').onclick = function (e) { var b = e.target.closest('.row'); if (b) { toggle(false); playAt(+b.getAttribute('data-j')); } };
+    $('fl').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; filter = b.getAttribute('data-f'); var keep = cur >= 0 && shown[cur] ? shown[cur].i : null; var ix = refilter(keep); cur = -1; var nx = shown.findIndex(function (p) { return keep != null && p.i >= keep; }); toggle(false); playAt(Math.max(0, ix >= 0 ? ix : nx >= 0 ? nx : 0)); };
+    $('bsub').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var k = b.getAttribute('data-b'); bigOn[k] = !bigOn[k]; if (!bigOn.fan && !bigOn.sco && !bigOn.gam) bigOn[k] = true; var keep = cur >= 0 && shown[cur] ? shown[cur].i : null; refilter(keep); toggle(false); var nx = shown.findIndex(function (p) { return keep != null && p.i >= keep; }); playAt(Math.max(0, nx)); };
+    document.addEventListener('visibilitychange', function () { if (document.hidden) toggle(true); });
+    document.addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowRight') $('next').click(); else if (e.key === 'ArrowLeft') $('prev').click(); });
+  }
+  if (/[?&]debug=1/.test(location.search)) window.__gv = { sceneOf: sceneOf, labelOf: labelOf, plays: function () { return plays; } };
+  boot();
+})();
+</script>
+</body></html>
