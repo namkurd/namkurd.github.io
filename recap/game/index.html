@@ -270,6 +270,14 @@
     for (var j = 0; j <= i; j++) { var s = (plays[j].st || {})[id]; if (!s) continue; c.att += s.rush_att || 0; c.yd += s.rush_yd || 0; c.td += s.rush_td || 0; c.tgt += s.rec_tgt || 0; c.rec += s.rec || 0; c.ryd += s.rec_yd || 0; c.rtd += s.rec_td || 0; c.pa += s.pass_att || 0; c.pc += s.pass_cmp || 0; c.pyd += s.pass_yd || 0; c.ptd += s.pass_td || 0; c.pi += s.pass_int || 0; }
     return c;
   }
+  function fpTo(i, id) { if (!id || id.length <= 3) return null; var s = 0; for (var j = 0; j <= i; j++) { var v = (plays[j] && plays[j].fp || {})[id]; if (v) s += v; } return f1(s); }   // his fantasy points for the game through play i
+  function cumLine(p, id) {   // the card's running numbers for the man on it, through this play: a passer's line, a receiver's, a runner's
+    if (!id || id.length <= 3) return ''; var c = cumTo(p.i, id), pos = PPOS[id] || '', t = function (n, w) { return n + ' ' + w; };
+    if (c.pa && (pos === 'QB' || !c.tgt && !c.att)) return c.pc + '/' + c.pa + '  ' + c.pyd + ' YD' + (c.ptd ? '  ' + t(c.ptd, 'TD') : '') + (c.pi ? '  ' + t(c.pi, 'INT') : '');
+    if (c.tgt && (pos === 'WR' || pos === 'TE' || c.tgt >= c.att)) return t(c.rec, 'REC') + '  ' + c.ryd + ' YD' + (c.rtd ? '  ' + t(c.rtd, 'TD') : '');
+    if (c.att) return t(c.att, 'CAR') + '  ' + c.yd + ' YD' + (c.td ? '  ' + t(c.td, 'TD') : '');
+    return '';
+  }
   function statLines(p, main) {   // under the result: after a play that works, the runner's carries and the receiver's targets so far; the passer's line after a touchdown, a turnover, or a throw to someone not on a roster
     var L = [], pos = PPOS[main] || '', ok = success(p), c, t = function (n, w) { return n + ' ' + w; };
     if (ok && main && (p.t === 'run' || p.t === 'pass') && p.t !== '2pt') {
@@ -301,8 +309,8 @@
     if (big) {
       var ename = p.t === 'fg' ? (p.kk || [])[1] : p.t === 'int' ? (p.td ? (p.ip || [])[1] : p.qn) : p.t === 'pass' ? (p.rc || [])[1] : p.t === 'run' ? (p.ru || [])[1] : (p.rt || [])[1] || '', eid = p.t === 'fg' ? (p.kk || [])[0] : p.t === 'int' ? (p.td ? (p.ip || [])[0] : p.qb) : main;
       var epl = p.fp && p.fp[eid], elab = p.t === 'fg' ? (p.made ? p.y + ' yd field goal' : p.y + ' yd field goal no good') : p.t === 'int' ? (p.td ? (p.ry || 0) + ' yd pick six' : 'interception') : p.fl ? 'fumble lost' : (p.y || 0) + ' yd ' + (p.t === 'pass' ? 'catch' : p.t === 'run' ? 'run' : 'return');
-      hud.endc = { who: p.o + '  Q' + p.q + ' ' + String(p.c || '').replace(/^0/, ''), col: kit(p.t === 'int' && p.td ? p.d : p.o).sock, name: String(ename || nameOf(eid, '')).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim() || p.o, lab: elab, td: !!p.td && p.t !== 'fg', link: p.td && p.t === 'pass' && p.qn ? 'from ' + p.qn : p.t === 'int' && !p.td && (p.ip || [])[1] ? 'picked off by ' + (p.ip || [])[1] : '',
-        pts: epl != null ? (epl >= 0 ? '+' : '-') + f1(Math.abs(epl)) + ' FPTS' : p.pts ? '+' + p.pts + ' PTS' : p.t === 'int' || p.fl ? 'TURNOVER' : 'NO GOOD', neg: epl != null ? epl < 0 : !p.pts, cum: '', photo: eid ? (eid.length <= 3 ? 'https://sleepercdn.com/images/team_logos/nfl/' + eid.toLowerCase() + '.png' : 'https://sleepercdn.com/content/nfl/players/thumb/' + eid + '.jpg') : '', def: !!eid && eid.length <= 3, pos: PPOS[eid] || (p.t === 'fg' ? 'K' : '') };
+      hud.endc = { who: p.o + '  Q' + p.q + ' ' + String(p.c || '').replace(/^0/, ''), col: kit(p.t === 'int' && p.td ? p.d : p.o).sock, name: String(ename || nameOf(eid, '')).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim() || p.o, lab: elab, td: !!p.td && p.t !== 'fg', link: p.t === 'pass' && p.qn && !p.fl ? 'from ' + (PN[p.qb] || p.qn) : p.t === 'int' && !p.td && (p.ip || [])[1] ? 'picked off by ' + (p.ip || [])[1] : '',
+        pts: epl != null ? (epl >= 0 ? '+' : '-') + f1(Math.abs(epl)) + ' FPTS' : p.pts ? '+' + p.pts + ' PTS' : p.t === 'int' || p.fl ? 'TURNOVER' : 'NO GOOD', neg: epl != null ? epl < 0 : !p.pts, stat: cumLine(p, eid), fb: fpTo(p.i - 1, eid), fa: fpTo(p.i, eid), photo: eid ? (eid.length <= 3 ? 'https://sleepercdn.com/images/team_logos/nfl/' + eid.toLowerCase() + '.png' : 'https://sleepercdn.com/content/nfl/players/thumb/' + eid + '.jpg') : '', def: !!eid && eid.length <= 3, pos: PPOS[eid] || (p.t === 'fg' ? 'K' : '') };
     }
     var sl = statLines(p, main); if (sl.length) hud.sl = sl;
     var sc = DTFRetro.scene(lab, offT, defT, false, hud, p.i * 7919 + 13);
