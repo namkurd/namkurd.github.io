@@ -7,7 +7,7 @@ Madden's and 2K's own ratings are proprietary and not available to this build, s
   agi  the 3-cone and 20-yd shuttle                         btk  broken tackles per touch (PFR, via nflverse), blended with weight and agility
   str  weight and bench press                               jmp  vertical and broad jump
 A player with no combine numbers gets his position's average moved by his weight (src 'est'); one with them is src 'combine'.
-Real ratings win: put them in data/ratings_manual.json as {"<sleeper_id>" or "<Full Name>": {"spd": 96, "acc": 94, "agi": 90, "btk": 85, "str": 70}}
+Official Madden cards (data/ratings_madden.json, from tools/import_madden.py) replace the estimates. Anything else wins from data/ratings_manual.json as {"<sleeper_id>" or "<Full Name>": {"spd": 96, "acc": 94, "agi": 90, "btk": 85, "str": 70}}
 (any subset of the keys) and the next build uses them (src 'manual').
 
     python3 tools/build_ratings.py [--season 2026]"""
@@ -111,6 +111,11 @@ def main():
             btk = base_b * (1 - k) + real * k
         else: btk = base_b
         out[sid] = {'spd': round(spd), 'acc': round(acc), 'agi': round(agi), 'btk': round(btk), 'str': round(st), 'jmp': round(jmp), 'src': src}
+    try: mad = json.load(open(os.path.join(HUB, 'data', 'ratings_madden.json')))   # official Madden cards (tools/import_madden.py): they replace the estimates
+    except Exception: mad = {}
+    for sid, v in mad.items():
+        o = out.setdefault(sid, {'spd': 75, 'acc': 75, 'agi': 75, 'btk': 70, 'str': 65, 'jmp': 70})
+        o.update(v); o['src'] = 'madden'
     for key, v in man.items():
         sid = key if key in out or key in sl else names.get(re.sub(r'[^a-z]', '', key.lower()))
         if not sid: continue

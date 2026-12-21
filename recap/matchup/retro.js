@@ -246,7 +246,9 @@
     }
     if (!K) return null;
     var PPL = hud && hud.ppl || {}, carrierC = K.k === 'pass' && hud && hud.pos === 'QB' && PPL.mate ? PPL.mate : PPL.main, RTG = carrierC && carrierC.rt || null;   // his Madden-style rating card (speed, acceleration, agility, break tackle ...)
-    var carryF = RTG ? clamp(1 - 0.0085 * (RTG.spd - 80), .85, 1.15) : 1;   // a 99-speed back covers the ground in 15% less time, a 60 in 15% more
+    var ABL = function (names) { return !!(RTG && RTG.ab && RTG.ab.some(function (x) { return names.indexOf(x) >= 0; })); };
+    var abJuke = ABL(['Ankle Breaker', 'Juke Box', 'Evasive', 'Human Joystick']), abPower = ABL(['Freight Train', 'Steamroller', 'Tank', 'Bruiser', 'Brick Wall', 'Backlash', 'Arm Bar', 'Truzz']), abBurst = ABL(['Fastbreak', "YAC 'Em Up", 'Phenom', 'Energizer']);   // Madden's abilities and X-Factors
+    var carryF = RTG ? clamp(1 - 0.0085 * (RTG.spd - 80), .85, 1.15) * (abBurst ? .96 : 1) : 1;   // a 99-speed back covers the ground in 15% less time, a 60 in 15% more
     var R = rng((hash(lab + '|' + offT + defT) + (salt != null ? salt : PAGESALT)) >>> 0), pick = function (a) { return a[Math.floor(R() * a.length)]; };
     // everything decided BEFORE the snap (formation, personnel, coverage look) comes from R: the same every time for a given play.
     // everything decided AFTER the snap comes from RB, which is re-rolled for every viewing, so the plays share a start and then branch.
@@ -886,7 +888,7 @@
     // acceleration: a quick back is at speed in two strides (the ground is covered early, then he cruises); a plodder winds up slowly. Same start, same finish, a different curve between
     if (RTG && S.key && S.keyEnd) (function (a) {
       var he = S.ball.hold.filter(function (h) { return h[2] === a && h[0] > 0.2; })[0]; if (!he) return;
-      var h0 = he[0], h1 = S.keyEnd, pw = clamp(1.18 - 0.36 * (RTG.acc - 50) / 50, .82, 1.22); if (!(h1 > h0 + 0.7)) return;
+      var h0 = he[0], h1 = S.keyEnd, pw = clamp(1.18 - 0.36 * (RTG.acc - 50) / 50 - (abBurst ? .08 : 0), .78, 1.22); if (!(h1 > h0 + 0.7)) return;
       a.p.forEach(function (z) { if (z[0] > h0 + 0.01 && z[0] < h1 - 0.01) z[0] = h0 + (h1 - h0) * Math.pow((z[0] - h0) / (h1 - h0), 1 / pw); });
       a.p.sort(function (m, n) { return m[0] - n[0]; });
     })(S.key);
@@ -910,14 +912,14 @@
       // his build sets the mix: heavier carriers lower the shoulder and stiff-arm, lighter ones juke and spin; only backs and big receivers truck anyone
       var wh1 = rb.role && hud && hud.ppl && hud.ppl[rb.role] || {}, wt1 = wh1.wt || (rb.pos === 'rb' ? 215 : rb.pos === 'te' ? 250 : 200), hv = clamp((wt1 - 190) / 40, 0, 1), canTruck = rb.pos === 'rb' || rb.pos === 'wr' && wt1 >= 215;
       for (var n = 0; n < nMax; n++) {
-        var best = null, agF, bkF, forced, tLo = n ? used[n - 1].t + 0.95 : tFrom, tHi = Math.min(ev.t1, tEnd - (RL && RL.bt && !n ? 0.45 : 0.78));
+        var best = null, agF, spF, bkF, tkF, forced, tLo = n ? used[n - 1].t + 0.95 : tFrom, tHi = Math.min(ev.t1, tEnd - (RL && RL.bt && !n ? 0.45 : 0.78));
         S.actors.forEach(function (d) {
           if (d.o === rb.o || d.tkl || d.whiff || d.pos === 'ol' || d.pos === 'qb' || d.p.length < 2) return;
           for (var t = tLo; t <= tHi; t += 0.05) { var u = at(rb.p, t), w = at(d.p, t), dd = Math.hypot(u.x - w.x, (u.y - w.y) * 1.3); if (dd < (RL && RL.bt && !n ? 5.8 : 4.4) && (!best || dd < best.dd)) best = { d: d, t: t, dd: dd }; }
         });
         if (!best) break;
-        var d = best.d, tm = best.t, prev = n ? used[n - 1].mv : '', agF = RTG ? clamp(.55 + .9 * (RTG.agi - 50) / 50, .4, 1.5) : 1, bkF = RTG ? clamp(.6 + 1.2 * (RTG.btk - 50) / 50, .4, 1.8) : 1, forced = !!(RL && RL.bt && !n),   // agility sets the jukes and spins, break-tackle the stiff arms and trucks; a tackle the box score says he really broke is always one of the second kind
-          mv = br('move' + (n || ''), [['juke', (prev === 'juke' ? .8 : 3) * (1.35 - hv) * agF * (forced ? .4 : 1)], ['spin', (prev === 'spin' ? .6 : 2.2) * (1.35 - hv) * agF * (forced ? .6 : 1)], ['stiff', 1.8 * (0.7 + hv) * bkF * (forced ? 2.5 : 1)], ['hurdle', .7 * (1.2 - hv)], ['truck', canTruck ? 1.2 * (0.5 + 1.5 * hv) * bkF * (forced ? 3 : 1) : 0]]);
+        var d = best.d, tm = best.t, prev = n ? used[n - 1].mv : '', agF = RTG ? clamp(.55 + .9 * ((RTG.juk != null ? (RTG.juk + RTG.agi) / 2 : RTG.agi) - 50) / 50, .4, 1.5) * (abJuke ? 1.4 : 1) : 1, spF = RTG && RTG.spn != null ? clamp(.55 + .9 * (RTG.spn - 50) / 50, .4, 1.5) * (abJuke ? 1.3 : 1) : agF, bkF = RTG ? clamp(.6 + 1.2 * ((RTG.stf != null ? (RTG.stf + RTG.btk) / 2 : RTG.btk) - 50) / 50, .4, 1.8) * (abPower ? 1.35 : 1) : 1, tkF = RTG && RTG.trk != null ? clamp(.6 + 1.2 * (RTG.trk - 50) / 50, .4, 1.8) * (abPower ? 1.35 : 1) : bkF, forced = !!(RL && RL.bt && !n),   // agility sets the jukes and spins, break-tackle the stiff arms and trucks; a tackle the box score says he really broke is always one of the second kind
+          mv = br('move' + (n || ''), [['juke', (prev === 'juke' ? .8 : 3) * (1.35 - hv) * agF * (forced ? .4 : 1)], ['spin', (prev === 'spin' ? .6 : 2.2) * (1.35 - hv) * spF * (forced ? .6 : 1)], ['stiff', 1.8 * (0.7 + hv) * bkF * (forced ? 2.5 : 1)], ['hurdle', .7 * (1.2 - hv)], ['truck', canTruck ? 1.2 * (0.5 + 1.5 * hv) * tkF * (forced ? 3 : 1) : 0]]);
         if (forced) S.texts.push({ t: tm + 0.3, s: 'BROKEN TACKLE!', big: true });
         var u0 = at(rb.p, tm), w0 = at(d.p, tm), side = u0.y >= w0.y ? 1 : -1, sq;
         if (mv === 'juke') {   // he gears down, sells one way with a jab step and his shoulders, plants and cuts back the other; the defender bites on the fake, lunges at air and goes down
@@ -1352,7 +1354,7 @@
     var ss = Math.sin, cs = Math.cos, mx = Math.max;
     var trl = pose === 'trail'; if (trl) pose = 'run';   // trailing a receiver deep: flat out, head turned back for the ball, the near arm coming up to play it
     if (pose === 'run' || pose === 'stiff' || pose === 'back' || pose === 'hand') {
-      var bk = pose === 'back', gv = GAIT ? clamp(GAIT.v / 8, 0, 1.15) : 1, sw = bk ? 26 : 50 * (.5 + .5 * gv); running = true; th = GAIT ? GAIT.d * (bk ? 3.6 : 2.5) : t * (bk ? 15 : 21);   // the legs turn over with the ground covered: short choppy steps jogging, long strides flat out
+      var bk = pose === 'back', gv = GAIT ? clamp(GAIT.v / 8, 0, 1.15) : 1, sw = bk ? 26 : 50 * (.5 + .5 * gv); running = true; th = GAIT ? GAIT.d * (bk ? 3.6 : 2.5) * (GAIT.sf || 1) : t * (bk ? 15 : 21);   // the legs turn over with the ground covered: short choppy steps jogging, long strides flat out
       lg = [[sw * ss(th), -(18 + 62 * (.45 + .55 * gv) * mx(0, cs(th + .5)))], [sw * ss(th + Math.PI), -(18 + 62 * (.45 + .55 * gv) * mx(0, cs(th + Math.PI + .5)))]];
       T = bk ? [-1, -7] : [1.2 + 1.4 * Math.min(1, gv), -6.8]; hd = bk ? [0, -4.2] : [1.5, -4]; var am = bk ? 20 : 52 * (.55 + .45 * gv);
       ar = [[-am * ss(th), 70 + 25 * cs(th)], [am * ss(th), 70 - 25 * cs(th)]];
@@ -1931,7 +1933,7 @@
         var bxd = b.x - q.x; if (Math.abs(bxd) > 0.5) fd = bxd > 0 ? 1 : -1;
         if (q.mv && vx * fd < -0.25) { if (Math.abs(vx) < 0.75) pose = 'back'; else fd = -fd; } else if (q.mv) pose = 'run';
       }
-      var w0 = where(S, q.a, t - 0.06), w1 = where(S, q.a, t + 0.06); GAIT = { d: q.d, v: q.v, acc: ((w1.v || 0) - (w0.v || 0)) / 0.12, far: false, two: false };
+      var w0 = where(S, q.a, t - 0.06), w1 = where(S, q.a, t + 0.06); GAIT = { sf: (function (a) { var pp = a.role && S.hud && S.hud.ppl && S.hud.ppl[a.role], rs = pp && pp.rt && pp.rt.rs || ''; return /Long/.test(rs) ? .88 : /Short/.test(rs) ? 1.14 : 1; })(q.a), d: q.d, v: q.v, acc: ((w1.v || 0) - (w0.v || 0)) / 0.12, far: false, two: false };
       if (hq0 === q.a && q.a.pos === 'qb' && (S.los == null || q.x < S.los)) GAIT.qb = true;
       if (hq0 === q.a && t > (S.snap || 0) + 0.3) {   // the carrier: which arm the ball goes in, and whether he wraps it up with both
         var nd = null; list.forEach(function (o) { if (o.a.o !== q.a.o) { var dd = Math.hypot(o.x - q.x, (o.y - q.y) * 1.2); if (!nd || dd < nd.d) nd = { d: dd, dy: o.y - q.y }; } });
