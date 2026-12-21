@@ -1710,7 +1710,7 @@
     if (k === 'clear' && !wx.n && !wx.dome) { g.fillStyle = 'rgba(255,240,170,0.07)'; g.beginPath(); g.moveTo(W - 70, y0); g.lineTo(W - 30, y0); g.lineTo(W - 120, y1); g.lineTo(W - 190, y1); g.closePath(); g.fill(); }
     // a small tag with the conditions
     var tag = (wx.dome ? 'INDOORS' : (({ clear: wx.n ? 'CLEAR NIGHT' : 'SUNNY', cloud: 'OVERCAST', rain: 'RAIN', storm: 'STORM', snow: 'SNOW', fog: 'FOG' })[k] || '')) + (wx.t != null && !wx.dome ? ' ' + Math.round(wx.t * 9 / 5 + 32) + 'F' : '') + ((wx.w || 0) >= 20 && !wx.dome ? ' WIND ' + Math.round(wx.w * 0.621) : '') + (wx.turf ? '' : '');
-    if (tag) { var tw = tag.length * 6 + 4; var hw0 = S.hud && S.hud.sc ? 22 : 12; g.fillStyle = '#0a0a12b0'; g.fillRect(3, hw0 + 3, tw, 9); text(g, tag, 5, hw0 + 5, 1, wx.dome ? '#ffd23f' : '#bfe0ff', false, true); }   // top left, under the bar
+    S._wxTag = !!tag; if (tag) { var tw = tag.length * 6 + 4; var hw0 = S.hud && S.hud.sc ? 22 : 12; g.fillStyle = '#0a0a12b0'; g.fillRect(3, hw0 + 3, tw, 9); text(g, tag, 5, hw0 + 5, 1, wx.dome ? '#ffd23f' : '#bfe0ff', false, true); }   // top left, under the bar
   }
 
   // the football: pointed ends, white bands, a lace that rolls with the spin. Thrown balls follow their flight path, tight or wobbling by how good the throw was;
@@ -2079,6 +2079,11 @@
       if (wh) { g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(0, 1, ww, 10); text(g, wh, 4, 3, 1, '#ffffff', false, false); }
       var capS = S.endCard && S.hud.endc && t >= (S.scoreT != null ? S.scoreT + 0.5 : S.end * .75) ? '' : t < (S.scoreT != null ? S.scoreT : S.end * .6) ? revealCap(S, t) : S.hud.cap; text(g, capS.slice(0, Math.floor((W - ww - 8) / 6)), ww + 4, 3, 1, '#ffffff', false, true); }   // the player only until the play ends, then what he did
     if (t >= 0) weather(g, S, t, HH);
+    if (S.hud && S.hud.mu && S.hud.cap) {   // whose matchup this is, in the corner of the screen (Rumble Replay): both managers and the week
+      var mu = S.hud.mu, l1 = (String(mu.a || '').toUpperCase().slice(0, 12) + ' VS ' + String(mu.b || '').toUpperCase().slice(0, 12)).trim(), l2 = String(mu.s || '').toUpperCase().slice(0, 28), mw = Math.max(l1.length, l2.length) * 6 + 8, my0 = (S.hud.sc ? 22 : 12) + 3 + (S._wxTag ? 11 : 0);
+      g.fillStyle = '#0a0a12d0'; g.fillRect(3, my0, mw, l2 ? 20 : 11); g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(3, my0, 2, l2 ? 20 : 11);
+      text(g, l1, 8, my0 + 2, 1, '#ffffff', false, true); if (l2) text(g, l2, 8, my0 + 11, 1, '#9fd0ff', false, true);
+    }
     if (t >= 0) endCard(g, S, t);
     // scanlines and a vignette: the old arcade look
     g.fillStyle = '#00000012'; for (var sl = 1; sl < H; sl += 2) g.fillRect(0, sl, W, 1);   // light scanlines: the look without the murk
