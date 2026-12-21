@@ -413,6 +413,17 @@
         var sx = a.chase ? a.chase.x : a.p[0][1], sy = a.chase ? a.chase.y : a.p[0][2]; a.chase = null; a.taken = true;
         a.p = [[0, sx, sy], [Math.max(t0 - 0.6, 0.4), sx + (c.x + 3.5 * sg - sx) * 0.55, sy + (c.y - sy) * 0.55], [t0, c.x + ex * sg, c.y + ey2], [t1, c.x + (ex - 1) * sg, c.y + ey2 + 0.3]]; return a;
       };
+      if (RL && RL.ob && !K.td) {   // out of bounds: a defender shoves him over the sideline (or he runs out himself); nobody falls, he stumbles on and slows, the play is dead
+        var low = c.y < 26.5, edge = low ? 0 : 53.3, inw = low ? 1 : -1, cq0 = at(carrier.p, te - 0.4), shove = RL.ob === 1, d0 = pool[0];
+        carrier.p = carrier.p.filter(function (z) { return z[0] < te - 0.4; }); carrier.p.push([te - 0.4, cq0.x, cq0.y], [te + 0.05, c.x + 0.7 * sg, edge - inw * 0.8], [te + 0.8, c.x + 1.9 * sg, edge - inw * 2.1]);
+        var tkO = d0 ? (function (a) { var sx = a.chase ? a.chase.x : a.p[0][1], sy = a.chase ? a.chase.y : a.p[0][2]; a.chase = null; a.taken = true;
+          a.p = [[0, sx, sy], [Math.max(te - 0.7, 0.4), sx + (c.x + 3 * sg - sx) * 0.55, sy + (c.y + inw * 1.2 - sy) * 0.55], [te - 0.08, c.x + (shove ? 0.2 : -1.6) * sg, c.y + inw * (shove ? 1.0 : 1.4)], [te + 0.5, c.x + (shove ? 1.4 : 0.3) * sg, edge + inw * 0.7]]; return a; })(d0)
+          : A(!carrier.o, [[0, c.x + 12 * sg, c.y + 5], [te - 0.08, c.x + 0.2 * sg, c.y + inw * 1.0], [te + 0.5, c.x + 1.4 * sg, edge + inw * 0.7]], false, 'db');
+        if (shove) { P(tkO, te - 0.22, te + 0.14, 'stiff', sg); P(carrier, te - 0.02, te + 0.5, 'stagger'); (S.hits = S.hits || []).push({ t: te, x: c.x + 0.5 * sg, y: c.y + inw * 0.4 }); }
+        if (RL.tk && RL.tk.length) { tkO.role = 'tk'; S.tkName = RL.tk.map(function (x) { return String(x[1] || '').toUpperCase(); }).filter(Boolean).join(' & '); S.tkT = te + 0.1; }
+        tkO.tkl = true; S.down = null; S.obT = te; S.texts.push({ t: te + 0.6, s: 'OUT OF BOUNDS', big: true });
+        return tkO;
+      }
       if (RL && RL.tk && RL.tk.length) gang = RL.tk.length > 1;   // the real tackle: one man or two
       var tk = pool[0] ? mk(pool[0], 0.9, 0.2, te - 0.06, te + 0.45) : A(!carrier.o, [[0, c.x + 12 * sg, c.y + 5], [te - 0.06, c.x + 0.9 * sg, c.y + 0.2], [te + 0.45, c.x - 0.1 * sg, c.y + 0.5]], false, 'db');
       var ts = br('tackle', gang ? [['wrap', 2], ['drive', 2], ['dive', 1]] : [['dive', 1.4], ['wrap', 3], ['drive', 1.3], ['ankle', 1]]);   // how he brings him down
@@ -561,7 +572,7 @@
       line(los, Math.max(0.9, tt), algn === 'back' || playAct, fy, false, { concept: S.concept, T: tc, goal: K.td && y <= 3, qx: qx, skip: { back: 'rb', inline: 'te', slot: 'slot', wide: 'wide' }[algn], twoTE: twoTE && algn !== 'slot', form: form, avoid: ws, shot: shot });
       var cp0 = RL && RL.cp != null ? RL.cp : null, sepG = RL && RL.sep != null ? RL.sep : null;   // Next Gen: his average separation, cushion and the quarterback's aggressiveness this game; the model's completion chance for this throw
       var sepP = sepG != null ? clamp(sepG * (cp0 != null ? 0.45 + 1.1 * cp0 : 1) * (RL.agg != null ? clamp(1.15 - RL.agg / 60, .8, 1.05) : 1), 0.3, 6.5) : cp0 != null ? clamp(0.4 + cp0 * 4, 0.3, 5) : null;   // how much room he really had on this throw: tight windows for aggressive quarterbacks and low-probability throws
-      var cushP = RL && RL.cush != null ? clamp(RL.cush, 0.8, 9.5) : null, tight = sepP != null && sepP < 1.15;
+      var cushP = RL && RL.cush != null ? clamp(RL.cush, 0.8, 9.5) : null, tight = sepP != null && sepP < 1.15 || !!(RL && RL.cb);   // FTN charted it as a contested catch
       var cb1 = takeDef(algn === 'wide' ? 'db' : algn === 'slot' ? 'db' : 'lb', ws, function (x, y0) {   // the man on him: backpedals and mirrors him with his cushion shrinking, then (a beat after the throw) plants and drives on the ball, and chases
         if (cushP != null && (algn === 'wide' || algn === 'slot')) x = los + cushP;   // lined up as far off him as he really was at the snap
         var pc = [[0, x, y0]], tb = Math.min(tt + 0.16, tc - 0.22), lv = (lev === 'in' ? inw : -inw) * (dz ? 0.6 : 1.1);
@@ -591,23 +602,25 @@
         } else if (wpath[2] && wpath[2][0] + 0.1 < tc - 0.3) { var tp9 = wpath[2][0] + 0.1; P(cb1, 0.3, tp9, 'back', -1); P(cb1, tp9, tp9 + 0.13, 'plant', -1); }
       }
       if (K.inc) {   // an incompletion: broken up at the catch point, thrown past him, or dropped; the ball ends up on the grass
-        var iv = RL && RL.pd ? 'swat' : pickb(['swat', 'over', 'drop', 'drop']), isd = awayD >= 0 ? 1 : -1, land = iv === 'over' ? [cx + 5.2, cy + 3 * isd] : iv === 'swat' ? [cx + 1.2, cy + 2.4 * isd] : [cx + 0.7, cy + 0.5 * isd];
+        // why it fell incomplete, from what was charted: a defender's hand on it, a drop (charted, or credited to him for the game), thrown away, a ball nobody could catch, or just out of reach. Nothing known: a ball that misses
+        var iv = RL && RL.pd ? 'swat' : RL && RL.dr ? 'drop' : RL && RL.ta ? 'away' : RL && RL.cth === 0 ? (air >= 12 ? 'over' : 'low') : RL && RL.cth === 1 ? 'wide' : air >= 15 ? 'over' : 'wide', isd = awayD >= 0 ? 1 : -1, sdl = cy < 26.5 ? -1 : 1;
+        var land = iv === 'over' ? [cx + 5.2, cy + 3 * isd] : iv === 'swat' ? [cx + 1.2, cy + 2.4 * isd] : iv === 'away' ? [cx + 2.5, sdl < 0 ? -1.6 : 54.9] : iv === 'low' ? [cx - 0.6, cy + 0.2 * isd] : iv === 'wide' ? [cx + 2.2, cy + 3.2 * isd] : [cx + 0.7, cy + 0.5 * isd];
         var mid = [cx + (land[0] - cx) * .45, cy + (land[1] - cy) * .45];
-        S.ball = { hold: [[0, tt, qb]], fly: [[tt, tc, arcFor(tc - tt, 1), null, null, RELEASE, iv === 'over' ? 5.5 : 4.6], [tc, tc + 0.5, iv === 'swat' ? 3.2 : iv === 'over' ? 1.4 : 1.1, [cx, cy], land.slice(), iv === 'over' ? 5.5 : 4.6, 0, 0, 'fum'], [tc + 0.5, tc + 0.8, 0.4, land.slice(), [land[0] + 1.1, land[1] + 0.5 * isd], 0, 0, 0, 'fum']], from: [cx, cy], to: [land[0] + 1.1, land[1] + 0.5 * isd] };
+        S.thr = 1; S.ball = { hold: [[0, tt, qb]], fly: [[tt, tc, arcFor(tc - tt, 1), null, iv === 'away' ? land.slice() : null, RELEASE, iv === 'over' ? 5.5 : iv === 'low' ? 1.4 : 4.6], [tc, tc + 0.5, iv === 'swat' ? 3.2 : iv === 'over' ? 1.4 : 1.1, iv === 'away' ? land.slice() : [cx, cy], land.slice(), iv === 'over' ? 5.5 : iv === 'low' ? 1.4 : 4.6, 0, 0, 'fum'], [tc + 0.5, tc + 0.8, 0.4, land.slice(), [land[0] + 1.1, land[1] + 0.5 * isd], 0, 0, 0, 'fum']], from: [cx, cy], to: [land[0] + 1.1, land[1] + 0.5 * isd] };
         if (iv === 'swat' && cb1) { P(cb1, tc - 0.3, tc + 0.2, 'leap'); imp('stiff', tc, cx + 0.3, cy, [cb1]); } else if (iv === 'drop') imp('fum', tc, cx, cy, [wr]); else if (cb1 && jump) P(cb1, tc - 0.25, tc + 0.28, 'leap');
-        S.texts.push({ t: tc + 0.1, s: iv === 'swat' ? 'BROKEN UP!' : iv === 'over' ? 'OVERTHROWN!' : 'DROPPED!', big: true }); S.texts.push({ t: tc + 0.85, s: 'INCOMPLETE', big: true });
-        slow(tc - 0.2, tc + 0.3, 0.55); S.down = null; S.end = tc + 2.1; S.key = wr; S.keyEnd = tc + 0.4; S.name = 'INCOMPLETE - ' + (iv === 'swat' ? 'BROKEN UP' : iv === 'over' ? 'OVERTHROWN' : 'DROPPED');
+        S.texts.push({ t: tc + 0.1, s: { swat: 'BROKEN UP!', over: 'OVERTHROWN!', drop: 'DROPPED!', away: 'THROWN AWAY!', low: 'OFF TARGET!', wide: 'JUST OUT OF REACH!' }[iv], big: true }); S.texts.push({ t: tc + 0.85, s: 'INCOMPLETE', big: true });
+        slow(tc - 0.2, tc + 0.3, 0.55); S.down = null; S.end = tc + 2.1; S.key = wr; S.keyEnd = tc + 0.4; S.name = 'INCOMPLETE - ' + { swat: 'BROKEN UP', over: 'OVERTHROWN', drop: 'DROPPED', away: 'THROWN AWAY', low: 'OFF TARGET', wide: 'OUT OF REACH' }[iv];
         S.formation = bk ? bookLab(bk) : (FORMLAB[form] || (shot ? 'SHOTGUN TWINS' : 'UNDER CENTER')) + ' ' + (twoTE ? '12' : '11') + ' - ' + String(S.concept).replace('postwheel', 'post-wheel').toUpperCase();
       } else {
       if (y - air >= 6) S.evade = { a: wr, t0: tc + 0.15, t1: te - 0.3 };
       var pcw = at(wpath, tc); imp('get', tc, pcw.x, pcw.y, [wr]);
-      S.ball = { hold: [[0, tt, qb], [tc, 99, wr]], fly: [[tt, tc, arcFor(tc - tt, rt === 'screen' || air >= 18 && /^(go|corner|wheel|post)$/.test(rt) ? 1.3 : 1), null, null, RELEASE, HELD]] };
+      S.thr = 1; S.ball = { hold: [[0, tt, qb], [tc, 99, wr]], fly: [[tt, tc, arcFor(tc - tt, rt === 'screen' || air >= 18 && /^(go|corner|wheel|post)$/.test(rt) ? 1.3 : 1), null, null, RELEASE, HELD]] };
       }
       if (!K.inc) {
       S.down = K.td ? null : { a: wr, t: te }; if (!K.td) wrap(wr, te, y >= 12);
       var yacN = Math.max(0, y - Math.round(air)); if (air >= 2 && te - tc > 0.45 && !K.two) S.texts.push({ t: tc + 0.05, s: Math.round(air) + ' YD IN THE AIR', big: true, until: Math.min(te - 0.05, tc + 1.5) });   // where the catch is made: the air yards, then what he adds after it
       if (K.td) { tdText(te + 0.05, null, K.two); celebrate(wr, te, S.ball); slow(te - 0.5, te, 0.5); } else { S.texts.push({ t: te + 0.05, s: yacN >= 2 ? y + ' YD (+' + yacN + ' YAC)' : y + ' YD CATCH', big: true }); slow(tc - 0.2, tc + 0.2, 0.55); }
-      S.end = te + (K.td ? 1.5 : 0.9); S.key = wr; S.keyEnd = te;
+      S.end = te + (K.td ? 1.5 : S.obT ? 1.7 : 0.9); S.key = wr; S.keyEnd = te;
       S.name = (playAct ? 'PLAY ACTION ' : '') + (tight && !K.inc ? 'CONTESTED ' : '') + { screen: 'SCREEN PASS', flat: 'FLAT ROUTE', angle: 'ANGLE ROUTE', slant: 'SLANT', out: 'OUT ROUTE', curl: 'CURL ROUTE', dig: 'DIG ROUTE', post: 'POST ROUTE', cross: 'CROSSER', corner: 'CORNER ROUTE', wheel: 'WHEEL ROUTE', go: y >= 40 ? 'BOMB' : 'GO ROUTE' }[rt];
       S.formation = bk ? bookLab(bk) : (FORMLAB[form] || (shot ? 'SHOTGUN TWINS' : 'UNDER CENTER')) + ' ' + (twoTE ? '12' : '11') + ' - ' + { back: 'BACK', inline: 'TIGHT END', slot: 'SLOT', wide: 'WIDE' }[algn] + ' / ' + String(S.concept).replace('postwheel', 'post-wheel').toUpperCase();
       }
@@ -699,7 +712,7 @@
       else if (q2) { P(q2, 0.1, 0.52, 'hand'); P(rb, 0.16, 0.5, 'mesh'); }   // the mesh: the quarterback rides the ball into the back's belly, the back closes his arms over it
       S.down = K.td ? null : { a: rb, t: te2 }; if (!K.td) wrap(rb, te2, y2 >= 8);
       if (K.td) { tdText(te2 + 0.05, null, K.two); celebrate(rb, te2, S.ball); slow(te2 - 0.5, te2, 0.5); } else { S.texts.push({ t: te2 + 0.05, s: y2 + ' YD RUN', big: true }); slow(tm - 0.15, tm + 0.25, 0.55); }
-      S.end = te2 + (K.td ? 1.5 : 0.9); S.key = rb; S.keyEnd = te2;
+      S.end = te2 + (K.td ? 1.5 : S.obT ? 1.7 : 0.9); S.key = rb; S.keyEnd = te2;
       S.name = { dive: 'GOAL LINE DIVE', inside: 'INSIDE RUN', cut: 'CUTBACK RUN', sweep: mp === 'TE' ? 'TIGHT END AROUND' : 'SWEEP', jet: 'JET SWEEP', rev: 'END AROUND', toss: 'WR TOSS', break: 'POWER RUN', scramble: 'QB SCRAMBLE', draw: 'QB DRAW', sneak: 'QB SNEAK' }[rtype];
       if (sneak && (offT === 'PHI' || offT === 'BUF')) S.name = offT === 'PHI' ? 'TUSH PUSH' : 'BROTHERLY SHOVE';   // the push sneak those two made famous
       S.formation = bk ? bookLab(bk) : (FORMLAB[form] || (sgun ? 'SHOTGUN TWINS' : 'SINGLEBACK')) + ' / ' + ({ dive: 'DIVE', inside: 'INSIDE ZONE', cut: 'POWER', sweep: 'STRETCH', jet: 'JET MOTION', rev: 'REVERSE', toss: 'TOSS', break: 'COUNTER', scramble: 'SCRAMBLE', draw: 'DRAW', sneak: 'SNEAK / SCRUM' }[rtype] || 'RUN') + (S.pulled ? ' (GUARD PULLS)' : '');
@@ -1670,17 +1683,17 @@
 
   // the football: pointed ends, white bands, a lace that rolls with the spin. Thrown balls follow their flight path, tight or wobbling by how good the throw was;
   // kicks and fumbles tumble end over end; a ball on the grass bounces up on its tip and rolls
-  function ballSprite(g, bx, by, th, ph, sq) {
-    var c = Math.cos(th), s = Math.sin(th), u, v, hw, lacey = Math.sin(ph), lace = Math.cos(ph) > 0;
-    for (u = -3.5; u <= 3.5; u += 0.5) {
+  function ballSprite(g, bx, by, th, ph, sq, zm) {   // zm: how much bigger it is drawn (it swells as it climbs, the way the eye reads the height of a ball in the air)
+    var c = Math.cos(th), s = Math.sin(th), u, v, hw, lacey = Math.sin(ph), lace = Math.cos(ph) > 0, z = zm || 1, st = 0.5 / Math.max(1, z);
+    for (u = -3.5; u <= 3.5; u += st) {
       hw = Math.max(0.4, 2.1 * Math.sqrt(Math.max(0, 1 - (u * u) / 12.5)) * sq);
-      for (v = -hw; v <= hw; v += 0.5) {
-        var px = Math.round(bx + u * c - v * s), py = Math.round(by + u * s + v * c);
+      for (v = -hw; v <= hw; v += st) {
+        var px = Math.round(bx + (u * c - v * s) * z), py = Math.round(by + (u * s + v * c) * z);
         g.fillStyle = Math.abs(u) > 1.9 && Math.abs(u) < 2.7 ? '#f4e9d8' : v > hw * 0.45 ? '#5a2a0d' : v < -hw * 0.5 ? '#a05a2a' : '#7a3f17';
         g.fillRect(px, py, 1, 1);
       }
     }
-    if (lace) for (u = -1; u <= 1; u += 1) g.fillStyle = '#f4e9d8', g.fillRect(Math.round(bx + u * c - lacey * 1.2 * s), Math.round(by + u * s + lacey * 1.2 * c), 1, 1);
+    if (lace) for (u = -1; u <= 1; u += 1) g.fillStyle = '#f4e9d8', g.fillRect(Math.round(bx + (u * c - lacey * 1.2 * s) * z), Math.round(by + (u * s + lacey * 1.2 * c) * z), 1, 1);
   }
   function drawBall(g, S, t, b, X, Y, bx, by, flat) {
     var f = null, i; for (i = 0; i < S.ball.fly.length; i++) if (t >= S.ball.fly[i][0] && t < S.ball.fly[i][1]) f = S.ball.fly[i];
@@ -1699,7 +1712,10 @@
       var q = S.spq, amp = q > .75 ? .05 : q > .45 ? .22 : q > .2 ? .6 : 1.0, fr = q > .45 ? 17 : q > .2 ? 9 : 5;
       th = Math.atan2(vy, vx) + Math.sin(t * fr) * amp + (q <= .2 ? Math.sin(t * 3.1) * .5 : 0);
       if (q > .75) { g.fillStyle = '#ffffff26'; g.fillRect(Math.round(bx - vx / sp * 5), Math.round(by - vy / sp * 5), 2, 1); g.fillRect(Math.round(bx - vx / sp * 8), Math.round(by - vy / sp * 8), 1, 1); }   // a tight spiral leaves a streak
-      ballSprite(g, bx, by, th, ph, q <= .2 ? .85 : 1); return;
+      var zm = 1 + Math.min(0.75, Math.max(0, b.h - HELD) * 0.05);   // up to three quarters bigger at the top of a deep arc, back to normal as it comes down: a short bullet barely changes
+      ballSprite(g, bx, by, th, ph, q <= .2 ? .85 : 1, zm);
+      if (f[2] < 3.4 && f[5] === RELEASE) { var fl = Math.sin(t * 38) * .5 + .5; g.fillStyle = 'rgba(255,38,26,' + (0.16 + 0.34 * fl).toFixed(2) + ')'; g.fillRect(Math.round(bx) - 3, Math.round(by) - 1, 7, 3); }   // a bullet is hard to follow on a flat line: it blinks red
+      return;
     }
     if (b.snap) { ballSprite(g, bx, by, 0, 0.6, 1); return; }   // lying flat, laces up, waiting for the snap
     if (b.held) { var hd = holdAt(S.ball, t); ballSprite(g, bx, by, hd && !hd.o ? 0.35 : -0.35, 0.6, 1); return; }   // tucked away: tipped up a little, nose forward, laces still (it only spins in the air)
@@ -1911,6 +1927,15 @@
     if (S.posts) posts();
     sideline(g, S, t, X, Y);
     // the ball: a shadow on the grass and the ball above it by its height
+    var tf0 = S.thr ? S.ball.fly.filter(function (f) { return f[5] === RELEASE; })[0] : null, thr = tf0 ? { t0: Math.max(0, tf0[0] - 0.55), t1: tf0[0] + 0.35, a: holdAt(S.ball, tf0[0] - 1e-3) } : null;   // the throw is the flight that leaves the hand at release height
+    if (thr && thr.a && t >= thr.t0 && t <= thr.t1) {   // the passer, marked from his set to just after the release: a pulsing ring on the grass and a bobbing arrow over his head
+      var tw = where(S, thr.a, t), tk0 = (t - thr.t0) / (thr.t1 - thr.t0), tx = Math.round(X(tw.x)), ty = Math.round(Y(tw.y)), pr = 9 + Math.round(Math.sin(t * 14) * 1.5), ta0 = tk0 > .8 ? (1 - tk0) / .2 : 1, ga = g.globalAlpha;
+      g.globalAlpha = ga * ta0; g.fillStyle = '#ffd23f';
+      for (var ra = 0; ra < 40; ra++) { var an2 = ra / 40 * Math.PI * 2; g.fillRect(Math.round(tx + Math.cos(an2) * pr), Math.round(ty + 1 + Math.sin(an2) * pr * 0.38), 2, 2); }
+      var ay0 = ty - 44 + Math.round(Math.sin(t * 12) * 2); g.fillStyle = '#000'; g.fillRect(tx - 6, ay0 - 1, 13, 2); g.fillRect(tx - 5, ay0 + 1, 11, 1); g.fillRect(tx - 4, ay0 + 2, 9, 1); g.fillRect(tx - 3, ay0 + 3, 7, 1); g.fillRect(tx - 2, ay0 + 4, 5, 1); g.fillRect(tx - 1, ay0 + 5, 3, 1); g.fillRect(tx, ay0 + 6, 1, 1);
+      g.fillStyle = '#ffd23f'; g.fillRect(tx - 5, ay0, 11, 1); g.fillRect(tx - 4, ay0 + 1, 9, 1); g.fillRect(tx - 3, ay0 + 2, 7, 1); g.fillRect(tx - 2, ay0 + 3, 5, 1); g.fillRect(tx - 1, ay0 + 4, 3, 1); g.fillRect(tx, ay0 + 5, 1, 1);
+      g.globalAlpha = ga;
+    }
     drawBallAt(g, S, t, b, X, Y);   // (still drawn over him when it is in the far arm: the ball is the one thing the eye must never lose)
     impactFX(g, S, t, X, Y);
     (S.hits || []).forEach(function (e) {   // the impact: a starburst at the pads

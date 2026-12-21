@@ -36,6 +36,7 @@
   .ctl { display: flex; align-items: center; justify-content: center; gap: 8px; }
   .ctl button { background: var(--card); border: 1px solid var(--line); border-radius: 999px; min-width: 46px; height: 42px; padding: 0 14px; font-weight: 800; }
   .ctl button.p { background: var(--gold); color: #1a1208; border-color: var(--gold); min-width: 64px; }
+  .ctl #snd { min-width: 42px; padding: 0 10px; } .ctl #snd.off { opacity: .55; }
   .ctl .sp { margin-left: 8px; display: flex; gap: 4px; }
   .ctl .sp button { min-width: 0; padding: 0 10px; height: 34px; font-size: .78rem; }
   .ctl .sp button.on { border-color: var(--gold); color: var(--gold); }
@@ -80,6 +81,7 @@
     <div class="cap" id="cap"></div>
     <div class="ctl">
       <button id="prev" aria-label="Previous play">&#9664;&#9664;</button><button id="pp" class="p" aria-label="Pause">&#10074;&#10074;</button><button id="next" aria-label="Next play">&#9654;&#9654;</button>
+      <button id="snd" aria-label="Sound" aria-pressed="true">&#128266;</button>
       <div class="sp" id="sp"><button data-s="1" class="on">1&times;</button><button data-s="2">2&times;</button><button data-s="4">4&times;</button></div>
     </div>
     <div id="side"><div class="filters">
@@ -289,13 +291,69 @@
   }
 
   // ---------------------------------------------------------------- playback
+
+  // ---------------------------------------------------------------- sound: the recap's soundtrack and soundboard. Track 1 is the opening theme and belongs to the weekly recap, so only tracks 2-17 play here
+  var SND = { on: true, a: null, cur: 0, n: 17, cues: {}, base: '/audio/sfx/', last: '', gap: 0, duck: false, tm: 0, GG: {}, armed: false };
+  try { SND.on = localStorage.getItem('gvSound') !== '0'; } catch (e) { /* default on */ }
+  fetch('/audio/sfx/manifest.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.cues) { SND.cues = d.cues; if (d.base) SND.base = d.base; } }).catch(function () { /* no soundboard */ });
+  fetch('/audio/sfx/goodguy.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { ((d && d.players) || []).forEach(function (x) { SND.GG[String(x)] = 1; }); }).catch(function () { /* none */ });
+  function sVol() { return SND.on ? .6 * (SND.duck ? .3 : 1) : 0; }
+  function sFade(a, to, ms, done) { clearInterval(a._f); var from = a.volume, t0 = performance.now(); a._f = setInterval(function () { var k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(a._f); if (done) done(); } }, 50); }
+  function musicNext() {
+    var old = SND.a, k; do { k = 2 + Math.floor(Math.random() * (SND.n - 1)); } while (k === SND.cur);   // a random track from 2 to 17, never the one that just played
+    if (old) sFade(old, 0, 600, function () { old.pause(); });
+    SND.cur = k; var a = new Audio('/audio/recap/t' + (k < 10 ? '0' : '') + k + '.mp3'); a.volume = 0; a.muted = !SND.on; SND.a = a; a.onended = function () { if (SND.a === a) musicNext(); };
+    var pr = a.play(); if (pr && pr.then) pr.then(function () { if (SND.a === a) { sFade(a, sVol(), 900); if (paused) a.pause(); } }, function () { if (SND.a === a) SND.a = null; sArm(); });
+  }
+  function sArm() {   // the browser wants a tap before any sound: start the music on the first one
+    if (SND.armed) return; SND.armed = true;
+    var once = function () { document.removeEventListener('pointerdown', once, true); document.removeEventListener('keydown', once, true); SND.armed = false; if (!SND.a && SND.on) musicNext(); };
+    document.addEventListener('pointerdown', once, true); document.addEventListener('keydown', once, true);
+  }
+  function sApply() {
+    var b = $('snd'); if (b) { b.classList.toggle('off', !SND.on); b.setAttribute('aria-pressed', SND.on); b.innerHTML = SND.on ? '&#128266;' : '&#128263;'; }
+    var a = SND.a; if (a) { a.muted = !SND.on; sFade(a, sVol(), 200); } else if (SND.on) musicNext();
+    try { localStorage.setItem('gvSound', SND.on ? '1' : '0'); } catch (e) { /* private mode */ }
+  }
+  function sDuck(on) { SND.duck = on; if (SND.a && SND.on) sFade(SND.a, sVol(), on ? 350 : 700); }
+  function bite(f) {
+    var a = new Audio(/^(\/|https?:)/.test(f) ? f : SND.base + f); a.volume = 1; sDuck(true); a.onended = function () { sDuck(false); };
+    var pr = a.play(); if (pr && pr.catch) pr.catch(function () { sDuck(false); });
+  }
+  function cueKeys(p) {   // what happened and who: the keys to try, best first (the same calls as the weekly recap)
+    var td = !!p.td, y = Math.abs(p.y || 0), k = [], ids = [(p.rc || [])[0], (p.ru || [])[0], p.qb];
+    if (p.t === 'xp' || p.t === 'punt' || p.t === 'ko' || p.t === 'pen' || p.t === 'kneel' || p.t === 'spike') return k;
+    if (p.t === 'fg') return p.blk ? [] : !p.made ? ['fgMiss'] : y >= 50 ? ['fgLong', 'fg'] : ['fg'];
+    var star = ids.filter(function (id) { return id && (SND.GG[id] || SND.GG[PN[id]]); })[0], gain = (p.comp || p.t === 'run') && !p.fl;
+    if (star && gain && (td || y >= 15)) k.push('goodGuy');
+    if (p.fl) k.push('fumble');
+    if (p.t === 'int') { if (td) k.push('pickSix'); k.push('pick'); }
+    if (p.t === 'sack') k.push(p.safe ? 'safety' : 'sack');
+    if (p.t === 'sack' || p.t === 'int') k.push('defense');
+    if (!gain) { k.push('any'); return k; }
+    if (!td && y >= 10 && p.t === 'run') k.push('runEffort');
+    if (!td && y >= 12 && y < 30) k.push('firstDown');
+    if (p.o === 'LV' && (td || y >= 20)) k.push('raiders');
+    if (p.o === 'BUF' && (td || y >= 20)) k.push('bills');
+    if (td && y >= 40) k.push('tdLong'); if (td && p.t === 'run' && y >= 5 && y <= 20) k.push('tdRunMid'); if (td && p.t === 'run') k.push('tdRun'); if (td && p.comp && y >= 15) k.push('tdCatch'); if (td) k.push('td'); if (y >= 30) k.push('bigGain');
+    if (p.dn === 3) k.push('thirdDown');
+    k.push('any'); return k;
+  }
+  function sfxFor(p, sc, j) {   // one call per play at most, landing on the action, never on top of the last one
+    if (!SND.on || speed > 2 || Date.now() < SND.gap) return;
+    var keys = cueKeys(p), pk = null;
+    for (var i = 0; i < keys.length; i++) { var l = SND.cues[keys[i]]; if (l && l.length && keys[i] !== SND.last && (keys[i] !== 'any' || (p.i * 7 + j) % 5 < 2)) { pk = keys[i]; break; } }
+    if (!pk) return;
+    var l2 = SND.cues[pk], f = l2[Math.floor(Math.random() * l2.length)], at = Math.max(1.2, ((sc && sc.scoreT != null ? sc.scoreT : 2.4)) / speed - 0.9);
+    clearTimeout(SND.tm); SND.tm = setTimeout(function () { if (cur !== j || paused || !SND.on || Date.now() < SND.gap) return; SND.last = pk; SND.gap = Date.now() + 2500; bite(f); }, at * 1000);
+  }
   function clear() { if (stopPlay) { stopPlay(); stopPlay = null; } clearInterval(timer); timer = 0; }
   function playAt(j) {
     if (j < 0 || j >= shown.length) return; clear(); cur = j; var p = shown[j], cv = $('cv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false; markRow(); board(p, false);
     var sc = null; try { sc = sceneOf(p); } catch (e) { sc = null; }
     var prevI = j ? shown[j - 1].i : -1, skip = p.i - prevI - 1;
     $('cap').innerHTML = '<b>' + tag(p) + '</b> · Q' + p.q + ' ' + esc(String(p.c).replace(/^0/, '')) + (dnd(p) ? ' · ' + dnd(p) : '') + ' · ' + esc(p.o) + ' ball' + '<br>' + esc(short(p)) + (skip > 0 && j ? '<small>' + skip + ' play' + (skip > 1 ? 's' : '') + ' skipped since the last one</small>' : '');
-    curScene = sc; tstart = performance.now(); var scoreAt = 0;
+    curScene = sc; tstart = performance.now(); var scoreAt = 0; clearTimeout(SND.tm); if (!SND.a && SND.on) musicNext();
     if (sc) {
       sc.tempo = speed; stopPlay = DTFRetro.play(cv, sc, function () { return paused; }); tdur = (sc.end || 4) / speed + (sc.endCard ? 2.6 : 1.1); scoreAt = ((sc.scoreT != null ? sc.scoreT : sc.end * .6) / speed);
     } else {
@@ -303,6 +361,7 @@
       var draw = function () { var now = performance.now(); if (!paused) acc += (now - last) / 1000 * speed; last = now; slate(g, p, Math.min(acc, 2.6), 2.6); };
       draw(); stopPlay = (function () { var id = setInterval(draw, 33); return function () { clearInterval(id); }; })(); scoreAt = 1.4 / speed;
     }
+    sfxFor(p, sc, j);
     var el = 0, last2 = performance.now(), scored = false;
     timer = setInterval(function () {
       var now = performance.now(), dt = (now - last2) / 1000; last2 = now; if (paused) return; el += dt;
@@ -311,13 +370,14 @@
     }, 50);
   }
   function done() { $('cap').innerHTML = '<b>END OF SELECTION</b><small>Pick another filter, tap a play in the list, or watch it again.</small>'; }
-  function toggle(force) { paused = force != null ? force : !paused; $('vid').classList.toggle('paused', paused); $('pp').innerHTML = paused ? '&#9654;' : '&#10074;&#10074;'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
+  function toggle(force) { paused = force != null ? force : !paused; if (SND.a) { if (paused) SND.a.pause(); else if (SND.on) { var pp0 = SND.a.play(); if (pp0 && pp0.catch) pp0.catch(function () { /* needs a tap */ }); } } $('vid').classList.toggle('paused', paused); $('pp').innerHTML = paused ? '&#9654;' : '&#10074;&#10074;'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
 
   function start() {
     $('msg').hidden = true; $('main').hidden = false; 
     $('ttl').textContent = G.aw + ' @ ' + G.ho + ' · Week ' + G.w; document.title = G.aw + ' @ ' + G.ho + ' replay';
     refilter(); if (shown.length) { board(shown[0], false); playAt(0); } else { filter = 'big'; refilter(); if (shown.length) playAt(0); }
     $('pp').onclick = function () { toggle(); };
+    $('snd').onclick = function () { SND.on = !SND.on; sApply(); }; sApply();
     $('next').onclick = function () { if (cur + 1 < shown.length) playAt(cur + 1); }; $('prev').onclick = function () { playAt(Math.max(0, cur - 1)); };
     $('sp').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; speed = +b.getAttribute('data-s'); [].forEach.call($('sp').children, function (x) { x.classList.toggle('on', x === b); }); if (curScene) curScene.tempo = speed; playAt(cur); };
     $('list').onclick = function (e) { var b = e.target.closest('.row'); if (b) { toggle(false); playAt(+b.getAttribute('data-j')); } };

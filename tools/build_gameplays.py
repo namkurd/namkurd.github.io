@@ -40,7 +40,7 @@ def tm(t): return FIX.get(t, t)
 
 def main():
     stamp = os.path.join(OUT, '.stamp')
-    VERSION = 'v2'   # bump when the file format gains fields: one rebuild even if it already ran today
+    VERSION = 'v3'   # bump when the file format gains fields: one rebuild even if it already ran today
     if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|' + VERSION:
         print('already built today'); return
     ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1)
@@ -49,6 +49,9 @@ def main():
     part, ftn = {}, {}
     for r in fetch('pbp_participation/pbp_participation_%d.csv' % ssn) or []: part[(r['nflverse_game_id'], r['play_id'])] = r
     for r in fetch('ftn_charting/ftn_charting_%d.csv' % ssn) or []: ftn[(r['nflverse_game_id'], r['nflverse_play_id'])] = r
+    pfrd = {}   # PFR: how many drops each receiver had in each game
+    for r in fetch('pfr_advstats/advstats_week_rec_%d.csv' % ssn) or []:
+        if num(r.get('receiving_drop')): pfrd[(r['game_id'], r['team'], r['pfr_player_name'])] = int(num(r['receiving_drop']))
     req = urllib.request.Request('https://api.sleeper.app/v1/players/nfl', headers={'User-Agent': 'rumble-hub', 'Accept-Encoding': 'identity'})
     sl = json.load(urllib.request.urlopen(req, timeout=90))
     g2s = {m['gsis_id'].strip(): pid for pid, m in sl.items() if m and (m.get('gsis_id') or '').strip()}
@@ -137,6 +140,12 @@ def main():
                     else:
                         e['comp'] = 0; e['y'] = 0; add(qb, 'pass_inc')
                     if r['qb_hit'] == '1': e['hit'] = 1
+                    if fr:   # FTN's charting of the throw: was it catchable, thrown away, contested, dropped
+                        if fr.get('is_catchable_ball') in ('TRUE', 'FALSE'): e['cth'] = int(fr['is_catchable_ball'] == 'TRUE')
+                        if fr.get('is_throw_away') == 'TRUE': e['ta'] = 1
+                        if fr.get('is_contested_ball') == 'TRUE': e['cb'] = 1
+                        if fr.get('is_drop') == 'TRUE' and e.get('comp') == 0: e['dr'] = 1
+                    if e.get('comp') == 0 and re.search(r'\bdropped\b', r['desc'] or '', re.I): e['dr'] = 1
                     if num(r['cp']) is not None: e['cp'] = round(num(r['cp']), 2)   # the model's completion probability: how tight the window was
                     if num(r['xyac_mean_yardage']) is not None: e['xyac'] = round(num(r['xyac_mean_yardage']), 1)
                     if r['pass_defense_1_player_id'] and e.get('comp') == 0: e['pd'] = [g2s.get(r['pass_defense_1_player_id'], '') or '', r['pass_defense_1_player_name']]
@@ -212,8 +221,20 @@ def main():
                     if pa['defenders_in_box']: e['box'] = ival(pa['defenders_in_box'])
                     if pa['route']: e['rt'] = pa['route']
                     if pa['time_to_throw']: e['ttt'] = round(num(pa['time_to_throw']) or 0, 1)
+            ds = r['desc'] or ''
+            if e['t'] in ('pass', 'run') and (e.get('comp') or e['t'] == 'run'):
+                if re.search(r'\b(pushed|tackled|forced|shoved) ob\b|out of bounds', ds, re.I): e['ob'] = 1   # shoved out of bounds at the sideline
+                elif re.search(r'\bran ob\b|\bsteps? ob\b', ds, re.I): e['ob'] = 2   # ran out of bounds himself
             if st: e['st'] = st
             plays.append(e)
+        for (pg, ptm, pn), nd in pfrd.items():   # a receiver PFR credits with more drops than FTN flagged: spread the rest over his incompletions that were catchable, not thrown away and not broken up, the most catchable first
+            if pg != gid: continue
+            pp = pn.split(); rid = sid('', (pp[0][0] + ''.join(pp[1:])) if pp else '', ptm)
+            if not rid: continue
+            mine = [x for x in plays if x.get('t') == 'pass' and x.get('comp') == 0 and (x.get('rc') or [''])[0] == rid]
+            rem = nd - sum(1 for x in mine if x.get('dr'))
+            cand = sorted([x for x in mine if not x.get('dr') and not x.get('pd') and not x.get('ta') and x.get('cth') != 0], key=lambda x: -(x.get('cp') or 0))
+            for x in cand[:max(0, rem)]: x['dr'] = 1; x['drx'] = 1
         prev = [0, 0]   # points this play put on the board (the defense is the other team and the page works the score before each snap out from the one before it)
         for e in plays: e['pts'] = (e['sc1'][0] - prev[0]) + (e['sc1'][1] - prev[1]); prev = e['sc1']
         json.dump({'id': gid, 'w': wk, 'ho': ho, 'aw': aw, 'wx': wxo, 'plays': plays}, open(os.path.join(OUT, gid + '.json'), 'w'), separators=(',', ':'))
