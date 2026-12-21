@@ -10,7 +10,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--cream); font-family: var(--cond); -webkit-tap-highlight-color: transparent; }
   body { min-height: 100dvh; display: flex; justify-content: center; }
-  .app { width: min(100vw, 560px); padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 24px); display: flex; flex-direction: column; gap: 10px; }
+  .app { width: min(100vw, 780px); padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 24px); display: flex; flex-direction: column; gap: 10px; }
   a { color: var(--gold); text-decoration: none; font-weight: 700; }
   button { font: inherit; color: inherit; cursor: pointer; }
   button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -58,6 +58,15 @@
   .row .f span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--win); }
   .row .f span.n { color: var(--bad); }
   .row .f small { display: block; font-weight: 600; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #main:not([hidden]) { display: flex; flex-direction: column; gap: 10px; }
+  @media (min-width: 980px) {
+    .app { width: min(98vw, 1600px); padding-top: 14px; }
+    #main:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-areas: "sb sb" "vid side" "cap side" "ctl side"; grid-template-rows: auto auto auto 1fr; column-gap: 16px; align-items: start; }
+    #sb { grid-area: sb; } #vid { grid-area: vid; } #cap { grid-area: cap; } .ctl { grid-area: ctl; } #side { grid-area: side; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+    .list { max-height: calc(100dvh - 330px); min-height: 300px; }
+    .sb .tm { font-size: 1.3rem; } .sb .tm b { font-size: 2.2rem; } .sb .mid strong { font-size: 1.15rem; } .sb .mid { font-size: .9rem; }
+    .cap { font-size: 1rem; }
+  }
   .msg { text-align: center; color: var(--dim); padding: 30px 10px; }
   .note { color: var(--dim); font-size: .72rem; line-height: 1.4; }
 </style></head>
@@ -71,13 +80,13 @@
       <button id="prev" aria-label="Previous play">&#9664;&#9664;</button><button id="pp" class="p" aria-label="Pause">&#10074;&#10074;</button><button id="next" aria-label="Next play">&#9654;&#9654;</button>
       <div class="sp" id="sp"><button data-s="1" class="on">1&times;</button><button data-s="2">2&times;</button><button data-s="4">4&times;</button></div>
     </div>
-    <div class="filters">
+    <div id="side"><div class="filters">
       <div class="chips" id="fl"></div>
       <div class="sub" id="bsub"><span>Big in terms of</span></div>
       <div class="cnt" id="cnt"></div>
     </div>
     <div class="list" id="list" role="list"></div>
-    <p class="note">Every snap of the game, staged from the real play-by-play: the same pixel replay as the matchup recap. Plays the replay can&rsquo;t stage yet (incompletions, punts, kickoffs, penalties&hellip;) are shown on a quick field slate. Fantasy points use this league&rsquo;s scoring.</p>
+    <p class="note">Every snap of the game, staged from the real play-by-play: the same pixel replay as the matchup recap. Plays the replay doesn&rsquo;t stage (punts, kickoffs, penalties, kneels&hellip;) are shown on a quick field slate. Fantasy points use this league&rsquo;s scoring.</p></div>
   </div>
   <div class="msg" id="msg">Loading the game&hellip;</div>
 </div>
@@ -185,10 +194,12 @@
   function labelOf(p) {
     var y = Math.max(1, p.y || 1), T = p.td ? 'TD ' : '';
     if (p.t === 'pass' && p.comp) return y + ' yd ' + T + 'catch';
+    if (p.t === 'pass' && p.comp === 0 && p.rc && (p.rc[0] || p.rc[1])) return Math.max(2, p.ay || 8) + ' yd incomplete pass';
     if (p.t === 'run') return p.dtd ? (Math.max(1, p.ry || 20)) + ' yd fumble return TD' : p.fl && !p.td ? y + ' yd run fumble' : y + ' yd ' + T + 'run';
     if (p.t === 'sack') return p.safe ? 'safety' : 'sack';
     if (p.t === 'int') return p.td ? Math.max(5, p.ry || 20) + ' yd interception return TD' : 'interception';
     if (p.t === 'fg' && !p.blk) return Math.max(18, p.y || 35) + ' yd field goal' + (p.made ? '' : ' missed');
+    if (p.t === 'xp' && p.kk && p.kk[0]) return '33 yd field goal' + (p.made ? '' : ' missed');   // an extra point is a short field goal
     if (p.t === 'punt' && p.td && p.ry) return p.ry + ' yd punt return TD';
     if (p.t === 'ko' && p.td && p.ry) return p.ry + ' yd kick return TD';
     if (p.t === '2pt' && p.good) return p.p ? '2-pt pass' : '2-pt run';
@@ -206,7 +217,15 @@
     (p.tk || []).forEach(function (x, i) { if (x[0] || x[1]) ppl['tk' + (i ? 2 : '')] = who(x[0], x[1]); });
     var hud = { force: true, wx: null, real: real, ppl: ppl, ids: { main: main, mate: mate }, matePos: p.t === 'pass' ? 'QB' : '', pos: PPOS[main] || '', l: G.aw + ' ' + '@' + ' ' + G.ho, r: 'Q' + p.q + ' ' + String(p.c || '').replace(/^0/, ''), who: '', col: kit(p.o).sock,
       nm: nameOf(main, ''), cap: short(p).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim().slice(0, 70) };
+    var big = p.td || p.t === 'int' || p.fl || p.t === 'fg';   // the play summary card after a touchdown, a turnover or a field goal
+    if (big) {
+      var ename = p.t === 'fg' ? (p.kk || [])[1] : p.t === 'int' ? (p.td ? (p.ip || [])[1] : p.qn) : p.t === 'pass' ? (p.rc || [])[1] : p.t === 'run' ? (p.ru || [])[1] : (p.rt || [])[1] || '', eid = p.t === 'fg' ? (p.kk || [])[0] : p.t === 'int' ? (p.td ? (p.ip || [])[0] : p.qb) : main;
+      var epl = p.fp && p.fp[eid], elab = p.t === 'fg' ? (p.made ? p.y + ' yd field goal' : p.y + ' yd field goal no good') : p.t === 'int' ? (p.td ? (p.ry || 0) + ' yd pick six' : 'interception') : p.fl ? 'fumble lost' : (p.y || 0) + ' yd ' + (p.t === 'pass' ? 'catch' : p.t === 'run' ? 'run' : 'return');
+      hud.endc = { who: p.o + '  Q' + p.q + ' ' + String(p.c || '').replace(/^0/, ''), col: kit(p.t === 'int' && p.td ? p.d : p.o).sock, name: String(ename || nameOf(eid, '')).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim() || p.o, lab: elab, td: !!p.td && p.t !== 'fg', link: p.td && p.t === 'pass' && p.qn ? 'from ' + p.qn : p.t === 'int' && !p.td && (p.ip || [])[1] ? 'picked off by ' + (p.ip || [])[1] : '',
+        pts: epl != null ? (epl >= 0 ? '+' : '-') + f1(Math.abs(epl)) + ' FPTS' : p.pts ? '+' + p.pts + ' PTS' : p.t === 'int' || p.fl ? 'TURNOVER' : 'NO GOOD', neg: epl != null ? epl < 0 : !p.pts, cum: '', photo: eid ? (eid.length <= 3 ? 'https://sleepercdn.com/images/team_logos/nfl/' + eid.toLowerCase() + '.png' : 'https://sleepercdn.com/content/nfl/players/thumb/' + eid + '.jpg') : '', def: !!eid && eid.length <= 3, pos: PPOS[eid] || (p.t === 'fg' ? 'K' : '') };
+    }
     var sc = DTFRetro.scene(lab, offT, defT, false, hud, p.i * 7919 + 13);
+    if (sc && big) sc.endCard = true;
     if (sc) { sc.tempo = speed; }
     return sc;
   }
@@ -260,7 +279,7 @@
     $('cap').innerHTML = '<b>' + tag(p) + '</b> · Q' + p.q + ' ' + esc(String(p.c).replace(/^0/, '')) + (dnd(p) ? ' · ' + dnd(p) : '') + ' · ' + esc(p.o) + ' ball' + '<br>' + esc(short(p)) + (skip > 0 && j ? '<small>' + skip + ' play' + (skip > 1 ? 's' : '') + ' skipped since the last one</small>' : '');
     curScene = sc; tstart = performance.now(); var scoreAt = 0;
     if (sc) {
-      sc.tempo = speed; stopPlay = DTFRetro.play(cv, sc, function () { return paused; }); tdur = (sc.end || 4) / speed + 1.1; scoreAt = ((sc.scoreT != null ? sc.scoreT : sc.end * .6) / speed);
+      sc.tempo = speed; stopPlay = DTFRetro.play(cv, sc, function () { return paused; }); tdur = (sc.end || 4) / speed + (sc.endCard ? 2.6 : 1.1); scoreAt = ((sc.scoreT != null ? sc.scoreT : sc.end * .6) / speed);
     } else {
       tdur = 2.6 / speed; var t0 = performance.now(), acc = 0, last = t0;
       var draw = function () { var now = performance.now(); if (!paused) acc += (now - last) / 1000 * speed; last = now; slate(g, p, Math.min(acc, 2.6), 2.6); };
@@ -277,7 +296,7 @@
   function toggle(force) { paused = force != null ? force : !paused; $('vid').classList.toggle('paused', paused); $('pp').innerHTML = paused ? '&#9654;' : '&#10074;&#10074;'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
 
   function start() {
-    $('msg').hidden = true; $('main').hidden = false; $('main').style.display = 'flex'; $('main').style.flexDirection = 'column'; $('main').style.gap = '10px';
+    $('msg').hidden = true; $('main').hidden = false; 
     $('ttl').textContent = G.aw + ' @ ' + G.ho + ' · Week ' + G.w; document.title = G.aw + ' @ ' + G.ho + ' replay';
     refilter(); if (shown.length) { board(shown[0], false); playAt(0); } else { filter = 'big'; refilter(); if (shown.length) playAt(0); }
     $('pp').onclick = function () { toggle(); };
