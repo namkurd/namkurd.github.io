@@ -1214,13 +1214,13 @@
     g.fillRect(X(0), Y(0) - 2, X(120) - X(0), 2); g.fillRect(X(0), Y(53.3), X(120) - X(0), 2); g.fillRect(X(0) - 1, Y(0), 2, Y(53.3) - Y(0)); g.fillRect(X(120) - 1, Y(0), 2, Y(53.3) - Y(0));
     for (yd = 10; yd <= 110; yd += 5) g.fillRect(X(yd), Y(0), yd % 10 ? 1 : 2, Y(53.3) - Y(0));
     for (yd = 11; yd < 110; yd++) if (yd % 5) [[0.5, 2], [23.3, 3], [29.4, 3], [52.5, 2]].forEach(function (h) { g.fillRect(X(yd), Y(h[0]), 1, h[1]); });
-    [35, 85].forEach(function (q) {   // the quarter-field logos sit on each side of the field at the 25s, between the numbers and the hash marks, not down the middle
-      var L = S.home && LOGOS[S.home];
-      if (L && L.ok) { var im = chunky(L, 15, 2); g.globalAlpha = .55; [15.5, 37.8].forEach(function (yy) { g.drawImage(im, X(q) - im.width / 2, Y(yy) - im.height / 2); }); g.globalAlpha = 1; }
-      var TR = S.hud && S.hud.po && trophy(function () { S.fieldImg = null; }); if (TR && TR.ok) {   // playoffs: the DTF club trophy down the middle of the field at each 25
-        if (!TR.big) { var tc2 = document.createElement('canvas'); tc2.width = 12; tc2.height = 23; tc2.getContext('2d').drawImage(TR.img, 0, 0, 12, 23); var up = document.createElement('canvas'); up.width = 36; up.height = 69; var ug = up.getContext('2d'); ug.imageSmoothingEnabled = false; ug.drawImage(tc2, 0, 0, 36, 69); TR.big = up; }
-        g.globalAlpha = .9; g.drawImage(TR.big, X(q) - TR.big.width / 2, Y(26.65) - TR.big.height / 2); g.globalAlpha = 1;
-      }
+    [35, 85].forEach(function (q) {   // the quarter-field logos sit on each side of the field at the 25s, between the numbers and the hash marks, not down the middle; in the playoffs the DTF club trophy is that logo
+      var L = S.home && LOGOS[S.home], TR = S.hud && S.hud.po && trophy(function () { S.fieldImg = null; });
+      if (S.hud && S.hud.po) { if (TR && TR.ok) {
+        if (!TR.big) { var tc2 = document.createElement('canvas'); tc2.width = 9; tc2.height = 17; tc2.getContext('2d').drawImage(TR.img, 0, 0, 9, 17); var up = document.createElement('canvas'); up.width = 27; up.height = 51; var ug = up.getContext('2d'); ug.imageSmoothingEnabled = false; ug.drawImage(tc2, 0, 0, 27, 51); TR.big = up; }
+        g.globalAlpha = .8; [15.5, 37.8].forEach(function (yy) { g.drawImage(TR.big, X(q) - TR.big.width / 2, Y(yy) - TR.big.height / 2); }); g.globalAlpha = 1;
+      } }
+      else if (L && L.ok) { var im = chunky(L, 15, 2); g.globalAlpha = .55; [15.5, 37.8].forEach(function (yy) { g.drawImage(im, X(q) - im.width / 2, Y(yy) - im.height / 2); }); g.globalAlpha = 1; }
     });
     if (SNOW) {   // snow: lumpy white drifts over the turf, thicker toward the sidelines, grey where they overhang
       var sl = blobLayer(fw, fh, 5, 22, .6, function (n, top, bot) { return bot ? [196, 208, 228, 255] : top ? [255, 255, 255, 255] : n > .74 ? [250, 252, 255, 255] : [236, 242, 252, 255]; });
