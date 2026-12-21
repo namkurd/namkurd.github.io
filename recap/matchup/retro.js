@@ -522,8 +522,11 @@
       var caves = RB() < (RL && RL.bl != null ? (RL.bl >= 2 ? .6 : RL.bl === 1 ? .35 : .12) : (TDF.press != null ? clamp(TDF.press * 1.6, .12, .65) : .4)) * (playAct ? .8 : 1);   // the pocket caves in
       var pocket = caves ? 'flush' : br('pocket', [['sit', 3], ['climb', 2], ['slide', 2]]), qfwd = pocket === 'climb' ? 1.6 : 0, qlat = pocket === 'slide' ? pickb([-2.2, 2.2]) : pocket === 'flush' ? pickb([-1.8, 1.8]) : 0;
       var qdt = Math.min(tt - 0.2, playAct ? .82 : air <= 6 ? .36 : air >= 20 ? .68 : .5), qb = A(true, [[0, qx, 26.5]].concat(playAct ? [[0.38, shot ? qx - 0.3 : los - 3.7, 26.5]] : []).concat([[qdt, qd, 26.5], [tt, qd + qfwd, 26.5 + qlat], [te, qd + qfwd, 26.5 + qlat]]), K.qb && !ourIsDef, 'qb'); qb.role = K.qb ? 'main' : 'mate';
-      if (playAct && algn === 'back') playAct = false;   // the back is the receiver: nobody is left to fake to
-      if (playAct) { var fsd = pick([-1, 1]), fk = A(true, shot ? [[0, qx, 26.5 + 2.7 * fsd], [0.3, qx + 0.6, 26.5 + 0.9 * fsd], [0.65, los - 0.5, 26.5 - 0.6 * fsd], [1.5, los + 3, 26.5 - 3 * fsd]] : [[0, los - 6.5, 26.5], [0.3, los - 4.2, 26.5 + 0.9 * fsd], [0.65, los - 0.5, 26.5 + 1.4 * fsd], [1.5, los + 3, 26.5 + 4 * fsd]], false, 'rb'); S.pa = true; P(qb, 0.1, 0.52, 'hand'); P(fk, 0.16, 0.5, 'mesh'); P(qb, 0.52, 0.78, 'back'); }   // play action: the same mesh as a handoff, the ball stays in the quarterback's belly, he rips it out and drops; the back rides past his hip where the mesh would be and carries the fake into the line
+      var rbFake = playAct && algn === 'back' && tc > 1.25 && rt !== 'screen';   // the back is the receiver: he is the one who fakes the handoff, then slips out of the backfield for the pass
+      if (playAct && algn === 'back' && !rbFake) playAct = false;
+      var fsd = rbFake ? (ws < 26.5 ? -1 : 1) : pick([-1, 1]);
+      if (rbFake) { S.pa = true; P(qb, 0.1, 0.52, 'hand'); P(qb, 0.52, 0.78, 'back'); }
+      else if (playAct) { var fk = A(true, shot ? [[0, qx, 26.5 + 2.7 * fsd], [0.3, qx + 0.6, 26.5 + 0.9 * fsd], [0.65, los - 0.5, 26.5 - 0.6 * fsd], [1.5, los + 3, 26.5 - 3 * fsd]] : [[0, los - 6.5, 26.5], [0.3, los - 4.2, 26.5 + 0.9 * fsd], [0.65, los - 0.5, 26.5 + 1.4 * fsd], [1.5, los + 3, 26.5 + 4 * fsd]], false, 'rb'); S.pa = true; P(qb, 0.1, 0.52, 'hand'); P(fk, 0.16, 0.5, 'mesh'); P(qb, 0.52, 0.78, 'back'); var pf = at(fk.p, 0.34); imp('fake', 0.34, pf.x, pf.y, [fk]); }   // play action: the same mesh as a handoff, the ball stays in the quarterback's belly, he rips it out and drops; the back rides past his hip where the mesh would be and carries the fake into the line
       var wbuild = function (jb, rs) {
         var sf = { slant: .3, flat: .1, angle: .3, out: .7, curl: .9, dig: .65, post: .6, cross: .2, corner: .75, wheel: .35, go: .97 }[rt]; if (sf == null) sf = .6;
         var sx0 = Math.max(depthOf + 2, los + 1), sxs = sx0 + (cx - sx0) * sf, ts = 0.25 + (tc - 0.25) * .6, sys = ws + (rel === 'in' ? inw * 1.6 : rel === 'out' ? -inw * 1.6 : 0) * (1 - 0.3 * sf) * rs;
@@ -547,7 +550,9 @@
         if (te - tc > 0.9 && (yacm !== 'up' || yacY >= 9)) { var tcut = tc + (te - tc) * .5, dyE = ey - cy; wpath.push([tcut, cx + (endX - cx) * .42, cy + dyE * .3], [tcut + (te - tc) * .12, cx + (endX - cx) * .55, cy + dyE * .55]); }   // one smooth drift toward where he finishes, not a zig-zag
       }
       wpath.push([te, endX, ey]);
+      if (rbFake) wpath = [[0, depthOf, ws], [0.34, shot ? qx + 0.5 : los - 4.2, 26.5 + 0.9 * fsd], [0.64, los - 0.8, 26.5 + 1.3 * fsd], [Math.min(1.0, tc - 0.35), los + 1, ws + (ws - 26.5) * .9]].concat(wpath.filter(function (pt) { return pt[0] > Math.min(1.0, tc - 0.35) + 0.05; }));   // rides the mesh into the line, then breaks out
       var wr = A(true, wpath, !K.qb && !ourIsDef, posMap[rpos] || 'wr'); wr.role = K.qb ? 'mate' : 'main';
+      if (rbFake) { P(wr, 0.16, 0.5, 'mesh'); var pfw = at(wr.p, 0.34); imp('fake', 0.34, pfw.x, pfw.y, [wr]); }
       S.react = tt; var cw = { slant: { mesh: 2, stick: 1.5, smash: 1 }, flat: { stick: 2, flood: 1.5 }, screen: { screen: 1 }, out: { smash: 2, flood: 1.5 }, curl: { smash: 2, spacing: 1.5 }, dig: { levels: 2, dagger: 1.5, mesh: 1 }, post: { dagger: 2, postwheel: 1.5, verticals: 1 }, go: { verticals: 2, flood: 1.2, smash: 1 }, cross: { mesh: 2, levels: 1.5 }, corner: { smash: 2, flood: 1.5 }, wheel: { postwheel: 2, flood: 1.5 }, angle: { stick: 2, spacing: 1.5 } }[rt] || { spacing: 1 };   // the concept leans on the depth of the catch: quick game, intermediate, deep shots
       var tier = air <= 5 ? { stick: 3, mesh: 2, curlflat: 2, snag: 2, spacing: 1.5, screen: rt === 'screen' ? 3 : .2 } : air <= 13 ? { smash: 2, curlflat: 2, snag: 2, levels: 1.5, drive: 2, whipc: 1.2, spacing: 1 } : air <= 24 ? { dagger: 2, levels: 1.5, yankee: 2, drive: 1.5, sail: 2 } : { verticals: 3, postwheel: 2, yankee: 2, sail: 2, flood: 1.5 };
       Object.keys(tier).forEach(function (kc) { cw[kc] = (cw[kc] || .3) * tier[kc]; }); S.concept = wpick(R, cw); if (bk) S.concept = bk.p.concept;   // the other receivers run the Madden play's concept
@@ -580,6 +585,7 @@
         } else if (wpath[2] && wpath[2][0] + 0.1 < tc - 0.3) { var tp9 = wpath[2][0] + 0.1; P(cb1, 0.3, tp9, 'back', -1); P(cb1, tp9, tp9 + 0.13, 'plant', -1); }
       }
       if (y - air >= 6) S.evade = { a: wr, t0: tc + 0.15, t1: te - 0.3 };
+      var pcw = at(wpath, tc); imp('get', tc, pcw.x, pcw.y, [wr]);
       S.ball = { hold: [[0, tt, qb], [tc, 99, wr]], fly: [[tt, tc, arcFor(tc - tt, rt === 'screen' || air >= 18 && /^(go|corner|wheel|post)$/.test(rt) ? 1.3 : 1), null, null, RELEASE, HELD]] };
       S.down = K.td ? null : { a: wr, t: te }; if (!K.td) wrap(wr, te, y >= 12);
       var yacN = Math.max(0, y - Math.round(air)); if (air >= 2 && te - tc > 0.45 && !K.two) S.texts.push({ t: tc + 0.05, s: Math.round(air) + ' YD IN THE AIR', big: true, until: Math.min(te - 0.05, tc + 1.5) });   // where the catch is made: the air yards, then what he adds after it
@@ -670,6 +676,7 @@
       if (te2 > 1.3 && rd !== 'press') jog(rb, 0.7, Math.min(te2 - 0.25, 1.5), away * (rd === 'bounce' ? 3.2 : 2.6));
       if (!sneak) S.evade = { a: rb, t1: te2 - 0.3 };   // the move is picked after the pursuit is simulated, where he actually meets a defender
       S.ball = wb ? { hold: wb.hold, fly: wb.fly } : q2 ? { hold: [[0, 0.26, q2], [0.44, 99, rb]], fly: [[0.26, 0.44, 0.35, null, null, HELD - 0.4, HELD - 0.4]] } : { hold: [[0, 99, rb]], fly: [] };
+      if (q2) { var hh = S.ball.hold.filter(function (h) { return h[2] === rb; })[0]; if (hh) { var hp0 = at(rb.p, hh[0]); imp('get', hh[0], hp0.x, hp0.y, [rb]); } }   // the ball is his: a flash and a glow so it is clear who the runner is
       if (wb) { P(q2, wb.qp[0], wb.qp[1], 'hand'); if (wb.rp) P(rb, wb.rp[0], wb.rp[1], 'mesh'); }   // the exchange on the move
       else if (q2) { P(q2, 0.1, 0.52, 'hand'); P(rb, 0.16, 0.5, 'mesh'); }   // the mesh: the quarterback rides the ball into the back's belly, the back closes his arms over it
       S.down = K.td ? null : { a: rb, t: te2 }; if (!K.td) wrap(rb, te2, y2 >= 8);
@@ -717,7 +724,7 @@
       line(los3, 0.9, false, rs < 26 ? 44 : 9, false, { skip: 'wide', concept: bk3 ? bk3.p.concept : null });
       var pick3 = takeDef('db', rs, function (x, y0) { return [[0, x, y0], [tc3, cx3 - 0.4, rs + 2.6 * ds], [tc3 + 0.42, cx3 - 2.4, rs + 0.6 * ds], [te3, back, rs - 2 * ds]]; }); pick3.hl = !!ourIsDef; pick3.role = 'main';   // after the catch he gathers it in, turns and gets upfield (no burst sideways out of it)
       takeDef('sf', 33, function (x, y0) { return [[0, x, y0], [te3, back + 5, 21]]; });
-      P(q3, tt3 - 0.15, tt3 + 0.3, 'throw'); if (R() >= 0) P(pick3, tc3 - 0.18, tc3 + 0.12, 'catch'); var pq3 = at(pick3.p, tc3); imp('int', tc3, pq3.x, pq3.y, [pick3]);
+      P(q3, tt3 - 0.15, tt3 + 0.3, 'throw'); if (R() >= 0) P(pick3, tc3 - 0.18, tc3 + 0.12, 'catch'); var pq3 = at(pick3.p, tc3); imp('int', tc3, pq3.x, pq3.y, [pick3]); imp('aura', tc3 + 0.1, pq3.x, pq3.y, [pick3]);
       var tip = R() < .35;   // a tipped ball: it bounces off the receiver's hands and the corner dives for it
       if (tip) {
         var rx = cx3 + 0.2, ry = rs + 2 * ds, tp = tt3 + (tc3 - tt3) * .82;
@@ -1780,6 +1787,18 @@
       } else if (e.k === 'stiff') {
         var ks = dt / 0.22; if (ks < 0 || ks > 1) return; var sd = (X(e.x + 1) - X(e.x)) > 0 ? 1 : -1;
         for (var l = 0; l < 5; l++) { var al = (l - 2) * .38, l0 = 3 + ks * 4, l1 = l0 + 4 - ks * 2; for (var u = l0; u < l1; u++) px(cx + sd * Math.cos(al) * u, cy - 1 + Math.sin(al) * u, ks < .5 ? '#ffffff' : '#ffd23f'); }   // strike lines off the palm
+      } else if (e.k === 'get' || e.k === 'aura' || e.k === 'fake') {   // the ball reaches a man (a glow and a ring that follow him), or a back who only fakes it (a dashed grey ring and a question mark)
+        var fake = e.k === 'fake', dur = fake ? 0.95 : 1.25; if (dt < 0 || dt > dur || !a0) return;
+        var pp = where(S, a0, t), fx = Math.round(X(pp.x)), fy2 = Math.round(Y(pp.y)), kg = dt / dur, fade = kg < .6 ? 1 : 1 - (kg - .6) / .4, gc = fake ? '#9fb4d8' : '#ffd23f';
+        g.globalAlpha = (fake ? .22 : .38) * fade; g.fillStyle = gc;   // the glow round his body, built row by row so it stays pixel-hard
+        for (var gy = -24; gy <= 1; gy++) { var hw = Math.round(8 * Math.sqrt(Math.max(0, 1 - Math.pow((gy + 11.5) / 13.5, 2)))); g.fillRect(fx - hw, fy2 + gy, hw * 2 + 1, 1); }
+        g.globalAlpha = fade;
+        var rr = fake ? 12 + Math.sin(kg * 12) * 1 : 11 + Math.min(1, dt / 0.25) * 5 + Math.sin(kg * 9) * .8, nr = 56;
+        for (var ri = 0; ri < nr; ri++) { if (fake && ri % 4 > 1) continue; var ar2 = ri / nr * Math.PI * 2; px(fx + Math.cos(ar2) * rr, fy2 - 1 + Math.sin(ar2) * rr * 0.4, ri % 2 && !fake ? '#ffffff' : gc); px(fx + Math.cos(ar2) * (rr - 1), fy2 - 1 + Math.sin(ar2) * (rr - 1) * 0.4, gc); }
+        if (!fake && dt < 0.3) star(fx, fy2 - 13, 7, 3 + dt * 10, 7 + dt * 24, dt * 1.2, '#ffffff', '#ffd23f');   // a pop where the ball lands in his hands
+        if (!fake && dt >= 0.2 && dt < 0.9) { var ay2 = fy2 - 33 - Math.round(Math.abs(Math.sin(dt * 9)) * 2); g.fillStyle = '#ffd23f'; g.fillRect(fx - 3, ay2, 7, 1); g.fillRect(fx - 2, ay2 + 1, 5, 1); g.fillRect(fx - 1, ay2 + 2, 3, 1); g.fillRect(fx, ay2 + 3, 1, 1); }   // and the arrow comes in over him
+        if (fake && dt < 0.8) { var by2 = fy2 - 36 - Math.round(Math.sin(dt * 10)); g.fillStyle = '#10131c'; g.fillRect(fx - 6, by2 - 1, 13, 12); g.fillStyle = '#ffffff'; g.fillRect(fx - 5, by2, 11, 10); g.fillRect(fx - 1, by2 + 10, 3, 2); [' ### ', '#   #', '    #', '   # ', '  #  ', '     ', '  #  '].forEach(function (rw, ry) { for (var rx = 0; rx < 5; rx++) if (rw.charAt(rx) === '#') { g.fillStyle = '#10131c'; g.fillRect(fx - 3 + rx * 1, by2 + 1 + ry, 1, 1); } }); text(g, 'FAKE', fx - 12, by2 - 10, 1, '#9fd0ff', false, true); }
+        g.globalAlpha = 1;
       } else if (e.k === 'juke' || e.k === 'spin') {
         var kj = dt / 0.45; if (kj < 0 || kj > 1) return; var fy = Y(e.y);
         if (e.k === 'juke') {
@@ -1997,7 +2016,7 @@
 
   // time dilation: hit-stop on a collision (the game all but freezes for a few frames so the hit lands), a slow beat through a juke or spin
   // so the eye can follow the cut, on top of the play's own slow motion. [scene seconds affected, speed]
-  var HSTOP = { int: [0.05, 0.14], fum: [0.05, 0.14], truck: [0.05, 0.12], stiff: [0.03, 0.22], juke: [0.22, 0.45], spin: [0.16, 0.5] };
+  var HSTOP = { get: [0.1, 0.2], fake: [0.2, 0.3], int: [0.05, 0.14], fum: [0.05, 0.14], truck: [0.05, 0.12], stiff: [0.03, 0.22], juke: [0.22, 0.45], spin: [0.16, 0.5] };
   function rateAt(S, t) {
     var f = S.slow && t >= S.slow.a && t < S.slow.b ? S.slow.f : 1;
     (S.imp || []).forEach(function (e) { var h = HSTOP[e.k]; if (h && t >= e.t && t < e.t + h[0]) f = Math.min(f, h[1]); });

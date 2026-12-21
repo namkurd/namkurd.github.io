@@ -62,9 +62,7 @@
    "cant_believe.mp3",
    "great_play.mp3"
   ],
-  "any": [
-   "3rd_down.mp3"
-  ],
+  "any": [],
   "goodGuy": [
    "great_guy.mp3"
   ],
@@ -83,6 +81,9 @@
   ],
   "runEffort": [
    "effort_run.mp3"
+  ],
+  "thirdDown": [
+   "3rd_down.mp3"
   ]
  }
 }
