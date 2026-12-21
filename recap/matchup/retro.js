@@ -627,7 +627,9 @@
       if (y - air >= 6 && yacm !== 'back' && br('sl', [['sl', 3], ['mid', 2]]) === 'sl') ey = cy < 26.5 ? clamp(cy * .4, K.td ? 8 : 4.5, 14) : clamp(53 - (53 - cy) * .4, K.td ? 39 : 39, K.td ? 45 : 48.5);   // open field with nobody in front: he bends to the sideline and runs it down
       if (RL && RL.ob && !K.td && !K.inc) ey = cy < 26.5 ? clamp(cy * .5, 2.4, 9) : clamp(53 - (53 - cy) * .5, 44, 50.6);   // he caught it and carried it out: toward the sideline he was already near
       var ad = Math.sqrt((cx - qd) * (cx - qd) + (cy - 26.5) * (cy - 26.5));
-      var qT = RL && RL.qttt ? clamp(RL.qttt / 2.7, .82, 1.25) : 1, tt = (1.0 + clamp(air, 0, 35) * 0.012) * qT, tc = tt + 0.3 + ad * 0.012 + Math.max(0, ad - 18) * 0.009, te = Math.min(5.6, tc + 0.3 + Math.max(0, y - air) * 0.058 * carryF + Math.abs(ey - cy) * (RL && RL.ob ? 0.115 : 0.03));
+      var qT = RL && RL.qttt ? clamp(RL.qttt / 2.7, .82, 1.25) : 1, tt = (1.0 + clamp(air, 0, 35) * 0.012) * qT, dlt = 0.3 + ad * 0.012 + Math.max(0, ad - 18) * 0.009;
+      if (rt !== 'screen') tt = Math.max(tt, 0.55 + 1.5 * dlt);   // the receiver's break comes at 60% of the way to the catch: the ball is not thrown until he has made it (a tenth of a second later)
+      var tc = tt + dlt, te = Math.min(5.6, tc + 0.3 + Math.max(0, y - air) * 0.058 * carryF + Math.abs(ey - cy) * (RL && RL.ob ? 0.115 : 0.03));
       if (K.inc) te = tc + 1.2;   // after the catch he runs at a believable speed (about 8 yards a second)
       var endX = K.td ? 112.5 : los + y;
       var caves = RB() < (RL && RL.bl != null ? (RL.bl >= 2 ? .6 : RL.bl === 1 ? .35 : .12) : (TDF.press != null ? clamp(TDF.press * 1.6, .12, .65) : .4)) * (playAct ? .8 : 1);   // the pocket caves in
@@ -1165,7 +1167,7 @@
     S.end = clamp(S.end, 2.6, 6.4);
     // real time: a play takes as long as an NFL play (a pre-snap phase, then the play developing at a believable pace), and the replay is
     // simply played back faster so it still fits the time it was given
-    var wall0 = S.end / (S.end > 3.2 ? Math.max(0.78, 1 - (S.end - 3.2) * 0.11) : 1), KK = S.posts ? 1.3 : 1.6, SNAP = S.posts ? 0.9 : 1.5;   // a short look at the formation, then the snap: the time goes to the play itself
+    var wall0 = S.end / (S.end > 3.2 ? Math.max(0.78, 1 - (S.end - 3.2) * 0.11) : 1), KK = S.posts ? 1.3 : 1.6, SNAP = S.posts ? 0.9 : 2.5;   // a short look at the formation, then the snap: the time goes to the play itself
     var tf = function (t) { return t >= 90 ? t : SNAP + t * KK; };
     S.actors.forEach(function (a) { var p0 = a.p[0], q = a.p.map(function (z) { return [tf(z[0]), z[1], z[2]]; }); a.p = [[0, p0[1], p0[2]]].concat(q); });
     S.poses.forEach(function (e) { e.t0 = tf(e.t0); e.t1 = tf(e.t1); });
@@ -1177,7 +1179,7 @@
     if (S.slow) { S.slow.a = tf(S.slow.a); S.slow.b = tf(S.slow.b); }
     (S.imp || []).forEach(function (e) { e.t = tf(e.t); });
     if (S.down) { S.down.t = tf(S.down.t); if (S.down.up) S.down.up = tf(S.down.up); } ['tdT', 'tkT', 'keyEnd', 'end'].forEach(function (k2) { if (S[k2] != null) S[k2] = tf(S[k2]); });
-    S.snap = SNAP; S.tempo = S.posts ? Math.max(1.25, S.end / (wall0 * 1.15)) * 0.7 : clamp(0.92 + (S.end - SNAP) * 0.03, 0.95, 1.15);   // close to real game speed: routes and the pocket have time to develop, long plays a touch quicker
+    S.snap = SNAP; S.tempo = S.posts ? Math.max(1.25, S.end / (wall0 * 1.15)) * 0.7 : clamp(0.92 + (S.end - SNAP) * 0.03, 0.95, 1.15) * 0.78;   // close to real game speed: routes and the pocket have time to develop, long plays a touch quicker
     if (S.presnap) S.presnap(SNAP);
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? Math.max(S.keyEnd || 0, S.texts.reduce(function (m, x) { return Math.max(m, x.t); }, 0)) : S.end * 0.6;   // when the fantasy score ticks up: the end of the play, never a mid-run call like TRUCKED!
     S.intro = 0;   // straight to the snap (no play-call board)

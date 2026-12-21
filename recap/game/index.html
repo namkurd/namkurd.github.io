@@ -186,7 +186,7 @@
   function nameOf(id, fb) { return PN[id] || (id && id.length <= 3 ? id + ' D/ST' : fb) || fb || ''; }
   function isBig(p) { return bigOn.fan && Math.abs(p.maxfp) >= BIGFP || bigOn.sco && p.sco || bigOn.gam && Math.abs(p.wpa) >= BIGWPA; }
   function pass(p) {
-    if (filter === 'all') return true; if (filter === 'me') return p.mine; if (filter === 'ros') return p.ros.length > 0; return isBig(p);
+    if (filter === 'all') return true; if (filter === 'sco') return !!p.sco; if (filter === 'me') return p.mine; if (filter === 'ros') return p.ros.length > 0; return isBig(p);
   }
   function refilter(keepId) {
     shown = plays.filter(pass); var ix = keepId != null ? shown.map(function (p) { return p.i; }).indexOf(keepId) : -1;
@@ -220,6 +220,7 @@
     var h = '';
     if (FOCUS) h += '<button class="chip' + (filter === 'me' ? ' on' : '') + '" data-f="me">' + esc(nameOf(FOCUS, 'My player')) + '</button>';
     h += '<button class="chip' + (filter === 'ros' ? ' on' : '') + '" data-f="ros">All rostered players</button>';
+    h += '<button class="chip' + (filter === 'sco' ? ' on' : '') + '" data-f="sco">Scoring plays</button>';
     h += '<button class="chip' + (filter === 'big' ? ' on' : '') + '" data-f="big">Big plays</button>';
     h += '<button class="chip' + (filter === 'all' ? ' on' : '') + '" data-f="all">All plays</button>';
     $('fl').innerHTML = h;
@@ -468,7 +469,7 @@
   function askWhat() {
     var opts = [];
     if (FOCUS) opts.push(['me', nameOf(FOCUS, 'My player')]);
-    opts.push(['ros', 'All rostered players'], ['big', 'Big plays'], ['all', 'All plays']);
+    opts.push(['ros', 'All rostered players'], ['sco', 'Scoring plays'], ['big', 'Big plays'], ['all', 'All plays']);
     var shownOpts = opts.map(function (o) { return [o[0], o[1], countFor(o[0])]; }).filter(function (o) { return o[2] > 0; });
     if (!shownOpts.length) { start2(); return; }
     $('pickl').innerHTML = shownOpts.map(function (o) { return '<button data-f="' + o[0] + '">' + esc(o[1]) + '<small>' + o[2] + ' play' + (o[2] === 1 ? '' : 's') + '</small></button>'; }).join('');
