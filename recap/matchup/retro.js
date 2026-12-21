@@ -1661,7 +1661,7 @@
     if (k === 'clear' && !wx.n && !wx.dome) { g.fillStyle = 'rgba(255,240,170,0.07)'; g.beginPath(); g.moveTo(W - 70, y0); g.lineTo(W - 30, y0); g.lineTo(W - 120, y1); g.lineTo(W - 190, y1); g.closePath(); g.fill(); }
     // a small tag with the conditions
     var tag = (wx.dome ? 'INDOORS' : (({ clear: wx.n ? 'CLEAR NIGHT' : 'SUNNY', cloud: 'OVERCAST', rain: 'RAIN', storm: 'STORM', snow: 'SNOW', fog: 'FOG' })[k] || '')) + (wx.t != null && !wx.dome ? ' ' + Math.round(wx.t * 9 / 5 + 32) + 'F' : '') + ((wx.w || 0) >= 20 && !wx.dome ? ' WIND ' + Math.round(wx.w * 0.621) : '') + (wx.turf ? '' : '');
-    if (tag) { var tw = tag.length * 6 + 4; g.fillStyle = '#0a0a12b0'; g.fillRect(3, y1 - 10, tw, 9); text(g, tag, 5, y1 - 8, 1, wx.dome ? '#ffd23f' : '#bfe0ff', false, true); }
+    if (tag) { var tw = tag.length * 6 + 4; var hw0 = S.hud && S.hud.sc ? 22 : 12; g.fillStyle = '#0a0a12b0'; g.fillRect(3, hw0 + 3, tw, 9); text(g, tag, 5, hw0 + 5, 1, wx.dome ? '#ffd23f' : '#bfe0ff', false, true); }   // top left, under the bar
   }
 
   // the football: pointed ends, white bands, a lace that rolls with the spin. Thrown balls follow their flight path, tight or wobbling by how good the throw was;
@@ -1920,9 +1920,9 @@
       for (var q = 0; q < 9; q++) { var an = q * 0.7 + 0.3, r = k * 4.2 * (0.6 + (q % 3) * 0.25); g.fillStyle = k < 0.5 ? '#e9e2c6' : '#c9bf9c'; g.fillRect(Math.round(X(e.x + Math.cos(an) * r)), Math.round(Y(e.y) - 4 - Math.abs(Math.sin(an)) * r * SY * 0.9), k < 0.6 ? 3 : 2, k < 0.6 ? 3 : 2); }
     });
     }
-    var oe = [S.tkT, S.down && S.down.t, S.tdT, S.scoreT].filter(function (v) { return typeof v === 'number' && v > (S.snap || 0); }).reduce(function (a, v) { return Math.min(a, v); }, S.end) + 0.35;   // it stays up through the play, until he is down or in
+    var oe = [S.tkT, S.down && S.down.t, S.tdT, S.scoreT].filter(function (v) { return typeof v === 'number' && v > (S.snap || 0); }).reduce(function (a, v) { return Math.min(a, v); }, S.end) + 0.35; oe = S.end + 0.3;   // the call stays up for the whole play (and its closing hold)
     var crY = H - 12 - 7;
-    if (t >= 0 && t < oe && (!S.posts || S.real)) {   // the situation, as a broadcast would put it: down and distance, the spot, the look
+    if (t >= 0 && t <= oe && (!S.posts || S.real)) {   // the situation, as a broadcast would put it: down and distance, the spot, the look
       var RLo = S.real, dd = '';
       if (RLo && RLo.dn) { var ON = ['', '1ST', '2ND', '3RD', '4TH'][RLo.dn], sp = RLo.ydl > 50 ? 'OWN ' + (100 - RLo.ydl) : RLo.ydl === 50 ? 'MIDFIELD' : 'OPP ' + RLo.ydl; dd = ON + ' & ' + (RLo.ydl <= RLo.tg ? 'GOAL' : RLo.tg) + ' - ' + sp; }
       var al = t > oe - 0.3 ? clamp((oe - t) / 0.3, 0, 1) : 1; g.globalAlpha = al;
