@@ -109,7 +109,16 @@
   if (typeof Image !== 'undefined') { HATL = new Image(); HATL.onload = function () { HATL.ok = true; HELMC = {}; }; HATL.src = '/recap/matchup/helmets.png'; }
   function helmetArt(tm, big) {
     var i = HORD.indexOf(tm); if (i < 0 || !HATL || !HATL.ok) return null;
-    var w = big ? 46 : 19, h = big ? 31 : 13, c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(HATL, i * 46, big ? 0 : 31, w, h, 0, 0, w, h); c.art = true; return c;
+    var w = big ? 46 : 19, h = big ? 31 : 13, c = document.createElement('canvas'); c.width = w; c.height = h; var cg = c.getContext('2d'); cg.drawImage(HATL, i * 46, big ? 0 : 31, w, h, 0, 0, w, h); c.art = true;
+    if (!big) {   // a head: the sheet's mask shrunk to 19 x 13 is a smear of dim blue-grey, so the shell is kept and the face guard is drawn again by hand, a crisp cage of bars the face shows through
+      cg.clearRect(12, 4, 7, 9);
+      var mk = TEAMH[tm] || '#d4d9e2', hi = shade(mk, lum(mk) > .35 ? .62 : 1.9), bar = function (x, y, n) { cg.fillStyle = mk; cg.fillRect(x, y, n, 1); };
+      cg.fillStyle = hi; cg.fillRect(11, 4, 1, 1);
+      bar(11, 5, 7); bar(12, 8, 6); bar(12, 11, 6); bar(11, 12, 2);   // the top rail off the shell, a middle bar, the chin bar
+      cg.fillStyle = mk; cg.fillRect(17, 5, 1, 7); cg.fillStyle = hi; cg.fillRect(17, 5, 1, 1); cg.fillRect(12, 5, 5, 1);   // the front bar, with the top rail catching the light
+      cg.fillStyle = mk; cg.fillRect(11, 9, 1, 3); cg.fillStyle = shade(mk, .6); cg.fillRect(12, 9, 1, 1);   // a post down to the jaw
+    }
+    return c;
   }
   function helmetCanvas(tm, big) {   // big: 34 x 24 for the banners; small: 17 x 12, a player's head. Both face right
     var key = tm + (big ? 'L' : 'S') + (TS ? '+' : '') + (HATL && HATL.ok ? 'A' : ''); if (HELMC[key]) return HELMC[key];
