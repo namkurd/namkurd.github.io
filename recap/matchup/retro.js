@@ -124,48 +124,9 @@
     }
     return c;
   }
-  // The big helmets, drawn to look like today's: a glossy modern shell (lit crown, shaded jaw, a stripe along the top), the team's real logo on the side, an ear
-  // button, and a wide cage of bars. Drawn as shapes at four times the size and sampled down, so every pixel is a clean flat colour; then inked.
-  function helmetModern(tm) {
-    var D = TEAMD[tm] || [HELM[tm] || colors(tm)[0], MOT.none, colors(tm)[1]], sh = D[0], st = D[4] && D[5] !== 'tiger' ? D[4] : null, mk = TEAMH[tm] || '#cfd4dc', dark = lum(sh) < .16;
-    if (lum(mk) < .2) mk = '#8a93a6';
-    var Z = 4, c = document.createElement('canvas'); c.width = 46 * Z; c.height = 31 * Z; var g = c.getContext('2d');
-    g.scale(Z, Z); g.imageSmoothingEnabled = false;
-    var shellPath = function () {
-      g.beginPath(); g.moveTo(4.5, 22.5); g.bezierCurveTo(0.5, 14, 7, 1.2, 21, 1.2); g.bezierCurveTo(32, 1.2, 38.5, 6.5, 36.5, 12.5);
-      g.lineTo(31, 15.5); g.lineTo(30.5, 19.5); g.lineTo(31.5, 25.5); g.quadraticCurveTo(28, 28, 20, 27.4); g.lineTo(9, 26); g.quadraticCurveTo(5.5, 25.2, 4.5, 22.5); g.closePath();
-    };
-    g.fillStyle = sh; shellPath(); g.fill();
-    g.save(); shellPath(); g.clip();
-    g.fillStyle = dark ? '#262c3c' : shade(sh, .74); g.beginPath(); g.moveTo(0, 20.5); g.lineTo(26, 21.5); g.quadraticCurveTo(33, 22, 33, 28); g.lineTo(0, 28); g.closePath(); g.fill();   // the jaw flap in shade
-    g.fillStyle = dark ? '#3c455a' : shade(sh, 1.42); g.beginPath(); g.ellipse(17, 6.5, 11, 2.4, -0.3, 0, Math.PI * 2); g.fill();   // the light along the crown
-    g.fillStyle = dark ? '#b4bdd0' : '#ffffff'; g.fillRect(9, 5, 4, 1); g.fillRect(13, 4, 3, 1); g.fillRect(8, 6, 1, 1);   // the glint
-    if (st) { g.fillStyle = st; for (var sx = 7; sx < 33; sx++) { var sy = 1.2 + 11.6 * (1 - Math.sqrt(Math.max(0, 1 - Math.pow((sx - 21) / 17.5, 2)))); g.fillRect(sx, Math.round(sy) + 1, 1, 2); } g.fillStyle = shade(st, 1.5); for (var sx2 = 9; sx2 < 30; sx2 += 2) { var sy2 = 1.2 + 11.6 * (1 - Math.sqrt(Math.max(0, 1 - Math.pow((sx2 - 21) / 17.5, 2)))); g.fillRect(sx2, Math.round(sy2) + 1, 1, 1); } }
-    // the team's logo on the side of the shell
-    var td = TS && TS[tm], bm = td && td.decal && td.decal.big, pal2 = td && td.pal;
-    if (bm) { for (var yy = 0; yy < bm.length; yy++) for (var xx = 0; xx < bm[yy].length; xx++) { var ch = bm[yy].charAt(xx); if (ch !== '.') { g.fillStyle = pal2['abcdefgh'.indexOf(ch)] || '#fff'; g.fillRect(13 + xx, 6 + yy + (st ? 1 : 0), 1, 1); } } }
-    g.restore();
-    // the ear, the face opening and the cage
-    g.fillStyle = '#0d1018'; g.fillRect(18, 17, 4, 5); g.fillRect(17, 18, 6, 3); g.fillStyle = shade(sh, dark ? 3 : 1.2); g.fillRect(19, 18, 2, 2); g.fillStyle = mk; g.fillRect(19, 19, 1, 1);   // ear hole with its button
-    g.fillStyle = '#17141e'; g.beginPath(); g.moveTo(36, 12.5); g.lineTo(44, 14); g.lineTo(44, 25); g.lineTo(34.5, 29); g.lineTo(31.5, 25.5); g.lineTo(30.5, 19.5); g.lineTo(31, 15.5); g.closePath(); g.fill();   // the dark of the face opening
-    var hi = shade(mk, 1.3), lo = shade(mk, .72);
-    for (var by = 0; by < 3; by++) { var yy2 = 16 + by * 4; g.fillStyle = mk; g.fillRect(31, yy2, 13, 1); g.fillStyle = lo; g.fillRect(31, yy2 + 1, 13, 1); }   // three bars, each with its shaded underside
-    g.fillStyle = mk; g.fillRect(43, 13, 1, 13); g.fillRect(38, 13, 1, 15); g.fillStyle = lo; g.fillRect(44, 14, 1, 11);   // the front bar and a post
-    g.fillStyle = hi; g.fillRect(34, 12, 10, 1); g.fillRect(36, 11, 4, 1);   // the top rail, catching the light
-    g.fillStyle = mk; g.fillRect(40, 26, 3, 1); g.fillRect(36, 27, 4, 1); g.fillRect(33, 28, 3, 1); g.fillStyle = lo; g.fillRect(37, 28, 3, 1); g.fillRect(34, 29, 3, 1);   // the chin bar curving back to the jaw
-    g.fillStyle = hi; g.fillRect(29, 24, 3, 2); g.fillStyle = '#0d1018'; g.fillRect(30, 25, 1, 1);   // the chin strap snap
-    // sample it down: flat pixels, no soft edges
-    var o = document.createElement('canvas'); o.width = 46; o.height = 31; var og = o.getContext('2d'), src = g.getImageData(0, 0, 46 * Z, 31 * Z).data, out = og.createImageData(46, 31), x, y;
-    for (y = 0; y < 31; y++) for (x = 0; x < 46; x++) { var si = ((y * Z + 2) * 46 * Z + (x * Z + 2)) * 4, di = (y * 46 + x) * 4; out.data[di] = src[si]; out.data[di + 1] = src[si + 1]; out.data[di + 2] = src[si + 2]; out.data[di + 3] = src[si + 3] > 127 ? 255 : 0; }
-    og.putImageData(out, 0, 0);
-    // the ink outline, round the outside only
-    var res = document.createElement('canvas'); res.width = 46; res.height = 31; var rg = res.getContext('2d'); rg.fillStyle = '#0d1018';
-    for (y = 0; y < 31; y++) for (x = 0; x < 46; x++) if (!out.data[(y * 46 + x) * 4 + 3]) { var nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { var xx2 = x + d[0], yy2 = y + d[1]; return xx2 >= 0 && yy2 >= 0 && xx2 < 46 && yy2 < 31 && out.data[(yy2 * 46 + xx2) * 4 + 3]; }); if (nb) rg.fillRect(x, y, 1, 1); }
-    rg.drawImage(o, 0, 0); res.art = true; res.modern = true; return res;
-  }
   function helmetCanvas(tm, big) {   // big: 34 x 24 for the banners; small: 17 x 12, a player's head. Both face right
     var key = tm + (big ? 'L' : 'S') + (TS ? '+' : '') + (HATL && HATL.ok ? 'A' : ''); if (HELMC[key]) return HELMC[key];
-    return HELMC[key] = big ? helmetModern(tm) : (helmetArt(tm, big) || helmetSmall(tm));
+    return HELMC[key] = helmetArt(tm, big) || (big ? helmetBig(tm) : helmetSmall(tm));
   }
   var helmetIcon = function (tm) { return helmetCanvas(tm, true); };
 
