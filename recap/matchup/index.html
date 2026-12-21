@@ -346,7 +346,10 @@
 
   var INREC = /[?&]embed=1/.test(location.search);   // inside the weekly recap: no chrome, no music of its own, starts at once, tells the recap when it is done
   if (INREC) document.documentElement.classList.add('emb');
-  var REEL = INREC && q('reel') === '1';   // the recap's "fastest two minutes": every game of the week, its biggest plays, one after another
+  var REEL = INREC && q('reel') === '1';
+  // how the viewer chose to watch it (the recap's chooser): video = real clips only; big = touchdowns, turnovers, 6+ point plays and big swings in your game and the
+  // week's top 5; scoring = every significant scoring play of your game and the top 10 (the default); all = every play that scored or swung your game, and the top 10
+  var TIERS = ['video', 'big', 'scoring', 'all'], TIER = TIERS.indexOf(q('tier')) >= 0 ? q('tier') : q('vo') === '1' ? 'video' : 'scoring';   // the recap's "fastest two minutes": every game of the week, its biggest plays, one after another
   if (REEL) document.documentElement.classList.add('reel');
   function tell(o) { if (INREC && window.parent !== window) { o.dtfMatchup = o.dtfMatchup || 1; try { window.parent.postMessage(o, location.origin); } catch (e) { /* not embedded */ } } }
   var WKL = '', league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = q('mode') === 'all' ? 'all' : 'big';
@@ -426,8 +429,12 @@
     A = teamOf(m.a.roster_id); B = teamOf(m.b.roster_id);
     A.ids = {}; B.ids = {}; (m.a.starters || []).forEach(function (p) { A.ids[p] = 1; }); (m.b.starters || []).forEach(function (p) { B.ids[p] = 1; });
     A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points;
-    build(); if (REEL) buildReel(id); drawCover(); drawBoard(0, 0); drawWorm();
-    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? seq.reduce(function (t, x) { return t + (x.reel && x.reel.card ? 11 : x.cap ? x.cap : 6); }, 0) : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
+    build();
+    if (REEL && q('est') === '1') {   // the recap's chooser asks how long each way of watching would take, before anything plays
+      var est = {}; TIERS.forEach(function (t) { buildReel(id, t); est[t] = reelSecs(); }); tell({ dtfMatchup: 'est', tiers: est }); return;
+    }
+    if (REEL) buildReel(id); drawCover(); drawBoard(0, 0); drawWorm();
+    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? (function () { var e = reelSecs(); return e.fixed + e.rr / (DTFRetro.speed ? DTFRetro.speed() : 1); })() : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
     var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
   }
   function build() {
@@ -736,6 +743,19 @@
     var ownerT = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, endc = { who: ownerT && ownerT.name || '', name: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), lab: p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s*\(([^)]+)\)/, ' by $1').replace(/\s+/g, ' ').trim(), td: /\bTD\b|touchdown/i.test(p.label), link: (tdWith(p) || '').replace(/[^A-Za-z0-9'\-. ]+/g, ' '), pts: sgn(p.pts).replace('\u2212', '-'), neg: p.pts < 0, cum: '', fb: p.cum != null ? (p.cum - p.pts).toFixed(1) : null, fa: p.cum != null ? p.cum.toFixed(1) : null, photo: shot(p.sid), def: def, pos: String((NM[p.sid] || [])[1] || '').toLowerCase(), wt: (PXB[p.sid] || [])[1] };   // the end-of-play card drawn in the game itself
     return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, po: week >= 15, wx: wxFor(g.game), real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', endc: endc, nm: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
+  // how long the reel will run: clips play at their own speed; a Rumble Replay runs its own length (squeezed to fit its slot in your game) at the replay speed.
+  // fixed = seconds that don't change with the speed (clips, cards), rr = Rumble Replay seconds at 1x
+  function reelSecs() {
+    var fx = 0, rr = 0, n = 0;
+    seq.forEach(function (x) {
+      if (x.reel && x.reel.card) { fx += 11; return; }
+      if (x.m.clips.length) { fx += (x.cap || 7.5) + CLIP_EXTRA + 0.6; return; }
+      var sc = null; try { sc = retroOf(x.m, true, true); } catch (e) { sc = null; } if (!sc) { fx += BIGCARD; return; }
+      var d = sc.dur || sc.end, cap = x.cap && x.cap - END_HOLD * .6; if (cap && d > cap) d /= Math.min(1.2, d / cap);
+      rr += d + END_HOLD; fx += END_HOLD + 0.5 + 0.4; n++;
+    });
+    return { fixed: Math.round(fx), rr: Math.round(rr), n: seq.length, rumble: n };
+  }
   function cardOrRetro(i) { var sc = retroOf(seq[i].m, true, true); if (sc) retroPlay(i, sc); else { $('vid').classList.remove('on', 'idle', 'rt'); asCard(i); } }   // a clip that will not play: the pixel replay, or just the card
   function retroPlay(i, sc) {
     pipStop(); $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held', 'idle');
@@ -785,7 +805,7 @@
   function pickOf(a, h, n) { return a[(h >>> (n || 0)) % a.length]; }
   function weekTotal(sid) { return (TL.ev || []).reduce(function (a, e) { return e[1] === sid ? a + e[2] : a; }, 0); }
   var MINE_SECS = 180, MINE_MIN = 20, MINE_MAX = 60, SWING_BIG = 8;
-  function mineFor(own) {
+  function mineFor(own, tier) {
     var M = wpModel(own), sw = {}; M.ev.forEach(function (e, i) { sw[e[1] + ':' + e[0]] = Math.abs(M.pts[i + 1].wp - M.pts[i].wp); });
     var swing = function (e) { return sw[e[1] + ':' + e[0]] || 0; }, yd = function (e) { var m = /(\d+)\s*yd/.exec(e[3] || ''); return m ? +m[1] : 0; };
     var TO = function (e) { return /interception|fumble lost|fumble recovery|blocked (punt|kick|field goal|fg|pat)|safety/i.test(e[3] || ''); }, hasClip = function (e) { return playableClips(CL[e[1] + ':' + e[0]]).length > 0; };   // every turnover counts, whoever it is for: a pick thrown, a pick made, a fumble lost or taken away
@@ -794,12 +814,19 @@
     var all = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && !FF(e) && !shortFG(e) && !(/blocked/i.test(e[3] || '') && !hasClip(e)) && (e[2] > 0 || FG(e) || TO(e) || swing(e) >= SWING_BIG); });   // a long kick shows made or missed; a costly play (a pick, a fumble) only when it swung the game
     var one = []; all.slice().sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) {   // a pass and its catch on one side are one play: keep the bigger share
       if (!one.some(function (q) { return Math.abs(q[0] - e[0]) < 2 && (own[q[1]] === own[e[1]] || TO(q) && TO(e)); })) one.push(e); });   // one turnover is one play, even when the pick is on one side and the passer on the other (the one with video wins)
+    if (tier === 'all') {   // the whole matchup: every play that put up points or swung it, short field goals too
+      var allP = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && !FF(e) && !(/blocked/i.test(e[3] || '') && !hasClip(e)) && (e[2] > 0 || FG(e) || TO(e) || swing(e) >= SWING_BIG); }), oneA = [];
+      allP.slice().sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) { if (!oneA.some(function (q) { return Math.abs(q[0] - e[0]) < 2 && (own[q[1]] === own[e[1]] || TO(q) && TO(e)); })) oneA.push(e); });
+      return oneA.sort(function (x, y) { return x[0] - y[0]; });
+    }
+    if (tier === 'big') return one.filter(function (e) { return /\bTD\b|touchdown/i.test(e[3] || '') || TO(e) || e[2] >= 6 || swing(e) >= SWING_BIG; }).sort(function (x, y) { return x[0] - y[0]; });   // the big plays only
     var pick = one.filter(function (e) { return e[2] > 3 || FG(e) || TO(e) || swing(e) >= SWING_BIG; });
     one.forEach(function (e) { if (pick.length < MINE_MIN && pick.indexOf(e) < 0 && e[2] > 0) pick.push(e); });   // too few: the next biggest plays fill it to 20
     if (pick.length > MINE_MAX) pick = pick.sort(function (x, y) { return score(y) - score(x); }).slice(0, MINE_MAX);   // too many for three minutes: the biggest
     return pick.sort(function (x, y) { return x[0] - y[0]; });
   }
-  function buildReel(myId) {
+  function buildReel(myId, tier) {
+    tier = tier || TIER;
     var gi = 0, games = matchups.map(function (m) {
       var fa = m.a.custom_points != null ? m.a.custom_points : m.a.points, fb = m.b.custom_points != null ? m.b.custom_points : m.b.points;
       var me = meRoster(); return { m: m, fa: fa, fb: fb, gap: Math.abs(fa - fb), mine: !!me && (m.a.roster_id === me || m.b.roster_id === me) };
@@ -821,16 +848,16 @@
       var swm = {}; try { var Mw = wpModel(own); Mw.ev.forEach(function (e, k) { swm[e[1] + ':' + e[0]] = Math.abs(Mw.pts[k + 1].wp - Mw.pts[k].wp); }); } catch (x) { /* no win chance: points alone */ }
       ev.forEach(function (e) { if (e[2] >= 3 && playableClips(CL[e[1] + ':' + e[0]]).length) league.push({ g: g, gi: gi, ta: ta, tb: tb, own: own, e: e, rank: e[2] + (swm[e[1] + ':' + e[0]] || 0) / 3 }); });   // every game's plays with a video, yours included: the closing top ten is the whole week
       if (!g.mine) return;
-      var pick = mineFor(own);   // your own game, both sides: every play worth more than 3 points, field goals only from 50+, big swings whatever they scored; at least 20
-      var nclip = pick.filter(function (e) { return playableClips(CL[e[1] + ':' + e[0]]).length; }).length, cap = Math.max(5, Math.min(10, (MINE_SECS - 11 - nclip * CLIP_EXTRA) / Math.max(1, pick.length)));   // the whole game in about three minutes, clips and replays included
+      var pick = mineFor(own, tier);   // your own game, both sides: every play worth more than 3 points, field goals only from 50+, big swings whatever they scored; at least 20
+      var nclip = pick.filter(function (e) { return playableClips(CL[e[1] + ':' + e[0]]).length; }).length, cap = tier === 'all' ? 8 : tier === 'big' ? 10 : Math.max(5, Math.min(10, (MINE_SECS - 11 - nclip * CLIP_EXTRA) / Math.max(1, pick.length)));   // the whole matchup isn't squeezed into three minutes   // the whole game in about three minutes, clips and replays included
       pick.forEach(function (e, k) { push(g, gi, ta, tb, own, e, k); seq[seq.length - 1].cap = cap; seq[seq.length - 1].dur = cap; });
       if (pick.length) seq.push({ m: { uid: 'card' + g.m.id, sec: 0, game: '', plays: [], clips: [], film: null, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 }, dur: 11, reel: { card: true, id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: true, g: g.m } });
     });
     var top = [], used = {};   // ranked by points and by how far the play moved the game
-    league.sort(function (x, y) { return y.rank - x.rank; }).forEach(function (c) { var key = c.e[1] + ':' + c.e[0]; if (top.length < 10 && !used[key] && !top.some(function (q) { return q.e[1] === c.e[1]; })) { used[key] = 1; top.push(c); } });
+    league.sort(function (x, y) { return y.rank - x.rank; }).forEach(function (c) { var key = c.e[1] + ':' + c.e[0]; if (top.length < (tier === 'big' ? 5 : 10) && !used[key] && !top.some(function (q) { return q.e[1] === c.e[1]; })) { used[key] = 1; top.push(c); } });
     var seenG = {}; seq.forEach(function (x) { if (x.reel) seenG[x.reel.gi] = 1; });
     top.sort(function (x, y) { return x.rank - y.rank; }).forEach(function (c) { push(c.g, c.gi, c.ta, c.tb, c.own, c.e, seenG[c.gi] ? 1 : 0); seenG[c.gi] = 1; });   // a countdown: number ten first, the week's biggest play last
-    if (q('vo') === '1') { var vs = seq.filter(function (x) { return x.m.clips.length; }); if (vs.length) seq = vs; }   // "video clips only": drop the pixel replays and score cards (unless nothing has a clip, then keep the reel whole)
+    if (tier === 'video') { var vs = seq.filter(function (x) { return x.m.clips.length; }); if (vs.length) seq = vs; }   // "video clips only": drop the pixel replays and score cards (unless nothing has a clip, then keep the reel whole)
   }
 
   // ---- the soundboard: Berman-style calls laid over the plays (files in /audio/sfx/, listed in manifest.json; no files, no calls)

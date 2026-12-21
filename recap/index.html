@@ -327,6 +327,18 @@
   .cover .vo { display: flex; align-items: center; gap: 7px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: .8rem; color: #fff; background: #000000a0; padding: 4px 12px; cursor: pointer; } .cover .vo input { width: 16px; height: 16px; accent-color: var(--gold); }
   .cover .cvn { position: absolute; left: 14px; top: 12px; z-index: 2; background: #000000a0; padding: 3px 10px; } .cover .cvn[hidden], .cover .cvb [hidden] { display: none; }
   .cover[hidden] { display: none; }
+  /* the watch chooser: how much of your matchup, how fast, how much drawn on it; each way with how long it will take */
+  .how { position: absolute; inset: 0; z-index: 5; background: #0b0c10f2; display: flex; align-items: center; justify-content: center; padding: 14px; overflow: auto; } .how[hidden] { display: none; }
+  .how .hw { width: min(560px, 100%); display: flex; flex-direction: column; gap: 10px; }
+  .how h2 { margin: 0 0 2px; color: var(--cream); font-size: 1.25rem; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
+  .how .hopts { display: flex; flex-direction: column; gap: 6px; }
+  .how .hopts button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 12px; background: var(--ink); border: 2px solid var(--line); border-left: 5px solid var(--line); color: var(--cream); }
+  .how .hopts button.on { border-color: var(--gold); background: #1f1a16; }
+  .how .hopts b { font-size: 1.05rem; letter-spacing: .04em; text-transform: uppercase; } .how .hopts small { grid-column: 1; color: var(--dim); font-size: .82rem; line-height: 1.25; }
+  .how .hopts .tm { grid-row: 1 / span 2; grid-column: 2; align-self: center; text-align: right; font-variant-numeric: tabular-nums; font-weight: 900; font-size: 1.15rem; color: var(--gold); } .how .hopts .tm em { display: block; font-style: normal; font-weight: 700; font-size: .72rem; color: var(--dim); letter-spacing: .04em; }
+  .how .hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--dim); font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .how .segm { display: flex; border: 2px solid var(--line); } .how .segm button { all: unset; cursor: pointer; padding: 6px 12px; font-weight: 900; font-size: .85rem; color: var(--cream); letter-spacing: .06em; } .how .segm button.on { background: var(--gold); color: var(--ink); }
+  .how .hgo { display: flex; gap: 10px; justify-content: center; margin-top: 4px; } .how .hgo button { margin: 0; } .how .hgo .hbk { background: none; border-color: var(--line); padding: 14px 22px; font-size: 1rem; }
   button:focus-visible, a:focus-visible, .bars i:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   .cover .kb { display: none; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: #e8eaf0aa; } @media (hover: hover) and (min-width: 900px) { .cover .kb { display: block; } }
   .cover button { margin-top: 6px; align-self: center; padding: 14px 38px; border: 3px solid var(--gold); background: var(--red); color: #fff; font-family: var(--cond); font-weight: 900; font-size: 1.3rem; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
@@ -373,9 +385,16 @@
   <div class="sheet" id="sheet" hidden></div>
   <div class="toast" id="toast" hidden></div>
   <div class="cover" id="cover">
+    <div class="how" id="how" hidden><div class="hw">
+      <h2>How do you want to watch?</h2>
+      <div class="hopts" id="hopts"></div>
+      <div class="hrow"><span>Rumble Replay speed</span><div class="segm" id="hsp"></div></div>
+      <div class="hrow"><span>Overlays</span><div class="segm" id="hvw"></div></div>
+      <div class="hgo"><button type="button" class="hbk" id="hback">Back</button><button type="button" class="hst" id="hstart">&#9654; Start</button></div>
+    </div></div>
     <div id="cvp"></div><a class="cvn" href="/">&larr; Hub</a>
     <div class="cvb"><div class="st"><span id="cst">Loading&hellip;</span> <span class="dim" id="cs"></span></div>
-    <label class="vo" title="Skip the pixel replays and cards in the highlight reel: only plays that have a real video clip"><input type="checkbox" id="vo"> Video clips only</label><button id="go" disabled>&#9654; Watch</button><a id="mrl" href="/recap/matchup/" hidden>Your matchup, play by play &rarr;</a><span class="kb">← → move · space pause</span><i hidden id="cw"></i><i hidden id="ch"></i></div>
+    <button id="go" disabled>&#9654; Watch</button><a id="mrl" href="/recap/matchup/" hidden>Your matchup, play by play &rarr;</a><span class="kb">← → move · space pause</span><i hidden id="cw"></i><i hidden id="ch"></i></div>
   </div>
 </div></div>
 <script>
@@ -441,7 +460,7 @@
     var t = 'Week ' + D.week + ' recap'; document.title = t + ' · Rumble Hub'; $('ch').textContent = t; $('ttl').textContent = t; $('cw').textContent = D.week; $('mrl').href = '/recap/matchup/?week=' + D.week; $('mrl').hidden = false;
     voLoad(); var h = /#(\d+)/.exec(location.hash); startAt = h ? Number(h[1]) : null;
     $('cs').textContent = '\u00b7 ' + fmt(D.seconds || 0) + (D.generatedAt ? ' \u00b7 built ' + new Date(D.generatedAt).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' ET' : ''); $('cst').textContent = 'Ready'; $('go').disabled = false;
-    segs = raw.filter(function (x) { return x.type === 'intro'; }); drawBars(raw.filter(function (x) { return x.type !== 'clips'; }).length);
+    howEstimate(); segs = raw.filter(function (x) { return x.type === 'intro'; }); drawBars(raw.filter(function (x) { return x.type !== 'clips'; }).length);
     if (segs[0]) (segs[0].rundown || []).forEach(function (x) { if (x.k === 'Play') { x.k = 'Fastest 3 minutes'; x.t = (meName() ? 'Every scoring play of ' + meName() + '\u2019s game, then the week\u2019s top 10' : 'The week\u2019s top 10 plays'); } });
     if (segs[0]) $('cvp').innerHTML = render(segs[0]);   // the start card is the opener itself, with the Watch button on it
     fitCover(); window.addEventListener('resize', fitCover); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCover);   // the opener can start right away; the clips are checked while it plays
@@ -744,7 +763,7 @@
     return '<div class="sit in"' + ds(2) + '><span><b>' + esc(si.team) + '</b> ' + (si.at ? '@' : 'vs') + ' <b>' + esc(si.opp) + '</b></span><s>' + q + ' ' + esc(si.clock) + '</s><span>' + si.tm + '–' + si.op + '</span>' + (et ? '<span>' + esc(et.replace(/ ([AP])M$/, function (m, x) { return x.toLowerCase(); })) + '</span>' : '') + '</div>';
   }
   function render(s) {
-    if (s.type === 'matchup') return '<iframe id="mfr" title="Your matchup highlights" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&reel=1' + (voOn() ? '&vo=1' : '') + '&week=' + encodeURIComponent(D.week) + '"></iframe>';
+    if (s.type === 'matchup') return '<iframe id="mfr" title="Your matchup highlights" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&reel=1&tier=' + HOW.tier + '&week=' + encodeURIComponent(D.week) + '"></iframe>';
     if (s.type === 'intro') {
       var ids = []; raw.forEach(function (x) { if (x.type === 'clips' && !x.turn) x.cands.forEach(function (c) { if (c.clip && ids.indexOf(c.clip.id) < 0 && ids.length < 10) ids.push(c.clip.id); }); });
       var tiles = ids.map(function (id, i) { var a = (i * 137.5) % 360, r = 110 + (i % 4) * 32, d = -(i * 12 / Math.max(ids.length, 1));
@@ -923,8 +942,34 @@
   musicIntro();
   function begin(at) { audUnlock(); $('cover').hidden = true; started = true; musicStart(); if (segs[0] && segs[0].type === 'intro') voPlay('intro'); ended = false; last = performance.now(); go(at); requestAnimationFrame(tick); }
   function voOn() { try { return localStorage.getItem('dtf.recap.vo') === '1'; } catch (e) { return false; } }
-  (function () { var b = $('vo'); b.checked = voOn(); b.onchange = function () { try { localStorage.setItem('dtf.recap.vo', b.checked ? '1' : '0'); } catch (e) { /* private mode */ } }; })();   // the reel is built when the Watch button is hit, so the box is read then
-  $('go').onclick = function () { begin(startAt != null && startAt > 0 ? startAt : 1); };
+  // ---- the watch chooser (after Watch): video only, the big plays, the scoring plays or your whole matchup, each with how long the recap will run; the
+  // Rumble Replay speed and how much is drawn on them. A first visit starts on scoring plays at 1.5x, clean
+  var HOW = { tier: (function () { try { var t = localStorage.getItem('dtf.recap.tier'); if (/^(video|big|scoring|all)$/.test(t || '')) return t; } catch (e) { /* private mode */ } return voOn() ? 'video' : 'scoring'; })(), est: null };
+  var TIERN = [['video', 'Video only', 'Real game clips only. No Rumble Replays.'], ['big', 'Big plays', 'Rumble Replays of the touchdowns, turnovers and 6+ point plays in your matchup, then the week\u2019s top 5.'],
+    ['scoring', 'Scoring plays', 'Every significant scoring play in your matchup, then the week\u2019s top 10.'], ['all', 'My whole matchup', 'Every play that scored or swung your matchup, then the top 10.']];
+  function rpGet() { try { var r = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); return { speed: [0.5, 1, 1.5, 2, 4].indexOf(r.speed) >= 0 ? r.speed : 1.5, view: /^(clean|tv|coach)$/.test(r.view || '') ? r.view : r.speed == null ? 'clean' : 'tv' }; } catch (e) { return { speed: 1.5, view: 'clean' }; } }
+  function rpSet(o) { var r = rpGet(); for (var k in o) r[k] = o[k]; try { localStorage.setItem('dtf.rp', JSON.stringify(r)); } catch (e) { /* private mode */ } }
+  function restSecs() { return raw.filter(function (x) { return x.type !== 'clips' && x.type !== 'matchup'; }).reduce(function (t, x) { return t + (x.dur || 8); }, 0); }
+  function howPaint() {
+    var sp = rpGet().speed, vw = rpGet().view;
+    $('hopts').innerHTML = TIERN.map(function (o) {
+      var e = HOW.est && HOW.est[o[0]], m = e ? Math.round(e.fixed + e.rr / sp) : null;
+      return '<button type="button" data-t="' + o[0] + '" class="' + (HOW.tier === o[0] ? 'on' : '') + '"><b>' + o[1] + '</b><small>' + o[2] + '</small><span class="tm">' + (m == null ? '&hellip;' : fmt(Math.round(m + restSecs()))) + '<em>' + (m == null ? 'estimating' : 'matchup ' + fmt(m) + ' \u00b7 ' + e.n + ' plays') + '</em></span></button>';
+    }).join('');
+    $('hsp').innerHTML = [1, 1.5, 2].map(function (v) { return '<button type="button" data-v="' + v + '" class="' + (sp === v ? 'on' : '') + '">' + v + '\u00d7</button>'; }).join('');
+    $('hvw').innerHTML = [['clean', 'Clean'], ['tv', 'TV'], ['coach', 'Coach']].map(function (v) { return '<button type="button" data-v="' + v[0] + '" class="' + (vw === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('');
+  }
+  $('hopts').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; HOW.tier = b.dataset.t; howPaint(); });
+  $('hsp').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; rpSet({ speed: Number(b.dataset.v) }); howPaint(); });
+  $('hvw').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; rpSet({ view: b.dataset.v }); howPaint(); });
+  $('hback').onclick = function () { $('how').hidden = true; };
+  $('hstart').onclick = function () { try { localStorage.setItem('dtf.recap.tier', HOW.tier); } catch (e) { /* private mode */ } $('how').hidden = true; begin(startAt != null && startAt > 0 ? startAt : 1); };
+  function howEstimate() {   // the reel works out each way's length itself, in a hidden frame, before anything plays
+    if (HOW.ef || !D) return; var f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:absolute;width:1px;height:1px;left:-9999px;top:0;border:0';
+    f.src = '/recap/matchup/?embed=1&reel=1&est=1&week=' + encodeURIComponent(D.week); HOW.ef = f; document.body.appendChild(f);
+  }
+  window.addEventListener('message', function (e) { if (e.origin !== location.origin || !e.data || e.data.dtfMatchup !== 'est') return; HOW.est = e.data.tiers; if (HOW.ef) { HOW.ef.remove(); } howPaint(); });
+  $('go').onclick = function () { howPaint(); $('how').hidden = false; };   // Watch opens the chooser; Start begins
   $('pp').onclick = toggle;
   $('next').onclick = function () { if (ended || !started) return; go(idx + 1); };
   $('prev').onclick = function () { if (!started) return; if (ended) { ended = false; last = performance.now(); musicStart(); go(segs.length - 1); requestAnimationFrame(tick); return; } go(elapsed > 2 ? idx : idx - 1); };

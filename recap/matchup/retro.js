@@ -2550,9 +2550,9 @@
   //   CLEAN  the game alone: no call, no callouts, no art
   //   TV     a broadcast: the call and down and distance, the big callouts, and only the art that tells this play's story (the target's route, the throw, the run)
   //   COACH  everything: every route, the defense's zones, man tethers and blitzes, trails for everyone
-  var RP = { speed: 1, desc: true, art: 1, view: 'tv' }, SPEEDS = [0.5, 1, 1.5, 2, 4], VIEWS = ['clean', 'tv', 'coach'], VIEWN = { clean: 'CLEAN', tv: 'TV', coach: 'COACH' };
+  var RP = { speed: 1.5, desc: false, art: 0, view: 'clean' }, SPEEDS = [0.5, 1, 1.5, 2, 4], VIEWS = ['clean', 'tv', 'coach'], VIEWN = { clean: 'CLEAN', tv: 'TV', coach: 'COACH' };
   function rpView(v) { RP.view = VIEWS.indexOf(v) >= 0 ? v : 'tv'; RP.desc = RP.view !== 'clean'; RP.art = RP.view === 'coach' ? 2 : RP.view === 'tv' ? 1 : 0; }
-  try { var rp0 = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); if (SPEEDS.indexOf(rp0.speed) >= 0) RP.speed = rp0.speed; rpView(rp0.view || (rp0.desc === false && rp0.art === false ? 'clean' : 'tv')); } catch (e) { rpView('tv'); }
+  try { var rp0 = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); if (SPEEDS.indexOf(rp0.speed) >= 0) RP.speed = rp0.speed; rpView(rp0.view || (rp0.speed == null ? 'clean' : rp0.desc === false && rp0.art === false ? 'clean' : 'tv')); } catch (e) { rpView('clean'); }   // a first-time viewer starts at 1.5x on the clean picture; TV and Coach are one tap away
   function rpSave() { try { localStorage.setItem('dtf.rp', JSON.stringify({ speed: RP.speed, view: RP.view })); } catch (e) { /* private mode */ } try { window.dispatchEvent(new Event('dtf-rp')); } catch (e) { /* old browser */ } }
   var RPACT = null;   // the replay on screen that the keyboard drives
   function rpKey(e) {
