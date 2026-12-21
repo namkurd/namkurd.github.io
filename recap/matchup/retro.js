@@ -176,6 +176,7 @@
     lab = lab || ''; var m = /(-?\d+)\s*yd/.exec(lab), y = m ? +m[1] : 0, td = /\bTD\b/.test(lab);
     if (/scoring adjustment|stat correction|allowed/i.test(lab)) return null;
     if (/safety/i.test(lab)) return { k: 'sack', safe: true };
+    if (/incomplete/i.test(lab)) return { k: 'pass', y: clamp(y || 8, 2, 60), inc: true, qb: false };   // the ball does not get caught: a broken-up pass, an overthrow or a drop
     if (td && !/-pt/i.test(lab)) {   // every touchdown gets a scene, whatever its wording: a fumble on the way in doesn't hide the score
       if (/interception/i.test(lab) && /return/i.test(lab)) return { k: 'int', y: clamp(y || 40, 5, 99), td: true };
       if (/yd TD (pass|catch)/i.test(lab) && y > 0) return { k: 'pass', y: clamp(y, 1, 99), td: true, qb: /pass/i.test(lab) };
@@ -517,7 +518,8 @@
       var ey = clamp(cy + (yacm === 'up' ? awayD * (0.5 + RB() * 2) : yacm === 'away' ? awayD * (4 + RB() * 2) : -awayD * (3 + RB() * 2)), K.td ? 10 : 4, K.td ? 43 : 49);
       if (y - air >= 6 && yacm !== 'back' && br('sl', [['sl', 3], ['mid', 2]]) === 'sl') ey = cy < 26.5 ? clamp(cy * .4, K.td ? 8 : 4.5, 14) : clamp(53 - (53 - cy) * .4, K.td ? 39 : 39, K.td ? 45 : 48.5);   // open field with nobody in front: he bends to the sideline and runs it down
       var ad = Math.sqrt((cx - qd) * (cx - qd) + (cy - 26.5) * (cy - 26.5));
-      var tt = 1.0 + clamp(air, 0, 35) * 0.012, tc = tt + 0.3 + ad * 0.012 + Math.max(0, ad - 18) * 0.009, te = Math.min(5.6, tc + 0.3 + Math.max(0, y - air) * 0.058 + Math.abs(ey - cy) * 0.03);   // after the catch he runs at a believable speed (about 8 yards a second)
+      var tt = 1.0 + clamp(air, 0, 35) * 0.012, tc = tt + 0.3 + ad * 0.012 + Math.max(0, ad - 18) * 0.009, te = Math.min(5.6, tc + 0.3 + Math.max(0, y - air) * 0.058 + Math.abs(ey - cy) * 0.03);
+      if (K.inc) te = tc + 1.2;   // after the catch he runs at a believable speed (about 8 yards a second)
       var endX = K.td ? 112.5 : los + y;
       var caves = RB() < (RL && RL.bl != null ? (RL.bl >= 2 ? .6 : RL.bl === 1 ? .35 : .12) : (TDF.press != null ? clamp(TDF.press * 1.6, .12, .65) : .4)) * (playAct ? .8 : 1);   // the pocket caves in
       var pocket = caves ? 'flush' : br('pocket', [['sit', 3], ['climb', 2], ['slide', 2]]), qfwd = pocket === 'climb' ? 1.6 : 0, qlat = pocket === 'slide' ? pickb([-2.2, 2.2]) : pocket === 'flush' ? pickb([-1.8, 1.8]) : 0;
@@ -549,7 +551,7 @@
         wpath.push([tc + 0.22, cx + Math.min(1.3, yacY * .25 + .4), cy + awayD * .5]);
         if (te - tc > 0.9 && (yacm !== 'up' || yacY >= 9)) { var tcut = tc + (te - tc) * .5, dyE = ey - cy; wpath.push([tcut, cx + (endX - cx) * .42, cy + dyE * .3], [tcut + (te - tc) * .12, cx + (endX - cx) * .55, cy + dyE * .55]); }   // one smooth drift toward where he finishes, not a zig-zag
       }
-      wpath.push([te, endX, ey]);
+      if (K.inc) wpath.push([te, cx + 1.6, cy + awayD * 1.2]); else wpath.push([te, endX, ey]);
       if (rbFake) wpath = [[0, depthOf, ws], [0.34, shot ? qx + 0.5 : los - 4.2, 26.5 + 0.9 * fsd], [0.64, los - 0.8, 26.5 + 1.3 * fsd], [Math.min(1.0, tc - 0.35), los + 1, ws + (ws - 26.5) * .9]].concat(wpath.filter(function (pt) { return pt[0] > Math.min(1.0, tc - 0.35) + 0.05; }));   // rides the mesh into the line, then breaks out
       var wr = A(true, wpath, !K.qb && !ourIsDef, posMap[rpos] || 'wr'); wr.role = K.qb ? 'mate' : 'main';
       if (rbFake) { P(wr, 0.16, 0.5, 'mesh'); var pfw = at(wr.p, 0.34); imp('fake', 0.34, pfw.x, pfw.y, [wr]); }
@@ -567,7 +569,7 @@
       if (caves) {   // the pocket caves in: the quarterback gets the ball away and takes the hit
         takeDef('dl', 26.5 + qlat * 5, function (x, y0) { return [[0, x, y0], [0.25, x, y0], [tt + 0.25, qd + qfwd - 0.8, 26.4 + qlat], [tt + 0.7, qd + qfwd - 1.6, 26.6 + qlat]]; }); P(qb, tt + 0.33, 99, 'down');
       }
-      if (te - tc > 0.9 && rt !== 'screen') S.actors.forEach(function (o2) {   // once a teammate has it, the other receivers and the back stop running routes and turn upfield to block for him
+      if (te - tc > 0.9 && rt !== 'screen' && !K.inc) S.actors.forEach(function (o2) {   // once a teammate has it, the other receivers and the back stop running routes and turn upfield to block for him
         if (!o2.o || o2 === wr || o2 === qb || o2.chase || !/^(wr|te|rb)$/.test(o2.pos || '') || o2.p.length < 2) return;
         var tb = tc + 0.12, pb = at(o2.p, tb), bt = tb + Math.min((te - tc) * .6, 1.5), cp = at(wpath, bt), sd2 = pb.y < cp.y ? -1 : 1, mxv = 8.5 * (bt - tb), tx2 = Math.min(cp.x + 1.4, endX - 1), ty2 = clamp(cp.y + sd2 * 1.8, 3, 50), dd = Math.hypot(tx2 - pb.x, ty2 - pb.y), kk = dd > mxv ? mxv / dd : 1;
         var np = o2.p.filter(function (q) { return q[0] <= tb; }); np.push([tb, pb.x, pb.y], [bt, pb.x + (tx2 - pb.x) * kk, pb.y + (ty2 - pb.y) * kk], [Math.max(te, bt + .3), pb.x + (tx2 - pb.x) * kk + 1.5, pb.y + (ty2 - pb.y) * kk]); o2.p = np;
@@ -584,15 +586,27 @@
           if (tq9 != null) { P(cb1, 0.3, tq9 - 0.06, 'back', -1); P(cb1, tq9 - 0.06, tq9 + 0.14, 'hips', -1); if (tLk - 0.4 > tq9 + 0.16) { P(cb1, tq9 + 0.14, tLk - 0.4, 'run', 1); P(cb1, tLk - 0.4, tLk, 'trail', 1); } else P(cb1, tq9 + 0.14, tLk, 'run', 1); }
         } else if (wpath[2] && wpath[2][0] + 0.1 < tc - 0.3) { var tp9 = wpath[2][0] + 0.1; P(cb1, 0.3, tp9, 'back', -1); P(cb1, tp9, tp9 + 0.13, 'plant', -1); }
       }
+      if (K.inc) {   // an incompletion: broken up at the catch point, thrown past him, or dropped; the ball ends up on the grass
+        var iv = RL && RL.pd ? 'swat' : pickb(['swat', 'over', 'drop', 'drop']), isd = awayD >= 0 ? 1 : -1, land = iv === 'over' ? [cx + 5.2, cy + 3 * isd] : iv === 'swat' ? [cx + 1.2, cy + 2.4 * isd] : [cx + 0.7, cy + 0.5 * isd];
+        var mid = [cx + (land[0] - cx) * .45, cy + (land[1] - cy) * .45];
+        S.ball = { hold: [[0, tt, qb]], fly: [[tt, tc, arcFor(tc - tt, 1), null, null, RELEASE, iv === 'over' ? 5.5 : 4.6], [tc, tc + 0.5, iv === 'swat' ? 3.2 : iv === 'over' ? 1.4 : 1.1, [cx, cy], land.slice(), iv === 'over' ? 5.5 : 4.6, 0, 0, 'fum'], [tc + 0.5, tc + 0.8, 0.4, land.slice(), [land[0] + 1.1, land[1] + 0.5 * isd], 0, 0, 0, 'fum']], from: [cx, cy], to: [land[0] + 1.1, land[1] + 0.5 * isd] };
+        if (iv === 'swat' && cb1) { P(cb1, tc - 0.3, tc + 0.2, 'leap'); imp('stiff', tc, cx + 0.3, cy, [cb1]); } else if (iv === 'drop') imp('fum', tc, cx, cy, [wr]); else if (cb1 && jump) P(cb1, tc - 0.25, tc + 0.28, 'leap');
+        S.texts.push({ t: tc + 0.1, s: iv === 'swat' ? 'BROKEN UP!' : iv === 'over' ? 'OVERTHROWN!' : 'DROPPED!', big: true }); S.texts.push({ t: tc + 0.85, s: 'INCOMPLETE', big: true });
+        slow(tc - 0.2, tc + 0.3, 0.55); S.down = null; S.end = tc + 2.1; S.key = wr; S.keyEnd = tc + 0.4; S.name = 'INCOMPLETE - ' + (iv === 'swat' ? 'BROKEN UP' : iv === 'over' ? 'OVERTHROWN' : 'DROPPED');
+        S.formation = bk ? bookLab(bk) : (FORMLAB[form] || (shot ? 'SHOTGUN TWINS' : 'UNDER CENTER')) + ' ' + (twoTE ? '12' : '11') + ' - ' + String(S.concept).replace('postwheel', 'post-wheel').toUpperCase();
+      } else {
       if (y - air >= 6) S.evade = { a: wr, t0: tc + 0.15, t1: te - 0.3 };
       var pcw = at(wpath, tc); imp('get', tc, pcw.x, pcw.y, [wr]);
       S.ball = { hold: [[0, tt, qb], [tc, 99, wr]], fly: [[tt, tc, arcFor(tc - tt, rt === 'screen' || air >= 18 && /^(go|corner|wheel|post)$/.test(rt) ? 1.3 : 1), null, null, RELEASE, HELD]] };
+      }
+      if (!K.inc) {
       S.down = K.td ? null : { a: wr, t: te }; if (!K.td) wrap(wr, te, y >= 12);
       var yacN = Math.max(0, y - Math.round(air)); if (air >= 2 && te - tc > 0.45 && !K.two) S.texts.push({ t: tc + 0.05, s: Math.round(air) + ' YD IN THE AIR', big: true, until: Math.min(te - 0.05, tc + 1.5) });   // where the catch is made: the air yards, then what he adds after it
       if (K.td) { tdText(te + 0.05, null, K.two); celebrate(wr, te, S.ball); slow(te - 0.5, te, 0.5); } else { S.texts.push({ t: te + 0.05, s: yacN >= 2 ? y + ' YD (+' + yacN + ' YAC)' : y + ' YD CATCH', big: true }); slow(tc - 0.2, tc + 0.2, 0.55); }
       S.end = te + (K.td ? 1.5 : 0.9); S.key = wr; S.keyEnd = te;
       S.name = (playAct ? 'PLAY ACTION ' : '') + { screen: 'SCREEN PASS', flat: 'FLAT ROUTE', angle: 'ANGLE ROUTE', slant: 'SLANT', out: 'OUT ROUTE', curl: 'CURL ROUTE', dig: 'DIG ROUTE', post: 'POST ROUTE', cross: 'CROSSER', corner: 'CORNER ROUTE', wheel: 'WHEEL ROUTE', go: y >= 40 ? 'BOMB' : 'GO ROUTE' }[rt];
       S.formation = bk ? bookLab(bk) : (FORMLAB[form] || (shot ? 'SHOTGUN TWINS' : 'UNDER CENTER')) + ' ' + (twoTE ? '12' : '11') + ' - ' + { back: 'BACK', inline: 'TIGHT END', slot: 'SLOT', wide: 'WIDE' }[algn] + ' / ' + String(S.concept).replace('postwheel', 'post-wheel').toUpperCase();
+      }
       S.note = (TO.sg != null ? Math.round(TO.sg * 100) + '% OF ' + offT + ' SNAPS ARE SHOTGUN' : '');
     } else if (K.k === 'run') {
       var y2 = K.y, los2 = RL ? clamp(110 - RL.ydl, 14, 108) : K.td ? 110 - y2 : clamp(100 - y2 - 12, 20, 60), te2 = Math.min(4.6, dur(y2, 1.0, 0.055)), endX2 = K.td ? 112.5 : los2 + y2;
@@ -766,15 +780,23 @@
       var rush = K.off ? takeDef('lb', 21, function (x, y0) { return [[0, x, y0], [hit, hc.x + 0.6, hc.y - 0.6]]; }) : sv === 'blitz' ? takeDef('lb', 26.5 + 5 * rsd, function (x, y0) { return [[0, x, y0], [0.45, x, y0], [hit - 0.25, los4 + 0.5, 26.3 + 1.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.5 * rsd]]; }) : sv === 'stunt' ? takeDef('dl', 26.5 + 2 * rsd, function (x, y0) { return [[0, x, y0], [0.3, los4 + 0.8, 26.5 - 2.5 * rsd], [0.7, los4 - 2, 26.5 - 1 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; }) : takeDef('dl', 26.5 + 4 * rsd, function (x, y0) { return [[0, x, y0], [0.4, los4 - 1, 26 + 4.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; });
       if (sv === 'stunt' || sv !== 'edge' && R() < .5 || K.k === 'sack' && R() < .3) {   // a second man comes free and joins the pile
         var r2 = takeDef('dl', 26.5 - 4 * rsd, function (x, y0) { return [[0, x, y0], [0.35, los4 + 0.6, 26.5 + (sv === 'stunt' ? 2.5 : 0) * rsd], [hit + 0.1, hc.x + 0.3, hc.y - 0.7 * rsd], [hit + 0.45, hc.x - 0.4, hc.y - 0.5 * rsd]]; });
-        if (r2) { P(r2, hit - 0.2, hit + 0.12, 'dive'); P(r2, hit + 0.12, 99, 'pile'); }
+        if (r2 && K.k === 'sack') { r2.p.push([hit + 1.0, hc.x - 0.3, hc.y - 0.6 * rsd]); P(r2, hit + 0.7, hit + 1.05, 'dive'); P(r2, hit + 1.05, 99, 'pile2'); }   // a second man piles on once the two are going down
+        else if (r2) { P(r2, hit - 0.2, hit + 0.12, 'dive'); P(r2, hit + 0.12, 99, 'pile'); }
       }
       rush.hl = ourIsDef && K.k === 'sack';
-      S.down = { a: carrier, t: hit }; slow(hit - 0.25, hit + 0.3, 0.5);
-      P(rush, hit - 0.3, hit + 0.08, 'dive'); P(rush, hit + 0.08, K.k === 'sack' && !K.safe ? hit + 0.6 : 99, 'pile'); rush.p.push([hit + 0.45, hc.x - 0.1, hc.y + 0.5]); carrier.p.push([hit + 0.45, hc.x - 0.8, hc.y]);
+      if (K.k === 'sack') {   // four beats: the HIT (a freeze, a burst and a shake), the WRAP (the two locked together), the FALL (both tip over slowly as one) and the GROUND (he lies flat with the rusher across him)
+        var shy = hc.y + 0.25 * rsd; slow(hit - 0.3, hit + 1.5, 0.6);
+        imp('sack', hit, hc.x + 0.35, hc.y, [rush, carrier]);
+        rush.p = rush.p.filter(function (z) { return z[0] < hit - 0.01; }).concat([[hit, hc.x + 0.7, shy], [hit + 0.4, hc.x + 0.55, shy], [hit + 1.4, hc.x - 0.2, shy + 0.05]]);
+        carrier.p = carrier.p.filter(function (z) { return z[0] < hit - 0.01; }).concat([[hit, hc.x, hc.y], [hit + 0.4, hc.x - 0.05, hc.y], [hit + 1.4, hc.x - 0.9, hc.y]]);
+        P(rush, hit - 0.32, hit + 0.4, 'lunge', -1); P(rush, hit + 0.4, hit + 1.4, 'fallf', -1); P(rush, hit + 1.4, K.safe ? 99 : hit + 1.9, 'laidf', -1);
+        P(carrier, hit - 0.1, hit + 0.4, 'hit'); P(carrier, hit + 0.4, hit + 1.4, 'fall'); P(carrier, hit + 1.4, 99, 'laid');
+      } else { S.down = { a: carrier, t: hit }; slow(hit - 0.25, hit + 0.3, 0.5);
+      P(rush, hit - 0.3, hit + 0.08, 'dive'); P(rush, hit + 0.08, 99, 'pile'); rush.p.push([hit + 0.45, hc.x - 0.1, hc.y + 0.5]); carrier.p.push([hit + 0.45, hc.x - 0.8, hc.y]); }
       if (K.k === 'sack') {
         S.ball = { hold: [[0, 99, carrier]], fly: [] };
-        if (K.safe) { S.tdT = hit; S.texts.push({ t: hit, s: 'SAFETY!', big: true, flash: true }); P(rush, hit + 0.2, 99, 'cheer'); S.end = hit + 1.9; }
-        else { S.texts.push({ t: hit, s: 'SACK!', big: true, flash: true }); P(rush, hit + 0.6, hit + 0.95, 'riseb'); rush.p.push([hit + 0.95, hc.x - 0.6, hc.y + 0.9]); celebrate(rush, hit + 0.95, null); S.end = hit + 2.4; S.name = { edge: 'PASS - EDGE RUSH', blitz: 'PASS - BLITZ', roll: 'PASS - ROLLOUT', stunt: 'PASS - STUNT' }[sv]; (S.shake = S.shake || []).push({ t: hit, a: 1.4 }); }
+        if (K.safe) { S.tdT = hit; S.texts.push({ t: hit, s: 'SAFETY!', big: true, flash: true }); S.end = hit + 2.6; }
+        else { S.texts.push({ t: hit, s: 'SACK!', big: true, flash: true }); P(rush, hit + 1.9, hit + 2.25, 'riseb', -1); rush.p.push([hit + 2.25, hc.x - 0.7, shy + 0.7]); celebrate(rush, hit + 2.25, null); S.end = hit + 3.4; S.name = { edge: 'PASS - EDGE RUSH', blitz: 'PASS - BLITZ', roll: 'PASS - ROLLOUT', stunt: 'PASS - STUNT' }[sv]; (S.shake = S.shake || []).push({ t: hit, a: 1.4 }); }
       } else {   // a fumble: stripped from behind, punched out from the side, or dropped in a botched handoff; the ball bounces loose and everybody dives
         var fv = pick(['strip', 'punch', 'gang']), sd = hc.y > 26.5 ? -1 : 1;
         var l1 = [hc.x + 3.2, hc.y + 2.4 * sd], l2 = [l1[0] + 2.4, l1[1] + 1.6 * sd], l3 = [l2[0] + 1.3, l2[1] + 0.7 * sd];
@@ -1064,6 +1086,7 @@
   // tackled body is the standing rig tipped over about the feet, so the ball turns with it rather than hanging in the air where his chest was)
   function carryPt(S, a, t) {   // (the tipping rig starts at the standing carry point, so a fall or a dive turns the ball smoothly from where it was)
     var q = poseAt(S, a, t); if (!q) return null;
+    if (q.p === 'fall' || q.p === 'laid') q = { p: 'down', ph: q.p === 'laid' ? 1 : Math.max(.001, q.ph), lift: 0, t0: q.t0 };
     var d0 = a.o ? 1 : -1, b = a.kit && a.kit.bs || { sx: 1, sy: 1 };
     var hd0 = holdEnt(S.ball, t); if (q.p === 'leap' && hd0 && hd0[0] < q.t0 - 0.05) return { dx: 0.6 * d0, h: HELD + q.lift / SY };   // a hurdle with the ball already tucked: it rises with him
     if ((q.p === 'catch' || q.p === 'leap') && q.ph < .8) { var up = { dx: 0.75 * d0 * b.sx, h: (25 * b.sy + q.lift) / SY }, kq = clamp((q.ph - .45) / .35, 0, 1); kq = kq * kq * (3 - 2 * kq); return { dx: up.dx + (0.6 * d0 - up.dx) * kq, h: up.h + (HELD - up.h) * kq }; }   // both hands up and out in front, then the ball is brought down and tucked (eased, so it never pops from the hands to the hip)
@@ -1229,6 +1252,7 @@
     if (pose === 'pile2') { pose = 'pile'; stk = 5; }
     else if (pose === 'rise' || pose === 'rise2' || pose === 'riseb') { rsx = pose === 'riseb' ? 0 : 3; stk = pose === 'rise2' ? 5 : 0; ph = (pose === 'riseb' ? 1 : -1) * Math.max(.001, 1 - ph); pose = 'down'; }   // getting up: the fall played backwards
     if (typeof document === 'undefined') return player0(g, x, y, k, dir, pose, t, hl, lift, ph, hasBall);
+    if (pose === 'fall' || pose === 'fallf' || pose === 'laid' || pose === 'laidf') { var lf0 = pose.charAt(0) === 'l' ? 1 : Math.max(.001, ph); ph = (/f$/.test(pose) ? -1 : 1) * lf0; pose = 'down'; }   // a slow fall (the whole tip takes as long as the pose window) and the body flat on the grass afterwards
     var rot = 0, d0 = dir >= 0 ? 1 : -1;   // tackled and tackling bodies are the same rig as a standing player, tipped over about the feet
     if (pose === 'down' || pose === 'dive' || pose === 'pile') {
       var fwd = ph < 0, e1 = Math.min(1, Math.abs(ph)), sm = e1 * e1 * (3 - 2 * e1);
@@ -1779,7 +1803,7 @@
         var kf = dt / 0.32; if (kf < 0 || kf > 1) return;
         if (kf < .55) star(cx, cy, 7, 3 + kf * 6, 7 + kf * 12, kf * .6, '#ffffff', '#ffd23f');   // POP
         for (var m = 0; m < 6; m++) { var am = m * 1.05 + .5, dm = 4 + kf * 16; px(cx + Math.cos(am) * dm, cy + Math.sin(am) * dm * .7 - kf * 3, m % 2 ? '#ffd23f' : '#ffffff'); px(cx + Math.cos(am) * dm + 1, cy + Math.sin(am) * dm * .7 - kf * 3, m % 2 ? '#ffd23f' : '#ffffff'); }
-      } else if (e.k === 'truck') {
+      } else if (e.k === 'truck' || e.k === 'sack') {
         if (dt >= 0 && dt < 0.07) { g.fillStyle = '#ffffff'; g.globalAlpha = .11; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
         var kt = dt / 0.34; if (kt < 0 || kt > 1) return;
         if (kt < .6) star(cx, cy, 9, 5 + kt * 7, 11 + kt * 14, .3, kt < .25 ? '#ffffff' : '#ffe680', '#e8402a');   // the collision star
@@ -1852,7 +1876,7 @@
     // y-sorting: back to front by where the feet meet the grass on screen (whichever way the camera faces), ties kept in a fixed order so two men side by side never flicker over each other
     list.forEach(function (q, i) { q.i = i; q.sy = Y(q.y); });
     list.sort(function (u, v) { return (u.sy - v.sy) || (u.i - v.i); });
-    list.forEach(function (q) { var r0 = poseAt(S, q.a, t); if (!(r0 && /^(down|dive|pile|pile2|rise|rise2|riseb)$/.test(r0.p))) shadowAt(g, X(q.x), Y(q.y)); });   // every standing man's shadow first
+    list.forEach(function (q) { var r0 = poseAt(S, q.a, t); if (!(r0 && /^(down|dive|pile|pile2|rise|rise2|riseb|fall|fallf|laid|laidf)$/.test(r0.p))) shadowAt(g, X(q.x), Y(q.y)); });   // every standing man's shadow first
     NOSH = true;
     list.forEach(function (q) {
       var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, turned = !q.a.o && vx > 0.6, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? (/^(ol|dl|te)$/.test(q.a.pos || '') ? (t < S.snap * .72 ? 'ready' : q.a.pos === 'dl' ? 'four' : 'set') : q.a.pos === 'qb' && q.a.o ? 'stand' : q.a.o && q.a.pos === 'wr' && t >= S.snap * .72 ? 'wrset' : 'ready') : q.mv ? (turned ? 'run' : vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
@@ -2016,7 +2040,7 @@
 
   // time dilation: hit-stop on a collision (the game all but freezes for a few frames so the hit lands), a slow beat through a juke or spin
   // so the eye can follow the cut, on top of the play's own slow motion. [scene seconds affected, speed]
-  var HSTOP = { get: [0.1, 0.2], fake: [0.2, 0.3], int: [0.05, 0.14], fum: [0.05, 0.14], truck: [0.05, 0.12], stiff: [0.03, 0.22], juke: [0.22, 0.45], spin: [0.16, 0.5] };
+  var HSTOP = { get: [0.1, 0.2], fake: [0.2, 0.3], int: [0.05, 0.14], fum: [0.05, 0.14], truck: [0.05, 0.12], sack: [0.4, 0.04], stiff: [0.03, 0.22], juke: [0.22, 0.45], spin: [0.16, 0.5] };
   function rateAt(S, t) {
     var f = S.slow && t >= S.slow.a && t < S.slow.b ? S.slow.f : 1;
     (S.imp || []).forEach(function (e) { var h = HSTOP[e.k]; if (h && t >= e.t && t < e.t + h[0]) f = Math.min(f, h[1]); });
