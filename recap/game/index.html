@@ -31,7 +31,7 @@
   .vid.paused .held { display: flex; }
   #stick { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; background: var(--bg); padding: calc(env(safe-area-inset-top) * 0) 0 6px; }   /* the replay stays put while the plays change */
   .list { position: relative; }
-  .cap { min-height: 6.2em; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: .88rem; line-height: 1.35; }
+  .cap { height: 9.6em; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: .88rem; line-height: 1.35; }
   .cap b { color: var(--gold); letter-spacing: .04em; }
   .cap small { display: block; color: var(--dim); margin-top: 2px; }
   .trk { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
@@ -39,6 +39,21 @@
   .trk i.hot { background: #c43c3c40; color: #ffb4a8; } .trk i.good { background: #2fb36a33; color: #9ff0c4; } .trk i.gold { background: #ffd23f26; color: var(--gold); }
   .onf { margin-top: 6px; font-size: .72rem; color: var(--dim); line-height: 1.45; } .onf summary { cursor: pointer; color: var(--gold); font-weight: 700; letter-spacing: .03em; } .onf b { color: #cfe8ff; margin-right: 4px; }
   .ctl { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .ctl .fsb, .ctl .xfs { min-width: 42px; padding: 0 10px; } .ctl .xfs { display: none; }
+  /* full screen (the real thing where the browser allows it, a fixed layer where it does not): the picture alone, landscape, with the controls floating over it */
+  .vid.fsm { aspect-ratio: auto; width: 100vw; height: 100vh; height: 100dvh; border: 0; margin: 0; box-shadow: none; background: #000; }
+  .vid.fsm.fb { position: fixed; inset: 0; z-index: 100; }
+  .vid.fsm canvas { inset: auto; left: 50%; top: 50%; width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); transform: translate(-50%, -50%); }
+  .vid.fsm .ctl { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 18px 10px 10px; background: linear-gradient(transparent, #000d); transition: opacity .25s; }
+  .vid.fsm .ctl .xfs { display: inline-block; } .vid.fsm .ctl .fsb { display: none; }
+  .vid.fsm.idle .ctl { opacity: 0; pointer-events: none; } .vid.fsm.idle { cursor: none; }
+  #pick { position: fixed; inset: 0; z-index: 120; background: #0f1115f2; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #pick[hidden] { display: none; }
+  #pick .box { width: min(420px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 40px #000a; }
+  #pick h2 { margin: 0; font-size: 1.15rem; } #pick p { margin: 0 0 4px; color: var(--dim); font-size: .85rem; }
+  #pick button { text-align: left; background: #ffffff0d; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-weight: 800; display: flex; justify-content: space-between; gap: 10px; }
+  #pick button:hover { border-color: var(--gold); } #pick button small { color: var(--dim); font-weight: 600; }
+  #pick .skip { background: none; border: 0; color: var(--dim); font-weight: 600; justify-content: center; text-decoration: underline; }
   .ctl button { background: var(--card); border: 1px solid var(--line); border-radius: 999px; min-width: 46px; height: 42px; padding: 0 14px; font-weight: 800; }
   .ctl button.p { background: var(--gold); color: #1a1208; border-color: var(--gold); min-width: 64px; }
   .ctl #snd { min-width: 42px; padding: 0 10px; } .ctl #snd.off { opacity: .55; }
@@ -84,9 +99,10 @@
     <div id="stick"><div class="sb" id="sb"></div>
     <div class="vid" id="vid"><canvas id="cv" width="528" height="297"></canvas><div class="held">&#10074;&#10074; PAUSED</div></div></div>
     <div class="cap" id="cap"></div>
-    <div class="ctl">
+    <div class="ctl" id="ctl">
       <button id="prev" aria-label="Previous play">&#9664;&#9664;</button><button id="pp" class="p" aria-label="Pause">&#10074;&#10074;</button><button id="next" aria-label="Next play">&#9654;&#9654;</button>
       <button id="snd" aria-label="Sound" aria-pressed="true">&#128266;</button>
+      <button class="fsb" id="fsb" aria-label="Full screen">&#9974;</button><button class="xfs" id="xfs" aria-label="Exit full screen">&#10005; Exit</button>
       <div class="sp" id="sp"><button data-s="1" class="on">1&times;</button><button data-s="2">2&times;</button><button data-s="4">4&times;</button></div>
     </div>
     <div id="side"><div class="filters">
@@ -99,6 +115,7 @@
   </div>
   <div class="msg" id="msg">Loading the game&hellip;</div>
 </div>
+<div id="pick" hidden><div class="box"><h2>Watch the replay</h2><p>What do you want to see? It plays full screen, in landscape.</p><div id="pickl" style="display:flex;flex-direction:column;gap:8px"></div><button class="skip" id="pskip">Just show me the page</button></div></div>
 <script src="/recap/matchup/retro.js"></script>
 <script>
 (function () {
@@ -415,12 +432,52 @@
     }, 50);
   }
   function done() { $('cap').innerHTML = '<b>END OF SELECTION</b><small>Pick another filter, tap a play in the list, or watch it again.</small>'; }
-  function toggle(force) { paused = force != null ? force : !paused; if (SND.a) { if (paused) SND.a.pause(); else if (SND.on) { var pp0 = SND.a.play(); if (pp0 && pp0.catch) pp0.catch(function () { /* needs a tap */ }); } } $('vid').classList.toggle('paused', paused); $('pp').innerHTML = paused ? '&#9654;' : '&#10074;&#10074;'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
+  function toggle(force) { paused = force != null ? force : !paused; if (FSMODE) idleKick(); if (SND.a) { if (paused) SND.a.pause(); else if (SND.on) { var pp0 = SND.a.play(); if (pp0 && pp0.catch) pp0.catch(function () { /* needs a tap */ }); } } $('vid').classList.toggle('paused', paused); $('pp').innerHTML = paused ? '&#9654;' : '&#10074;&#10074;'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
 
+  // ---------------------------------------------------------------- full screen
+  var FSMODE = false, ctlHome = null, idleTm = 0;
+  function idleKick() { var v = $('vid'); v.classList.remove('idle'); clearTimeout(idleTm); idleTm = setTimeout(function () { if (FSMODE && !paused) v.classList.add('idle'); }, 2600); }
+  function fsSet(on) {
+    var v = $('vid'), c = $('ctl'); if (on === FSMODE) return; FSMODE = on; v.classList.toggle('fsm', on);
+    if (on) { ctlHome = document.createComment('ctl'); c.parentNode.insertBefore(ctlHome, c); v.appendChild(c); idleKick(); }
+    else { clearTimeout(idleTm); v.classList.remove('idle', 'fb'); if (ctlHome && ctlHome.parentNode) { ctlHome.parentNode.insertBefore(c, ctlHome); ctlHome.parentNode.removeChild(ctlHome); } ctlHome = null; try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* fine */ } window.scrollTo(0, 0); }
+  }
+  function enterFS() {
+    var v = $('vid'); fsSet(true);
+    var rq = v.requestFullscreen || v.webkitRequestFullscreen, fb = function () { v.classList.add('fb'); };
+    if (rq) { try { var pr = rq.call(v); if (pr && pr.then) pr.then(function () { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () { /* not allowed here */ }); } catch (e) { /* fine */ } }, fb); } catch (e) { fb(); } } else fb();
+  }
+  function exitFS() {
+    var d = document, ex = d.exitFullscreen || d.webkitExitFullscreen;
+    if ((d.fullscreenElement || d.webkitFullscreenElement) && ex) { try { ex.call(d); } catch (e) { /* the change event tidies up */ } }
+    fsSet(false);
+  }
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && FSMODE) fsSet(false); });
+  document.addEventListener('webkitfullscreenchange', function () { if (!document.webkitFullscreenElement && FSMODE) fsSet(false); });
+  ['mousemove', 'touchstart', 'pointerdown'].forEach(function (ev) { $('vid').addEventListener(ev, function () { if (FSMODE) idleKick(); }, { passive: true }); });
+  // before anything plays: what to watch (the same choices as the chips), then full screen
+  function countFor(f) { var keep = filter; filter = f; var n = plays.filter(pass).length; filter = keep; return n; }
+  function askWhat() {
+    var opts = [];
+    if (FOCUS) opts.push(['me', nameOf(FOCUS, 'My player')]);
+    opts.push(['ros', 'All rostered players'], ['big', 'Big plays'], ['all', 'All plays']);
+    var shownOpts = opts.map(function (o) { return [o[0], o[1], countFor(o[0])]; }).filter(function (o) { return o[2] > 0; });
+    if (!shownOpts.length) { start2(); return; }
+    $('pickl').innerHTML = shownOpts.map(function (o) { return '<button data-f="' + o[0] + '">' + esc(o[1]) + '<small>' + o[2] + ' play' + (o[2] === 1 ? '' : 's') + '</small></button>'; }).join('');
+    $('pick').hidden = false;
+    $('pickl').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; filter = b.getAttribute('data-f'); $('pick').hidden = true; enterFS(); start2(); };
+    $('pskip').onclick = function () { $('pick').hidden = true; start2(); };
+  }
   function start() {
-    $('msg').hidden = true; $('main').hidden = false; 
+    $('msg').hidden = true; $('main').hidden = false;
     $('ttl').textContent = G.aw + ' @ ' + G.ho + ' · Week ' + G.w; document.title = G.aw + ' @ ' + G.ho + ' replay';
+    bind(); refilter(); askWhat();
+  }
+  function start2() {
     refilter(); if (shown.length) { board(shown[0], false); playAt(0); } else { filter = 'big'; refilter(); if (shown.length) playAt(0); }
+  }
+  function bind() {
+    $('fsb').onclick = enterFS; $('xfs').onclick = exitFS;
     $('pp').onclick = function () { toggle(); };
     $('snd').onclick = function () { SND.on = !SND.on; sApply(); }; sApply();
     $('next').onclick = function () { if (cur + 1 < shown.length) playAt(cur + 1); }; $('prev').onclick = function () { playAt(Math.max(0, cur - 1)); };
