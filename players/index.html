@@ -416,10 +416,9 @@
   function sgwk(d, y, w) { return (d.sg || []).some(function (g) { return String(g[0]) === String(y) && g[1] === w; }); }
   function tOwn(r, d) {
     var inj = injBlock(d);
-    var ys = []; d.own.forEach(function (o) { if (ys.indexOf(o[1]) < 0) ys.push(o[1]); }); ys.sort();
+    var ys = []; d.own.forEach(function (o) { if (ys.indexOf(o[1]) < 0) ys.push(o[1]); }); Object.keys(IX.through || {}).forEach(function (y) { if (!ys.some(function (x) { return String(x) === String(y); }) && IX.through[y]) ys.push(isNaN(+y) ? y : +y); }); ys.sort();   // every league season gets a row, so the weeks nobody rostered him show what he scored
     var thr = IX.through, hd = '<div class="tlh"><span>.</span>' + Array.apply(null, Array(17)).map(function (_, i) { return '<span>' + ((i + 1) % 2 ? i + 1 : '') + '</span>'; }).join('') + '<span class="tm" data-tip="Games missed to injury, IR or a suspension (bye weeks inside a stretch not counted)">Out</span></div>';
     var KEY = '<div class="key"><span><i></i>Started</span><span><i class="b"></i>Bench</span><span><i class="bye" style="background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dtf-dim) 40%,transparent) 0 2px,transparent 2px 4px)"></i>Bye</span><span><i class="bye rx"></i>Bye, hurt</span><span>\uD83E\uDDB5 Out / IR</span><span><i class="up"></i>Unrostered (points, or \uD83E\uDDB5 if hurt)</span><span data-tip="Questionable, Doubtful, Inactive (healthy scratch)"><b>Q D I</b> Status</span></div>';
-    if (!d.own.length) return '<h3>Week by week</h3><div id="wkst">' + hd + '</div>' + KEY + '<p class="none">No roster weeks yet (he was drafted before the league moved to Sleeper in 2021).</p>' + inj.sum;
     var tl = ys.slice().reverse().map(function (y) {
       var cells = []; for (var w = 0; w < 17; w++) cells.push(['', null]);
       d.own.forEach(function (o) { if (o[1] !== y) return; for (var w = 0; w < o[2].length && w < 17; w++) { var c = o[2][w]; if (c !== '-') cells[w] = [c, o[0]]; } });
@@ -429,6 +428,7 @@
         var pt = ((d.wp || {})[y] || [])[w], ob = ((d.ob || {})[y] || {})[w + 1];
         return c[1] ? '<i class="' + c[0] + (out ? ' o' : '') + '"' + (out ? ' data-b="' + esc(ob || '') + '"' : '') + ' style="--c:' + mcol(IX.managers.indexOf(c[1])) + ';' + mtc(IX.managers.indexOf(c[1])) + '" data-tip="' + esc(c[1]) + ' \u00B7 ' + (out ? 'Out' + (ob ? ' - ' + esc(ob) : '') : (c[0] === 's' ? 'Start' : 'Bench') + (wkTeam(d, y, w + 1) ? ' \u00B7 ' + wkTeam(d, y, w + 1) : '') + (pt != null ? ' \u00B7 ' + f2(pt) : '')) + '"' + (!out && pt != null ? ' data-pt="' + Math.round(pt) + '"' : '') + (!out && sgwk(d, y, w + 1) ? ' data-sg="1"' : '') + '>' + (out ? bodyEmoji(ob) : sgwk(d, y, w + 1) ? '\uD83E\uDD6B' : pt != null ? '<span class="pp">' + Math.round(pt) + '</span>' : '') + '</i>' : '<i class="' + (off ? 'off' : '') + '"></i>'; }).join('') + '<span class="tm" data-y="' + y + '"></span></div>';
     }).join('');
+    if (!d.own.length) return '<h3>Week by week</h3><div id="wkst">' + hd + tl + '</div>' + KEY + '<p class="none">No roster weeks yet (he was drafted before the league moved to Sleeper in 2021).</p>' + inj.sum;
     var rows = d.mgr.map(function (m) { return { m: m[0], R: m[1], S: m[2], B: m[1] - m[2], W: m[5], L: m[6], P: m[3], G: m[2] ? m[3] / m[2] : null, H: m[8] ? m[7] / m[8] : null, pc: m[1] ? m[2] / m[1] : null }; });
     rows.sort(function (a, b) { var x = a[OWNSORT.k], y = b[OWNSORT.k]; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * OWNSORT.d || (a.m < b.m ? -1 : 1); });
     var mx = Math.max.apply(null, rows.map(function (x) { return x.R; })) || 1;
@@ -560,6 +560,7 @@
     });
     var all = [].slice.call(box.querySelectorAll('.tlr')).sort(function (a, b) { return b.querySelector('.tm').getAttribute('data-y') < a.querySelector('.tm').getAttribute('data-y') ? -1 : 1; });
     all.forEach(function (r) { box.appendChild(r); });
+    if (window.DTFLog && CUR) fillUnr(CUR);   // the rows added just now (seasons he was only hurt in) get their unrostered points too
   }
   // points per game by status: started while Questionable/Doubtful, started otherwise, and benched while healthy (all his managers together)
   function benchPpg(d) {
