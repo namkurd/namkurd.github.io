@@ -75,6 +75,8 @@
   @media (prefers-reduced-motion: reduce) { .vid.opp { animation: none; } }
   .vid .retro { display: none; position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
   .vid.rt .retro { display: block; } .vid.rt .yt { display: none; }
+  /* a highlight video's last frame, held, with the same pixel play summary a replay ends on laid over it */
+  .vid .rcard { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; } .vid .rcard[hidden] { display: none; }
   .vid.rt .src { display: none; }
   /* a pixel replay: the card shrinks to a slim strip so the picture gets the room, as large as a YouTube clip */
   .vid.rt ~ #cards .card { grid-template-columns: 6px 44px minmax(0, 1fr); min-height: 0; } .vid.rt ~ #cards .card .hs { width: 44px; min-height: 0; }
@@ -153,6 +155,9 @@
   .worm i.v { background: var(--gold); width: 9px; height: 9px; box-shadow: 0 0 0 2px var(--ink); }
   .worm i.done { background: #ffffffcc; } .worm i.v.done { background: var(--gold); }
   /* controls */
+  /* back and forward between plays, over the picture itself (the only way inside the weekly recap, where the control bar is hidden) */
+  .navz { position: absolute; top: 50%; transform: translateY(-50%); z-index: 9; width: 30px; height: 54px; border: 0; background: #0b0f1a8c; color: #ffd23f; font: 700 30px/54px monospace; padding: 0; cursor: pointer; opacity: .55; transition: opacity .2s; }
+  .navz:hover, .navz:focus-visible { opacity: 1; } .navz.l { left: 0; border-radius: 0 6px 6px 0; } .navz.r { right: 0; border-radius: 6px 0 0 6px; }
   .ctl { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 12px calc(env(safe-area-inset-bottom) + 12px); border-top: 3px solid var(--red); background: #00000040; }
   .ctl button { min-width: 52px; height: 44px; border: 2px solid var(--gold); background: var(--ink); color: var(--cream); font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0 8px; letter-spacing: .06em; text-transform: uppercase; font-weight: 800; }
   .ctl button.p { min-width: 72px; }
@@ -277,7 +282,7 @@
   <div class="top"><a href="/recap/" id="back" aria-label="Back to the weekly recap">&larr; Recap</a><button class="ttl" id="ttl" aria-label="Pick a week and matchup">Matchup recap</button><span id="clock"></span></div>
   <div class="board" id="board"><div class="hm" id="hm"></div><div class="when" id="when"><span id="wday"></span><b id="wgame"></b></div></div>
   <div class="seg" id="seg" aria-live="polite">
-    <div class="vid" id="vid"><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="528" height="297"></canvas><canvas class="pipc" id="rpip" width="528" height="297"></canvas><span class="src" id="vsrc"></span><span class="opp" id="vopp"></span></div>
+    <div class="vid" id="vid"><button class="navz l" id="navl" aria-label="Previous play">&#8249;</button><button class="navz r" id="navr" aria-label="Next play">&#8250;</button><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="528" height="297"></canvas><canvas class="rcard" id="rcard" width="528" height="297" hidden></canvas><canvas class="pipc" id="rpip" width="528" height="297"></canvas><span class="src" id="vsrc"></span><span class="opp" id="vopp"></span></div>
     <div id="cards"></div>
     <div class="meanwhile" id="mw"></div>
   </div>
@@ -715,14 +720,14 @@
     if (qbId) ppl.qb = real(qbId, qbNm);   // the team's real quarterback in every replay, whoever the play is for: same skin, number and build each time
     if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = real(x[0], x[1]); });   // the players who really made the tackle
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
-    var ownerT = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, endc = { who: ownerT && ownerT.name || '', name: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), lab: p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s*\(([^)]+)\)/, ' by $1').replace(/\s+/g, ' ').trim(), td: /\bTD\b|touchdown/i.test(p.label), link: (tdWith(p) || '').replace(/[^A-Za-z0-9'\-. ]+/g, ' '), pts: sgn(p.pts).replace('\u2212', '-'), neg: p.pts < 0, cum: p.cum != null ? f2(p.cum) + (p.tot ? ' in the game' : ' total') : '', photo: shot(p.sid), def: def, pos: String((NM[p.sid] || [])[1] || '').toLowerCase() };   // the end-of-play card drawn in the game itself
+    var ownerT = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, endc = { who: ownerT && ownerT.name || '', name: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), lab: p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s*\(([^)]+)\)/, ' by $1').replace(/\s+/g, ' ').trim(), td: /\bTD\b|touchdown/i.test(p.label), link: (tdWith(p) || '').replace(/[^A-Za-z0-9'\-. ]+/g, ' '), pts: sgn(p.pts).replace('\u2212', '-'), neg: p.pts < 0, cum: p.cum != null ? f2(p.cum) + (p.tot ? ' in the game' : ' total') : '', photo: shot(p.sid), def: def, pos: String((NM[p.sid] || [])[1] || '').toLowerCase(), wt: (PXB[p.sid] || [])[1] };   // the end-of-play card drawn in the game itself
     return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, wx: wxFor(g.game), real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', endc: endc, nm: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
   function cardOrRetro(i) { var sc = retroOf(seq[i].m, true, true); if (sc) retroPlay(i, sc); else { $('vid').classList.remove('on', 'idle', 'rt'); asCard(i); } }   // a clip that will not play: the pixel replay, or just the card
   function retroPlay(i, sc) {
     pipStop(); $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held', 'idle');
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
-    var cap = seq[i] && seq[i].cap && seq[i].cap - END_HOLD * .6; if (cap && sc.dur > cap) { var kq = Math.min(1.8, sc.dur / cap); sc.tempo = (sc.tempo || 1) * kq; sc.dur /= kq; }   // your game's replays run a little quicker to fit three minutes
+    var cap = seq[i] && seq[i].cap && seq[i].cap - END_HOLD * .6; if (cap && sc.dur > cap) { var kq = Math.min(1.2, sc.dur / cap); sc.tempo = (sc.tempo || 1) * kq; sc.dur /= kq; }   // your game's replays run a little quicker to fit three minutes
     sc.endCard = true; sc.dur = (sc.dur || sc.end) + END_HOLD;   // the play's card is drawn in the game: hold the last frame long enough to read it
     retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
     if (seq[i] && seq[i].tick) seq[i].tick((sc.scoreT || sc.end * .6) / (sc.tempo || 1) + 0.3);
@@ -736,7 +741,7 @@
   function go(i) {
     document.documentElement.classList.remove('cardm'); if (!seq[i] || !seq[i].reel) voStop();
     clearTimers(); retroStop(); musicDuck(false);
-    ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); var r = pool[k]; if (r && r.playing) { try { r.p.pauseVideo(); } catch (e) { /* gone */ } r.playing = false; r.onState = null; r.onFail = null; release(k); } });
+    $('rcard').hidden = true; ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); var r = pool[k]; if (r && r.playing) { try { r.p.pauseVideo(); r.p.setPlaybackRate(1); } catch (e) { /* gone */ } r.playing = false; r.onState = null; r.onFail = null; release(k); } });
     if (i >= seq.length) return finish();
     if (i < 0) i = 0;
     var s = seq[i], m = s.m;
@@ -770,9 +775,10 @@
   function mineFor(own) {
     var M = wpModel(own), sw = {}; M.ev.forEach(function (e, i) { sw[e[1] + ':' + e[0]] = Math.abs(M.pts[i + 1].wp - M.pts[i].wp); });
     var swing = function (e) { return sw[e[1] + ':' + e[0]] || 0; }, yd = function (e) { var m = /(\d+)\s*yd/.exec(e[3] || ''); return m ? +m[1] : 0; };
-    var TO = function (e) { return /interception|fumble lost|fumble recovery|forced fumble|blocked (punt|kick|field goal|fg|pat)|safety/i.test(e[3] || ''); }, hasClip = function (e) { return playableClips(CL[e[1] + ':' + e[0]]).length > 0; };   // every turnover counts, whoever it is for: a pick thrown, a pick made, a fumble lost or taken away
+    var TO = function (e) { return /interception|fumble lost|fumble recovery|blocked (punt|kick|field goal|fg|pat)|safety/i.test(e[3] || ''); }, hasClip = function (e) { return playableClips(CL[e[1] + ':' + e[0]]).length > 0; };   // every turnover counts, whoever it is for: a pick thrown, a pick made, a fumble lost or taken away
     var FG = function (e) { return /field goal/i.test(e[3] || ''); }, shortFG = function (e) { return FG(e) && yd(e) < 50; }, score = function (e) { return Math.abs(e[2]) + swing(e) / 3 + (TO(e) ? 20 : 0) + (hasClip(e) ? 1 : 0); };
-    var all = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && !shortFG(e) && (e[2] > 0 || FG(e) || TO(e) || swing(e) >= SWING_BIG); });   // a long kick shows made or missed; a costly play (a pick, a fumble) only when it swung the game
+    var FF = function (e) { return /forced fumble/i.test(e[3] || '') && !/fumble lost|fumble recovery|recovered/i.test(e[3] || ''); };   // a forced fumble the offense kept is no turnover: never shown
+    var all = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && !FF(e) && !shortFG(e) && (e[2] > 0 || FG(e) || TO(e) || swing(e) >= SWING_BIG); });   // a long kick shows made or missed; a costly play (a pick, a fumble) only when it swung the game
     var one = []; all.slice().sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) {   // a pass and its catch on one side are one play: keep the bigger share
       if (!one.some(function (q) { return Math.abs(q[0] - e[0]) < 2 && (own[q[1]] === own[e[1]] || TO(q) && TO(e)); })) one.push(e); });   // one turnover is one play, even when the pick is on one side and the passer on the other (the one with video wins)
     var pick = one.filter(function (e) { return e[2] > 3 || FG(e) || TO(e) || swing(e) >= SWING_BIG; });
@@ -1039,6 +1045,21 @@
     rec.sound = !muted;
     if (muted) rec.p.mute(); else { rec.p.unMute(); rec.p.setVolume(100); }
   }
+  // the clip is done: its picture all but stops (a quarter speed, so YouTube's pause screen never shows) and the pixel summary card comes in over it for 1.5 s
+  var OUTRO = 1.5;
+  function clipOutro(i, rec) {
+    if (idx !== i) return; var sc = null; try { sc = retroOf(seq[i].m, true, true); } catch (e) { sc = null; }
+    if (!sc || !DTFRetro.card) return go(i + 1);
+    try { rec.p.setPlaybackRate(0.25); } catch (e) { /* not ready */ }
+    var cv = $('rcard'), t0 = performance.now(), held = 0, tp = 0; cv.hidden = false;
+    (function fr(now) {
+      if (idx !== i) { cv.hidden = true; return; }
+      if (paused) { held += (now || performance.now()) - (tp || now || performance.now()); }
+      tp = now || performance.now(); var t = (tp - t0 - held) / 1000;
+      try { DTFRetro.card(cv, sc, t); } catch (e) { cv.hidden = true; return go(i + 1); }
+      if (t < OUTRO || paused) requestAnimationFrame(fr); else { cv.hidden = true; go(i + 1); }
+    })();
+  }
   function playClip(i, rec) {
     var c = rec.c, len = Math.min(((c.e || 15) - (c.s || 0)) + 1, CLIP_EXTRA + Math.min(REEL ? (seq[i] && seq[i].cap || 7.5) : CLIPMAX, Math.max(REEL ? 5 : 4, ((c.e || 15) - (c.s || 0)) * (REEL ? .8 : CLIPCUT))));   // 2.5 s more of each clip, so the play finishes on screen (never past the clip's own end)
     $('vid').classList.add('on'); $('vid').classList.remove('held', 'idle'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); });   // shown once it is really playing (below)
@@ -1049,7 +1070,7 @@
       if (idx !== i) return;
       if (st === 2 && !began && rec.sound && !paused) { rec.sound = false; try { rec.p.mute(); rec.p.playVideo(); } catch (e) { /* gone */ } return; }
       if (st === 1) { var loud = false; try { loud = !muted && !rec.p.isMuted(); } catch (e) { /* not ready */ } musicDuck(loud); }
-      if (st === 1 && !began) { began = true; pipStart(i); setTimeout(function () { if (idx === i && rec.playing) $(rec.slot).classList.add('show'); }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) go(i + 1); }, (len + 0.6) * 1000); }
+      if (st === 1 && !began) { began = true; pipStart(i); setTimeout(function () { if (idx === i && rec.playing) $(rec.slot).classList.add('show'); }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) clipOutro(i, rec); }, (len + 0.6) * 1000); }
       if (st === 0) { clearTimeout(clipWatch); if (!paused) go(i + 1); }
     };
     try { clipSound(rec); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return cardOrRetro(i); }
@@ -1115,7 +1136,9 @@
     muted = !muted; var r = current();
     if (r) { try { clipSound(r); } catch (e) { /* not ready */ } MUSIC.duck = !muted; }
     musicVol(); this.classList.toggle('off', muted); this.setAttribute('aria-pressed', muted); });
-  $('seg').addEventListener('click', function (e) { if (started && !e.target.closest('a')) go(idx + 1); });
+  $('seg').addEventListener('click', function (e) { if (!started || e.target.closest('a')) return; var r = $('seg').getBoundingClientRect(); go((e.clientX - r.left) < r.width * .25 ? Math.max(0, idx - 1) : idx + 1); });   // a tap on the left quarter goes back a play, anywhere else moves on
+  $('navl').addEventListener('click', function (e) { e.stopPropagation(); if (started) go(Math.max(0, idx - 1)); });
+  $('navr').addEventListener('click', function (e) { e.stopPropagation(); if (started) go(idx + 1); });
   $('worm').addEventListener('click', function (e) {
     if (!seq.length) return; var r = this.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000, best = 0, bd = 1e9;
     seq.slice(0, mainN).forEach(function (s, i) { var d = Math.abs(span.X(s.m.sec) - x); if (d < bd) { bd = d; best = i; } });
