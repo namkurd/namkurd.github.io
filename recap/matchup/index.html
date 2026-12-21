@@ -330,6 +330,7 @@
   fetch('/data/tendencies.json').then(function (r) { return r.json(); }).then(function (d) { if (window.DTFRetro) DTFRetro.setData(d); }).catch(function () {});
   var LK = {};   // hand-kept looks (hair, beard, gloves) by lower-case player name
   fetch('/data/looks.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { LK = d || {}; }).catch(function () {});
+  var RAT = {}; fetch('/data/ratings.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { RAT = d || {}; }).catch(function () { /* no ratings */ });   // Madden-style cards: how fast, quick and hard to tackle each player is
   fetch('/data/builds.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { PXB = d || {}; }).catch(function () {});
   fetch('/data/skin.json').then(function (r) { return r.json(); }).then(function (d) { PXS = d || {}; }).catch(function () {});
   var NOT_A_PLAY = /scoring adjustment|stat correction|allowed/i;
@@ -722,9 +723,9 @@
     if (p && /blocked/i.test(p.label || '')) return null;   // a blocked kick only ever shows as the real video: the pixel version never looked like one
     var topPlay = p && (p.side === 'L' || p.reel || any); if (!p || (!topPlay && !bigPlay(p))) return null;   // every league top-10 play gets one when there is no clip
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
-    var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid], ht: (PXB[q.sid] || [])[0], wt: (PXB[q.sid] || [])[1], name: nameOf(q.sid), look: LK[String(nameOf(q.sid)).toLowerCase()] } : null; };
+    var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid], ht: (PXB[q.sid] || [])[0], wt: (PXB[q.sid] || [])[1], name: nameOf(q.sid), look: LK[String(nameOf(q.sid)).toLowerCase()], rt: RAT[q.sid] } : null; };
     var rl0 = nextGen(realOf(p, g.game)), ppl = { main: one(p), mate: one(mate) };
-    var real = function (id, nm) { var n = PNM[id] || nm || ''; return { no: PXN[id], skin: PXS[id], ht: (PXB[id] || [])[0], wt: (PXB[id] || [])[1], name: n, look: LK[String(n).toLowerCase()] }; };   // a real player from the play-by-play: his own number, skin, build and look in every replay
+    var real = function (id, nm) { var n = PNM[id] || nm || ''; return { no: PXN[id], skin: PXS[id], ht: (PXB[id] || [])[0], wt: (PXB[id] || [])[1], name: n, look: LK[String(n).toLowerCase()], rt: RAT[id] }; };   // a real player from the play-by-play: his own number, skin, build and look in every replay
     if (!ppl.mate && rl0) { if (rl0.qb && rl0.qb !== p.sid) ppl.mate = real(rl0.qb, rl0.qn); else if (rl0.rc && rl0.rc[0] && rl0.rc[0] !== p.sid) ppl.mate = real(rl0.rc[0], rl0.rc[1]); }   // the real passer (or receiver) when no one in the matchup had him
     var offTm = (/interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def) ? other : mine, qbId = rl0 && rl0.qb, qbNm = rl0 && rl0.qn;
     if (!qbId) { var cnt = {}; Object.keys(RP).forEach(function (k) { (RP[k] || []).forEach(function (e) { if (e && e.o === offTm && e.qb) { cnt[e.qb] = (cnt[e.qb] || 0) + 1; PNM[e.qb] = PNM[e.qb] || e.qn; } }); }); qbId = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; })[0]; }
