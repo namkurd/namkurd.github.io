@@ -30,7 +30,7 @@ def num(v):
 
 def main():
     stamp = os.path.join(OUT, '.stamp')
-    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat():
+    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|v2':
         print('already built today'); return
     ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1)
     pbp = fetch('pbp/play_by_play_%d.csv.gz' % ssn, True)
@@ -94,6 +94,9 @@ def main():
             if SIDE.get(r['run_location']): e['loc'] = SIDE[r['run_location']]
             if r['run_gap']: e['gap'] = r['run_gap']
             if r['qb_scramble'] == '1': e['scr'] = 1
+        ds = r.get('desc') or ''
+        if re.search(r'\b(pushed|tackled|forced|shoved) ob\b|out of bounds', ds, re.I): e['ob'] = 1   # a defender shoved him out at the sideline
+        elif re.search(r'\bran ob\b|\bsteps? ob\b', ds, re.I): e['ob'] = 2   # he ran out of bounds himself
         tk = []   # who really made the tackle (Sleeper id, name)
         for c in ('solo_tackle_1', 'assist_tackle_1', 'assist_tackle_2', 'tackle_with_assist_1'):
             gid = g2s.get(r.get(c + '_player_id', ''), '') or byname.get(nk(r.get(c + '_player_name', ''), FIX.get(r['defteam'], r['defteam'])), '')
@@ -122,7 +125,7 @@ def main():
     for w, d in weeks.items():
         json.dump(d, open(os.path.join(OUT, 'w%d.json' % w), 'w'), separators=(',', ':'))
         print('week', w, sum(len(v) for v in d.values()), 'plays')
-    open(stamp, 'w').write(dt.date.today().isoformat())
+    open(stamp, 'w').write(dt.date.today().isoformat() + '|v2')
 
 
 if __name__ == '__main__':
