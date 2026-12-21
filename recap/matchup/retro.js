@@ -2079,10 +2079,20 @@
       if (wh) { g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(0, 1, ww, 10); text(g, wh, 4, 3, 1, '#ffffff', false, false); }
       var capS = S.endCard && S.hud.endc && t >= (S.scoreT != null ? S.scoreT + 0.5 : S.end * .75) ? '' : t < (S.scoreT != null ? S.scoreT : S.end * .6) ? revealCap(S, t) : S.hud.cap; text(g, capS.slice(0, Math.floor((W - ww - 8) / 6)), ww + 4, 3, 1, '#ffffff', false, true); }   // the player only until the play ends, then what he did
     if (t >= 0) weather(g, S, t, HH);
-    if (S.hud && S.hud.mu && S.hud.cap) {   // whose matchup this is, in the corner of the screen (Rumble Replay): both managers and the week
-      var mu = S.hud.mu, l1 = (String(mu.a || '').toUpperCase().slice(0, 12) + ' VS ' + String(mu.b || '').toUpperCase().slice(0, 12)).trim(), l2 = String(mu.s || '').toUpperCase().slice(0, 28), mw = Math.max(l1.length, l2.length) * 6 + 8, my0 = (S.hud.sc ? 22 : 12) + 3 + (S._wxTag ? 11 : 0);
-      g.fillStyle = '#0a0a12d0'; g.fillRect(3, my0, mw, l2 ? 20 : 11); g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(3, my0, 2, l2 ? 20 : 11);
-      text(g, l1, 8, my0 + 2, 1, '#ffffff', false, true); if (l2) text(g, l2, 8, my0 + 11, 1, '#9fd0ff', false, true);
+    if (S.hud && S.hud.mu && S.hud.cap) {   // the fantasy scoreboard (Rumble Replay): both managers with their score and win chance as the play starts, updated once it has resulted
+      var mu = S.hud.mu, done = t >= (S.scoreT != null ? S.scoreT : S.end * 0.6), my0 = (S.hud.sc ? 22 : 12) + 3 + (S._wxTag ? 11 : 0), rows = [[mu.a, mu.ca, done ? mu.sa2 : mu.sa, done ? mu.pa2 : mu.pa, mu.sa2 - mu.sa, mu.pa2 - mu.pa], [mu.b, mu.cb, done ? mu.sb2 : mu.sb, done ? mu.pb2 : mu.pb, mu.sb2 - mu.sb, mu.pb2 - mu.pb]];
+      if (mu.pa != null) {
+        var nmW = 0; rows.forEach(function (r) { r[0] = String(r[0] || '').toUpperCase().slice(0, 10); nmW = Math.max(nmW, r[0].length); });
+        var bw0 = 4 + nmW * 6 + 6 + 6 * 6 + 5 + 4 * 6 + 5;
+        g.fillStyle = '#0a0a12d8'; g.fillRect(3, my0, bw0, 22);
+        rows.forEach(function (r, i) {
+          var y0 = my0 + 2 + i * 10, sc = (Math.round(r[2] * 10) / 10).toFixed(1), pc = Math.round(r[3]) + '%', gain = done && r[4] > 0.04, wgain = done ? r[5] : 0;
+          g.fillStyle = r[1] || '#ffd23f'; g.fillRect(3, my0 + i * 11, 2, 11);
+          text(g, r[0], 8, y0, 1, '#ffffff', false, true);
+          text(g, sc, 8 + nmW * 6 + 6 + (6 - sc.length) * 6, y0, 1, gain && Math.floor(t * 8) % 2 ? '#ffffff' : '#ffd23f', false, true);
+          text(g, pc, 8 + nmW * 6 + 6 + 36 + 5 + (4 - pc.length) * 6, y0, 1, wgain > 0 ? '#6fe39a' : wgain < 0 ? '#ff7a6a' : '#9fd0ff', false, true);
+        });
+      }
     }
     if (t >= 0) endCard(g, S, t);
     // scanlines and a vignette: the old arcade look
