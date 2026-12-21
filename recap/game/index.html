@@ -303,7 +303,7 @@
     if (p.t === 'pass' && p.qb) ppl.mate = who(p.qb, p.qn);
     var qb = p.p ? p.qb : QBOF[p.o]; if (qb) ppl.qb = who(qb, p.qn);
     (p.tk || []).forEach(function (x, i) { if (x[0] || x[1]) ppl['tk' + (i ? 2 : '')] = who(x[0], x[1]); });
-    var hud = { force: true, live: true, wx: wxOf(), real: real, ppl: ppl, ids: { main: main, mate: mate }, matePos: p.t === 'pass' ? 'QB' : '', pos: PPOS[main] || '', l: G.aw + ' ' + '@' + ' ' + G.ho, r: 'Q' + p.q + ' ' + String(p.c || '').replace(/^0/, ''), who: '', col: kit(p.o).sock,
+    var hud = { force: true, live: true, wk: WK, wx: wxOf(), real: real, ppl: ppl, ids: { main: main, mate: mate }, matePos: p.t === 'pass' ? 'QB' : '', pos: PPOS[main] || '', l: G.aw + ' ' + '@' + ' ' + G.ho, r: 'Q' + p.q + ' ' + String(p.c || '').replace(/^0/, ''), who: '', col: kit(p.o).sock,
       nm: nameOf(main, ''), cap: short(p).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim().slice(0, 70) };
     var big = p.td || p.t === 'int' || p.fl || p.t === 'fg';   // the play summary card after a touchdown, a turnover or a field goal
     if (big) {

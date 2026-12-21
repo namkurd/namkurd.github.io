@@ -11,6 +11,8 @@
     MIN: ['#4F2683', '#FFC62F'], NE: ['#002244', '#C60C30'], NO: ['#101820', '#D3BC8D'], NYG: ['#0B2265', '#A71930'], NYJ: ['#125740', '#FFFFFF'],
     PHI: ['#004C54', '#A5ACAF'], PIT: ['#101820', '#FFB612'], SF: ['#AA0000', '#B3995D'], SEA: ['#002244', '#69BE28'], TB: ['#D50A0A', '#34302B'],
     TEN: ['#0C2340', '#4B92DB'], WAS: ['#5A1414', '#FFB612'] };
+  // the v2 body (a ground-up redraw on the same skeleton), behind a switch while it is reviewed: ?sprites=2 or localStorage dtf.sprites = '2'
+  var V2 = false; try { V2 = /[?&]sprites=2\b/.test(location.search) || localStorage.getItem('dtf.sprites') === '2'; } catch (e) { }
   function colors(t) { return TEAMC[t] || ['#dddddd', '#444444']; }
   var HELM = { GB: '#FFB612', NO: '#D3BC8D', DAL: '#869397', LV: '#A5ACAF', SF: '#B3995D', IND: '#ECECEC', PIT: '#101820', PHI: '#004C54', TB: '#8f8a85', DEN: '#002244', LAC: '#FFC20E', JAX: '#101820', ATL: '#111111', CAR: '#101820', CIN: '#111111', NE: '#C0C4C8', NYJ: '#125740', WAS: '#5A1414', DET: '#B0B7BC', CHI: '#0B162A', HOU: '#03202F', MIA: '#FC4C02', ARI: '#111111', SEA: '#002244' };
   function lum(h) { var n = parseInt(h.slice(1, 7), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; }
@@ -140,9 +142,56 @@
     }
     return c;
   }
-  function helmetCanvas(tm, big) {   // big: 34 x 24 for the banners; small: 17 x 12, a player's head. Both face right
-    var key = tm + (big ? 'L' : 'S') + (TS ? '+' : '') + (HATL && HATL.ok ? 'A' : ''); if (HELMC[key]) return HELMC[key];
-    return HELMC[key] = helmetArt(tm, big) || (big ? helmetBig(tm) : helmetSmall(tm));
+  // ---- alternate uniforms: the real ones, as reported for the 2026 season (NBC Sports' and ESPN/ABC's weekly uniform guides, the teams' and Nike's Rivalries reveals).
+  // h helmet shell, j jersey, p pants, n numbers / trim; a piece the reports do not describe is left as the team's usual one. ALTWK: the weeks each was worn.
+  var ALTS = {
+    'IND:anvil': { nm: 'Anvil Strike', h: '#2c4f8f', j: '#3b3e45', p: '#3b3e45', n: '#ffffff' }, 'CLE:alpha': { nm: 'Alpha Dawg', h: '#4e3629', j: '#4e3629', p: '#4e3629', n: '#ff3c00' },
+    'NYG:legacy': { nm: 'Legacy', h: '#0b2265', j: '#0b2265', p: '#ffffff', n: '#a71930' }, 'JAX:riv': { nm: 'Rivalries', h: '#006778', j: '#efe6d2', p: '#101820', n: '#006778' },
+    'JAX:throw': { nm: 'Throwback', h: '#101820', j: '#006778', p: '#ffffff', n: '#d7a22a' }, 'DET:riv': { nm: 'Rivalries', h: '#0076b6' },
+    'TEN:riv': { nm: 'Rivalries', h: '#4b92db', j: '#0c2340', n: '#4b92db' }, 'HOU:riv': { nm: 'Rivalries', h: '#f4f4f4', j: '#f4f4f4', p: '#f4f4f4', n: '#7fb2e5' },
+    'LAC:navy': { nm: 'Super Chargers', j: '#0b1e3a', p: '#0b1e3a', n: '#ffc20e' }, 'LAC:gold': { nm: 'Charger Power', h: '#f4f4f4', j: '#ffc20e', p: '#ffc20e', n: '#0b1e3a' },
+    'PIT:black': { nm: 'Color Rush', j: '#101820', p: '#101820', n: '#ffb612' }, 'PIT:1933': { nm: '1933 throwback', h: '#ffb612', j: '#ffb612', p: '#c8ad7f', n: '#101820' },
+    'NO:white': { nm: 'All white', j: '#f4f4f4', p: '#f4f4f4' }, 'NE:throw': { nm: 'Pat Patriot', h: '#f4f4f4', j: '#c8102e', p: '#f4f4f4', n: '#002244' },
+    'GB:1923': { nm: '1923 Classic', h: '#7a5230', j: '#1b2a4a', p: '#c8ad7f', n: '#c8ad7f' }, 'GB:riv': { nm: 'Rivalries', h: '#f4f4f4', j: '#3c5b45', p: '#efe8d8', n: '#ffb612' },
+    'CAR:blue': { nm: 'Light blue', j: '#0085ca', n: '#101820' }, 'CIN:orange': { nm: 'All orange', j: '#fb4f14', p: '#101820', n: '#101820' },
+    'SF:riv': { nm: 'Rivalries', j: '#151515', p: '#151515', n: '#b3995d' }, 'SF:1994': { nm: '1994 classic', j: '#f4f4f4', n: '#aa0000' },
+    'MIN:riv': { nm: 'Rivalries', h: '#2e1650', j: '#2e1650', p: '#2e1650', n: '#f3ead3' }, 'BUF:red': { nm: 'Classic red helmet', h: '#c60c30' },
+    'TB:pewter': { nm: 'All pewter', h: '#5b5650', j: '#5b5650', p: '#5b5650', n: '#d50a0a' }, 'CHI:riv': { nm: 'Rivalries', h: '#c83803', j: '#0b162a', p: '#c83803', n: '#c83803' },
+    'BUF:cold': { nm: 'Cold Front', h: '#f4f4f4', j: '#f4f4f4', p: '#f4f4f4', n: '#8fc3e8' }, 'MIA:dark': { nm: 'Dark Waters', j: '#0b2a4a', n: '#008e97' },
+    'NYJ:gotham': { nm: 'Gotham City', h: '#101010', j: '#0d3b2a', n: '#9aa0a6' }, 'NE:noreaster': { nm: "Nor'easter", j: '#4a6a8a', p: '#b0b7bc' },
+    'LAR:midnight': { nm: 'Midnight Mode', h: '#141a2e', j: '#141a2e', n: '#f4f4f4' }, 'ARI:riv': { nm: 'Built to Last', h: '#f4f4f4', j: '#f4f4f4', p: '#f4f4f4', n: '#97233f' },
+    'SEA:riv': { nm: 'High-Decibel Zone', h: '#4fb53a', p: '#002244', n: '#69be28' }, 'SEA:action': { nm: 'Action Green', j: '#69be28', n: '#002244' },
+    'PHI:kelly': { nm: 'Kelly Green', h: '#2e7d32', j: '#2e7d32', p: '#a5acaf', n: '#f4f4f4' }
+  };
+  var ALTWK = { 2026: { 3: { IND: 'anvil' }, 4: { CLE: 'alpha', NYG: 'legacy' }, 5: { GB: 'riv' }, 8: { JAX: 'riv', DET: 'riv' }, 10: { TEN: 'riv' }, 11: { HOU: 'riv' },
+    12: { CLE: 'alpha', LAC: 'navy', PIT: 'black', NO: 'white' }, 13: { PIT: '1933' }, 14: { NE: 'throw', GB: '1923', JAX: 'throw', CAR: 'blue', CIN: 'orange', SF: 'riv' },
+    15: { MIN: 'riv', BUF: 'red', SF: '1994', TB: 'pewter' }, 16: { CHI: 'riv' } } };
+  var HELMREF = { BUF: '#f4f4f4', IND: '#f4f4f4', LAC: '#f4f4f4', MIA: '#f4f4f4', ARI: '#f4f4f4', NE: '#c0c4c8', DET: '#b0b7bc', DAL: '#b0b7bc', CAR: '#b0b7bc', TEN: '#f4f4f4', HOU: '#03202f', SEA: '#1a0a80', NYG: '#0b2265', MIN: '#4f2683', CHI: '#0b162a', NYJ: '#125740', PHI: '#004c54', TB: '#5b5650', CLE: '#ff3c00', CIN: '#fb4f14', SF: '#b3995d', GB: '#ffb612', KC: '#e31837', LAR: '#003594', JAX: '#101820', PIT: '#101820' };   // the colour of each team's usual shell, to find it on the art
+  function altFor(tm, hud) {   // the alternate this team wore in this week's game, if one is on record (or one forced with ?alt=TEAM:key to look at it)
+    try { var fq = /[?&]alt=([A-Z]{2,3}):(\w+)/.exec(location.search); if (fq && fq[1] === tm && ALTS[tm + ':' + fq[2]]) return tm + ':' + fq[2]; } catch (e) { }
+    if (!hud || !hud.wk) return null; var d = new Date(), yr = hud.yr || (d.getMonth() < 6 ? d.getFullYear() - 1 : d.getFullYear()), w = ALTWK[yr] && ALTWK[yr][hud.wk], key = w && w[tm];
+    return key && ALTS[tm + ':' + key] ? tm + ':' + key : null;
+  }
+  function helmetCanvas(tm, big, alt) {   // big: 34 x 24 for the banners; small: 17 x 12, a player's head. Both face right. alt: an alternate's key, the shell repainted in its colour (logo kept)
+    var key = tm + (big ? 'L' : 'S') + (TS ? '+' : '') + (HATL && HATL.ok ? 'A' : '') + (alt && ALTS[alt] && ALTS[alt].h ? alt : ''); if (HELMC[key]) return HELMC[key];
+    var base = helmetArt(tm, big) || (big ? helmetBig(tm) : helmetSmall(tm)), ah = alt && ALTS[alt] && ALTS[alt].h;
+    if (!ah || !base.getContext) return HELMC[key] = base;
+    var cv = document.createElement('canvas'); cv.width = base.width; cv.height = base.height; var cg = cv.getContext('2d'); cg.drawImage(base, 0, 0); cv.art = base.art; cv.mask = base.mask;
+    var im = cg.getImageData(0, 0, cv.width, cv.height), d = im.data, cnt = {}, best = 0, sc = null, sx = big ? Math.round(cv.width * .58) : 11, sy = Math.round(cv.height * .7);   // behind the hand-drawn front (cols 11+), which is mask and face
+    var qb = {}; for (var y0 = 0; y0 < sy; y0++) for (var x0 = 0; x0 < sx; x0++) { var i0 = (y0 * cv.width + x0) * 4; if (d[i0 + 3] > 200 && !(d[i0] === 13 && d[i0 + 1] === 15 && d[i0 + 2] === 20)) { var qk = (d[i0] >> 5) + ',' + (d[i0 + 1] >> 5) + ',' + (d[i0 + 2] >> 5), qq = qb[qk] || (qb[qk] = [0, 0, 0, 0]); qq[0] += d[i0]; qq[1] += d[i0 + 1]; qq[2] += d[i0 + 2]; qq[3]++; } }
+    // the shell: of the families of near-identical colours on the back of the helmet, the one nearest the team's own helmet colour (a big logo can outnumber the shell)
+    var ref = HELMREF[tm] || HELM[tm] || (TEAMC[tm] || ['#888888'])[0], rr = [1, 3, 5].map(function (o2) { return parseInt(ref.slice(o2, o2 + 2), 16); }), bd = 1e9;
+    Object.keys(qb).forEach(function (qk) { var qq = qb[qk]; if (qq[3] < 4) return; var c3 = [qq[0] / qq[3], qq[1] / qq[3], qq[2] / qq[3]], dd = Math.abs(c3[0] - rr[0]) + Math.abs(c3[1] - rr[1]) + Math.abs(c3[2] - rr[2]) - qq[3] * 1.5; if (dd < bd) { bd = dd; sc = c3; } });
+    if (!sc) return HELMC[key] = base;
+    var tt = [parseInt(ah.slice(1, 3), 16), parseInt(ah.slice(3, 5), 16), parseInt(ah.slice(5, 7), 16)], mx0 = big ? cv.width : 11;
+    for (var i = 0; i < d.length; i += 4) {   // every pixel that is the shell at some shade takes the new colour at that same shade (its difference from the shell kept): the logo, stripe and mask keep theirs
+      if (d[i + 3] < 100 || (d[i] === 13 && d[i + 1] === 15 && d[i + 2] === 20)) continue;
+      var px0 = (i / 4) % cv.width, py0 = (i / 4) / cv.width | 0; if (px0 >= mx0 && py0 >= 6) continue;   // the facemask keeps its colour (only the brim over it is shell)
+      var dr = d[i] - sc[0], dg = d[i + 1] - sc[1], db = d[i + 2] - sc[2], dl = (dr + dg + db) / 3;
+      if (Math.abs(dr - dl) + Math.abs(dg - dl) + Math.abs(db - dl) > 42 || Math.abs(dl) > 70) continue;   // the same hue as the shell, lighter or darker by a shade
+      d[i] = clamp(tt[0] + dl, 0, 255); d[i + 1] = clamp(tt[1] + dl, 0, 255); d[i + 2] = clamp(tt[2] + dl, 0, 255);
+    }
+    cg.putImageData(im, 0, 0); return HELMC[key] = cv;
   }
   var helmetIcon = function (tm) { return helmetCanvas(tm, true); };
 
@@ -1441,6 +1490,14 @@
     var a = ARCH[ps]; return a ? { sx: 1, sy: a[0], bulk: a[1], belly: a[2] } : null;
   }
   // a player's look: a curated entry from data/looks.json when there is one (hair, beard, gloves...), otherwise one that is made up but always the same for that player
+  // put a man in his team's alternate (or, when it is the other side wearing one, make sure the two sides still read apart: one dark, one white)
+  function dressAlt(k, off, AL, OA, pc) {
+    if (AL) { k.alt = AL === OA ? null : Object.keys(ALTS).filter(function (q) { return ALTS[q] === AL; })[0]; if (AL.h) { k.helmet = AL.h; k.stripe = lum(AL.h) > .6 ? (AL.n || pc[0]) : (AL.n || pc[1]); } if (AL.j) { k.shirt = AL.j; k.num = AL.n || (lum(AL.j) > .6 ? pc[0] : '#ffffff'); } if (AL.p) k.pants = AL.p; if (AL.j && AL.p) k.sock = lum(AL.p) > .7 ? AL.j : AL.p; if (AL.n) k.stripe = AL.n; }
+    var mine = AL && AL.j || k.shirt, theirs = OA && OA.j;
+    if (!AL && theirs) { var wht = lum(theirs) > .7; k.shirt = wht ? pc[0] : '#f2f2f2'; k.num = wht ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0]; }   // they are in white: we wear our colour; they are in colour: we wear white
+    else if (AL && AL.j && theirs && lum(AL.j) > .7 === lum(theirs) > .7) { }   // both teams in an alternate: as they wore them
+    return k;
+  }
   function lookOf(who, tm, pos, no, skinI, pc) {
     var L = who && who.look || {}, h = hash(String(who && who.name || tm + '|' + no + '|' + pos)), r = rng(h), pk = function (a) { return a[Math.floor(r() * a.length)]; }, ps = String(pos || '').toLowerCase(), line = ps === 'ol' || ps === 'dl';
     var dark = skinI >= 3, hcs = dark ? ['#2d2420', '#2d2420', '#2d2420', '#2a1c12', '#3a2a1a'] : ['#2d2420', '#2a1c12', '#4a3320', '#6b4a28', '#8a6a3a', '#d8b868'];
@@ -1524,7 +1581,10 @@
     if (rot) {
       if (!rcy) { var sl = Math.min(1, Math.abs(rot) / 1.2); g.fillStyle = '#0000003a'; g.fillRect(Math.round(x) + (rot > 0 ? -3 : -22 * sl + 3), Math.round(y) - 1, Math.round(22 * sl) + 4, 3); }
       g.save(); g.translate(Math.round(x), Math.round(y) - rcy); g.rotate(rot); g.drawImage(src, 0, 0, 72, 72, Math.round(-36 * b.sx), Math.round(-54 * b.sy) + (rcy ? 11 : 0), w, h); g.restore();
-    } else g.drawImage(src, 0, 0, 72, 72, px, py, w, h);
+    } else {
+      if (V2 && GAIT && GAIT.v > 7.5 && /^(run|stiff|catch)$/.test(pose)) { var ga0 = g.globalAlpha, sp0 = clamp((GAIT.v - 7.5) / 2.5, 0, 1); g.globalAlpha = ga0 * .16 * sp0; g.drawImage(src, 0, 0, 72, 72, px - d0 * 3, py, w, h); g.globalAlpha = ga0; }   // v2: a fast man leaves an afterimage
+      g.drawImage(src, 0, 0, 72, 72, px, py, w, h);
+    }
     LASTHAND = null; if (hp0) {   // the hand, carried through the same lean, scale and tip as the body, in screen pixels
       var hx0 = hp0[0] + Math.round((54 - hp0[1]) * lean * 0.26), hy0 = hp0[1];
       if (rot) { var lx0 = (hx0 - 36) * b.sx, ly0 = (hy0 - 54) * b.sy + (rcy ? 11 : 0), cr = Math.cos(rot), sr = Math.sin(rot); LASTHAND = [Math.round(x) + lx0 * cr - ly0 * sr, Math.round(y) - rcy + lx0 * sr + ly0 * cr]; }
@@ -1647,10 +1707,30 @@
     else if (pose === 'stagger') { var sk = ss(t * 12); T = [-2.4, -6.7]; lg = [[24 + sk * 8, -20], [-20 - sk * 8, -30]]; ar = [[-76, 20], [116, 24]]; ex = 'shock'; }
     // proportions: a team helmet for a head (about a third of the height), broad shoulder pads tapering to a narrow waist, thick thighs, long shins, real hands
     T = [T[0] * 1.15, T[1] * 1.45]; hd = [hd[0] * .4 + .6, -6.4 + (hd[1] + 4) * .4];
-    var K0 = JP(0, 0, lg[0][0], 4.8), F0 = JP(K0[0], K0[1], lg[0][0] + lg[0][1], 5.1), K1 = JP(0, 0, lg[1][0], 4.8), F1 = JP(K1[0], K1[1], lg[1][0] + lg[1][1], 5.1);
+    var BK0 = (k.bs && k.bs.bulk) || 0, LTH = V2 ? 5.7 - BK0 * 1.1 : 4.8, LSH = V2 ? 6.3 - BK0 * 1.3 : 5.1;   // v2: long legs on the fast men (a sprinter's build under the big helmet), shorter, thicker ones under the big men
+    if (V2) T = [T[0] * 1.08, T[1] * (1.06 + BK0 * .05)];   // v2: long legs on the fast men, shorter, thicker ones under the big men
+    if (V2 && BK0 > .6 && /^(pblock|rblock|ready)$/.test(pose)) { lg = [[lg[0][0] - 6, lg[0][1]], [lg[1][0] + 6, lg[1][1]]]; T = [T[0] + .4, T[1] + .4]; }   // a big man's base: feet wider, sat lower
+    var K0 = JP(0, 0, lg[0][0], LTH), F0 = JP(K0[0], K0[1], lg[0][0] + lg[0][1], LSH), K1 = JP(0, 0, lg[1][0], LTH), F1 = JP(K1[0], K1[1], lg[1][0] + lg[1][1], LSH);
     var hy = -Math.max(F0[1], F1[1]); hy = Math.max(-12, Math.min(-3, hy));
     var S = [T[0], hy + T[1]], HIP = [0, hy], CC = [S[0] + hd[0], S[1] + hd[1]];
+    var SL = D > 0 ? -1 : 1, rW = function (v) { return Math.max(1, Math.round(v)); };   // SL: one pixel toward the screen's left (the light) in the body's own mirrored space
+    var LNT = function (c, x0, y0, x1, y1, w0, w1) { var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.5)); for (var q = 0; q <= n; q++) { var f = q / n, w = rW(w0 + (w1 - w0) * f); F(c, x0 + (x1 - x0) * f - w / 2, y0 + (y1 - y0) * f - w / 2, w, w); } };   // a tapered limb, whole pixels only
+    var leg2 = function (a, b, near) {   // v2: a thigh that is full at the hip and tapers to the knee, a knee pad, a calf that swells behind the shin and thins to the ankle, a low cleat
+      var col = near ? k.pants : shade(k.pants, .62), kn = JP(HIP[0], HIP[1], a, LTH), ft = JP(kn[0], kn[1], a + b, LSH); ft[1] = Math.min(ft[1], 0);
+      var rt = [HIP[0] + clamp((kn[0] - HIP[0]) * .35, -1.6, 1.6) + (near ? .4 : -.4), HIP[1]], TW = 3.6 + BK0 * 1.6, SW = 2.2 + BK0 * .9, sa2 = (a + b) * RAD, bkv = [-Math.cos(sa2), Math.sin(sa2)];
+      var sk2 = near ? SOCK : shade(SOCK, .66), cf = [kn[0] + (ft[0] - kn[0]) * .3 + bkv[0] * .9, kn[1] + (ft[1] - kn[1]) * .3 + bkv[1] * .9];
+      if (near) { var ink = shade(k.pants, .38); LNT(ink, rt[0], rt[1] + 1, kn[0], kn[1], TW + 1.2, TW); LNT(ink, kn[0], kn[1] + 1, ft[0], ft[1] - 1, SW + 1.4, SW + .6); }   // its own dark edge where it crosses the far leg
+      LNT(sk2, kn[0], kn[1] + 1, ft[0], ft[1] - 1, SW + .4, SW - .6); LNT(sk2, kn[0], kn[1] + 1.2, cf[0], cf[1], SW, SW + .6);   // the sock over the calf, down to a thin ankle
+      if (near) { LN(shade(SOCK, 1.22), kn[0] + SL * .8, kn[1] + 1.5, cf[0] + SL * .8, cf[1], 1); F(lk.sockS || k.stripe, kn[0] - 1, kn[1] + 1.6, 2, 1); }   // the lit shin, a band at the top of the sock
+      LNT(col, rt[0], rt[1], kn[0], kn[1], TW, TW - 1.2);   // the thigh
+      if (near) { LN(shade(col, 1.2), rt[0] + SL * 1.1, rt[1] + .5, kn[0] + SL * .7, kn[1] - .5, 1); LN(k.stripe, rt[0], rt[1] + .5, kn[0], kn[1] - .5, 1); F(shade(col, 1.3), kn[0] - .5 + SL * .5, kn[1] - .5, 1, 1); }   // lit front, the side stripe, a knee pad
+      else LN(shade(col, .78), rt[0] - SL, rt[1] + .5, kn[0] - SL * .6, kn[1], 1);
+      var shc = near ? SH : shade(SH, .7); F(shc, ft[0] - 1.5, ft[1] - 2, 4, 1); F(shc, ft[0] - 1.5, ft[1] - 1, 6, 1); F(shade(shc, .6), ft[0] - 1.5, ft[1], 6, 1);   // a low cleat with a pointed toe and a dark sole
+      if (near) F(shade(SH, lum(SH) > .5 ? .78 : 1.7), ft[0] + 1.5, ft[1] - 1, 2, 1);
+      if (lk.spats) F(near ? '#f4f4ee' : '#c8c8c0', ft[0] - 1.5, ft[1] - 3, 4, 2);
+    };
     var leg = function (a, b, col) {   // thigh in pants (stripe down the side), shin in a sock with a band, a shoe with a lit toe
+      if (V2) return leg2(a, b, col === k.pants);
       var kn = JP(HIP[0], HIP[1], a, 4.8), ft = JP(kn[0], kn[1], a + b, 5.1), near = col === k.pants; ft[1] = Math.min(ft[1], 0);
       var rt = [HIP[0] + clamp((kn[0] - HIP[0]) * .4, -1.8, 1.8), HIP[1]], mq = [rt[0] + (kn[0] - rt[0]) * .55, rt[1] + (kn[1] - rt[1]) * .55], cf = [kn[0] + (ft[0] - kn[0]) * .35, kn[1] + (ft[1] - kn[1]) * .35];   // each leg hangs from its own hip socket (not one point between them, which made a cone), the thigh full to mid-way, the calf swelling under the knee
       var sk2 = near ? SOCK : shade(SOCK, .7);
@@ -1662,12 +1742,14 @@
       if (lk.spats) F(near ? '#f4f4ee' : '#c8c8c0', ft[0] - 1.5, ft[1] - 3, 4, 2);   // spats: the ankle and the top of the cleat taped white
     };
     var arm = function (a, b, col, near) {
-      var up = clamp((a - 100) / 55, 0, 1) * clamp(1 - Math.abs(b) / 70, 0, 1), sh = [S[0], S[1] + 1 - up], el = JP(sh[0], sh[1], a, 5 + up * 2.4), hn = JP(el[0], el[1], a + b, 4.6 + up * 3), sk = near ? k.skin : shade(k.skin, .85);   // a raised arm reaches up past the big helmet (a hand over the head reads as joy from across the field)
+      var up = clamp((a - 100) / 55, 0, 1) * clamp(1 - Math.abs(b) / 70, 0, 1), sh = [S[0], S[1] + 1 - up], el = JP(sh[0], sh[1], a, (V2 ? 5.8 - BK0 * .6 : 5) + up * 2.4), hn = JP(el[0], el[1], a + b, (V2 ? 5.2 - BK0 * .4 : 4.6) + up * 3), sk = near ? k.skin : shade(k.skin, .85);   // a raised arm reaches up past the big helmet (a hand over the head reads as joy from across the field)
       var sd = near === (D > 0) ? 'right' : 'left', sv = lk.sleeve && (!lk.sleeveArm || lk.sleeveArm === sd);   // a sleeve on both arms, or on one (sleeveArm 'left' | 'right'), in the jersey colour or its own
       var svc = typeof lk.sleeve === 'string' ? (near ? lk.sleeve : shade(lk.sleeve, .85)) : col;
       if (near && (up > .2 || hn[1] < S[1] - 3)) { var ik = lum(k.helmet) < .2 ? '#6a7080' : '#0d1018'; LN(ik, sh[0], sh[1] + 1, el[0], el[1], 3); LN(ik, el[0], el[1], hn[0], hn[1], 3); F(ik, hn[0] - 1.5, hn[1] - 1.5, 4, 4); }   // thin, and a light rim instead of ink against a black shell   // a raised arm crosses the helmet: its own ink edge keeps it from melting into the shell
-      LN(sv ? svc : sk, sh[0], sh[1], el[0], el[1], 2); LN(sv ? svc : sk, el[0], el[1], hn[0], hn[1], 2);
-      LN(col, sh[0], sh[1], sh[0] + (el[0] - sh[0]) * .45, sh[1] + (el[1] - sh[1]) * .45, 3);   // the jersey sleeve
+      var AW = V2 ? (BK0 > .6 ? 3 : 2) : 2, SVW = V2 ? (BK0 > .5 ? 4 : 3) : 3;   // v2: a big man's arms are thicker, the sleeve hugs a bigger upper arm
+      if (V2) { LNT(sv ? svc : sk, sh[0], sh[1], el[0], el[1], AW + 1, AW); LNT(sv ? svc : sk, el[0], el[1], hn[0], hn[1], AW + .4, AW - .4); if (near && !sv) LN(shade(k.skin, 1.18), el[0] + SL * .5, el[1], (el[0] + hn[0]) / 2 + SL * .5, (el[1] + hn[1]) / 2, 1); }
+      else { LN(sv ? svc : sk, sh[0], sh[1], el[0], el[1], 2); LN(sv ? svc : sk, el[0], el[1], hn[0], hn[1], 2); }
+      LN(col, sh[0], sh[1], sh[0] + (el[0] - sh[0]) * (V2 ? .5 : .45), sh[1] + (el[1] - sh[1]) * (V2 ? .5 : .45), SVW);   // the jersey sleeve
       if (near) F(k.stripe, sh[0] + (el[0] - sh[0]) * .4 - .5, sh[1] + (el[1] - sh[1]) * .4 - .5, 2, 1);   // a sleeve stripe
       var sk2 = sd === 'left' ? 'L' : 'R', pk2 = function (n) { var v = lk[n + sk2]; return v === undefined ? lk[n] : v; }, dm = function (c) { return near ? c : shade(c, .85); };   // each arm its own gear, as NFL 2K5's left / right slots
       var el2 = pk2('elbow'); if (el2) F(dm(el2), el[0] - 1, el[1] - 1, 2, 2);   // an elbow pad
@@ -1689,24 +1771,39 @@
     arm(ar[0][0], ar[0][1], farS, false); leg(lg[0][0], lg[0][1], far);
     var nsteps = Math.max(3, Math.round(Math.abs(T[1]))), q2;
     var BK = (k.bs && k.bs.bulk) || 0, BL = (k.bs && k.bs.belly) || 0;   // a slim, tapered torso (a V from the waist up) unless he is built big; a belly pushes out the front
+    if (V2) {   // v2 torso: a narrow waist opening to a wide chest (the V of an athlete), a belly on the big men; lit on the screen's left, shaded on the right
+      var tw0 = 4 + BK * 2.6 + BL * 1.4, tw1 = 7 + BK * 3;
+      for (q2 = 0; q2 <= nsteps; q2++) {
+        var fr2 = q2 / nsteps, px2 = HIP[0] + (S[0] - HIP[0]) * fr2, py2 = HIP[1] + (S[1] - HIP[1]) * fr2, e2 = fr2 * fr2 * (3 - 2 * fr2), wd2 = rW(tw0 + (tw1 - tw0) * e2), gut2 = BL > 0 && fr2 > .05 && fr2 < .62 ? Math.round(BL * 2.4 * Math.sin(Math.PI * (fr2 - .05) / .57)) : 0;
+        var lx2 = px2 - wd2 / 2 + (gut2 ? .5 : 0); wd2 += gut2;
+        var bodyc = fr2 < .14 ? k.pants : k.shirt; F(bodyc, lx2, py2 - .5, wd2, 2);
+        if (fr2 >= .14) { F(shade(k.shirt, .74), D > 0 ? lx2 + wd2 - 2 : lx2, py2 - .5, 2, 2); F(shade(k.shirt, 1.16), D > 0 ? lx2 : lx2 + wd2 - 1, py2 - .5, 1, 2); }
+      }
+      F(k.stripe, HIP[0] - tw0 / 2, HIP[1] - 1, rW(tw0) + 1, 1);   // the belt line
+      var PW2 = rW(12 + BK * 3.5), PX2 = S[0] - 1 - PW2 / 2, PT = S[1] - 2.5, PS = shade(k.shirt, .7), PL = shade(k.shirt, 1.3);   // shoulder pads: a dome that rides higher than the neck (the helmet nests between them), rounded at both ends
+      F(k.shirt, PX2 + 2, PT, PW2 - 4, 1); F(k.shirt, PX2 + 1, PT + 1, PW2 - 2, 1); F(k.shirt, PX2, PT + 2, PW2, 2); F(PS, PX2 + 1, PT + 4, PW2 - 2, 1);
+      F(PL, PX2 + 2 + (D > 0 ? 0 : PW2 - 8), PT, 4, 1); F(PL, D > 0 ? PX2 + 1 : PX2 + PW2 - 2, PT + 1, 1, 2); F(PS, D > 0 ? PX2 + PW2 - 1 : PX2, PT + 2, 1, 2);
+      F(k.shirt, PX2 + 1, PT - 1, 4, 1); F(PL, PX2 + 2, PT - 1, 2, 1);   // the hump of the pads behind the helmet
+      F(k.stripe, PX2 + 1, PT + 3, PW2 - 2, 1);
+    } else
     for (q2 = 0; q2 <= nsteps; q2++) {
       var fr = q2 / nsteps, px = HIP[0] + (S[0] - HIP[0]) * fr, py = HIP[1] + (S[1] - HIP[1]) * fr, wd = Math.round(5 + 3 * Math.min(1, fr * 1.25) + BK * 3.4), gut = BL > 0 && fr > .04 && fr < .6 ? Math.round(BL * 2.2 * Math.sin(Math.PI * (fr - .04) / .56)) : 0;
       var lx = px - wd / 2 - (D < 0 ? gut : 0); wd += gut;   // the belly bulges toward the way he faces
       F(fr < .16 ? k.pants : k.shirt, lx, py - .5, wd, 1.5); if (fr >= .16) { F(shade(k.shirt, .76), D > 0 ? lx + wd - 2 : lx, py - .5, 2, 1.5); F(shade(k.shirt, 1.14), D > 0 ? lx : lx + wd - 1, py - .5, 1, 1.5); }   // one light for the whole field, high on the screen's left: the lit edge and the cool shadow side stay put whichever way he faces
     }
-    var PW = Math.round(11 + BK * 3), PX = S[0] - PW / 2;   // modern shoulder pads: wider than the chest and rounded at both ends, a lit crown, a shaded shelf under them, a trim line
+    if (!V2) { var PW = Math.round(11 + BK * 3), PX = S[0] - PW / 2;   // modern shoulder pads: wider than the chest and rounded at both ends, a lit crown, a shaded shelf under them, a trim line
     F(k.shirt, PX + 1, S[1] - 1.5, PW - 2, 1); F(k.shirt, PX, S[1] - .5, PW, 2); F(shade(k.shirt, 1.3), PX + 2, S[1] - 1.5, PW - 4, 1); F(shade(k.shirt, .72), PX + 1, S[1] + 1.5, PW - 2, 1); F(k.stripe, PX + 2, S[1] + 2.5, PW - 4, 1);
-    F(shade(k.pants, 1.2), HIP[0] - 3.5, HIP[1] - 1, 7, 1); F(k.stripe, HIP[0] - 3.5, HIP[1], 7, 1);
+    F(shade(k.pants, 1.2), HIP[0] - 3.5, HIP[1] - 1, 7, 1); F(k.stripe, HIP[0] - 3.5, HIP[1], 7, 1); }
     var no = String(k.no), nw = no.length * 4 - 1, nx0 = (S[0] + HIP[0]) / 2 - nw / 2 + .5, ny0 = Math.min(S[1], HIP[1]) + 3;
     // on the end card's big sprite only: his real number on the jersey (at field size it would just be noise)
     if (OWNBALL && k.realNo && /^\d{1,2}$/.test(no) && k.num && Math.abs(T[0]) < 3.5 && S[1] < HIP[1] - 8) for (i = 0; i < no.length; i++) { var gl = JDIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) F(k.num, nx0 + (D > 0 ? i * 4 + c : (no.length - 1 - i) * 4 + 2 - c), ny0 + r, 1, 1); }   // read left to right whichever way he faces
     if (lk.towel) F('#f2f2f2', HIP[0] - 5.5, HIP[1] - 2, 2, 6);
     leg(lg[1][0], lg[1][1], k.pants);
     // the head IS the team's helmet (13 x 12, as on the Tecmo team-select screen); the face shows through the carved opening behind the mask
-    var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 5 - (helmetCanvas(k.tm, false).art ? 5 : 0), hy2 = Math.round(cy) - 5;   // the helmet art's mask reaches well forward, so the head sits back over the shoulders to keep him upright
+    var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 5 - (helmetCanvas(k.tm, false, k.alt).art ? 5 : 0), hy2 = Math.round(cy) - 5 + (V2 ? 1 : 0);   // the helmet art's mask reaches well forward, so the head sits back over the shoulders to keep him upright
     F(lk.neck || shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck, or a turtleneck over it
     if (lk.roll) { F('#0a0a12', S[0] - 4, S[1] - 3, 8, 3); F(lk.roll === 'big' ? '#e6e6e0' : shade(k.shirt, 1.15), S[0] - 3, S[1] - 2.5, 6, 2); }   // a neck roll on the shoulder pads (a big 'washboard' one in white)
-    var hcv = helmetCanvas(k.tm, false), ART = !!hcv.art, H0 = hx - 1, V0 = hy2 - (ART ? 2 : 1), HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (19 x 13 art, or the 17 x 12 stand-in), facing right
+    var hcv = helmetCanvas(k.tm, false, k.alt), ART = !!hcv.art, H0 = hx - 1, V0 = hy2 - (ART ? 2 : 1), HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (19 x 13 art, or the 17 x 12 stand-in), facing right
     if (ART) {   // the face, from the same hand-drawn grid as the mask in front of it: the helmet's dark inside, the cheek and jaw in skin, one bright eye
       var FPL = { D: '#141018', K: k.skin, k: shade(k.skin, .7), E: ex === 'shock' ? '#ffffff' : '#f2ece0' };
       FACEMASK.forEach(function (row, ry) { for (var rx = 0; rx < row.length; rx++) { var fc = FPL[row.charAt(rx)]; if (fc) HP(fc, 11 + rx, 4 + ry); } });
@@ -1749,7 +1846,7 @@
     if (lk.visor) HP(lk.visor === 2 ? '#1c2f66dd' : '#a9d4ffcc', 12 + FX, 7, 3, 1);
     }
     // the near shoulder pad: a rounded cap over the top of the arm (the shape that says "football" side on), lit on the screen's left, the trim stripe across it
-    var cpx = S[0] - 2.5, cpy = S[1] - 1.5, cpl = D > 0;
+    var cpx = S[0] - 2.5 + (V2 ? .5 : 0), cpy = S[1] - (V2 ? 2.5 : 1.5), cpl = D > 0;
     F(k.shirt, cpx + 1, cpy, 4, 1); F(k.shirt, cpx, cpy + 1, 6, 3); F(k.shirt, cpx + 1, cpy + 4, 4, 1); F(shade(k.shirt, 1.28), cpl ? cpx + 1 : cpx + 3, cpy, 2, 1); F(shade(k.shirt, 1.14), cpl ? cpx : cpx + 5, cpy + 1, 1, 2);
     F(shade(k.shirt, .7), cpl ? cpx + 5 : cpx, cpy + 2, 1, 2); F(shade(k.shirt, .7), cpx + 1, cpy + 4, 4, 1); F(k.stripe, cpx, cpy + 2, 6, 1);
     var hn1 = arm(ar[1][0], ar[1][1], k.shirt, true);
@@ -2319,7 +2416,10 @@
         var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
         var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
         if (who.no != null) S.used[a.o ? 't' : 'f'][who.no] = 1;
+        if (S._alt === undefined) { var ao = altFor(S.offT, S.hud), ad = altFor(S.defT, S.hud); S._alt = { o: ao, d: ad }; }
+        var akey = a.o ? S._alt.o : S._alt.d, AL = akey ? ALTS[akey] : null, oth = a.o ? S._alt.d : S._alt.o, OA = oth ? ALTS[oth] : null;
         a.kit = { sock: pc[0], snow: S.hud && S.hud.wx && S.hud.wx.k === 'snow' && !S.hud.wx.dome, tm: tm, shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm], bs: buildScale(who, a.pos), look: lookOf(who, tm, a.pos || (a.o ? 'wr' : 'db'), no, who.skin != null ? who.skin : 2, pc) , realNo: who.no != null};
+        dressAlt(a.kit, a.o, AL, OA, pc);
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv, d: p.d || 0, v: p.v || 0 };
     });
@@ -2676,7 +2776,7 @@
     })();
     return function () { live = false; cancelAnimationFrame(raf); };
   }
-  window.DTFRetro = { _routes: function () { return { CONC: CONC, PLAYRT: PLAYRT, RTAL: RTAL }; }, _helm: helmetCanvas, _bs: buildScale, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; return { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; }, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, setData: function (d) { DATA = d; }, scene: scene, play: play,
+  window.DTFRetro = { _routes: function () { return { CONC: CONC, PLAYRT: PLAYRT, RTAL: RTAL }; }, _helm: helmetCanvas, _bs: buildScale, _v2: function (b) { V2 = !!b; }, _gait: function (o) { GAIT = o; }, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; var k0 = { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; return arguments[4] && ALTS[tm + ':' + arguments[4]] ? dressAlt(k0, true, ALTS[tm + ':' + arguments[4]], null, pc) : k0; }, _alts: function () { return ALTS; }, _altwk: ALTWK, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, setData: function (d) { DATA = d; }, scene: scene, play: play,
     // the sound bites land on the same moments on every page (the reel, the game viewer, the weekly recap): the third-down call on the snap, "all the way"
     // and the big-gain calls once he is running after the catch (and the touchdown call as he gets there), everything else as the play is decided.
     // fire(file) is the page's own player (it checks that the play is still on and the sound is up); tdFile is the touchdown call for a long score
