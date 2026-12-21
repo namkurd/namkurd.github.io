@@ -428,16 +428,25 @@
     var tdText = function (t, s, two) { S.tdT = t; S.texts.push({ t: t, s: s || (two ? '2-POINT GOOD!' : 'TOUCHDOWN!'), big: true, flash: true }); };
     var posMap = { QB: 'qb', RB: 'rb', WR: 'wr', TE: 'te' }, mp = hud && hud.pos || '';
     // how a scorer celebrates: arms up, a dance, or spiking the ball (the ball leaves his hands and bounces)
-    var celebrate = function (a, t0, ball) {
-      var CEL = { qb: ['point', 'cradle', 'plane', 'pump', 'cheer'], rb: ['dance', 'flex', 'chest', 'pump', 'plane'], wr: ['dab', 'plane', 'dance', 'chest', 'pump', 'cradle'], te: ['flex', 'chest', 'clap', 'pump'], ol: ['flex', 'chest', 'clap'], dl: ['flex', 'chest', 'pump'], lb: ['flex', 'chest', 'plane', 'pump'], db: ['plane', 'dab', 'dance', 'chest'], sf: ['plane', 'dab', 'dance', 'chest'], k: ['cheer', 'point', 'flex', 'pump'], p: ['cheer', 'point'] };
-      var cl0 = CEL[a.pos] || ['cheer', 'dance', 'flex', 'point'], c = pick(cl0.concat(['kneel', ball ? 'spike' : 'cheer', ball ? 'spike' : 'cheer']));
-      var mates = S.actors.filter(function (z) { return z !== a && z.o === a.o && !z.chase && z.p.length; });   // his teammates join in a beat later
-      for (var mi = 0; mi < 4 && mates.length; mi++) { var mt = mates.splice(Math.floor(RB() * mates.length), 1)[0]; P(mt, t0 + 0.5 + RB() * 0.9, 99, pick(CEL[mt.pos] || ['cheer', 'flex'])); }
+    var celebrate = function (a, t0, ball) {   // every scorer has a routine of his own: a signature move, then a second one; his teammates run over to join him
+      var CEL = { qb: ['point', 'cradle', 'plane', 'pump', 'heart', 'salute', 'guns', 'bowc'], rb: ['dance', 'flex', 'chest', 'griddy', 'flip', 'salute', 'bowc'], wr: ['dab', 'plane', 'griddy', 'archer', 'guns', 'flip', 'heart', 'shush', 'cradle'], te: ['flex', 'chest', 'clap', 'griddy', 'salute', 'archer'], ol: ['flex', 'chest', 'clap', 'pump'], dl: ['flex', 'chest', 'pump', 'shush'], lb: ['flex', 'chest', 'plane', 'shush', 'salute'], db: ['plane', 'dab', 'griddy', 'shush', 'archer', 'flip'], sf: ['plane', 'dab', 'griddy', 'shush', 'guns', 'flip'], k: ['cheer', 'point', 'flex', 'pump', 'guns'], p: ['cheer', 'point'] };
+      var JOIN = ['chest', 'cheer', 'pump', 'clap', 'point', 'dance', 'griddy'];
+      var cl0 = CEL[a.pos] || ['cheer', 'dance', 'flex', 'point'], c = pick(cl0.concat(['kneel', ball ? 'spike' : 'cheer'])), c2 = pick(cl0.filter(function (z) { return z !== c && z !== 'flip'; }).concat(['point', 'pump']));
+      var mates = S.actors.filter(function (z) { return z !== a && z.o === a.o && !z.chase && z.p.length > 1; }), sp = at(a.p, t0 + 0.7);
+      for (var mi = 0; mi < 4 && mates.length; mi++) {
+        var mt = mates.splice(Math.floor(RB() * mates.length), 1)[0], lin = mt.pos === 'ol' || mt.pos === 'dl', tA = t0 + 0.2 + RB() * 0.45, c0 = at(mt.p, tA, lin);
+        var an = RB() * Math.PI * 2, tx = clamp(sp.x - 0.5 + Math.cos(an) * 1.7, 1, 116.4), ty = clamp(sp.y + Math.sin(an) * 1.4, 1, 52.3), dist = Math.hypot(tx - c0.x, ty - c0.y);
+        if (dist > 24) { P(mt, t0 + 0.5 + RB() * 0.9, 99, pick(JOIN)); continue; }   // too far off: he celebrates where he is
+        var tB = tA + Math.max(0.35, dist / (lin ? 5.5 : 7.5));
+        mt.p = mt.p.filter(function (z) { return z[0] < tA; }).concat([[tA, c0.x, c0.y], [tB, tx, ty]]); mt.blk = null;
+        S.poses = S.poses.filter(function (e) { return !(e.a === mt && e.t1 > tA); });
+        P(mt, tB, 99, mi === 0 ? 'chest' : pick(JOIN), sp.x >= tx ? 1 : -1);   // the first one there bumps chests with him, the rest jump around him facing in
+      }
       if (c === 'spike' && ball) {
         var wp = at(a.p, t0 + 0.14), from = [wp.x + 0.6, wp.y], to = [wp.x + 3.4, wp.y + 1.4];
         ball.hold[ball.hold.length - 1][1] = t0 + 0.14; ball.fly.push([t0 + 0.14, t0 + 0.6, 4, from, to, 3.0, 0]); ball.rest = to;
-        P(a, t0, t0 + 0.3, 'throw'); P(a, t0 + 0.3, 99, 'cheer');
-      } else P(a, t0, 99, c === 'spike' ? 'cheer' : c);
+        P(a, t0, t0 + 0.3, 'throw'); P(a, t0 + 0.3, t0 + 1.2, 'cheer'); P(a, t0 + 1.2, 99, c2);
+      } else { P(a, t0, t0 + 1.3, c === 'spike' ? 'cheer' : c); P(a, t0 + 1.3, 99, c2); }
       (S.shake = S.shake || []);
     };
     var slow = function (a, b, f) { S.slow = { a: Math.max(0, a), b: b, f: f }; };
@@ -930,6 +939,25 @@
       if (qb && live) { P(qb, SNAP * .3, SNAP * .55, 'signal'); P(qb, SNAP * .58, SNAP * .8, 'point'); P(qb, SNAP * .84, SNAP + (gun ? 0.3 : 0.08), 'ready'); }   // he calls the protection, points out the front, then gets his hands ready for the snap on the cadence
       S.actors.forEach(function (a) { if (!a.o && a.pos !== 'dl') { P(a, 0, SNAP * .6, 'stand'); P(a, SNAP * .6, SNAP + .2, 'ready'); } });   // the back seven loosen up, then get into their stance
     };
+    // near the goal line nobody runs out of the back of the end zone or off the field: on a run, a wideout, tight end or back with no part in it
+    // picks up a defender and stays on him; on a pass, a route that would leave the field stops at the end line or the sideline
+    (function () {
+      if (S.posts || K.k === 'ret') return;
+      var has = S.ball.hold.map(function (h) { return h[2]; }), used = [], T1 = 0.35;
+      var out = function (z) { return z[0] < 90 && (z[1] > 117.6 || z[1] < 2.4 || z[2] < 0.8 || z[2] > 52.5); };
+      var defs = S.actors.filter(function (d) { return !d.o && !d.chase && d.p.length > 1 && d.pos !== 'dl'; });
+      S.actors.forEach(function (a) {
+        if (!a.o || a.chase || has.indexOf(a) >= 0 || a.pos === 'ol' || a.pos === 'qb' || a.p.length < 2 || !a.p.some(out)) return;
+        var me = at(a.p, T1), best = null;
+        if (K.k === 'run') defs.forEach(function (d) { if (used.indexOf(d) >= 0) return; var q = at(d.p, T1 + 0.5), dd = Math.hypot(q.x - me.x, q.y - me.y); if (dd < 16 && (!best || dd < best.dd)) best = { d: d, dd: dd }; });
+        if (best) {
+          used.push(best.d); var d = best.d, side = me.y < at(d.p, T1 + 0.5).y ? -0.55 : 0.55, pts = a.p.filter(function (z) { return z[0] <= T1; });
+          var reach = T1 + Math.max(0.35, best.dd / 7.5);
+          for (var t = reach; t <= S.end + 0.6; t += 0.3) { var q = at(d.p, t); pts.push([t, clamp(q.x - 0.75, 0, 117.4), clamp(q.y + side, 0.8, 52.5)]); }
+          a.p = pts; S.poses = S.poses.filter(function (e) { return e.a !== a || e.t1 <= T1; }); P(a, reach - 0.1, 99, 'rblock'); a.blk = d;
+        } else a.p.forEach(function (z) { if (z[0] < 90) { z[1] = clamp(z[1], 2.4, 117.4); z[2] = clamp(z[2], 0.8, 52.5); } });
+      });
+    })();
     S.end = clamp(S.end, 2.6, 6.4);
     // real time: a play takes as long as an NFL play (a pre-snap phase, then the play developing at a believable pace), and the replay is
     // simply played back faster so it still fits the time it was given
@@ -1010,6 +1038,13 @@
   }
   function flyAt(B, t) { for (var i = 0; i < B.fly.length; i++) if (t >= B.fly[i][0] && t < B.fly[i][1]) return B.fly[i]; return null; }
   function holdEnt(B, t) { for (var i = 0; i < B.hold.length; i++) if (t >= B.hold[i][0] && t < B.hold[i][1]) return B.hold[i]; return null; }
+  // our player's arrow only shows once he has the ball (or kicks it, or makes the sack): never before the play tells you who it is
+  function hlFrom(S, a) {
+    if (a._hlf != null) return a._hlf;
+    var f = Infinity; (S.ball && S.ball.hold || []).forEach(function (h) { if (h[2] === a && h[0] < f) f = h[0]; });
+    if (f === Infinity) f = a === S.key && S.keyEnd ? S.keyEnd - 0.3 : S.down ? S.down.t : (S.scoreT || S.end || 0);
+    return (a._hlf = f);
+  }
   function holdAt(B, t) { for (var i = 0; i < B.hold.length; i++) if (t >= B.hold[i][0] && t < B.hold[i][1]) return B.hold[i][2]; return null; }
   function posHeld(S, t) { var a = holdAt(S.ball, t); if (!a) return null; var p = where(S, a, t); return { x: p.x + (a.o ? .6 : -.6), y: p.y }; }
   // where an actor is: on its path, or (a pursuer) closing on the ball from where it lined up
@@ -1105,7 +1140,7 @@
     do { var k = Math.floor(r() * (rg.length / 2)) * 2; n = rg[k] + Math.floor(r() * (rg[k + 1] - rg[k] + 1)); } while (used[n] && ++tries < 12);
     used[n] = 1; return n;
   }
-  var DIG = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 3, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7] };
+  var JDIG = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 3, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7] };
   function shade(hex, k) {   // darker (k < 1) or lighter (k > 1)
     var n = parseInt(hex.slice(1, 7), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(function (v) { return Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))); });
     return '#' + c.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
@@ -1160,6 +1195,7 @@
       else { rot = d0 * 1.5; lift = stk; pose = 'stand'; x += d0 * 3; }
       ph = .5;
     }
+    var rcy = 0; if (pose === 'flip') { var fq = (t % 2.4) / 2.4; if (fq < .34) { var fe = fq / .34; rot = -d0 * Math.PI * 2 * fe * fe * (3 - 2 * fe); rcy = 11 + Math.round(Math.sin(Math.PI * fe) * 15); lift = 0; pose = 'ready'; } else pose = fq < .42 ? 'ready' : 'pump'; }   // a standing backflip: up, tucked round about his middle, sticks the landing and pumps a fist
     var lean = 0, ln = LEANS[pose], hsq = 1; if (ln) { lean = dir * ln[1] * (0.3 + 0.7 * ph); pose = ln[0]; }
     // a spin move is a real pirouette: the body turns through a full circle, so from the side it narrows to a sliver, comes round facing the other way and back again; a juke is a head-and-shoulders fake one way, then a hard plant and lean the other
     if (pose === 'spin') { var th0 = ph * 2 * Math.PI, cs0 = Math.cos(th0); hsq = Math.max(.36, Math.abs(cs0)); if (cs0 < 0) dir = -dir; lift = Math.round(Math.sin(Math.PI * ph) * 2.4); pose = 'run'; lean = dir * .3 * Math.sin(th0); }
@@ -1187,8 +1223,8 @@
     var src = OFFF; if (lean) { var lg = OFFG.getContext('2d'); lg.clearRect(0, 0, 72, 72); lg.imageSmoothingEnabled = false; for (var rw = 0; rw < 72; rw++) lg.drawImage(OFFF, 0, rw, 72, 1, Math.round((54 - rw) * lean * 0.26), rw, 72, 1); src = OFFG; }   // a pixel-crisp lean: each row slides over
     g.imageSmoothingEnabled = false;
     if (rot) {
-      var sl = Math.min(1, Math.abs(rot) / 1.2); g.fillStyle = '#0000003a'; g.fillRect(Math.round(x) + (rot > 0 ? -3 : -22 * sl + 3), Math.round(y) - 1, Math.round(22 * sl) + 4, 3);
-      g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(rot); g.drawImage(src, 0, 0, 72, 72, Math.round(-36 * b.sx), Math.round(-54 * b.sy), w, h); g.restore();
+      if (!rcy) { var sl = Math.min(1, Math.abs(rot) / 1.2); g.fillStyle = '#0000003a'; g.fillRect(Math.round(x) + (rot > 0 ? -3 : -22 * sl + 3), Math.round(y) - 1, Math.round(22 * sl) + 4, 3); }
+      g.save(); g.translate(Math.round(x), Math.round(y) - rcy); g.rotate(rot); g.drawImage(src, 0, 0, 72, 72, Math.round(-36 * b.sx), Math.round(-54 * b.sy) + (rcy ? 11 : 0), w, h); g.restore();
     } else g.drawImage(src, 0, 0, 72, 72, px, py, w, h);
     if (DUSTQ) { g.fillStyle = '#e4dcc080'; g.fillRect(Math.round(x) - DUSTQ * 7, Math.round(y) - 2, 2, 1); g.fillRect(Math.round(x) - DUSTQ * 9, Math.round(y) - 3, 1, 1); g.fillRect(Math.round(x) - DUSTQ * 11, Math.round(y) - 1, 1, 1); }
   }
@@ -1259,6 +1295,13 @@
     else if (pose === 'cradle') { var cr = ss(t * 5); T = [cr * 1.2, -7]; lg = [[-8, 0], [10, 0]]; ar = [[46 + cr * 8, 76], [40 - cr * 8, 82]]; ex = 'yell'; }
     else if (pose === 'clap') { var cl = Math.floor(t * 6) % 2; T = [0, -7]; lg = [[-8, 0], [8, 0]]; ar = [[66 + cl * 12, 84], [72 + cl * 10, 78]]; ex = 'yell'; }
     else if (pose === 'pump') { var pm = Math.floor(t * 5) % 2; T = [0, -7]; lg = [[-12, 0], [12, 0]]; ar = [[-10, 24], [pm ? 168 : 138, pm ? 0 : 40]]; ex = 'yell'; }
+    else if (pose === 'griddy') { var gq = Math.floor(t * 6) % 2; y -= gq; T = [1.4, -6.8]; hd = [1.8, -3.8]; lg = gq ? [[-4, 0], [-22, -112]] : [[-22, -112], [-4, 0]]; ar = gq ? [[64, 76], [-46, 64]] : [[-46, 64], [64, 76]]; ex = 'yell'; }   // the Griddy: hopping heel to heel, the arms swinging through across the body
+    else if (pose === 'salute') { var sl0 = (t % 2) < .25; T = [-.4, -7.4]; hd = [.8, -4.4]; lg = [[-3, 0], [3, 0]]; ar = [[-4, 6], sl0 ? [70, 60] : [100, 116]]; ex = 'grit'; }   // stands to attention and snaps a salute at the crowd
+    else if (pose === 'archer') { var ac = (t % 1.6) / 1.6; T = [-.6, -7]; hd = [1.4, -4.2]; lg = [[-24, 0], [26, 0]]; ar = ac < .62 ? [[90, 0], [-88 + 10 * (1 - ac / .62), 176 - 40 * (1 - ac / .62)]] : [[94, 0], [-112, 12]]; ex = ac < .62 ? 'grit' : 'yell'; }   // bow and arrow: the far arm holds the bow out, the near one draws the string to his chin and lets it fly
+    else if (pose === 'guns') { var gn = Math.floor(t * 4) % 2; T = [.6, -7]; hd = [1.4, -4]; lg = [[-18, 0], [20, 0]]; ar = gn ? [[104, 14], [112, 10]] : [[86, 4], [90, 2]]; ex = 'yell'; }   // finger guns at the camera, the hands kicking up with each shot
+    else if (pose === 'heart') { var hw = ss(t * 3); T = [hw * .8, -7.2]; hd = [1, -4.4]; lg = [[-8, 0], [8, 0]]; ar = [[154, 68], [160, 62]]; ex = 'calm'; }   // a heart over his head for the fans, swaying with it
+    else if (pose === 'bowc') { var bq = (t % 2.2) / 2.2, dn = bq < .55 ? 1 : 0; T = dn ? [4.6, -5] : [-.6, -7.2]; hd = dn ? [2.4, -3.2] : [.6, -4.4]; lg = [[-6, 0], [12, 0]]; ar = dn ? [[-58, 8], [30, 104]] : [[-20, 30], [156, 6]]; ex = dn ? 'calm' : 'yell'; }   // a bow to the crowd, one hand across his waist, then up with an arm to the sky
+    else if (pose === 'shush') { T = [.4, -7]; hd = [1.6, -4]; lg = [[-14, 0], [14, 0]]; ar = [[-10, 20], [56, 124]]; ex = 'calm'; }   // a finger to the facemask: quiet, road crowd
     else if (pose === 'stretch') { var st = ss(t * 3); T = [st * 1.6, -7]; lg = [[-16, 0], [16, 0]]; ar = [[164, 0], [172, 0]]; }
     else if (pose === 'stagger') { var sk = ss(t * 12); T = [-2.4, -6.7]; lg = [[24 + sk * 8, -20], [-20 - sk * 8, -30]]; ar = [[-76, 20], [116, 24]]; ex = 'shock'; }
     // proportions: a team helmet for a head (about a third of the height), broad shoulder pads tapering to a narrow waist, thick thighs, long shins, real hands
@@ -1277,7 +1320,7 @@
       var up = clamp((a - 100) / 55, 0, 1) * clamp(1 - Math.abs(b) / 70, 0, 1), sh = [S[0], S[1] + 1 - up], el = JP(sh[0], sh[1], a, 5 + up * 2.4), hn = JP(el[0], el[1], a + b, 4.6 + up * 3), sk = near ? k.skin : shade(k.skin, .85);   // a raised arm reaches up past the big helmet (a hand over the head reads as joy from across the field)
       var sd = near === (D > 0) ? 'right' : 'left', sv = lk.sleeve && (!lk.sleeveArm || lk.sleeveArm === sd);   // a sleeve on both arms, or on one (sleeveArm 'left' | 'right'), in the jersey colour or its own
       var svc = typeof lk.sleeve === 'string' ? (near ? lk.sleeve : shade(lk.sleeve, .85)) : col;
-      if (near && (up > .2 || hn[1] < S[1] - 3)) { LN('#0d1018', sh[0], sh[1] + 1, el[0], el[1], 4); LN('#0d1018', el[0], el[1], hn[0], hn[1], 4); F('#0d1018', hn[0] - 2, hn[1] - 2, 5, 5); }   // a raised arm crosses the helmet: its own ink edge keeps it from melting into the shell
+      if (near && (up > .2 || hn[1] < S[1] - 3)) { var ik = lum(k.helmet) < .2 ? '#6a7080' : '#0d1018'; LN(ik, sh[0], sh[1] + 1, el[0], el[1], 3); LN(ik, el[0], el[1], hn[0], hn[1], 3); F(ik, hn[0] - 1.5, hn[1] - 1.5, 4, 4); }   // thin, and a light rim instead of ink against a black shell   // a raised arm crosses the helmet: its own ink edge keeps it from melting into the shell
       LN(sv ? svc : sk, sh[0], sh[1], el[0], el[1], 2); LN(sv ? svc : sk, el[0], el[1], hn[0], hn[1], 2);
       LN(col, sh[0], sh[1], sh[0] + (el[0] - sh[0]) * .45, sh[1] + (el[1] - sh[1]) * .45, 3);   // the jersey sleeve
       if (near) F(k.stripe, sh[0] + (el[0] - sh[0]) * .4 - .5, sh[1] + (el[1] - sh[1]) * .4 - .5, 2, 1);   // a sleeve stripe
@@ -1308,7 +1351,8 @@
     F(k.shirt, PX + 1, S[1] - 1.5, PW - 2, 1); F(k.shirt, PX, S[1] - .5, PW, 2); F(shade(k.shirt, 1.3), PX + 2, S[1] - 1.5, PW - 4, 1); F(shade(k.shirt, .72), PX + 1, S[1] + 1.5, PW - 2, 1); F(k.stripe, PX + 2, S[1] + 2.5, PW - 4, 1);
     F(shade(k.pants, 1.2), HIP[0] - 3.5, HIP[1] - 1, 7, 1); F(k.stripe, HIP[0] - 3.5, HIP[1], 7, 1);
     var no = String(k.no), nw = no.length * 4 - 1, nx0 = (S[0] + HIP[0]) / 2 - nw / 2 + .5, ny0 = Math.min(S[1], HIP[1]) + 4;
-    if (false) for (i = 0; i < no.length; i++) { var gl = DIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) F(k.num, nx0 + i * 4 + c, ny0 + r, 1, 1); }
+    // on the end card's big sprite only: his real number on the jersey (at field size it would just be noise)
+    if (OWNBALL && k.realNo && /^\d{1,2}$/.test(no) && k.num && Math.abs(T[0]) < 3.5 && S[1] < HIP[1] - 8) for (i = 0; i < no.length; i++) { var gl = JDIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) F(k.num, nx0 + (D > 0 ? i * 4 + c : (no.length - 1 - i) * 4 + 2 - c), ny0 + r, 1, 1); }   // read left to right whichever way he faces
     if (lk.towel) F('#f2f2f2', HIP[0] - 5.5, HIP[1] - 2, 2, 6);
     leg(lg[1][0], lg[1][1], k.pants);
     // the head IS the team's helmet (13 x 12, as on the Tecmo team-select screen); the face shows through the carved opening behind the mask
@@ -1400,7 +1444,7 @@
     R(k.pants, -4, -7 + lo, 8, 3); R(shade(k.pants, .75), 2, -7 + lo, 2, 3); R(k.stripe, dir > 0 ? 1 : -3, -7 + lo, 2, 3); R(shade(k.pants, 1.3), -4, -7 + lo, 8, 1);   // pants with a side stripe and a belt line
     // the jersey: broad shoulder pads tapering to a trim waist, shaded on the far side, a lit top edge
     RU(k.shirt, -5, -14 + lo, 10, 3); RU(k.shirt, -4, -11 + lo, 8, 4); RU(shade(k.shirt, .7), 2, -14 + lo, 3, 7); RU(shade(k.shirt, 1.3), -5, -14 + lo, 10, 1); RU(shade(k.shirt, .8), -4, -8 + lo, 8, 1);
-    var no = String(k.no); for (var i = 0; false && i < no.length; i++) { var gl = DIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) RU(k.num, -3 + i * 4 - (no.length === 1 ? -2 : 0) + c, -12 + lo + r, 1, 1); }
+    var no = String(k.no); for (var i = 0; false && i < no.length; i++) { var gl = JDIG[no[i]]; for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (gl[r] & (4 >> c)) RU(k.num, -3 + i * 4 - (no.length === 1 ? -2 : 0) + c, -12 + lo + r, 1, 1); }
     // arms: swinging when running, down at the ground in a stance
     var a1 = [-2, 0, 2, 0][f4], a2 = -a1, RD0 = function (c, dx, dy, w, h) { RU(c, dir > 0 ? dx : 1 - dx - w, dy, w, h); }, RD0S = function (dx, dy, w, h) { RS(dir > 0 ? dx : 1 - dx - w, dy, w, h); };
     if (pose === 'set') { RS(-6, -11 + lo, 1, 5); RS(5, -11 + lo, 1, 5); }
@@ -1575,12 +1619,13 @@
     var nm = function (a) { var p = a && a.role && ppl[a.role]; return p && p.name ? String(p.name).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').replace(/\s+(Jr|Sr|II|III|IV|V)\.?$/i, '').trim().toUpperCase() : ''; };
     var flyFrom = function (t1) { for (var j = 0; j < fl.length; j++) if (Math.abs(fl[j][0] - t1) < 0.05) return fl[j]; return null; };
     if (S.posts) { var k0 = fl[0]; if (!k0 || t < k0[0]) return ''; var km = S.actors.filter(function (a) { return a.role === 'main'; })[0]; return (nm(km) || 'THE KICK') + ' ... IT IS UP'; }
+    var isRun = /\brun|rush|scramble/i.test(lab) && !/catch|pass|recep|intercept/i.test(lab);   // a toss or option pitch on a run is never a pass
     for (var i = 0; i < hs.length; i++) {
       var h = hs[i], a = h[2]; if (!a || t < h[0]) break; if (a.pos === 'ol') continue;   // the center's snap tells nothing
       var n = nm(a), first = hs.slice(0, i).every(function (e) { return e[2] && e[2].pos === 'ol'; }) && (i > 0 || !fl.some(function (f) { return f[1] <= h[0] + 0.01; })), thrown = t >= h[1] && flyFrom(h[1]);
       if (!a.o) { out = /intercept|pick/i.test(lab) ? (n ? 'PICKED OFF BY ' + n : 'INTERCEPTED!') : /fumble/i.test(lab) ? (n ? 'RECOVERED BY ' + n : 'FUMBLE!') : (n || out); continue; }
       if (first) {   // the man who takes the snap: only named once he throws it, or once he takes off past the line himself
-        if (thrown) out = (n ? n + ' ' : '') + (thrown[8] === 'fum' ? 'LOSES IT!' : 'PASS...');
+        if (thrown) out = thrown[8] === 'fum' ? (n ? n + ' ' : '') + 'LOSES IT!' : isRun ? '' : (n ? n + ' ' : '') + 'PASS...';
         else if (h[1] - h[0] > 0.6 && S.los != null && ballAt(S, t).x > S.los + 0.5 && t < h[1]) out = n ? n + ' KEEPS IT' : '';
         continue;
       }
@@ -1588,6 +1633,7 @@
       if (!pv) out = n ? n + ' HAS IT' : out;   // a return: named once he fields it
       else if (!pv[2] || !pv[2].o) out = n || out;
       else if (pf && pf[8] === 'fum') out = n ? 'RECOVERED BY ' + n : out;
+      else if (pf && isRun) out = n ? 'PITCH TO ' + n : out;
       else if (pf && h[0] - pv[1] > 0.3) out = (nm(pv[2]) ? nm(pv[2]) + ' TO ' : 'CAUGHT BY ') + (n || 'THE RECEIVER');
       else out = n ? 'HANDOFF TO ' + n : out;
       if (thrown) out = (n ? n + ' ' : '') + (thrown[8] === 'fum' ? 'LOSES IT!' : 'PITCHES IT');
@@ -1598,10 +1644,10 @@
   var PHOTO = {};
   function photoOf(url) { if (!url) return null; var p = PHOTO[url]; if (!p) { p = PHOTO[url] = { im: new Image(), ok: false }; p.im.onload = function () { var c = document.createElement('canvas'); c.width = c.height = 34; var cg = c.getContext('2d'); var iw = p.im.naturalWidth, ih = p.im.naturalHeight, sq = Math.min(iw, ih); cg.drawImage(p.im, (iw - sq) / 2, 0, sq, sq, 0, 0, 34, 34); p.px = c; p.ok = true; }; p.im.src = url; } return p.ok ? p.px : null; }
   // the card's sprite does his position's thing on a loop (a throw, a catch and run, a kick), or celebrates a touchdown
-  var CARDCEL = { qb: ['point', 'cradle', 'plane', 'pump'], rb: ['dance', 'flex', 'chest', 'plane'], wr: ['dab', 'plane', 'dance', 'cradle'], te: ['flex', 'chest', 'clap', 'pump'], k: ['cheer', 'point', 'pump'], def: ['flex', 'chest', 'dance', 'plane'] };
+  var CARDCEL = { qb: ['point', 'heart', 'cradle', 'salute', 'guns', 'bowc', 'pump'], rb: ['griddy', 'flex', 'flip', 'chest', 'salute', 'dance', 'bowc'], wr: ['griddy', 'archer', 'dab', 'flip', 'guns', 'heart', 'shush', 'cradle'], te: ['flex', 'griddy', 'chest', 'archer', 'salute', 'clap'], k: ['cheer', 'guns', 'point', 'pump'], def: ['shush', 'flex', 'griddy', 'archer', 'flip', 'chest', 'salute'] };
   function cardPose(E, t, pos) {
     var c = (t % 2.2) / 2.2, nh = 0, nm = String(E.name || ''); for (var i = 0; i < nm.length; i++) nh = (nh * 31 + nm.charCodeAt(i)) % 9973;
-    if (E.td) { var cl = CARDCEL[pos] || CARDCEL.def, k = Math.floor(t / 1.8), pk = cl[(nh + k) % cl.length]; return { p: pk, ph: (t % 1.8) / 1.8, ball: pk === 'cradle' || pk === 'plane' }; }
+    if (E.td) { var cl = CARDCEL[pos] || CARDCEL.def, k = Math.floor(t / 2.4), pk = cl[(nh + k) % cl.length]; return { p: pk, ph: (t % 2.4) / 2.4, ball: pk === 'cradle' || pk === 'plane' }; }
     if (pos === 'qb') return c < .55 ? { p: 'throw', ph: c / .55, ball: c < .35 } : { p: 'stand', ph: 0 };
     if (pos === 'k') return c < .5 ? { p: 'kick', ph: c / .5 } : { p: 'cheer', ph: (c - .5) / .5 };
     if (pos === 'rb') return { p: c < .65 ? 'run' : 'stiff', ph: 0, ball: true, run: true };
@@ -1675,7 +1721,7 @@
         var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
         var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
         if (who.no != null) S.used[a.o ? 't' : 'f'][who.no] = 1;
-        a.kit = { sock: pc[0], snow: S.hud && S.hud.wx && S.hud.wx.k === 'snow' && !S.hud.wx.dome, tm: tm, shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm], bs: buildScale(who, a.pos), look: lookOf(who, tm, a.pos || (a.o ? 'wr' : 'db'), no, who.skin != null ? who.skin : 2, pc) };
+        a.kit = { sock: pc[0], snow: S.hud && S.hud.wx && S.hud.wx.k === 'snow' && !S.hud.wx.dome, tm: tm, shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm], bs: buildScale(who, a.pos), look: lookOf(who, tm, a.pos || (a.o ? 'wr' : 'db'), no, who.skin != null ? who.skin : 2, pc) , realNo: who.no != null};
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv, d: p.d || 0, v: p.v || 0 };
     });
@@ -1698,7 +1744,7 @@
         GAIT.two = !!nd && nd.d < 1.7 || !!(S.down && S.down.a === q.a && t > S.down.t - 0.25);
       }
       if (pd && !(S.down && S.down.a === q.a && t >= S.down.t)) fd = pd;   // a pose that fixes which way he faces (a defensive back opening his hips, a man diving onto the pile)
-      player(g, X(q.x), Y(q.y), q.a.kit, FX ? -fd : fd, pose, t / (S.tempo || 1), q.a.hl, lift, ph, hq0 === q.a);
+      player(g, X(q.x), Y(q.y), q.a.kit, FX ? -fd : fd, pose, t / (S.tempo || 1), q.a.hl && t >= hlFrom(S, q.a), lift, ph, hq0 === q.a);
     });
     GAIT = null;
     if (S.posts) posts();
@@ -1841,7 +1887,7 @@
   // a little animated mascot of one player: his team's colours, number, skin tone and build, looping through a run, a catch and a celebration
   function sprite(cv, o) {
     var tm = o.team || '', pc = colors(tm), home = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : '#e6e6e6', L = tm ? logo(tm) : null;
-    var k = { sock: pc[0], tm: tm, shirt: pc[0], helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: lum(pc[0]) > .7 ? '#111111' : '#ffffff', skin: SKIN[o.skin != null ? o.skin : 2], no: o.no != null ? o.no : 1, logo: L, bs: buildScale({ ht: o.ht, wt: o.wt }, o.pos), look: lookOf({ name: o.name, look: o.look }, tm, o.pos, o.no, o.skin != null ? o.skin : 2, pc) };
+    var k = { sock: pc[0], tm: tm, shirt: pc[0], helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: lum(pc[0]) > .7 ? '#111111' : '#ffffff', skin: SKIN[o.skin != null ? o.skin : 2], no: o.no != null ? o.no : 1, realNo: o.no != null, logo: L, bs: buildScale({ ht: o.ht, wt: o.wt }, o.pos), look: lookOf({ name: o.name, look: o.look }, tm, o.pos, o.no, o.skin != null ? o.skin : 2, pc) };
     var g = cv.getContext('2d'), live = true, raf = 0, t0 = performance.now(), cyc = o.td ? [['run', 1.1], ['catch', .7], ['point', 1.4], ['dance', 1.4], ['flex', 1.1]] : [['run', 1.4], ['catch', .8], ['stand', .7], ['run', 1.0], ['cheer', 1.0]];
     var tot = cyc.reduce(function (a, c) { return a + c[1]; }, 0);
     cv.width = 44; cv.height = 52; g.imageSmoothingEnabled = false;

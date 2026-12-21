@@ -389,9 +389,11 @@
 
   // ------------------------------------------------------------------ the sequence
   // A clip that can play on this page: not STACKED (their film never embeds), not marked refused, not known refused in this browser.
+  // AI re-creations of plays (FANlive3D), not the real footage: never shown
+  var NOTREAL = /fan\s*live/i;
   function playableClips(c) {
     if (!c) return [];
-    return [c].concat(c.alt || []).filter(function (x) { return x && x.id && !/^STACKED/i.test(x.c || '') && x.b !== 1 && EMB[x.id] !== 0; });
+    return [c].concat(c.alt || []).filter(function (x) { return x && x.id && !/^STACKED/i.test(x.c || '') && !NOTREAL.test(x.c || '') && x.b !== 1 && EMB[x.id] !== 0; });
   }
   function film(c) { if (!c) return null; var x = /^STACKED/i.test(c.c || '') ? c : c.x; return x && x.id ? 'https://www.youtube.com/watch?v=' + x.id + '&t=' + Math.floor(x.s || 0) : null; }
   function gameOf(sid) { var team = (TL.tm || {})[sid] || sid; return { team: team, game: (TL.tg || {})[team] }; }
