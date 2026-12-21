@@ -1992,10 +1992,10 @@
       var RLo = S.real, dd = '';
       if (RLo && RLo.dn) { var ON = ['', '1ST', '2ND', '3RD', '4TH'][RLo.dn], sp = RLo.ydl > 50 ? 'OWN ' + (100 - RLo.ydl) : RLo.ydl === 50 ? 'MIDFIELD' : 'OPP ' + RLo.ydl; dd = ON + ' & ' + (RLo.ydl <= RLo.tg ? 'GOAL' : RLo.tg) + ' - ' + sp; }
       var al = t > oe - 0.3 ? clamp((oe - t) / 0.3, 0, 1) : 1; g.globalAlpha = al;
-      var sm = !!S.small && !!dd, nl = sm ? 1 : (dd ? 1 : 0) + (S.formation ? 1 : 0) + (S.shell ? 1 : 0), lh = sm ? 15 : 9;   // a small screen: the down and distance alone, twice the size (the play-call lines would be a smudge)
-      var by0 = H - 12 - (nl * lh + 3);   // along the bottom, just above the score bug, so the play itself has the screen
-      if (nl) { g.fillStyle = '#0a0a12b0'; g.fillRect(0, by0, W, nl * lh + 3); crY = by0 - 7; }
-      var ly = by0 + 3; if (dd) { text(g, dd, W / 2, ly, sm ? 2 : 1, '#ffffff', true, true); ly += lh; }
+      var sm = false, nl = (dd ? 1 : 0) + (S.formation ? 1 : 0) + (S.shell ? 1 : 0), lh = sm ? 15 : 9;   // a small screen: the down and distance alone, twice the size (the play-call lines would be a smudge)
+      var sh0 = Math.max(nl * lh + 3, S.offT && S.defT ? 34 : 0), by0 = H - 12 - sh0;   // tall enough for the helmets at each end to show whole   // along the bottom, just above the score bug, so the play itself has the screen
+      if (nl) { g.fillStyle = '#0a0a12b0'; g.fillRect(0, by0, W, sh0); crY = by0 - 7; }
+      var ly = by0 + Math.max(3, (sh0 - nl * lh) >> 1); if (dd) { text(g, dd, W / 2, ly, sm ? 2 : 1, '#ffffff', true, true); ly += lh; }
       if (S.formation && !sm) { text(g, S.formation.slice(0, 42), W / 2, ly, 1, '#9fd0ff', true, true); ly += 9; }
       if (S.shell && !sm) text(g, ('D: ' + S.shell).slice(0, 42), W / 2, ly, 1, '#ffd27a', true, true);
       if (S.offT && S.defT && nl) { g.imageSmoothingEnabled = false; g.drawImage(helmetIcon(S.offT), 3, by0 + 1); g.save(); g.translate(W - 3, by0 + 1); g.scale(-1, 1); g.drawImage(helmetIcon(S.defT), 0, 0); g.restore(); }   // both teams' helmets at the ends of the call
@@ -2160,7 +2160,7 @@
     })();
     return function () { live = false; cancelAnimationFrame(raf); };
   }
-  window.DTFRetro = { _bs: buildScale, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; return { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; }, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, setData: function (d) { DATA = d; }, scene: scene, play: play, card: function (cv, S, t) {   // only the end-of-play card, on a clear canvas (laid over a highlight video's last frame)
+  window.DTFRetro = { _helm: helmetCanvas, _bs: buildScale, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; return { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; }, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, setData: function (d) { DATA = d; }, scene: scene, play: play, card: function (cv, S, t) {   // only the end-of-play card, on a clear canvas (laid over a highlight video's last frame)
     if (!S._cardKit) { var oc = document.createElement('canvas'); oc.width = W; oc.height = H; draw(oc.getContext('2d'), S, S.end); S._cardKit = true; }   // one pass of the play off screen dresses the players, so his sprite has its kit
     var g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false; S.endCard = true; endCard(g, S, (S.scoreT != null ? S.scoreT + 0.5 : S.end * .75) + Math.max(0, t)); }, frame: function (cv, S, t) { var g = cv.getContext("2d"); g.imageSmoothingEnabled = false; draw(g, S, t); }, kind: kind, W: W, H: H, _at: at, _ball: ballAt };
 })();
