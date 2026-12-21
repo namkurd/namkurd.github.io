@@ -1644,8 +1644,8 @@
       T = [1.3, -6.5]; hd = [1.8, -4]; lg = [[16, -(26 + ch * 10)], [-14, -(26 + (1 - ch) * 10)]]; ar = [[44, 84], [34, 92]]; tuck = true; ex = 'calm';
     }
     else if (pose === 'stand') { var br0 = Math.floor(t * 2) % 2 ? 0.4 : 0; T = [0, -7 + br0]; lg = [[-7, 0], [7, 0]]; ar = [[-6 + br0 * 6, 14], [7 - br0 * 6, 14]]; if (hasBall) { if (GAIT && GAIT.qb) { ar[1] = [34, 92]; ar[0] = [44, 84]; } else ar[1] = [28, 118]; tuck = true; } }
-    else if (pose === 'set') { T = [7.4, .6]; hd = [15, 4.4]; lg = [[-22, -10], [24, -50]]; ar = [[58, -40], [52, -34]]; ex = 'grit'; }   // a three-point stance: feet staggered, knees bent and ahead of the hips, a flat back, the near hand straight down to the grass, the other forearm resting on the thigh, eyes up
-    else if (pose === 'four') { var fb = Math.floor(t * 2.4) % 2 ? .5 : 0; T = [7.2, 1 - fb * .3]; hd = [14, 4.6]; lg = [[-22, -10], [24, -50]]; ar = [[56, -38], [50, -32]]; ex = 'grit'; }   // a defensive lineman's four-point stance: weight on the fingertips, hips up and back, shoulders low over the hands, eyes up, the heart barely moving
+    else if (pose === 'set') { T = [7.4, .6]; hd = [15, 4.4]; lg = [[-30, -6], [28, -58]]; ar = [[58, -40], [52, -34]]; ex = 'grit'; }   // a three-point stance: feet staggered, knees bent and ahead of the hips, a flat back, the near hand straight down to the grass, the other forearm resting on the thigh, eyes up
+    else if (pose === 'four') { var fb = Math.floor(t * 2.4) % 2 ? .5 : 0; T = [7.2, 1 - fb * .3]; hd = [14, 4.6]; lg = [[-30, -6], [28, -58]]; ar = [[56, -38], [50, -32]]; ex = 'grit'; }   // a defensive lineman's four-point stance: weight on the fingertips, hips up and back, shoulders low over the hands, eyes up, the heart barely moving
     else if (pose === 'wrset') { T = [2.6, -6.4]; hd = [1.6, -3.9]; lg = [[26, -34], [-20, -8]]; ar = [[-34, 50], [44, 62]]; ex = 'grit'; }   // a receiver's staggered two-point stance, leaning over the front foot
     else if (pose === 'uc') { T = [3.4, -5.6]; hd = [1.6, -3.8]; lg = [[34, -56], [28, -50]]; ar = [[74, 12], [68, 16]]; ex = 'calm'; }   // under centre: knees bent, hands under the centre for the snap
     else if (pose === 'pblock') { var pf = Math.floor(t * 6) % 2; T = [2, -6.5]; lg = [[-30, 25], [30, -45]]; ar = [[84 + pf * 6, 8], [80 - pf * 6, 14]]; ex = 'grit'; }
@@ -1714,7 +1714,7 @@
     var hy = -Math.max(F0[1], F1[1]); hy = Math.max(-12, Math.min(-3, hy));
     var S = [T[0], hy + T[1]], HIP = [0, hy], CC = [S[0] + hd[0], S[1] + hd[1]];
     var SL = D > 0 ? -1 : 1, rW = function (v) { return Math.max(1, Math.round(v)); };   // SL: one pixel toward the screen's left (the light) in the body's own mirrored space
-    var LNT = function (c, x0, y0, x1, y1, w0, w1) { var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.5)); for (var q = 0; q <= n; q++) { var f = q / n, w = rW(w0 + (w1 - w0) * f); F(c, x0 + (x1 - x0) * f - w / 2, y0 + (y1 - y0) * f - w / 2, w, w); } };   // a tapered limb, whole pixels only
+    var LNT = function (c, x0, y0, x1, y1, w0, w1) { var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.5)); for (var q = 0; q <= n; q++) { var f = q / n, w = rW(w0 + (w1 - w0) * f), cx0 = x0 + (x1 - x0) * f - w / 2, cy0 = y0 + (y1 - y0) * f - w / 2; if (w < 3) F(c, cx0, cy0, w, w); else { F(c, cx0 + 1, cy0, w - 2, 1); F(c, cx0, cy0 + 1, w, w - 2); F(c, cx0 + 1, cy0 + w - 1, w - 2, 1); } } };   // a tapered limb, whole pixels only, its brush with the corners cut so limbs are round, never boxes
     var leg2 = function (a, b, near) {   // v2: a thigh that is full at the hip and tapers to the knee, a knee pad, a calf that swells behind the shin and thins to the ankle, a low cleat
       var col = near ? k.pants : shade(k.pants, .62), kn = JP(HIP[0], HIP[1], a, LTH), ft = JP(kn[0], kn[1], a + b, LSH); ft[1] = Math.min(ft[1], 0);
       var rt = [HIP[0] + clamp((kn[0] - HIP[0]) * .35, -1.6, 1.6) + (near ? .4 : -.4), HIP[1]], TW = 4.3 + BK0 * 1.4, SW = 2.7 + BK0 * .8, sa2 = (a + b) * RAD, bkv = [-Math.cos(sa2), Math.sin(sa2)];
@@ -1723,12 +1723,16 @@
       LNT(sk2, kn[0], kn[1] + 1, ft[0], ft[1] - 1, SW + .4, SW - .6); LNT(sk2, kn[0], kn[1] + 1.2, cf[0], cf[1], SW, SW + .6);   // the sock over the calf, down to a thin ankle
       if (near) { LN(shade(SOCK, 1.22), kn[0] + SL * .8, kn[1] + 1.5, cf[0] + SL * .8, cf[1], 1); F(lk.sockS || k.stripe, kn[0] - 1, kn[1] + 1.6, 2, 1); }   // the lit shin, a band at the top of the sock
       LNT(col, rt[0], rt[1], kn[0], kn[1], TW, TW - 1.2);   // the thigh
+      var ta2 = a * RAD, bk2 = [-Math.cos(ta2), Math.sin(ta2)]; LNT(col, rt[0] + bk2[0] * 1.2, rt[1] + bk2[1] * 1.2, rt[0] + (kn[0] - rt[0]) * .3 + bk2[0] * 1, rt[1] + (kn[1] - rt[1]) * .3 + bk2[1] * 1, TW - .6, TW - 1.2);   // the seat: a rounded glute behind the top of the thigh
       if (near) { LN(shade(col, 1.2), rt[0] + SL * 1.1, rt[1] + .5, kn[0] + SL * .7, kn[1] - .5, 1); LN(k.stripe, rt[0], rt[1] + .5, kn[0], kn[1] - .5, 1); F(shade(col, 1.3), kn[0] - .5 + SL * .5, kn[1] - .5, 1, 1); }   // lit front, the side stripe, a knee pad
       else LN(shade(col, .78), rt[0] - SL, rt[1] + .5, kn[0] - SL * .6, kn[1], 1);
       if (near) { var tmx = (rt[0] + kn[0]) / 2, tmy = (rt[1] + kn[1]) / 2; LN(shade(col, .72), tmx - SL * 1.4, tmy - 1, kn[0] - SL * 1.1, kn[1] - .5, 1); F(shade(col, 1.35), tmx + SL * 1.2 - .5, tmy - .5, 1, 1); F(shade(SOCK, 1.3), cf[0] - .5, cf[1] - .5, 1, 1); F(shade(SOCK, .7), cf[0] + bkv[0] * .8 - .5, cf[1] + bkv[1] * .8 + .5, 1, 1); }   // the quad's bulge lit, the hamstring in shade, a lit calf
       var shc = near ? SH : shade(SH, .7); F(shc, ft[0] - 1.5, ft[1] - 2, 4, 1); F(shc, ft[0] - 1.5, ft[1] - 1, 6, 1); F(shade(shc, .6), ft[0] - 1.5, ft[1], 6, 1);   // a low cleat with a pointed toe and a dark sole
       if (near) F(shade(SH, lum(SH) > .5 ? .78 : 1.7), ft[0] + 1.5, ft[1] - 1, 2, 1);
       if (lk.spats) F(near ? '#f4f4ee' : '#c8c8c0', ft[0] - 1.5, ft[1] - 3, 4, 2);
+      var jc = near ? k.shirt : shade(k.shirt, .66), tl0 = Math.hypot(kn[0] - rt[0], kn[1] - rt[1]) || 1, ux3 = (kn[0] - rt[0]) / tl0, uy3 = (kn[1] - rt[1]) / tl0, hw = rW(TW + .4), HM = 1.6;   // the jersey, tucked loose: its hem hangs a pixel or two over the top of each thigh and goes where the leg goes
+      var hm0 = [rt[0] + ux3 * .5, rt[1] + uy3 * .5]; LN(jc, hm0[0] - uy3 * (hw / 2 - .5), hm0[1] + ux3 * (hw / 2 - .5), hm0[0] + uy3 * (hw / 2 - .5), hm0[1] - ux3 * (hw / 2 - .5), 2);   // a band across the top of the thigh, never a patch
+      var he = [rt[0] + ux3 * HM, rt[1] + uy3 * HM]; LN(shade(jc, .6), he[0] - uy3 * hw / 2, he[1] + ux3 * hw / 2 - .5, he[0] + uy3 * hw / 2, he[1] - ux3 * hw / 2 - .5, 1);
     };
     var leg = function (a, b, col) {   // thigh in pants (stripe down the side), shin in a sock with a band, a shoe with a lit toe
       if (V2) return leg2(a, b, col === k.pants);
@@ -1781,13 +1785,12 @@
     if (V2) {   // v2 torso: a narrow waist opening to a wide chest (the V of an athlete), a belly on the big men; lit on the screen's left, shaded on the right
       var tw0 = 5 + BK * 2.4 + BL * 1.4, tw1 = 8 + BK * 2.6, tdx = S[0] - HIP[0], tdy = S[1] - HIP[1], tln = Math.hypot(tdx, tdy) || 1, tnx = -tdy / tln, tny = tdx / tln; if (tnx * SL + tny * -1 < 0) { tnx = -tnx; tny = -tny; }   // the torso is a tapered tube along the spine, so it keeps its thickness bent over in a stance; tn: its side toward the light
       var BP = function (f0) { return [HIP[0] + tdx * f0, HIP[1] + tdy * f0]; }, w0 = function (f0) { var e0 = f0 * f0 * (3 - 2 * f0); return tw0 + (tw1 - tw0) * e0; };
-      var p0 = BP(.12), p1 = BP(.55), p2 = BP(1);
-      LNT(shade(k.shirt, .7), p0[0] - tnx * .8, p0[1] - tny * .8, p1[0] - tnx * .8, p1[1] - tny * .8, w0(.12), w0(.55)); LNT(shade(k.shirt, .7), p1[0] - tnx * .8, p1[1] - tny * .8, p2[0] - tnx * .8, p2[1] - tny * .8, w0(.55), w0(1));   // the shadow side
-      LNT(k.shirt, p0[0], p0[1], p1[0], p1[1], w0(.12) - .6, w0(.55) - .6); LNT(k.shirt, p1[0], p1[1], p2[0], p2[1], w0(.55) - .6, w0(1) - .6);
-      LN(shade(k.shirt, 1.18), p0[0] + tnx * (w0(.12) / 2 - .8), p0[1] + tny * (w0(.12) / 2 - .8), p2[0] + tnx * (w0(1) / 2 - 1), p2[1] + tny * (w0(1) / 2 - 1), 1);   // the lit edge
+      var f00 = clamp((tw0 / 2 + .2) / tln, .12, .45), p0 = BP(f00), p1 = BP(Math.max(.55, f00 + .1)), p2 = BP(1);   // the jersey's bottom edge sits on the hips: only the hems hang below
+      LNT(k.pants, HIP[0], HIP[1] + .5, p0[0], p0[1] + .5, tw0, tw0);   // the hips in the pants, under the jersey's hem
+      LNT(shade(k.shirt, .7), p0[0] - tnx * .8, p0[1] - tny * .8, p1[0] - tnx * .8, p1[1] - tny * .8, w0(f00), w0(.55)); LNT(shade(k.shirt, .7), p1[0] - tnx * .8, p1[1] - tny * .8, p2[0] - tnx * .8, p2[1] - tny * .8, w0(.55), w0(1));   // the shadow side
+      LNT(k.shirt, p0[0], p0[1], p1[0], p1[1], w0(f00) - .6, w0(.55) - .6); LNT(k.shirt, p1[0], p1[1], p2[0], p2[1], w0(.55) - .6, w0(1) - .6);
+      LN(shade(k.shirt, 1.18), p0[0] + tnx * (w0(f00) / 2 - .8), p0[1] + tny * (w0(f00) / 2 - .8), p2[0] + tnx * (w0(1) / 2 - 1), p2[1] + tny * (w0(1) / 2 - 1), 1);   // the lit edge
       if (BL > 0) { var bp = BP(.32); LNT(k.shirt, bp[0], bp[1], bp[0] + (D > 0 ? 1 : 1) * BL * 1.6, bp[1], w0(.32) - 1, w0(.32) - 1.6); }   // a belly out front
-      LNT(k.pants, HIP[0], HIP[1], p0[0], p0[1] + .5, tw0, tw0);   // the hips in the pants
-      F(k.stripe, p0[0] - tw0 / 2, p0[1] - .5, rW(tw0), 1);   // the belt line
       var PW2 = rW(10 + BK * 3), PX2 = S[0] + 1.5 - PW2 / 2, PT = S[1] - 2, PS = shade(k.shirt, .58), PL = shade(k.shirt, 1.42);   // shoulder pads: a dome that rides higher than the neck (the helmet nests between them), rounded at both ends
       F(k.shirt, PX2 + 2, PT, PW2 - 4, 1); F(k.shirt, PX2 + 1, PT + 1, PW2 - 2, 1); F(k.shirt, PX2, PT + 2, PW2, 2); F(PS, PX2 + 1, PT + 4, PW2 - 2, 1);
       F(PL, PX2 + 2 + (D > 0 ? 0 : PW2 - 8), PT, 4, 1); F(PL, D > 0 ? PX2 + 1 : PX2 + PW2 - 2, PT + 1, 1, 2); F(PS, D > 0 ? PX2 + PW2 - 1 : PX2, PT + 2, 1, 2);
