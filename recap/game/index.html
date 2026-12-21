@@ -28,7 +28,9 @@
   .vid canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
   .vid .held { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #000a; font-weight: 900; font-size: 1.3rem; color: var(--gold); letter-spacing: .12em; }
   .vid.paused .held { display: flex; }
-  .cap { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: .88rem; line-height: 1.35; min-height: 3.6em; }
+  #stick { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; background: var(--bg); padding: calc(env(safe-area-inset-top) * 0) 0 6px; }   /* the replay stays put while the plays change */
+  .list { position: relative; }
+  .cap { height: 6.2em; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: .88rem; line-height: 1.35; }
   .cap b { color: var(--gold); letter-spacing: .04em; }
   .cap small { display: block; color: var(--dim); margin-top: 2px; }
   .ctl { display: flex; align-items: center; justify-content: center; gap: 8px; }
@@ -62,7 +64,7 @@
   @media (min-width: 980px) {
     .app { width: min(98vw, 1600px); padding-top: 14px; }
     #main:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-areas: "sb sb" "vid side" "cap side" "ctl side"; grid-template-rows: auto auto auto 1fr; column-gap: 16px; align-items: start; }
-    #sb { grid-area: sb; } #vid { grid-area: vid; } #cap { grid-area: cap; } .ctl { grid-area: ctl; } #side { grid-area: side; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+    #stick { display: contents; position: static; } #sb { grid-area: sb; } #vid { grid-area: vid; } #cap { grid-area: cap; } .ctl { grid-area: ctl; } #side { grid-area: side; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
     .list { max-height: calc(100dvh - 330px); min-height: 300px; }
     .sb .tm { font-size: 1.3rem; } .sb .tm b { font-size: 2.2rem; } .sb .mid strong { font-size: 1.15rem; } .sb .mid { font-size: .9rem; }
     .cap { font-size: 1rem; }
@@ -73,8 +75,8 @@
 <body><div class="app">
   <div class="top"><a href="javascript:history.back()" id="back">&larr; Back</a><span id="ttl">Loading&hellip;</span></div>
   <div id="main" hidden>
-    <div class="sb" id="sb"></div>
-    <div class="vid" id="vid"><canvas id="cv" width="528" height="297"></canvas><div class="held">&#10074;&#10074; PAUSED</div></div>
+    <div id="stick"><div class="sb" id="sb"></div>
+    <div class="vid" id="vid"><canvas id="cv" width="528" height="297"></canvas><div class="held">&#10074;&#10074; PAUSED</div></div></div>
     <div class="cap" id="cap"></div>
     <div class="ctl">
       <button id="prev" aria-label="Previous play">&#9664;&#9664;</button><button id="pp" class="p" aria-label="Pause">&#10074;&#10074;</button><button id="next" aria-label="Next play">&#9654;&#9654;</button>
@@ -101,7 +103,7 @@
   function f1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
 
   var WK = +q('w') || 0, GAME = q('g'), FOCUS = q('p'), LID = q('lid');
-  var G = null, plays = [], PN = {}, PNUM = {}, PSKIN = {}, PBLD = {}, PPOS = {}, LK = {}, SC = {}, OWN = {}, ROS = {}, NAMEOF = {}, QBOF = {};
+  var G = null, ADV = {}, plays = [], PN = {}, PNUM = {}, PSKIN = {}, PBLD = {}, PPOS = {}, LK = {}, SC = {}, OWN = {}, ROS = {}, NAMEOF = {}, QBOF = {};
   var filter = FOCUS ? 'me' : 'big', bigOn = { fan: true, sco: true, gam: true }, shown = [], cur = -1, paused = false, speed = 1, stopPlay = null, timer = 0, tstart = 0, tdur = 0, curScene = null;
   var BIGFP = 6, BIGWPA = 0.06;
 
@@ -116,19 +118,30 @@
       LID = String(r[0].league_id); var gid = ((r[1] || {})[WK] || {})[GAME];
       if (!gid) throw new Error('There is no pixel replay for ' + GAME.replace('@', ' @ ') + ' in week ' + WK + ' yet.');
       return Promise.all([get('/data/games/' + gid + '.json'), get(API + '/league/' + LID).catch(function () { return {}; }), get(API + '/league/' + LID + '/rosters').catch(function () { return []; }), get(API + '/league/' + LID + '/users').catch(function () { return []; }),
-        get('/data/players_slim.json').catch(function () { return {}; }), get('/data/skin.json').catch(function () { return {}; }), get('/data/builds.json').catch(function () { return {}; }), get('/data/looks.json').catch(function () { return {}; }), get('/data/tendencies.json').catch(function () { return null; }), get('/managers.json').catch(function () { return { managers: [] }; })]);
+        get('/data/players_slim.json').catch(function () { return {}; }), get('/data/skin.json').catch(function () { return {}; }), get('/data/builds.json').catch(function () { return {}; }), get('/data/looks.json').catch(function () { return {}; }), get('/data/tendencies.json').catch(function () { return null; }), get('/managers.json').catch(function () { return { managers: [] }; }), get('/data/advw/' + String(gid).slice(0, 4) + '.json').catch(function () { return {}; })]);
     }).then(function (a) {
       G = a[0]; SC = (a[1] || {}).scoring_settings || { pass_yd: .04, pass_td: 4, pass_int: -2, rush_yd: .1, rush_td: 6, rec: 1, rec_yd: .1, rec_td: 6, fum_lost: -2, fgm: 3, xpm: 1 };
       var users = {}; (a[3] || []).forEach(function (u) { users[u.user_id] = u; });
       var mg = {}; ((a[9] || {}).managers || []).forEach(function (m) { mg[m.roster_id] = m.name; });
       (a[2] || []).forEach(function (r) { var nm = mg[r.roster_id] || (users[r.owner_id] || {}).display_name || ('Team ' + r.roster_id); (r.players || []).forEach(function (p) { OWN[String(p)] = nm; }); });
       var ps = a[4] || {}; Object.keys(ps).forEach(function (k) { var p = ps[k]; if (!p) return; if (p.number != null) PNUM[k] = p.number; if (p.full_name) PN[k] = p.full_name; if (p.position) PPOS[k] = p.position; });
+      ADV = (a[10] || {}).p || {};
       PSKIN = a[5] || {}; PBLD = a[6] || {}; LK = a[7] || {};
       if (a[8] && window.DTFRetro) DTFRetro.setData(a[8]);
       prep(); start();
     }).catch(function (e) { fail(esc(e && e.message || e)); });
   }
   function fail(m) { $('msg').innerHTML = m + '<br><br><a href="javascript:history.back()">&larr; Back</a>'; $('ttl').textContent = ''; }
+
+  // ---------------------------------------------------------------- the real conditions: roof, surface, sky, temperature and wind of this game (play-by-play), turned into the engine's weather
+  var TURF = { ARI: 0, ATL: 1, BAL: 0, BUF: 1, CAR: 0, CHI: 0, CIN: 1, CLE: 0, DAL: 1, DEN: 0, DET: 1, GB: 0, HOU: 1, IND: 1, JAX: 0, KC: 0, LV: 0, LAC: 1, LAR: 1, MIA: 0, MIN: 1, NE: 1, NO: 1, NYG: 1, NYJ: 1, PHI: 0, PIT: 0, SF: 0, SEA: 1, TB: 0, TEN: 0, WAS: 0 };
+  function wxOf() {
+    var w = G.wx; if (!w) return null; var tx = String(w.text || '').toLowerCase(), roof = String(w.roof || ''), dome = roof === 'dome' || roof === 'closed';
+    var k = /thunder|storm/.test(tx) ? 'storm' : /snow|flurr|sleet/.test(tx) ? 'snow' : /rain|shower|drizzle/.test(tx) ? 'rain' : /fog|haze|mist/.test(tx) ? 'fog' : /cloud|overcast/.test(tx) && !/partly/.test(tx) ? 'cloud' : 'clear';
+    var ang = { N: 0, NNE: 22, NE: 45, ENE: 67, E: 90, ESE: 112, SE: 135, SSE: 157, S: 180, SSW: 202, SW: 225, WSW: 247, W: 270, WNW: 292, NW: 315, NNW: 337 }[w.wd] || 0;
+    return { k: k, t: w.temp != null ? (w.temp - 32) * 5 / 9 : null, w: (w.wind || 0) / 0.621, n: !dome && (w.hr || 13) >= 19, dir: Math.cos(ang * Math.PI / 180) >= 0 ? 1 : -1, turf: w.surf ? w.surf !== 'grass' : !!TURF[G.ho], dome: dome, src: 'game' };
+  }
+  function advOf(id) { var r = ADV[id] && ADV[id][G.w]; return r || null; }   // this game's Next Gen numbers for a player (sums over his targets or attempts)
 
   // ---------------------------------------------------------------- the plays
   function prep() {
@@ -183,7 +196,7 @@
     }).join('');
     markRow();
   }
-  function markRow() { [].forEach.call($('list').children, function (el) { el.classList.toggle('on', +el.getAttribute('data-j') === cur); }); var on = $('list').querySelector('.row.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
+  function markRow() { [].forEach.call($('list').children, function (el) { el.classList.toggle('on', +el.getAttribute('data-j') === cur); }); var box = $('list'), on = box.querySelector('.row.on'); if (on) box.scrollTop = on.offsetTop - (box.clientHeight - on.offsetHeight) / 2; }   // the list scrolls, never the page
   function board(p, after) {
     var sc = after ? p.sc1 : p.sc, A = G.aw, H = G.ho, ka = kit(A), kh = kit(H), lead = sc[0] === sc[1] ? '' : sc[0] > sc[1] ? 'h' : 'a';
     $('sb').innerHTML = '<div class="tm' + (lead === 'a' ? ' hasb' : '') + '"><i style="background:' + ka.sock + '"></i>' + A + '<b>' + sc[1] + '</b></div><div class="mid"><strong>Q' + p.q + ' ' + esc((p.c || '').replace(/^0/, '')) + '</strong>' + esc(dnd(p) ? dnd(p) + ' · ' + spot(p) : p.t === 'ko' ? 'Kickoff' : '') + '</div><div class="tm r' + (lead === 'h' ? ' hasb' : '') + '"><i style="background:' + kh.sock + '"></i>' + H + '<b>' + sc[0] + '</b></div>';
@@ -210,12 +223,17 @@
     var lab = labelOf(p); if (!lab || !window.DTFRetro) return null;
     var ret = p.t === 'punt' || p.t === 'ko' || p.dtd, offT = ret ? p.d : p.o, defT = ret ? p.o : p.d;
     var real = {}; Object.keys(p).forEach(function (k) { real[k] = p[k]; }); real.ho = G.ho; real.aw = G.aw; real.o = p.o; real.sc = p.sc; real.sc1 = p.sc1; real.ydl = p.ydl;
+    if (p.t === 'pass' || p.t === 'int') {   // Next Gen: how much cushion and separation the receiver got this game, and how aggressive and how patient the quarterback was
+      var ra = advOf((p.rc || [])[0]), qa = advOf(p.qb);
+      if (ra && ra.nt) { real.cush = ra.ncush / ra.nt; real.sep = ra.nsep / ra.nt; }
+      if (qa && qa.nq) { real.agg = qa.nagg / qa.nq; real.qttt = qa.nttt / qa.nq; real.xc = qa.nxc / qa.nq; }
+    }
     var main = p.t === 'pass' ? (p.rc || [])[0] : p.t === 'run' || p.t === '2pt' && !p.p ? (p.ru || [])[0] : p.t === 'int' || p.t === 'sack' ? p.qb : p.t === 'fg' ? (p.kk || [])[0] : (p.rt || [])[0];
     var mate = p.t === 'pass' ? p.qb : '', ppl = { main: who(main, p.t === 'pass' ? (p.rc || [])[1] : (p.ru || p.kk || p.rt || [])[1]) };
     if (p.t === 'pass' && p.qb) ppl.mate = who(p.qb, p.qn);
     var qb = p.p ? p.qb : QBOF[p.o]; if (qb) ppl.qb = who(qb, p.qn);
     (p.tk || []).forEach(function (x, i) { if (x[0] || x[1]) ppl['tk' + (i ? 2 : '')] = who(x[0], x[1]); });
-    var hud = { force: true, wx: null, real: real, ppl: ppl, ids: { main: main, mate: mate }, matePos: p.t === 'pass' ? 'QB' : '', pos: PPOS[main] || '', l: G.aw + ' ' + '@' + ' ' + G.ho, r: 'Q' + p.q + ' ' + String(p.c || '').replace(/^0/, ''), who: '', col: kit(p.o).sock,
+    var hud = { force: true, live: true, wx: wxOf(), real: real, ppl: ppl, ids: { main: main, mate: mate }, matePos: p.t === 'pass' ? 'QB' : '', pos: PPOS[main] || '', l: G.aw + ' ' + '@' + ' ' + G.ho, r: 'Q' + p.q + ' ' + String(p.c || '').replace(/^0/, ''), who: '', col: kit(p.o).sock,
       nm: nameOf(main, ''), cap: short(p).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim().slice(0, 70) };
     var big = p.td || p.t === 'int' || p.fl || p.t === 'fg';   // the play summary card after a touchdown, a turnover or a field goal
     if (big) {
