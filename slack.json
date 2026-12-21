@@ -3,6 +3,14 @@
  "windowDays": 7,
  "topics": [
   {
+   "title": "We’ve got ourselves a ballgame folks",
+   "needs_summary": true,
+   "channel": "gameday",
+   "messages": 26,
+   "people": 6,
+   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797790784649419"
+  },
+  {
    "title": "Week 14 Standings *Sent using* Claude",
    "needs_summary": true,
    "channel": "standings",
@@ -43,14 +51,6 @@
    "href": "https://dtf-club.slack.com/archives/CCP19EKST/p1797346581907859"
   },
   {
-   "title": "Very tight battle for the 4 seed, and safety from facing…",
-   "needs_summary": true,
-   "channel": "gameday",
-   "messages": 12,
-   "people": 4,
-   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797205020872499"
-  },
-  {
    "title": "you got my hopes up but this steph picked ry",
    "needs_summary": true,
    "channel": "gameday",
@@ -59,21 +59,21 @@
    "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797428264418409"
   },
   {
+   "title": "Rumbles are so bunched that if Jags D has great game and…",
+   "needs_summary": true,
+   "channel": "gameday",
+   "messages": 10,
+   "people": 4,
+   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797247140878449"
+  },
+  {
    "title": "The Red Rocket starting for you, how can you lose?",
    "needs_summary": true,
    "channel": "news",
    "messages": 9,
    "people": 4,
    "href": "https://dtf-club.slack.com/archives/CCH72430F/p1797609192214429"
-  },
-  {
-   "title": "We’ve got ourselves a ballgame folks",
-   "needs_summary": true,
-   "channel": "gameday",
-   "messages": 8,
-   "people": 3,
-   "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797790784649419"
   }
  ],
- "generatedAt": "2026-12-20T22:44:38Z"
+ "generatedAt": "2026-12-21T11:07:23Z"
 }
