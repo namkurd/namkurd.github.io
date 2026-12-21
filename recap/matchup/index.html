@@ -240,7 +240,8 @@
     .vid.on ~ #cards .card { min-height: 84px; } .vid.on ~ #cards .card .hs { min-height: 84px; }
     .vid.on ~ #cards .card .spr { width: 66px; height: 76px; }
     html.reel .seg:has(.vid.on) { grid-template-columns: minmax(0, 1fr); } html.reel .vid.on ~ .meanwhile { display: none; }
-    html.reel .vid.on { width: min(100%, calc((100cqh - 138px) * 16 / 9)); }
+    html.reel .vid.on { width: min(100%, calc((100cqh - 20px) * 16 / 9)); }
+    html.reel #cards, html.reel #board, html.reel .wpc { display: none !important; }   /* the weekly recap's reel: the player card and the score are drawn over the play itself, so nothing sits under it */
     .meanwhile .smh { font-size: 1rem; padding: 5px 12px; }
     .meanwhile .sm { grid-template-columns: 4px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 0; font-size: 1.25rem; padding: 6px 12px 6px 0; }
     .meanwhile .sm i { grid-row: 1 / span 2; } .meanwhile .sm b { grid-column: 2; grid-row: 1; overflow: hidden; text-overflow: ellipsis; } .meanwhile .sm em { grid-column: 3; grid-row: 1; }
@@ -741,7 +742,7 @@
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
     var cap = seq[i] && seq[i].cap && seq[i].cap - END_HOLD * .6; if (cap && sc.dur > cap) { var kq = Math.min(1.2, sc.dur / cap); sc.tempo = (sc.tempo || 1) * kq; sc.dur /= kq; }   // your game's replays run a little quicker to fit three minutes
     sc.endCard = true; sc.dur = (sc.dur || sc.end) + END_HOLD;   // the play's card is drawn in the game: hold the last frame long enough to read it
-    whoopOn(i, sc); retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
+    whoopOn(i, sc); sfxAt(i, sc); retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; });
     if (seq[i] && seq[i].tick) seq[i].tick((sc.scoreT || sc.end * .6) / (sc.tempo || 1) + 0.3);
     asCard(i, Math.max(RETRO, (sc.dur || sc.end) + 0.5));
   }
@@ -817,15 +818,18 @@
       var ta = teamOf(g.m.a.roster_id), tb = teamOf(g.m.b.roster_id); ta.final = ta.fin = g.fa; tb.final = tb.fin = g.fb;
       var own = {}; (g.m.a.starters || []).forEach(function (x) { own[x] = 'A'; }); (g.m.b.starters || []).forEach(function (x) { own[x] = 'B'; });
       var ev = (TL.ev || []).filter(function (e) { return own[e[1]] && !NOT_A_PLAY.test(e[3] || '') && e[2] >= (g.mine ? 1 : 3); }).slice().sort(function (x, y) { return y[2] - x[2]; });
-      if (!g.mine) { ev.forEach(function (e) { if (playableClips(CL[e[1] + ':' + e[0]]).length) league.push({ g: g, gi: gi, ta: ta, tb: tb, own: own, e: e }); }); return; }
+      var swm = {}; try { var Mw = wpModel(own); Mw.ev.forEach(function (e, k) { swm[e[1] + ':' + e[0]] = Math.abs(Mw.pts[k + 1].wp - Mw.pts[k].wp); }); } catch (x) { /* no win chance: points alone */ }
+      ev.forEach(function (e) { if (e[2] >= 3 && playableClips(CL[e[1] + ':' + e[0]]).length) league.push({ g: g, gi: gi, ta: ta, tb: tb, own: own, e: e, rank: e[2] + (swm[e[1] + ':' + e[0]] || 0) / 3 }); });   // every game's plays with a video, yours included: the closing top ten is the whole week
+      if (!g.mine) return;
       var pick = mineFor(own);   // your own game, both sides: every play worth more than 3 points, field goals only from 50+, big swings whatever they scored; at least 20
       var nclip = pick.filter(function (e) { return playableClips(CL[e[1] + ':' + e[0]]).length; }).length, cap = Math.max(5, Math.min(10, (MINE_SECS - 11 - nclip * CLIP_EXTRA) / Math.max(1, pick.length)));   // the whole game in about three minutes, clips and replays included
       pick.forEach(function (e, k) { push(g, gi, ta, tb, own, e, k); seq[seq.length - 1].cap = cap; seq[seq.length - 1].dur = cap; });
       if (pick.length) seq.push({ m: { uid: 'card' + g.m.id, sec: 0, game: '', plays: [], clips: [], film: null, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 }, dur: 11, reel: { card: true, id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: true, g: g.m } });
     });
-    var top = [], used = {};
-    league.sort(function (x, y) { return y.e[2] - x.e[2]; }).forEach(function (c) { var key = c.e[1] + ':' + c.e[0]; if (top.length < 10 && !used[key] && !top.some(function (q) { return q.e[1] === c.e[1]; })) { used[key] = 1; top.push(c); } });
-    top.sort(function (x, y) { return x.gi - y.gi || x.e[0] - y.e[0]; }).forEach(function (c, k, arr) { push(c.g, c.gi, c.ta, c.tb, c.own, c.e, k && arr[k - 1].gi === c.gi ? 1 : 0); });
+    var top = [], used = {};   // ranked by points and by how far the play moved the game
+    league.sort(function (x, y) { return y.rank - x.rank; }).forEach(function (c) { var key = c.e[1] + ':' + c.e[0]; if (top.length < 10 && !used[key] && !top.some(function (q) { return q.e[1] === c.e[1]; })) { used[key] = 1; top.push(c); } });
+    var seenG = {}; seq.forEach(function (x) { if (x.reel) seenG[x.reel.gi] = 1; });
+    top.sort(function (x, y) { return x.rank - y.rank; }).forEach(function (c) { push(c.g, c.gi, c.ta, c.tb, c.own, c.e, seenG[c.gi] ? 1 : 0); seenG[c.gi] = 1; });   // a countdown: number ten first, the week's biggest play last
     if (q('vo') === '1') { var vs = seq.filter(function (x) { return x.m.clips.length; }); if (vs.length) seq = vs; }   // "video clips only": drop the pixel replays and score cards (unless nothing has a clip, then keep the reel whole)
   }
 
@@ -873,10 +877,24 @@
     for (var j = 0; j < keys.length; j++) { var l = SFX.cues[keys[j]]; if (l && l.length && keys[j] !== SFX.last && (keys[j] !== 'any' || hsh(p.sid + p.sec) % 5 < 2)) { pickK = keys[j]; break; } }
     if (!pickK) return;
     var l = SFX.cues[pickK], f = l[Math.floor(Math.random() * l.length)];
-    setTimeout(function () {
+    s.sfxKey = pickK; s.sfxFile = f;
+    s.sfxTm = setTimeout(function () {
       if (idx !== i || paused || muted) return;
       SFX.last = pickK; SFX.gap = Date.now() + 2500; bite(f);
-    }, ((delay || 1.2) + 2) * 1000);   // two seconds into the play, so the call lands on the action rather than over the setup
+    }, ((delay || 1.2) + 2) * 1000);   // a video clip: two seconds in, so the call lands on the action rather than over the setup
+  }
+  // a pixel replay knows exactly when things happen, so the call is played then: the touchdown call as he scores, "all the way" and "that's a good play" once
+  // he is running after the catch (or into the carry), the third-down call on the snap, everything else as the play ends
+  function sfxAt(i, sc) {
+    var s = seq[i]; if (!s || !s.sfxKey) return; clearTimeout(s.sfxTm); var key = s.sfxKey, f = s.sfxFile;
+    var YAC = { tdLong: 1, bigGain: 1 }, SCORE = sc.scoreT != null ? sc.scoreT : sc.end * .6, at = [];
+    var fire = function (k, file) { return function () { if (idx !== i || paused || muted) return; SFX.last = k; SFX.gap = Date.now() + 2500; bite(file); }; };
+    if (key === 'thirdDown') at.push({ t: (sc.snap || 0) + 0.25, fn: fire(key, f) });
+    else if (YAC[key]) {
+      at.push({ t: sc.cue && sc.cue.yac != null ? sc.cue.yac : SCORE * .6, fn: fire(key, f) });
+      var tdl = (SFX.cues.tdRun || SFX.cues.td || [])[0]; if (key === 'tdLong' && tdl && /\bTD\b/.test(s.m.plays[0].label || '')) at.push({ t: SCORE, fn: function () { if (idx === i && !paused && !muted) bite(tdl); } });   // and the touchdown call itself when he gets there
+    } else at.push({ t: SCORE, fn: fire(key, f) });
+    sc.onAt = (sc.onAt || []).concat(at);
   }
   window.__reelDump = function () { return seq.map(function (s) { var p = s.m.plays[0]; if (!p) return { gi: s.reel && s.reel.gi, card: true }; var o = s.reel && s.reel.opp; return { opp: o, clip: s.m.clips.length > 0, cap: s.cap, gi: s.reel && s.reel.gi, who: s.reel && (p.side === 'A' ? s.reel.A : s.reel.B).name, vs: s.reel && (p.side === 'A' ? s.reel.B : s.reel.A).name, pl: nameOf(p.sid), lab: p.label, pts: p.pts, clk: p.clk, game: s.m.game }; }); };
 

@@ -724,6 +724,7 @@
       if (!K.inc) {
       S.down = K.td ? null : { a: wr, t: te }; if (!K.td) wrap(wr, te, y >= 12);
       var yacN = Math.max(0, y - Math.round(air)); if (air >= 2 && te - tc > 0.45 && !K.two) S.texts.push({ t: tc + 0.05, s: Math.round(air) + ' YD IN THE AIR', big: true, until: Math.min(te - 0.05, tc + 1.5) });   // where the catch is made: the air yards, then what he adds after it
+      S.cue = { yac: tc + (yacN >= 3 ? 0.35 : 0.1) };   // the sound board's call on the run after the catch lands once he is really running
       if (K.td) { tdText(te + 0.05, null, K.two); celebrate(wr, te, S.ball); slow(te - 0.5, te, 0.5); } else { S.texts.push({ t: te + 0.05, s: yacN >= 2 ? y + ' YD (+' + yacN + ' YAC)' : y + ' YD CATCH', big: true, res: true }); slow(tc - 0.2, tc + 0.2, 0.55); }
       var fd1 = firstDown(y, te + 0.6); if (S.obT) { var ob0 = S.texts.filter(function (x) { return x.s === 'OUT OF BOUNDS'; })[0]; if (ob0 && fd1) ob0.t = te + 1.2; }
       S.end = te + (K.td ? 1.5 : S.obT ? (fd1 ? 2.2 : 1.7) : fd1 ? 1.6 : 0.9); S.key = wr; S.keyEnd = te;
@@ -826,6 +827,7 @@
       if (wb) { P(q2, wb.qp[0], wb.qp[1], 'hand'); if (wb.rp) P(rb, wb.rp[0], wb.rp[1], 'mesh'); }   // the exchange on the move
       else if (q2) { P(q2, 0.1, 0.52, 'hand'); P(rb, 0.16, 0.5, 'mesh'); }   // the mesh: the quarterback rides the ball into the back's belly, the back closes his arms over it
       S.down = K.td ? null : { a: rb, t: te2 }; if (!K.td) wrap(rb, te2, y2 >= 8);
+      S.cue = { yac: te2 * 0.42 };   // the breakaway call lands a little way into the carry
       if (K.td) { tdText(te2 + 0.05, null, K.two); celebrate(rb, te2, S.ball); slow(te2 - 0.5, te2, 0.5); } else { S.texts.push({ t: te2 + 0.05, s: y2 + ' YD RUN', big: true, res: true }); slow(tm - 0.15, tm + 0.25, 0.55); }
       var fd2 = firstDown(y2, te2 + 0.6); if (S.obT) { var ob2 = S.texts.filter(function (x) { return x.s === 'OUT OF BOUNDS'; })[0]; if (ob2 && fd2) ob2.t = te2 + 1.2; }
       S.end = te2 + (K.td ? 1.5 : S.obT ? (fd2 ? 2.2 : 1.7) : fd2 ? 1.6 : 0.9); S.key = rb; S.keyEnd = te2;
@@ -1177,7 +1179,7 @@
     S.texts.forEach(function (x) { x.t = tf(x.t); if (x.until) x.until = tf(x.until); });
     S.fx.forEach(function (e) { e.t = tf(e.t); }); (S.hits || []).forEach(function (e) { e.t = tf(e.t); }); (S.shake || []).forEach(function (e) { e.t = tf(e.t); });
     if (S.slow) { S.slow.a = tf(S.slow.a); S.slow.b = tf(S.slow.b); }
-    (S.imp || []).forEach(function (e) { e.t = tf(e.t); });
+    (S.imp || []).forEach(function (e) { e.t = tf(e.t); }); if (S.cue && S.cue.yac != null) S.cue.yac = tf(S.cue.yac);
     if (S.down) { S.down.t = tf(S.down.t); if (S.down.up) S.down.up = tf(S.down.up); } ['tdT', 'tkT', 'keyEnd', 'end'].forEach(function (k2) { if (S[k2] != null) S[k2] = tf(S[k2]); });
     S.snap = SNAP; S.tempo = S.posts ? Math.max(1.25, S.end / (wall0 * 1.15)) * 0.7 : clamp(0.92 + (S.end - SNAP) * 0.03, 0.95, 1.15) * 0.78;   // close to real game speed: routes and the pocket have time to develop, long plays a touch quicker
     if (S.presnap) S.presnap(SNAP);
@@ -2212,13 +2214,16 @@
       var sh0 = Math.max(nl * lh + 3, S.offT && S.defT ? 34 : 0), by0 = H - 12 - sh0;   // tall enough for the helmets at each end to show whole   // along the bottom, just above the score bug, so the play itself has the screen
       // while the offense gets set the whole call sits in the middle of the screen, centred, with big helmets, so the eye starts in one place; at the snap it settles into the bar along the bottom
       var sn9 = S.snap || 0, kk = sn9 > 0.4 && nl ? clamp((t - sn9) / 0.35, 0, 1) : 1; kk = kk * kk * (3 - 2 * kk);
-      var shP = 62, shC = Math.round(shP + (sh0 - shP) * kk), byC = Math.round((H / 2 - shP / 2) + (by0 - (H / 2 - shP / 2)) * kk), hs = 2 - kk;
-      if (nl) { g.fillStyle = '#0a0a12b0'; g.fillRect(0, byC, W, shC); crY = byC - 7; }
-      var big = kk < 0.5, lyc = byC + Math.max(3, (shC - (big ? (dd ? 18 : 0) + (nl - (dd ? 1 : 0)) * lh : nl * lh)) >> 1);
-      if (dd) { text(g, dd, W / 2, lyc, big ? 2 : 1, '#ffffff', true, true); lyc += big ? 18 : lh; }
-      if (S.formation && !sm) { text(g, S.formation.slice(0, 42), W / 2, lyc, 1, '#9fd0ff', true, true); lyc += 9; }
-      if (S.shell && !sm) text(g, ('D: ' + S.shell).slice(0, 42), W / 2, lyc, 1, '#ffd27a', true, true);
-      if (S.offT && S.defT && nl) { var hO = helmetIcon(S.offT), hD = helmetIcon(S.defT), hw = Math.round(hO.width * hs), hh = Math.round(hO.height * hs), hy0 = byC + Math.max(1, (shC - hh) >> 1); g.imageSmoothingEnabled = false; g.drawImage(hO, 3, hy0, hw, hh); g.save(); g.translate(W - 3, hy0); g.scale(-1, 1); g.drawImage(hD, 0, 0, hw, hh); g.restore(); }   // both teams' helmets at the ends of the call
+      // in the middle the panel hugs its words (narrower, helmets close in) and the words are big; as it drops to the bar they shrink and it spreads edge to edge
+      var big = kk < 0.5, MX = 300, ln = [];
+      if (dd) ln.push([dd, '#ffffff', dd.length * 18 <= MX ? 3 : 2]); if (S.formation && !sm) ln.push([S.formation.slice(0, 42), '#9fd0ff', S.formation.slice(0, 42).length * 12 <= MX ? 2 : 1]); if (S.shell && !sm) ln.push([('D: ' + S.shell).slice(0, 42), '#ffd27a', ('D: ' + S.shell).slice(0, 42).length * 12 <= MX ? 2 : 1]);
+      var midH = ln.reduce(function (a, l) { return a + 7 * l[2] + 4; }, 0) + 6, tw = ln.reduce(function (a, l) { return Math.max(a, l[0].length * 6 * l[2]); }, 0), hs = 1.6 - 0.6 * kk;
+      var hO0 = S.offT && S.defT && nl ? helmetIcon(S.offT) : null, hwM = hO0 ? Math.round(hO0.width * 1.6) : 0, wMid = Math.min(W - 40, Math.max(230, tw + 2 * (hwM + 12)));
+      var shP = Math.max(midH, S.offT && S.defT ? Math.round(24 * 1.6) + 8 : 0), shC = Math.round(shP + (sh0 - shP) * kk), byC = Math.round((H / 2 - shP / 2) + (by0 - (H / 2 - shP / 2)) * kk), wC = Math.round(wMid + (W - wMid) * kk), px0 = (W - wC) >> 1;
+      if (nl) { g.fillStyle = '#0a0a12b0'; g.fillRect(px0, byC, wC, shC); crY = byC - 7; }
+      var lyc = byC + Math.max(3, (shC - (big ? midH - 6 : nl * lh)) >> 1);
+      ln.forEach(function (l) { var sc9 = big ? l[2] : 1; text(g, l[0], W / 2, lyc, sc9, l[1], true, true); lyc += big ? 7 * sc9 + 4 : lh; });
+      if (S.offT && S.defT && nl) { var hO = helmetIcon(S.offT), hD = helmetIcon(S.defT), hw = Math.round(hO.width * hs), hh = Math.round(hO.height * hs), hy0 = byC + Math.max(1, (shC - hh) >> 1); g.imageSmoothingEnabled = false; g.drawImage(hO, px0 + 3, hy0, hw, hh); g.save(); g.translate(px0 + wC - 3, hy0); g.scale(-1, 1); g.drawImage(hD, 0, 0, hw, hh); g.restore(); }   // both teams' helmets at the ends of the call
       g.globalAlpha = 1;
     }
     if (RP.desc && S.tkName && t >= S.tkT && t < S.end) { var tl = 'TACKLE: ' + S.tkName; g.fillStyle = '#0a0a12b0'; g.fillRect(0, H - 23, W, 10); text(g, tl.slice(0, 40), W / 2, H - 21, 1, '#ffffff', true, true); }   // who made it, for real
@@ -2409,7 +2414,7 @@
       if (!live) return;
       if (canvas.width % W === 0 && ssN++ % 20 === 0) fit();
       var dt = Math.min(0.1, ((now || performance.now()) - last) / 1000); last = now || performance.now();
-      if (!isPaused()) { var t0 = t; t = Math.min(S.end, t + dt * tempo * rateAt(S, t) * RP.speed); if (S.onImp) (S.imp || []).forEach(function (e) { if (t0 < e.t && t >= e.t) S.onImp(e); }); if (t >= S.end) S.postT += dt; if (loop && t >= S.end) { hold += dt; if (hold > 0.9) { hold = 0; t = -(S.intro || 0); var nx = S.rebuild && S.rebuild(); if (nx) { nx.fieldImg = S.fieldImg; nx.intro = S.intro; if (S.tempo) tempo = nx.tempo || 1; S = nx; } } } }
+      if (!isPaused()) { var t0 = t; t = Math.min(S.end, t + dt * tempo * rateAt(S, t) * RP.speed); if (S.onAt) S.onAt.forEach(function (e) { if (!e.done && t0 < e.t && t >= e.t) { e.done = 1; e.fn(); } }); if (S.onImp) (S.imp || []).forEach(function (e) { if (t0 < e.t && t >= e.t) S.onImp(e); }); if (t >= S.end) S.postT += dt; if (loop && t >= S.end) { hold += dt; if (hold > 0.9) { hold = 0; t = -(S.intro || 0); var nx = S.rebuild && S.rebuild(); if (nx) { nx.fieldImg = S.fieldImg; nx.intro = S.intro; if (S.tempo) tempo = nx.tempo || 1; S = nx; } } } }
       S.small = small; g.setTransform(ss || 1, 0, 0, ss || 1, 0, 0); g.imageSmoothingEnabled = false;
       draw(g, S, t); raf = requestAnimationFrame(tick);
     })();
