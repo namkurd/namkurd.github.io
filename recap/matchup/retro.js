@@ -1979,12 +1979,12 @@
       var RLo = S.real, dd = '';
       if (RLo && RLo.dn) { var ON = ['', '1ST', '2ND', '3RD', '4TH'][RLo.dn], sp = RLo.ydl > 50 ? 'OWN ' + (100 - RLo.ydl) : RLo.ydl === 50 ? 'MIDFIELD' : 'OPP ' + RLo.ydl; dd = ON + ' & ' + (RLo.ydl <= RLo.tg ? 'GOAL' : RLo.tg) + ' - ' + sp; }
       var al = t > oe - 0.3 ? clamp((oe - t) / 0.3, 0, 1) : 1; g.globalAlpha = al;
-      var nl = (dd ? 1 : 0) + (S.formation ? 1 : 0) + (S.shell ? 1 : 0);
-      var by0 = H - 12 - (nl * 9 + 3);   // along the bottom, just above the score bug, so the play itself has the screen
-      if (nl) { g.fillStyle = '#0a0a12b0'; g.fillRect(0, by0, W, nl * 9 + 3); crY = by0 - 7; }
-      var ly = by0 + 3; if (dd) { text(g, dd, W / 2, ly, 1, '#ffffff', true, true); ly += 9; }
-      if (S.formation) { text(g, S.formation.slice(0, 42), W / 2, ly, 1, '#9fd0ff', true, true); ly += 9; }
-      if (S.shell) text(g, ('D: ' + S.shell).slice(0, 42), W / 2, ly, 1, '#ffd27a', true, true);
+      var sm = !!S.small && !!dd, nl = sm ? 1 : (dd ? 1 : 0) + (S.formation ? 1 : 0) + (S.shell ? 1 : 0), lh = sm ? 15 : 9;   // a small screen: the down and distance alone, twice the size (the play-call lines would be a smudge)
+      var by0 = H - 12 - (nl * lh + 3);   // along the bottom, just above the score bug, so the play itself has the screen
+      if (nl) { g.fillStyle = '#0a0a12b0'; g.fillRect(0, by0, W, nl * lh + 3); crY = by0 - 7; }
+      var ly = by0 + 3; if (dd) { text(g, dd, W / 2, ly, sm ? 2 : 1, '#ffffff', true, true); ly += lh; }
+      if (S.formation && !sm) { text(g, S.formation.slice(0, 42), W / 2, ly, 1, '#9fd0ff', true, true); ly += 9; }
+      if (S.shell && !sm) text(g, ('D: ' + S.shell).slice(0, 42), W / 2, ly, 1, '#ffd27a', true, true);
       if (S.offT && S.defT && nl) { g.imageSmoothingEnabled = false; g.drawImage(helmetIcon(S.offT), 3, by0 + 1); g.save(); g.translate(W - 3, by0 + 1); g.scale(-1, 1); g.drawImage(helmetIcon(S.defT), 0, 0); g.restore(); }   // both teams' helmets at the ends of the call
       g.globalAlpha = 1;
     }
@@ -2111,11 +2111,21 @@
   }
   function play(canvas, S, isPaused, loop) {   // loop: run again after a short hold (the little replays on the matchup card)
     var g = canvas.getContext('2d'); g.imageSmoothingEnabled = false;
-    var t = -(S.intro || 0), last = performance.now(), raf = 0, live = true, hold = 0, tempo = S.tempo || 1; S.postT = 0;
+    var t = -(S.intro || 0), last = performance.now(), raf = 0, live = true, hold = 0, tempo = S.tempo || 1, ss = 0, ssN = 0, small = false; S.postT = 0;
+    // Crisp, even pixels at any size: the game is drawn at a whole-number multiple of its 528 x 297 grid (as many as the screen can show),
+    // then the browser only has to shrink it a little. Scaling 528 px by 1.5 with nearest-neighbour makes some pixels wider than others, which reads as mush.
+    function fit() {
+      var cw = canvas.clientWidth, d = window.devicePixelRatio || 1, k = cw > 0 && canvas.width % W === 0 ? Math.max(1, Math.min(4, Math.ceil(cw * d / W - 0.02))) : 1;
+      if (k !== ss) { ss = k; canvas.width = W * k; canvas.height = H * k; g = canvas.getContext('2d'); }
+      small = cw > 0 && cw < 460;
+      if (ss > 1) canvas.style.imageRendering = Math.abs(cw * d - W * ss) < 1 ? 'pixelated' : 'auto'; else if (canvas.style.imageRendering) canvas.style.imageRendering = '';
+    }
     (function tick(now) {
       if (!live) return;
+      if (canvas.width % W === 0 && ssN++ % 20 === 0) fit();
       var dt = Math.min(0.1, ((now || performance.now()) - last) / 1000); last = now || performance.now();
       if (!isPaused()) { var t0 = t; t = Math.min(S.end, t + dt * tempo * rateAt(S, t)); if (S.onImp) (S.imp || []).forEach(function (e) { if (t0 < e.t && t >= e.t) S.onImp(e); }); if (t >= S.end) S.postT += dt; if (loop && t >= S.end) { hold += dt; if (hold > 0.9) { hold = 0; t = -(S.intro || 0); var nx = S.rebuild && S.rebuild(); if (nx) { nx.fieldImg = S.fieldImg; nx.intro = S.intro; if (S.tempo) tempo = nx.tempo || 1; S = nx; } } } }
+      S.small = small; g.setTransform(ss || 1, 0, 0, ss || 1, 0, 0); g.imageSmoothingEnabled = false;
       draw(g, S, t); raf = requestAnimationFrame(tick);
     })();
     return function () { live = false; cancelAnimationFrame(raf); };
