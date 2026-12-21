@@ -826,6 +826,7 @@
     var top = [], used = {};
     league.sort(function (x, y) { return y.e[2] - x.e[2]; }).forEach(function (c) { var key = c.e[1] + ':' + c.e[0]; if (top.length < 10 && !used[key] && !top.some(function (q) { return q.e[1] === c.e[1]; })) { used[key] = 1; top.push(c); } });
     top.sort(function (x, y) { return x.gi - y.gi || x.e[0] - y.e[0]; }).forEach(function (c, k, arr) { push(c.g, c.gi, c.ta, c.tb, c.own, c.e, k && arr[k - 1].gi === c.gi ? 1 : 0); });
+    if (q('vo') === '1') { var vs = seq.filter(function (x) { return x.m.clips.length; }); if (vs.length) seq = vs; }   // "video clips only": drop the pixel replays and score cards (unless nothing has a clip, then keep the reel whole)
   }
 
   // ---- the soundboard: Berman-style calls laid over the plays (files in /audio/sfx/, listed in manifest.json; no files, no calls)
