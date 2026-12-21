@@ -611,9 +611,9 @@
       if (caves) {   // the pocket caves in: the quarterback gets the ball away and takes the hit
         takeDef('dl', 26.5 + qlat * 5, function (x, y0) { return [[0, x, y0], [0.25, x, y0], [tt + 0.25, qd + qfwd - 0.8, 26.4 + qlat], [tt + 0.7, qd + qfwd - 1.6, 26.6 + qlat]]; }); P(qb, tt + 0.33, 99, 'down');
       }
-      if (te - tc > 0.9 && rt !== 'screen' && !K.inc) S.actors.forEach(function (o2) {   // once a teammate has it, the other receivers and the back stop running routes and turn upfield to block for him
+      if (te - tc > 1.5 && rt !== 'screen' && !K.inc) S.actors.forEach(function (o2) {   // once a teammate has it, the other receivers and the back run their routes a second longer, then turn upfield to block for him
         if (!o2.o || o2 === wr || o2 === qb || o2.chase || !/^(wr|te|rb)$/.test(o2.pos || '') || o2.p.length < 2) return;
-        var tb = tc + 0.12, pb = at(o2.p, tb), bt = tb + Math.min((te - tc) * .6, 1.5), cp = at(wpath, bt), sd2 = pb.y < cp.y ? -1 : 1, mxv = 8.5 * (bt - tb), tx2 = Math.min(cp.x + 1.4, endX - 1), ty2 = clamp(cp.y + sd2 * 1.8, 3, 50), dd = Math.hypot(tx2 - pb.x, ty2 - pb.y), kk = dd > mxv ? mxv / dd : 1;
+        var tb = tc + 1.12, pb = at(o2.p, tb), bt = tb + Math.min(Math.max(te - tb, .3) * .6, 1.5), cp = at(wpath, bt), sd2 = pb.y < cp.y ? -1 : 1, mxv = 8.5 * (bt - tb), tx2 = Math.min(cp.x + 1.4, endX - 1), ty2 = clamp(cp.y + sd2 * 1.8, 3, 50), dd = Math.hypot(tx2 - pb.x, ty2 - pb.y), kk = dd > mxv ? mxv / dd : 1;
         var np = o2.p.filter(function (q) { return q[0] <= tb; }); np.push([tb, pb.x, pb.y], [bt, pb.x + (tx2 - pb.x) * kk, pb.y + (ty2 - pb.y) * kk], [Math.max(te, bt + .3), pb.x + (tx2 - pb.x) * kk + 1.5, pb.y + (ty2 - pb.y) * kk]); o2.p = np;
         S.poses = S.poses.filter(function (e) { return !(e.a === o2 && e.t1 > tb); }); P(o2, bt - .35, Math.max(te, bt + .3), 'rblock');
       });
@@ -891,7 +891,7 @@
     // pursuers are simulated once into smooth paths: they run at a fixed speed after the ball, never teleporting when it jumps
     S.actors.forEach(function (a) {
       if (!a.chase) return;
-      var c = a.chase, x = c.x, y = c.y, pa = [[0, x, y]], pv = null, hx = 0, hy2 = 0, cv = c.cov, rr = cv ? (S.react != null ? S.react : 0.9) + c.r * 0.4 : c.r;
+      var c = a.chase, x = c.x, y = c.y, pa = [[0, x, y]], pv = null, hx = 0, hy2 = 0, cv = c.cov, rr = cv ? (S.react != null ? S.react : 0.9) + c.r * 0.4 + (S.thr && cv.t === 'man' && cv.tgt && cv.tgt !== S.key ? 1 : 0) : c.r;   // a man covering a receiver the ball is not going to stays with him a second longer, so the route keeps developing
       for (var tt2 = 0.05; tt2 <= S.end + 0.1; tt2 += 0.05) {
         if (cv && tt2 <= rr) {   // before the ball is thrown: drop into a zone, shadow a man, or rush the passer
           var gx, gy, sp = c.v * 0.05 * (cv.t === 'zone' ? 0.8 : 1), bite = S.pa && cv.t === 'zone' && a.pos === 'lb' && tt2 > .3 && tt2 < .95;   // play action: the linebackers bite on the run fake
@@ -1666,6 +1666,29 @@
   }
 
   var STANDS = ['#c43c3c', '#e6c84a', '#3a5fc8', '#dcdcdc', '#7a3fa0', '#3a9a4a'];
+  // the called play, chalked on the grass as the offense breaks the huddle and gets set: each skill player's route (the back's run, on a handoff), arrowed
+  // and dashed, gone at the snap. Anyone who is blocking has nothing drawn; and every route stops about where the target catches it, so it never gives the result away.
+  function routeArt(g, S, t, X, Y) {
+    var sn = S.snap || 0; if (!sn || S.posts || S.los == null || t < sn * 0.3 || t > sn + 0.12) return;
+    var tf = S.thr ? (S.ball.fly || []).filter(function (f) { return f[5] === RELEASE; })[0] : null, tcat = tf ? tf[1] : null;
+    var who = S.actors.filter(function (a) { return a.o && !a.chase && a.p.length > 1 && (S.thr ? /^(wr|te|rb)$/.test(a.pos || '') : a === S.key && /^(rb|qb|wr|te)$/.test(a.pos || '')); });
+    var al = clamp((t - sn * 0.3) / 0.25, 0, 1) * clamp((sn + 0.12 - t) / 0.12, 0, 1); if (al <= 0) return;
+    var ga = g.globalAlpha; g.globalAlpha = ga * al * 0.9;
+    who.forEach(function (a) {
+      if (S.poses.some(function (e) { return e.a === a && /block/.test(e.p) && e.t0 < sn + 1.2 && e.t1 > sn + 0.25; })) return;   // blocking: nothing
+      var cut = S.thr ? (a === S.key && tcat != null ? Math.min(2.2, tcat - sn) : Math.min(2.2, (tcat != null ? tcat - sn : 1.4) + 1)) : 1.3, pts = [];
+      for (var u = 0; u <= cut + 1e-6; u += 0.1) { var z = at(a.p, sn + u); pts.push([z.x, z.y]); }
+      var len = 0; for (var i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (len < 2.5) return;
+      var px = pts.map(function (q) { return [X(q[0]), Y(q[1])]; }), dots = [];
+      for (i = 1; i < px.length; i++) { var n = Math.max(1, Math.ceil(Math.hypot(px[i][0] - px[i - 1][0], px[i][1] - px[i - 1][1]) / 2)); for (var k = 0; k < n; k++) dots.push([px[i - 1][0] + (px[i][0] - px[i - 1][0]) * k / n, px[i - 1][1] + (px[i][1] - px[i - 1][1]) * k / n]); }
+      var ph = Math.floor(t * 12);   // the chalk crawls a little
+      dots.forEach(function (d, j) { if ((j + ph) % 4 < 3) { g.fillStyle = '#0a0a12'; g.fillRect(Math.round(d[0]), Math.round(d[1]) + 1, 2, 2); } });
+      dots.forEach(function (d, j) { if ((j + ph) % 4 < 3) { g.fillStyle = '#ffffff'; g.fillRect(Math.round(d[0]), Math.round(d[1]), 2, 2); } });
+      var e1 = px[px.length - 1], e0 = px[Math.max(0, px.length - 4)], ax = e1[0] - e0[0], ay = e1[1] - e0[1], al2 = Math.hypot(ax, ay) || 1; ax /= al2; ay /= al2;   // an arrowhead on the end
+      for (var h = 0; h < 5; h++) { for (var sd = -1; sd <= 1; sd += 2) { var hx = e1[0] - ax * h * 1.4 + -ay * sd * h * 0.9, hy = e1[1] - ay * h * 1.4 + ax * sd * h * 0.9; g.fillStyle = '#0a0a12'; g.fillRect(Math.round(hx), Math.round(hy) + 1, 2, 2); g.fillStyle = '#ffffff'; g.fillRect(Math.round(hx), Math.round(hy), 2, 2); } }
+    });
+    g.globalAlpha = ga;
+  }
   function drawBoard(g, S, t) {   // the play-call board, Tecmo Bowl style: the formation in Xs and Os and the route chalked in as the play is called
     var HH = S.hud && S.hud.sc ? 22 : 12, bx = 6, by = HH + 24, bw = W - 12, bh = H - 11 - by - 14;
     g.fillStyle = '#0b2f1d'; g.fillRect(0, HH, W, H - HH - 11); g.fillStyle = '#12432a'; for (var i = 0; i < W; i += 16) g.fillRect(i, HH, 8, H - HH - 11);
@@ -1952,6 +1975,7 @@
     if (S.los != null && !S.posts) { g.fillStyle = '#2f5bff'; g.fillRect(X(S.los), Y(0), 2, Y(53.3) - Y(0)); var RLd = S.real, tgl = RLd ? RLd.tg : 10; if ((!S.td || RLd) && tgl && S.los + tgl < 110) { g.fillStyle = '#ffe14d'; g.fillRect(X(S.los + tgl), Y(0), 2, Y(53.3) - Y(0)); } }
     // goal posts (for field goals): a yellow fork at the back line, drawn tall
     var posts = function () { var px = X(120), cy = Y(26.5); g.fillStyle = '#00000044'; g.fillRect(px + 2, cy, 18, 2); g.fillStyle = '#ffe14d'; g.fillRect(px, cy - 16, 2, 16); g.fillRect(px - 14, cy - 17, 30, 2); g.fillRect(px - 14, cy - 44, 2, 28); g.fillRect(px + 14, cy - 44, 2, 28); };
+    routeArt(g, S, t, X, Y);
     // players, back to front
     var list = S.actors.map(function (a, i) {
       var p = where(S, a, t);
