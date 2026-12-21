@@ -839,6 +839,7 @@
     if (lv && (td || y >= 20)) k.push('raiders');
     if (tm === 'BUF' && (td || y >= 20)) k.push('bills');
     if (td && y >= 40) k.push('tdLong'); if (td && /run/i.test(lab) && y >= 5 && y <= 20) k.push('tdRunMid'); if (td && /run/i.test(lab)) k.push('tdRun'); if (td && /catch|rec/i.test(lab) && y >= 15) k.push('tdCatch'); if (td) k.push('td'); if (y >= 30) k.push('bigGain');
+    var r3 = !isDef(p.sid) && realOf(p, (gameOf(p.sid) || {}).game); if (r3 && r3.dn === 3) k.push('thirdDown');   // the 3rd-down call only on a real 3rd down
     k.push('any'); return k;
   }
   function bite(f) {   // play one sound bite now; several can play on one clip
@@ -1054,8 +1055,8 @@
     rec.sound = !muted;
     if (muted) rec.p.mute(); else { rec.p.unMute(); rec.p.setVolume(100); }
   }
-  // the clip is done: its picture all but stops (a quarter speed, so YouTube's pause screen never shows) and the pixel summary card comes in over it for 1.5 s
-  var OUTRO = 1.5;
+  // the clip is done: its picture all but stops (a quarter speed, so YouTube's pause screen never shows) and the pixel summary card comes in over it for 2.5 s
+  var OUTRO = 2.5;
   function clipOutro(i, rec) {
     if (idx !== i) return; var sc = null; try { sc = retroOf(seq[i].m, true, true); } catch (e) { sc = null; }
     if (!sc || !DTFRetro.card) return go(i + 1);
