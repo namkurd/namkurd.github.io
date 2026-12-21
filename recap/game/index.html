@@ -426,16 +426,17 @@
     var od = $('cap').querySelector('.onf'); if (od) od.addEventListener('toggle', function () { ONF = od.open; });
     curScene = sc; tstart = performance.now(); var scoreAt = 0; clearTimeout(SND.tm); if (!SND.a && SND.on) musicNext();
     if (sc) {
-      sc.tempo = speed; stopPlay = DTFRetro.play(cv, sc, function () { return paused; }); tdur = (sc.end || 4) / speed + (sc.endCard ? 2.6 : 1.1); scoreAt = ((sc.scoreT != null ? sc.scoreT : sc.end * .6) / speed);
+      sc.tempo = speed; stopPlay = DTFRetro.play(cv, sc, function () { return paused; }, false, { seek: true }); tdur = (sc.end || 4) / speed + (sc.endCard ? 1.85 : 1.1); scoreAt = ((sc.scoreT != null ? sc.scoreT : sc.end * .6) / speed);
     } else {
       tdur = 2.6 / speed; var t0 = performance.now(), acc = 0, last = t0;
       var draw = function () { var now = performance.now(); if (!paused) acc += (now - last) / 1000 * speed; last = now; slate(g, p, Math.min(acc, 2.6), 2.6); };
       draw(); stopPlay = (function () { var id = setInterval(draw, 33); return function () { clearInterval(id); }; })(); scoreAt = 1.4 / speed;
     }
     sfxFor(p, sc, j);
-    var el = 0, last2 = performance.now(), scored = false;
+    var el = 0, last2 = performance.now(), scored = false; window.__dtfSeek = false;
+    var onSeek = function (e) { window.__dtfSeek = false; if (sc && e.detail && e.detail.t != null) el = Math.max(0, e.detail.t / speed); }; if (window.__dtfSeekFn) window.removeEventListener('dtf-seek', window.__dtfSeekFn); window.__dtfSeekFn = onSeek; window.addEventListener('dtf-seek', onSeek);
     timer = setInterval(function () {
-      var now = performance.now(), dt = (now - last2) / 1000; last2 = now; if (paused) return; el += dt;
+      var now = performance.now(), dt = (now - last2) / 1000; last2 = now; if (paused || window.__dtfSeek) return; el += dt;
       if (!scored && el >= scoreAt) { scored = true; board(p, true); }
       if (el >= tdur) { clearInterval(timer); timer = 0; if (cur + 1 < shown.length) playAt(cur + 1); else done(); }
     }, 50);
