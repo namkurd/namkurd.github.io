@@ -112,11 +112,15 @@
     var w = big ? 46 : 19, h = big ? 31 : 13, c = document.createElement('canvas'); c.width = w; c.height = h; var cg = c.getContext('2d'); cg.drawImage(HATL, i * 46, big ? 0 : 31, w, h, 0, 0, w, h); c.art = true;
     if (!big) {   // a head: the sheet's mask shrunk to 19 x 13 is a smear of dim blue-grey, so the shell is kept and the face guard is drawn again by hand, a crisp cage of bars the face shows through
       cg.clearRect(12, 4, 7, 9);
-      var mk = TEAMH[tm] || '#d4d9e2', hi = shade(mk, lum(mk) > .35 ? .62 : 1.9), bar = function (x, y, n) { cg.fillStyle = mk; cg.fillRect(x, y, n, 1); };
+      var mk = TEAMH[tm] || '#d4d9e2'; if (lum(mk) < .2) mk = '#7a8294';   // a black cage on a black helmet is lost: dark teams get a steel one
+      var hi = shade(mk, lum(mk) > .35 ? .62 : 1.9), bar = function (x, y, n) { cg.fillStyle = mk; cg.fillRect(x, y, n, 1); };
       cg.fillStyle = hi; cg.fillRect(11, 4, 1, 1);
       bar(11, 5, 7); bar(12, 8, 6); bar(12, 11, 6); bar(11, 12, 2);   // the top rail off the shell, a middle bar, the chin bar
       cg.fillStyle = mk; cg.fillRect(17, 5, 1, 7); cg.fillStyle = hi; cg.fillRect(17, 5, 1, 1); cg.fillRect(12, 5, 5, 1);   // the front bar, with the top rail catching the light
       cg.fillStyle = mk; cg.fillRect(11, 9, 1, 3); cg.fillStyle = shade(mk, .6); cg.fillRect(12, 9, 1, 1);   // a post down to the jaw
+      var im2 = cg.getImageData(0, 0, 19, 13), d2 = im2.data, X = function (x, y) { return x < 0 || y < 0 || x > 18 || y > 12 ? 0 : d2[(y * 19 + x) * 4 + 3]; }, ed = [];
+      for (var yy = 0; yy < 13; yy++) for (var xx = 0; xx < 19; xx++) { var o = (yy * 19 + xx) * 4; if (d2[o + 3] > 0 && (d2[o] * .3 + d2[o + 1] * .59 + d2[o + 2] * .11) < 38 && xx < 12 && (!X(xx, yy - 1) || !X(xx - 1, yy))) ed.push([xx, yy]); }
+      cg.fillStyle = '#4a5368'; ed.forEach(function (q) { cg.fillRect(q[0], q[1], 1, 1); });   // a dark helmet loses its shape against the field: its upper-left edge catches a cool rim light
     }
     return c;
   }
@@ -1488,13 +1492,13 @@
     if (lk.towel) F('#f2f2f2', HIP[0] - 5.5, HIP[1] - 2, 2, 6);
     leg(lg[1][0], lg[1][1], k.pants);
     // the head IS the team's helmet (13 x 12, as on the Tecmo team-select screen); the face shows through the carved opening behind the mask
-    var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 6 - (helmetCanvas(k.tm, false).art ? 5 : 0), hy2 = Math.round(cy) - 5;   // the helmet art's mask reaches well forward, so the head sits back over the shoulders to keep him upright
+    var cx = CC[0], cy = CC[1], hc = lk.hc || '#2d2420', wob = running ? (Math.floor(t * 14) % 2 ? 1 : 0) : 0, hx = Math.round(cx) - 5 - (helmetCanvas(k.tm, false).art ? 5 : 0), hy2 = Math.round(cy) - 5;   // the helmet art's mask reaches well forward, so the head sits back over the shoulders to keep him upright
     F(lk.neck || shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck, or a turtleneck over it
     if (lk.roll) { F('#0a0a12', S[0] - 4, S[1] - 3, 8, 3); F(lk.roll === 'big' ? '#e6e6e0' : shade(k.shirt, 1.15), S[0] - 3, S[1] - 2.5, 6, 2); }   // a neck roll on the shoulder pads (a big 'washboard' one in white)
     var hcv = helmetCanvas(k.tm, false), ART = !!hcv.art, H0 = hx - 1, V0 = hy2 - (ART ? 2 : 1), HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (19 x 13 art, or the 17 x 12 stand-in), facing right
     if (ART) { HP(k.skin, 12, 6, 5, 6); HP(shade(k.skin, .78), 12, 10, 5, 2); } else { HP(k.skin, 11, 6, 4, 3); HP(shade(k.skin, .78), 11, 9, 3, 1); }   // the face behind the mask, the jaw in shadow
     if (lk.hair === 'long' || lk.hair === 'dreads') {   // the only hair that shows: long hair (a loose sheet from under the helmet over the neck to the pads) or dreads, swinging with the stride
-      var hh = Math.round(hy2) + 5, hb = hx - 1, g2 = running ? -1 : 0, fl = running ? -(1 + (Math.floor(t * 14) % 2)) : (Math.round(Math.sin(t * 2)) > 0 ? -1 : 0), hi = shade(hc, 1.4), lw = shade(hc, .7);
+      var hh = Math.round(hy2) + 5, hb = hx - 2, g2 = running ? -1 : 0, fl = running ? -(1 + (Math.floor(t * 14) % 2)) : (Math.round(Math.sin(t * 2)) > 0 ? -1 : 0), hi = shade(hc, 1.4), lw = shade(hc, .7);
       if (lk.hair === 'long') {
         var ht = Math.min(hh + 4, Math.round(S[1]) - 3), hbt = Math.round(S[1]) + 1, hx0 = hb + 1, hx1 = Math.max(hb + 5, Math.round(S[0]) - 1);   // a loose sheet of hair from under the helmet's rim, over the back of the neck, down onto the shoulder pads: spread out, not tied back
         for (var hcx = hx0; hcx <= hx1; hcx++) {
