@@ -114,20 +114,23 @@
   var HORD = ['ARI',  'ATL',  'BAL',  'BUF',  'CAR',  'CHI',  'CIN',  'CLE',  'DAL',  'DEN',  'DET',  'GB',  'HOU',  'IND',  'JAX',  'KC',  'LAC',  'LAR',  'LV',  'MIA',  'MIN',  'NE',  'NO',  'NYG',  'NYJ',  'PHI',  'PIT',  'SEA',  'SF',  'TB',  'TEN',  'WAS'], HATL = null;
   if (typeof Image !== 'undefined') { HATL = new Image(); HATL.onload = function () { HATL.ok = true; HELMC = {}; }; var classic = false; try { classic = !/[?&]helmets=modern/.test(location.search) && localStorage.getItem('dtf.helmets') !== 'modern'; } catch (e) { classic = true; }   // the previous helmet sheet is kept as an alternate: ?helmets=classic, or localStorage dtf.helmets = 'classic'
     HATL.src = classic ? '/recap/matchup/helmets_classic.png?v=2' : '/recap/matchup/helmets.png?v=2'; }
+  // the hand-drawn front of a player's helmet (see helmetArt) and the face behind it (see the head in player0): one grid, two layers. Face letters: D dark inside the
+  // helmet, K skin, k skin in shade, E the eye
+  var FACEMASK = ['BBBBO...', 'bbbbbO..', 'bDkEDDMO', 'bkKKkDHO', 'bMMMMMHO', 'bkKkDDMO', 'bbkDDDMO', 'ObbmMMMO', '.OOOOOO.'];   // cols 11-18: the jaw pad (shell) closes the left, so the face sits inset in the helmet with the mask only out front
   function helmetArt(tm, big) {
     var i = HORD.indexOf(tm); if (i < 0 || !HATL || !HATL.ok) return null;
     var w = big ? 46 : 19, h = big ? 31 : 13, c = document.createElement('canvas'); c.width = w; c.height = h; var cg = c.getContext('2d'); cg.drawImage(HATL, i * 46, big ? 0 : 31, w, h, 0, 0, w, h); c.art = true;
     if (!big) {   // a head: the sheet's mask shrunk to 19 x 13 is a smear of dim blue-grey, so the shell is kept and the face guard is drawn again by hand, a crisp cage of bars the face shows through
-      // side on, a facemask is a few thin bars standing off the face, and the face sits back in the helmet's shadow: so the shell's brim comes forward over the
-      // brow, the opening behind the bars is dark, and only the bars that matter are drawn (one under the eyes, the chin bar, the front upright), never a frame round a box
-      var shd = cg.getImageData(0, 0, 12, 9).data, cnt = {}, shc = null, best = 0; for (var si = 0; si < shd.length; si += 4) if (shd[si + 3] > 200) { var ck = shd[si] + ',' + shd[si + 1] + ',' + shd[si + 2]; cnt[ck] = (cnt[ck] || 0) + 1; if (cnt[ck] > best) { best = cnt[ck]; shc = 'rgb(' + ck + ')'; } }   // the shell's own colour: the commonest one on it (not the logo's)
-      cg.clearRect(12, 4, 7, 9);
-      cg.fillStyle = shc || '#888'; cg.fillRect(12, 4, 4, 2); cg.fillRect(16, 4, 1, 1); cg.fillStyle = 'rgba(0,0,0,.45)'; cg.fillRect(12, 5, 5, 1);   // the brim over the brow, its underside in shadow
+      // the front of the helmet, drawn by hand pixel by pixel (cols 12-18, rows 4-12 of the 19 x 13 head): the shell's brim over the brow, then a facemask that
+      // stands off the face, two bars (under the eyes, the chin) and the front upright, with the dark space between bars and face left open for the face layer
+      // drawn behind (one bright eye, a cheek and jaw in skin, all in the helmet's shadow). B shell, b shell in shade, M mask, H mask catching the light, m mask in shade, O ink
+      var shd = cg.getImageData(0, 0, 12, 9).data, cnt = {}, shc = null, best = 0; for (var si = 0; si < shd.length; si += 4) if (shd[si + 3] > 200) { var ck = shd[si] + ',' + shd[si + 1] + ',' + shd[si + 2]; cnt[ck] = (cnt[ck] || 0) + 1; if (cnt[ck] > best) { best = cnt[ck]; shc = ck; } }   // the shell's own colour: the commonest one on it (not the logo's)
+      var shx = shc ? '#' + shc.split(',').map(function (v) { v = +v; return (v < 16 ? '0' : '') + v.toString(16); }).join('') : '#888888';
       var mk = TEAMH[tm] || '#d4d9e2'; if (lum(mk) < .2) mk = '#7a8294';   // a black cage on a black helmet is lost: dark teams get a steel one
-      var hi = shade(mk, lum(mk) > .35 ? .62 : 1.9), bar = function (x, y, n) { cg.fillStyle = mk; cg.fillRect(x, y, n, 1); };
-      bar(12, 9, 6); bar(13, 12, 4);   // the bar under the eyes, from the ear hole to the front; the chin bar
-      cg.fillStyle = mk; cg.fillRect(17, 6, 1, 6); cg.fillRect(16, 11, 1, 1); cg.fillStyle = hi; cg.fillRect(17, 6, 1, 1); cg.fillRect(17, 9, 1, 1);   // the front upright, lit where it turns
-      cg.fillStyle = shade(mk, .6); cg.fillRect(12, 10, 1, 2);   // the strap post at the jaw
+      if (Math.abs(lum(mk) - lum(shx)) < .18) mk = shade(mk, lum(shx) > .45 ? .58 : 1.7);   // a cage the shell's own shade melts into it: darker on a light shell, lighter on a dark one
+      var PAL = { B: shx, b: shade(shx, .68), M: mk, H: shade(mk, lum(mk) > .55 ? 1.15 : 1.6), m: shade(mk, .62), O: '#0d0f14' };
+      cg.clearRect(11, 4, 8, 9);
+      FACEMASK.forEach(function (row, ry) { for (var rx = 0; rx < row.length; rx++) { var ch = row.charAt(rx); if (PAL[ch]) { cg.fillStyle = PAL[ch]; cg.fillRect(11 + rx, 4 + ry, 1, 1); } } });
       var im2 = cg.getImageData(0, 0, 19, 13), d2 = im2.data, X = function (x, y) { return x < 0 || y < 0 || x > 18 || y > 12 ? 0 : d2[(y * 19 + x) * 4 + 3]; }, ed = [];
       for (var yy = 0; yy < 13; yy++) for (var xx = 0; xx < 19; xx++) { var o = (yy * 19 + xx) * 4; if (d2[o + 3] > 0 && (d2[o] * .3 + d2[o + 1] * .59 + d2[o + 2] * .11) < 38 && xx < 12 && (!X(xx, yy - 1) || !X(xx - 1, yy))) ed.push([xx, yy]); }
       cg.fillStyle = '#4a5368'; ed.forEach(function (q) { cg.fillRect(q[0], q[1], 1, 1); });
@@ -1594,7 +1597,13 @@
     else if (pose === 'jam') { var jp = ss(t * 14); T = [1.4, -6.9]; hd = [1.6, -4]; lg = [[-14, 8], [18, -10]]; ar = [[92 + jp * 8, 4], [88 + jp * 8, 8]]; ex = 'grit'; }   // press coverage: square at the line, both hands punching into the receiver's chest
     else if (pose === 'swim') { var sw2 = ss(t * 9); T = [3, -6.2]; lg = [[-28, 28], [30, -45]]; ar = [[160 + sw2 * 20, 5], [84, 12]]; ex = 'grit'; }
     else if (pose === 'kneel') { T = [-1, -6.6]; lg = [[62, -62], [-4, -88]]; ar = [[40, 80], [30, 85]]; var kp = Math.floor(t * 3) % 2; if (kp) ar = [[150, 10], [140, 15]]; }
-    else if (pose === 'kick') { var kq = ph < .4 ? ph / .4 : 1; T = [-1.5, -7]; lg = kq < 1 ? [[-4, 0], [-50 * (kq), -70 * (kq)]] : [[-4, 0], [78, -6]]; ar = [[-62, 20], [48, 30]]; ex = 'grit'; }
+    else if (pose === 'kick') {   // one continuous motion, never a jump between key poses: the heel cocks up behind him, the leg whips through with the knee snapping straight at the ball, then follows through high and settles; the plant leg stays soft
+      var sm3 = function (v) { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, kth, kkn;
+      if (ph < .3) { var w0 = sm3(ph / .3); kth = -32 * w0; kkn = -105 * w0; }
+      else if (ph < .5) { var w1 = sm3((ph - .3) / .2); kth = -32 + 140 * w1; kkn = -105 + 101 * w1; }
+      else { var w2 = sm3((ph - .5) / .5); kth = 108 - 40 * w2; kkn = -4 - 26 * w2; }
+      var lb = ph > .3 && ph < .7 ? Math.sin(Math.PI * (ph - .3) / .4) : 0; T = [-1.5 - 1.6 * lb, -7]; lg = [[-6, -10], [kth, kkn]]; ar = [[-62 - 14 * lb, 20], [48 + 10 * lb, 30]]; ex = 'grit';   // he leans back as the leg comes through, the arms spread for balance
+    }
     else if (pose === 'throw') {
       ex = 'grit';
       if (ph < .15) { T = [0, -7]; lg = [[-18, 0], [22, 0]]; ar = [[38, 105], [30, 112]]; ex = 'calm'; }
@@ -1698,9 +1707,9 @@
     F(lk.neck || shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck, or a turtleneck over it
     if (lk.roll) { F('#0a0a12', S[0] - 4, S[1] - 3, 8, 3); F(lk.roll === 'big' ? '#e6e6e0' : shade(k.shirt, 1.15), S[0] - 3, S[1] - 2.5, 6, 2); }   // a neck roll on the shoulder pads (a big 'washboard' one in white)
     var hcv = helmetCanvas(k.tm, false), ART = !!hcv.art, H0 = hx - 1, V0 = hy2 - (ART ? 2 : 1), HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (19 x 13 art, or the 17 x 12 stand-in), facing right
-    if (ART) {   // the face in the helmet's shadow: a dark opening, the brow shaded by the brim, a lit cheekbone and nose toward the light, the jaw falling into shade
-      HP('#141018', 12, 5, 6, 8); HP(shade(k.skin, .5), 13, 6, 4, 1); HP(k.skin, 13, 7, 4, 4); HP(shade(k.skin, .66), 13, 7, 1, 4);
-      HP(shade(k.skin, 1.14), 15, 8, 2, 1); HP(k.skin, 17, 8, 1, 1); HP(shade(k.skin, .74), 14, 10, 3, 1); HP(shade(k.skin, .6), 14, 11, 2, 1);
+    if (ART) {   // the face, from the same hand-drawn grid as the mask in front of it: the helmet's dark inside, the cheek and jaw in skin, one bright eye
+      var FPL = { D: '#141018', K: k.skin, k: shade(k.skin, .7), E: ex === 'shock' ? '#ffffff' : '#f2ece0' };
+      FACEMASK.forEach(function (row, ry) { for (var rx = 0; rx < row.length; rx++) { var fc = FPL[row.charAt(rx)]; if (fc) HP(fc, 11 + rx, 4 + ry); } });
     } else { HP(k.skin, 11, 6, 4, 3); HP(shade(k.skin, .78), 11, 9, 3, 1); }   // the face behind the mask, the jaw in shadow
     if (lk.hair === 'long' || lk.hair === 'dreads') {   // the only hair that shows: long hair (a loose sheet from under the helmet over the neck to the pads) or dreads, swinging with the stride
       var hh = Math.round(hy2) + 5, hb = hx - 2, g2 = running ? -1 : 0, fl = running ? -(1 + (Math.floor(t * 14) % 2)) : (Math.round(Math.sin(t * 2)) > 0 ? -1 : 0), hi = shade(hc, 1.4), lw = shade(hc, .7);
@@ -1727,11 +1736,22 @@
     else { stamp(g, hcv); if (hcv.mask) { if (MASKQ) MASKQ.push(function (gg) { stamp(gg, hcv.mask); }); else stamp(g, hcv.mask); } }
     if (k.snow) { HP('#ffffff', 4, -1, 6, 1); HP('#e6eefc', 5, 0, 4, 1); }
     var FX = ART ? 1 : 0, FY = ART ? 0 : 0;   // the art's face sits a column further forward
+    if (ART) {   // expressions on the hand-drawn face: eye black under the eye, a straining brow, a yell, a beard on the jaw, a visor over the eye
+      if (lk.eyeblack) HP('#15151c', 13, 7); if (ex === 'grit') HP(shade(k.skin, .5), 13, 6);
+      if (ex === 'yell') { HP('#5a1414', 13, 9, 2, 1); HP('#ffffff', 14, 9); } else if (ex === 'shock') HP('#4a1010', 13, 10);
+      if (lk.beard && ex !== 'yell') HP(lk.beard > 1 ? shade(hc, 1.1) : shade(k.skin, .55), 12, 9 + (lk.beard > 1 ? 0 : 1), 2, lk.beard > 1 ? 2 : 1);
+      if (lk.visor) HP(lk.visor === 2 ? '#1c2f66' : '#a9d4ff', 12, 6, 4, 1);
+    } else {
     HP(ex === 'shock' ? '#ffffff' : '#15151c', 14 + FX, 7); if (ex === 'grit') HP(shade(k.skin, .6), 13 + FX, 7);   // the eye; a furrowed brow when he is straining
     if (lk.eyeblack) HP('#15151c', 13 + FX, 7);
     if (ex === 'yell') { HP('#5a1414', 12 + FX, 10, 2, 1); HP('#ffffff', 13 + FX, 10); } else if (ex === 'shock') HP('#4a1010', 13 + FX, 10);
     if (lk.beard && ex !== 'yell') HP(lk.beard > 1 ? shade(hc, 1.1) : shade(k.skin, .62), 12 + FX, 10 + FY, 2, 1);
     if (lk.visor) HP(lk.visor === 2 ? '#1c2f66dd' : '#a9d4ffcc', 12 + FX, 7, 3, 1);
+    }
+    // the near shoulder pad: a rounded cap over the top of the arm (the shape that says "football" side on), lit on the screen's left, the trim stripe across it
+    var cpx = S[0] - 2.5, cpy = S[1] - 1.5, cpl = D > 0;
+    F(k.shirt, cpx + 1, cpy, 4, 1); F(k.shirt, cpx, cpy + 1, 6, 3); F(k.shirt, cpx + 1, cpy + 4, 4, 1); F(shade(k.shirt, 1.28), cpl ? cpx + 1 : cpx + 3, cpy, 2, 1); F(shade(k.shirt, 1.14), cpl ? cpx : cpx + 5, cpy + 1, 1, 2);
+    F(shade(k.shirt, .7), cpl ? cpx + 5 : cpx, cpy + 2, 1, 2); F(shade(k.shirt, .7), cpx + 1, cpy + 4, 4, 1); F(k.stripe, cpx, cpy + 2, 6, 1);
     var hn1 = arm(ar[1][0], ar[1][1], k.shirt, true);
     if (MASKQ && hn1[1] < S[1] - 2) MASKQ.push(function (gg) { var g0 = g; g = gg; arm(ar[1][0], ar[1][1], k.shirt, true); g = g0; });   // a hand raised past the shoulder (a ball cocked, a reach, a fist in the air) is drawn again over the helmet art, which is laid on last
     if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1, ay = cy - 12 + ab; R2(g, x, y, '#ffd23f', -4, ay, 9, 1); R2(g, x, y, '#ffd23f', -3, ay + 1, 7, 1); R2(g, x, y, '#ffd23f', -2, ay + 2, 5, 1); R2(g, x, y, '#ffd23f', -1, ay + 3, 3, 1); R2(g, x, y, '#ffd23f', 0, ay + 4, 1, 1); }
