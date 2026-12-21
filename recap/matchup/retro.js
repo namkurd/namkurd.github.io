@@ -1412,7 +1412,7 @@
     }
     else if (pose === 'stand') { var br0 = Math.floor(t * 2) % 2 ? 0.4 : 0; T = [0, -7 + br0]; lg = [[-7, 0], [7, 0]]; ar = [[-6 + br0 * 6, 14], [7 - br0 * 6, 14]]; if (hasBall) { if (GAIT && GAIT.qb) { ar[1] = [34, 92]; ar[0] = [44, 84]; } else ar[1] = [28, 118]; tuck = true; } }
     else if (pose === 'set') { T = [6.4, -2.8]; hd = [2.2, -2.8]; lg = [[-44, 76], [-12, 44]]; ar = [[40, 74], [2, 0]]; ex = 'grit'; }
-    else if (pose === 'four') { var fb = Math.floor(t * 2.4) % 2 ? .5 : 0; T = [5.6, -4.2 - fb * .3]; hd = [2.2, -2.6]; lg = [[-40, 44], [-22, 34]]; ar = [[14, 8], [4, 4]]; ex = 'grit'; }   // a defensive lineman's four-point stance: weight on the fingertips, hips up and back, shoulders low over the hands, eyes up, the heart barely moving
+    else if (pose === 'four') { var fb = Math.floor(t * 2.4) % 2 ? .5 : 0; T = [6.6, -3.6 - fb * .3]; hd = [2.4, -2.4]; lg = [[22, -64], [-4, -34]]; ar = [[8, 2], [0, 0]]; ex = 'grit'; }   // a defensive lineman's four-point stance: weight on the fingertips, hips up and back, shoulders low over the hands, eyes up, the heart barely moving
     else if (pose === 'wrset') { T = [2.6, -6.4]; hd = [1.6, -3.9]; lg = [[26, -34], [-20, -8]]; ar = [[-34, 50], [44, 62]]; ex = 'grit'; }   // a receiver's staggered two-point stance, leaning over the front foot
     else if (pose === 'uc') { T = [3.4, -5.6]; hd = [1.6, -3.8]; lg = [[34, -56], [28, -50]]; ar = [[74, 12], [68, 16]]; ex = 'calm'; }   // under centre: knees bent, hands under the centre for the snap
     else if (pose === 'pblock') { var pf = Math.floor(t * 6) % 2; T = [2, -6.5]; lg = [[-30, 25], [30, -45]]; ar = [[84 + pf * 6, 8], [80 - pf * 6, 14]]; ex = 'grit'; }
