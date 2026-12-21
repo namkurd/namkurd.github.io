@@ -30,7 +30,7 @@ def num(v):
 
 def main():
     stamp = os.path.join(OUT, '.stamp')
-    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|v2':
+    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|v3':
         print('already built today'); return
     ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1)
     pbp = fetch('pbp/play_by_play_%d.csv.gz' % ssn, True)
@@ -109,9 +109,12 @@ def main():
             if fr['n_blitzers']: e['bl'] = int(num(fr['n_blitzers']) or 0)
             if fr.get('starting_hash') in ('L', 'M', 'R'): e['hash'] = fr['starting_hash']   # where the ball was spotted: left hash, middle, right hash
             if fr.get('qb_location') in ('S', 'U', 'P'): e['ql'] = fr['qb_location']   # shotgun, under center, pistol
-            for f_, k_ in (('is_motion', 'mo'), ('is_no_huddle', 'nh'), ('is_trick_play', 'trick'), ('is_qb_sneak', 'sneak'), ('is_qb_out_of_pocket', 'oop')):
+            for f_, k_ in (('is_motion', 'mo'), ('is_no_huddle', 'nh'), ('is_trick_play', 'trick'), ('is_qb_sneak', 'sneak'), ('is_qb_out_of_pocket', 'oop'), ('is_interception_worthy', 'iw'), ('is_created_reception', 'cr'), ('is_qb_fault_sack', 'qf')):
                 if fr.get(f_) == 'TRUE': e[k_] = 1
         if pa:
+            if pa.get('was_pressure') == 'TRUE': e['pr'] = 1
+            if pa.get('number_of_pass_rushers'): e['rush'] = int(num(pa['number_of_pass_rushers']) or 0)
+            if pa.get('defense_personnel'): e['dpers'] = pa['defense_personnel']
             if pa['offense_personnel']: e['pers'] = pa['offense_personnel']
             if pa['offense_formation']: e['form'] = pa['offense_formation']
             if pa['defense_coverage_type']: e['cov'] = pa['defense_coverage_type']
@@ -125,7 +128,7 @@ def main():
     for w, d in weeks.items():
         json.dump(d, open(os.path.join(OUT, 'w%d.json' % w), 'w'), separators=(',', ':'))
         print('week', w, sum(len(v) for v in d.values()), 'plays')
-    open(stamp, 'w').write(dt.date.today().isoformat() + '|v2')
+    open(stamp, 'w').write(dt.date.today().isoformat() + '|v3')
 
 
 if __name__ == '__main__':

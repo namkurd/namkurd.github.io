@@ -31,9 +31,13 @@
   .vid.paused .held { display: flex; }
   #stick { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; background: var(--bg); padding: calc(env(safe-area-inset-top) * 0) 0 6px; }   /* the replay stays put while the plays change */
   .list { position: relative; }
-  .cap { height: 6.2em; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: .88rem; line-height: 1.35; }
+  .cap { min-height: 6.2em; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: .88rem; line-height: 1.35; }
   .cap b { color: var(--gold); letter-spacing: .04em; }
   .cap small { display: block; color: var(--dim); margin-top: 2px; }
+  .trk { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .trk i { font-style: normal; font-size: .68rem; font-weight: 700; letter-spacing: .03em; padding: 1px 6px; border-radius: 6px; background: #ffffff12; color: var(--dim); white-space: nowrap; }
+  .trk i.hot { background: #c43c3c40; color: #ffb4a8; } .trk i.good { background: #2fb36a33; color: #9ff0c4; } .trk i.gold { background: #ffd23f26; color: var(--gold); }
+  .onf { margin-top: 6px; font-size: .72rem; color: var(--dim); line-height: 1.45; } .onf summary { cursor: pointer; color: var(--gold); font-weight: 700; letter-spacing: .03em; } .onf b { color: #cfe8ff; margin-right: 4px; }
   .ctl { display: flex; align-items: center; justify-content: center; gap: 8px; }
   .ctl button { background: var(--card); border: 1px solid var(--line); border-radius: 999px; min-width: 46px; height: 42px; padding: 0 14px; font-weight: 800; }
   .ctl button.p { background: var(--gold); color: #1a1208; border-color: var(--gold); min-width: 64px; }
@@ -170,6 +174,24 @@
   function refilter(keepId) {
     shown = plays.filter(pass); var ix = keepId != null ? shown.map(function (p) { return p.i; }).indexOf(keepId) : -1;
     renderChips(); renderList(); return ix;
+  }
+  // the tracking behind the play (nflverse participation and FTN charting): the look the defense gave, the pressure, the read, who was on the field
+  function trk(p) {
+    var c = [], add = function (t, k) { c.push('<i' + (k ? ' class="' + k + '"' : '') + '>' + esc(t) + '</i>'); }, T = function (x) { return String(x).replace(/_/g, ' '); };
+    if (p.form) add(T(p.form)); if (p.pers) add('OFF ' + p.pers); if (p.dpers) add('DEF ' + p.dpers);
+    if (p.cov) add(T(p.cov) + (p.mz ? ' · ' + p.mz : ''), 'gold'); if (p.box) add(p.box + ' in the box');
+    if (p.rush) add(p.rush + ' rusher' + (p.rush > 1 ? 's' : '') + (p.bl ? ' (' + p.bl + ' blitz)' : '')); else if (p.bl) add(p.bl + ' blitzer' + (p.bl > 1 ? 's' : ''));
+    if (p.pr) add('QB PRESSURED', 'hot'); if (p.qf) add('QB fault sack', 'hot'); if (p.ttt) add(p.ttt + 's to throw');
+    if (p.rd) add(/^\d/.test(p.rd) ? 'read ' + p.rd : T(p.rd).toLowerCase()); if (p.rt) add('route: ' + T(p.rt).toLowerCase());
+    if (p.mo) add('motion'); if (p.nh) add('no huddle'); if (p.pa) add('play action'); if (p.screen) add('screen'); if (p.rpo) add('RPO'); if (p.oop) add('out of pocket'); if (p.trick) add('trick play', 'gold'); if (p.sneak) add('QB sneak');
+    if (p.cp != null) add('catch prob ' + Math.round(p.cp * 100) + '%'); if (p.cb) add('contested', 'gold'); if (p.cr) add('created reception', 'good'); if (p.iw) add('interception-worthy', 'hot'); if (p.dr) add('drop', 'hot');
+    return c.length ? '<div class="trk">' + c.join('') + '</div>' : '';
+  }
+  var ONF = false;
+  function onField(p) {
+    if (!p.ofl || !G.ros) return '';
+    var L = function (a) { return (a || []).map(function (i) { var r = G.ros[i] || []; return esc((r[1] || '') + ' ' + (r[2] || '') + ' ' + (r[0] || '')); }).join(' · '); };
+    return '<details class="onf"' + (ONF ? ' open' : '') + '><summary>On the field</summary><div><b>' + esc(p.o || 'OFF') + '</b>' + L(p.ofl) + '</div><div><b>' + esc(p.d || 'DEF') + '</b>' + L(p.dfl) + '</div></details>';
   }
   function short(p) { return (p.desc || '').replace(/^\(\d+:\d+\)\s*/, '').replace(/^\(Shotgun\)\s*/i, ''); }
   function dnd(p) { return p.dn ? ['', '1st', '2nd', '3rd', '4th'][p.dn] + ' & ' + (p.ydl - p.tg <= 0 ? 'Goal' : p.tg) : ''; }
@@ -374,7 +396,8 @@
     if (j < 0 || j >= shown.length) return; clear(); cur = j; var p = shown[j], cv = $('cv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false; markRow(); board(p, false);
     var sc = null; try { sc = sceneOf(p); } catch (e) { sc = null; }
     var prevI = j ? shown[j - 1].i : -1, skip = p.i - prevI - 1;
-    $('cap').innerHTML = '<b>' + tag(p) + '</b> · Q' + p.q + ' ' + esc(String(p.c).replace(/^0/, '')) + (dnd(p) ? ' · ' + dnd(p) : '') + ' · ' + esc(p.o) + ' ball' + '<br>' + esc(short(p)) + (skip > 0 && j ? '<small>' + skip + ' play' + (skip > 1 ? 's' : '') + ' skipped since the last one</small>' : '');
+    $('cap').innerHTML = '<b>' + tag(p) + '</b> · Q' + p.q + ' ' + esc(String(p.c).replace(/^0/, '')) + (dnd(p) ? ' · ' + dnd(p) : '') + ' · ' + esc(p.o) + ' ball' + '<br>' + esc(short(p)) + trk(p) + onField(p) + (skip > 0 && j ? '<small>' + skip + ' play' + (skip > 1 ? 's' : '') + ' skipped since the last one</small>' : '');
+    var od = $('cap').querySelector('.onf'); if (od) od.addEventListener('toggle', function () { ONF = od.open; });
     curScene = sc; tstart = performance.now(); var scoreAt = 0; clearTimeout(SND.tm); if (!SND.a && SND.on) musicNext();
     if (sc) {
       sc.tempo = speed; stopPlay = DTFRetro.play(cv, sc, function () { return paused; }); tdur = (sc.end || 4) / speed + (sc.endCard ? 2.6 : 1.1); scoreAt = ((sc.scoreT != null ? sc.scoreT : sc.end * .6) / speed);

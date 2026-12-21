@@ -40,7 +40,7 @@ def tm(t): return FIX.get(t, t)
 
 def main():
     stamp = os.path.join(OUT, '.stamp')
-    VERSION = 'v4'   # bump when the file format gains fields: one rebuild even if it already ran today
+    VERSION = 'v5'   # bump when the file format gains fields: one rebuild even if it already ran today
     if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|' + VERSION:
         print('already built today'); return
     ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1)
@@ -90,6 +90,7 @@ def main():
         m = re.search(r'Wind:\s*([A-Z]+)\s*(\d+)', wxo['text']); wxo['wd'] = m.group(1) if m else ''; wxo['wind'] = int(m.group(2)) if m else (ival(r0.get('wind')) if r0.get('wind') else 0)
         m = re.search(r'(\d+):(\d+):\d+$', r0.get('start_time') or ''); wxo['hr'] = int(m.group(1)) if m else 13   # kickoff hour, Eastern
         plays = []
+        roster, rix = [], {}   # everyone who was on the field this game, once: [name, position, number]; each play then lists who was out there as indexes into it
         for r in rows:
             pt, nfl = r['play_type'], r['play_type_nfl']
             if pt not in ('pass', 'run', 'qb_kneel', 'qb_spike', 'punt', 'kickoff', 'field_goal', 'extra_point', 'no_play') or nfl == 'TIMEOUT': continue
@@ -216,9 +217,14 @@ def main():
                     if fr['n_blitzers']: e['bl'] = ival(fr['n_blitzers'])
                     if fr.get('starting_hash') in ('L', 'M', 'R'): e['hash'] = fr['starting_hash']
                     if fr.get('qb_location') in ('S', 'U', 'P'): e['ql'] = fr['qb_location']
-                    for f_, k_ in (('is_motion', 'mo'), ('is_no_huddle', 'nh'), ('is_trick_play', 'trick'), ('is_qb_sneak', 'sneak'), ('is_qb_out_of_pocket', 'oop')):
+                    for f_, k_ in (('is_motion', 'mo'), ('is_no_huddle', 'nh'), ('is_trick_play', 'trick'), ('is_qb_sneak', 'sneak'), ('is_qb_out_of_pocket', 'oop'), ('is_interception_worthy', 'iw'), ('is_created_reception', 'cr'), ('is_qb_fault_sack', 'qf')):
                         if fr.get(f_) == 'TRUE': e[k_] = 1
+                    if fr.get('read_thrown') in ('1', '2', '2.5', '3', 'DESIGNED', 'SCRAMBLE', 'ISOLATED'): e['rd'] = fr['read_thrown']   # which read in the progression the QB threw to
+                    if fr.get('n_offense_backfield') not in (None, ''): e['bf'] = ival(fr['n_offense_backfield'])
                 if pa:
+                    if pa.get('was_pressure') == 'TRUE': e['pr'] = 1   # the QB was pressured
+                    if pa.get('number_of_pass_rushers'): e['rush'] = ival(pa['number_of_pass_rushers'])
+                    if pa.get('defense_personnel'): e['dpers'] = pa['defense_personnel']
                     if pa['offense_personnel']: e['pers'] = pa['offense_personnel']
                     if pa['offense_formation']: e['form'] = pa['offense_formation']
                     if pa['defense_coverage_type']: e['cov'] = pa['defense_coverage_type']
@@ -226,6 +232,18 @@ def main():
                     if pa['defenders_in_box']: e['box'] = ival(pa['defenders_in_box'])
                     if pa['route']: e['rt'] = pa['route']
                     if pa['time_to_throw']: e['ttt'] = round(num(pa['time_to_throw']) or 0, 1)
+            if pa:
+                for side_, kk_ in (('offense', 'ofl'), ('defense', 'dfl')):   # who was on the field (participation): ids, names, positions and jersey numbers line up one for one
+                    ids_ = (pa.get(side_ + '_players') or '').split(';')
+                    if len(ids_) < 5: continue
+                    nm_, ps_, nu_ = (pa.get(side_ + '_names') or '').split(';'), (pa.get(side_ + '_positions') or '').split(';'), (pa.get(side_ + '_numbers') or '').split(';')
+                    lst = []
+                    for i_, g_ in enumerate(ids_):
+                        if g_ not in rix:
+                            rix[g_] = len(roster); n_ = nm_[i_].split() if i_ < len(nm_) else []
+                            roster.append([(n_[0][0] + '.' + ' '.join(n_[1:])) if len(n_) > 1 else (nm_[i_] if i_ < len(nm_) else ''), ps_[i_] if i_ < len(ps_) else '', ival(nu_[i_], 0) if i_ < len(nu_) and nu_[i_] else 0])
+                        lst.append(rix[g_])
+                    e[kk_] = lst
             ds = r['desc'] or ''
             if e['t'] in ('pass', 'run') and (e.get('comp') or e['t'] == 'run'):
                 if re.search(r'\b(pushed|tackled|forced|shoved) ob\b|out of bounds', ds, re.I): e['ob'] = 1   # shoved out of bounds at the sideline
@@ -250,7 +268,7 @@ def main():
             for x in cats[:nc]: x['bt'] = 1
         prev = [0, 0]   # points this play put on the board (the defense is the other team and the page works the score before each snap out from the one before it)
         for e in plays: e['pts'] = (e['sc1'][0] - prev[0]) + (e['sc1'][1] - prev[1]); prev = e['sc1']
-        json.dump({'id': gid, 'w': wk, 'ho': ho, 'aw': aw, 'wx': wxo, 'plays': plays}, open(os.path.join(OUT, gid + '.json'), 'w'), separators=(',', ':'))
+        json.dump({'id': gid, 'w': wk, 'ho': ho, 'aw': aw, 'wx': wxo, 'ros': roster, 'plays': plays}, open(os.path.join(OUT, gid + '.json'), 'w'), separators=(',', ':'))
         index.setdefault(str(wk), {})[aw + '@' + ho] = gid
     json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), separators=(',', ':'), sort_keys=True)
     print('games', sum(len(v) for v in index.values()))

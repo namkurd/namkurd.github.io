@@ -470,7 +470,7 @@
     };
     var dur = function (yd, base, per) { return base + yd * per; };
     var tdText = function (t, s, two) { S.tdT = t; S.texts.push({ t: t, s: s || (two ? '2-POINT GOOD!' : 'TOUCHDOWN!'), big: true, flash: true, res: true }); };
-    var firstDown = function (yd, t) { if (RL && RL.dn && RL.tg != null && yd >= RL.tg && !K.td && !K.two) { S.texts.push({ t: t, s: 'FIRST DOWN!', big: true, flash: true, res: true }); return true; } return false; };   // the same pop as a touchdown
+    var firstDown = function (yd, t) { if (RL && RL.dn && RL.tg != null && yd >= RL.tg && !K.td && !K.two) { S.texts.push({ t: t, s: RL.dn === 4 ? '4TH DOWN CONVERTED!' : RL.dn === 3 ? '3RD DOWN CONVERTED!' : 'FIRST DOWN!', big: true, flash: true, res: true, col: RL.dn === 4 ? '#ff6a5a' : RL.dn === 3 ? '#ffb21e' : null }); return true; } return false; };   // the same pop as a touchdown
     var posMap = { QB: 'qb', RB: 'rb', WR: 'wr', TE: 'te' }, mp = hud && hud.pos || '';
     // how a scorer celebrates: arms up, a dance, or spiking the ball (the ball leaves his hands and bounces)
     var celebrate = function (a, t0, ball) {   // every scorer has a routine of his own: a signature move, then a second one; his teammates run over to join him
@@ -1066,6 +1066,7 @@
         } else a.p.forEach(function (z) { if (z[0] < 90) { z[1] = clamp(z[1], 2.4, 117.4); z[2] = clamp(z[2], 0.8, 52.5); } });
       });
     })();
+    if (RL && RL.dn === 4 && !RL.td && !RL.fl && ['run', 'pass', 'sack'].indexOf(RL.t) >= 0 && !((RL.t === 'sack' ? 0 : RL.comp === 0 ? 0 : RL.y || 0) >= RL.tg)) { S.texts.push({ t: S.end + 0.05, s: 'TURNOVER ON DOWNS!', big: true, flash: true, col: '#ff6a5a' }); S.end += 1.1; }   // went for it on fourth and came up short
     S.end = clamp(S.end, 2.6, 6.4);
     // real time: a play takes as long as an NFL play (a pre-snap phase, then the play developing at a believable pace), and the replay is
     // simply played back faster so it still fits the time it was given
@@ -2057,9 +2058,10 @@
       }
       if (ct < 0.15) { g.fillStyle = 'rgba(255,255,255,' + (0.6 * (1 - ct / 0.15)).toFixed(2) + ')'; g.fillRect(0, 0, W, H); }
     }
+    downPop(g, S, t, W, HH);
     var tx0 = null; S.texts.forEach(function (x) { if (t >= x.t && t <= (x.until || 99) && (!tx0 || x.t >= tx0.t)) tx0 = x; });   // one call at a time: the newest replaces the last
     if (tx0) {
-      var col = tx0.flash && Math.floor(t * 6) % 2 ? '#ffffff' : '#ffd23f', kx = Math.max(2, Math.min(3, Math.floor((W - 10) / (tx0.s.length * 6)))), age = t - tx0.t;
+      var col = tx0.flash && Math.floor(t * 6) % 2 ? '#ffffff' : tx0.col || '#ffd23f', kx = Math.max(2, Math.min(3, Math.floor((W - 10) / (tx0.s.length * 6)))), age = t - tx0.t;
       if (age < 0.08 && kx > 2) kx--;   // it pops in
       var tw = tx0.s.length * 6 * kx - kx, ty0 = HH + 6, pn = S.hud && S.hud.nm && tx0.big && !/IN THE AIR/.test(tx0.s) ? String(S.hud.nm).toUpperCase().slice(0, 26) : '';
       if (pn) {   // whose play it is, in white above the result: "CAM SKATTEBO" over "4 YD CATCH"
@@ -2087,6 +2089,24 @@
   // the sprite credit, tiny in the bottom right corner: the players and uniforms take their cue from JORDANTAS's football sprite sheets
   // the chain crew on the far sideline (the down box at the line of scrimmage, the stakes and chain to the line to gain) and, on the near sideline at the goal line,
   // an official in stripes who throws both arms up when it is a touchdown or the kick is good
+  // third and fourth down get their own pop before the snap: third is the amber money-down plate, fourth is a red hazard-striped one that shakes and says what they are doing about it
+  function downPop(g, S, t, W, HH) {
+    var RL = S.real; if (!RL || (RL.dn !== 3 && RL.dn !== 4) || !S.snap) return;
+    var t0 = 0.1, t1 = S.snap + 0.45, age = t - t0; if (t < t0 || t > t1) return;
+    var four = RL.dn === 4, goal = RL.ydl != null && RL.tg != null && RL.ydl <= RL.tg, lab = (four ? '4TH' : '3RD') + ' & ' + (goal ? 'GOAL' : RL.tg), kx = age < 0.1 ? 2 : 3,
+        sub = four ? (RL.t === 'punt' ? 'PUNT TEAM ON' : RL.t === 'fg' ? 'FIELD GOAL TRY' : 'GO FOR IT!') : (RL.tg <= 3 ? 'SHORT YARDAGE' : RL.tg >= 8 ? 'LONG ODDS' : 'MONEY DOWN'),
+        out = t > t1 - 0.2 ? (t1 - t) / 0.2 : 1, tw = lab.length * 6 * kx - kx, bw = Math.max(tw, sub.length * 6) + 26, bh = 5 * kx + 24, bx0 = Math.round(W / 2 - bw / 2), by0 = HH + 7,
+        sh = four && age < 0.5 ? (Math.floor(age * 40) % 2 ? 1 : -1) * Math.round((0.5 - age) * 6) : 0, slide = Math.round((1 - Math.min(1, age / 0.18)) * -60);
+    g.save(); g.globalAlpha = Math.max(0, out);
+    if (four) { var pu = 0.1 + 0.08 * (1 + Math.sin(t * 9)); g.fillStyle = 'rgba(200,30,30,' + pu.toFixed(3) + ')'; g.fillRect(0, HH, 5, 400); g.fillRect(W - 5, HH, 5, 400); g.fillRect(0, HH, W, 3); }   // a red tint round the edge of the picture
+    bx0 += sh + slide;
+    g.fillStyle = four ? '#3a0a0aee' : '#0a0a12ee'; g.fillRect(bx0, by0, bw, bh);
+    if (four) { for (var i = 0; i < bw; i += 6) { g.fillStyle = (Math.floor((i + t * 30) / 6)) % 2 ? '#ffd23f' : '#161616'; g.fillRect(bx0 + i, by0, Math.min(6, bw - i), 3); g.fillRect(bx0 + i, by0 + bh - 3, Math.min(6, bw - i), 3); } }   // hazard stripes, crawling
+    else { g.fillStyle = '#ffb21e'; g.fillRect(bx0, by0, bw, 2); g.fillRect(bx0, by0 + bh - 2, bw, 2); g.fillRect(bx0, by0, 3, bh); g.fillRect(bx0 + bw - 3, by0, 3, bh); }   // an amber frame
+    textOutlined(g, lab, bx0 + bw / 2, by0 + 6, kx, four ? (Math.floor(t * 7) % 2 ? '#ffffff' : '#ff6a5a') : '#ffb21e');
+    text(g, sub, Math.round(bx0 + bw / 2 - sub.length * 3), by0 + bh - 12, 1, four ? '#ffd23f' : '#ffe08a', false, true);
+    g.restore();
+  }
   var DIG = { 1: [2, 6, 2, 2, 7], 2: [6, 1, 2, 4, 7], 3: [6, 1, 2, 1, 6], 4: [5, 5, 7, 1, 1] };
   function sideline(g, S, t, X, Y) {
     var RL = S.real, tg = RL && RL.tg || 10, dn = RL && RL.dn, fy = Y(S.flip ? 54.4 : -1.1);
