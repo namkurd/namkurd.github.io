@@ -40,7 +40,7 @@ def tm(t): return FIX.get(t, t)
 
 def main():
     stamp = os.path.join(OUT, '.stamp')
-    VERSION = 'v3'   # bump when the file format gains fields: one rebuild even if it already ran today
+    VERSION = 'v4'   # bump when the file format gains fields: one rebuild even if it already ran today
     if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|' + VERSION:
         print('already built today'); return
     ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1)
@@ -52,6 +52,11 @@ def main():
     pfrd = {}   # PFR: how many drops each receiver had in each game
     for r in fetch('pfr_advstats/advstats_week_rec_%d.csv' % ssn) or []:
         if num(r.get('receiving_drop')): pfrd[(r['game_id'], r['team'], r['pfr_player_name'])] = int(num(r['receiving_drop']))
+    pfrb = {}   # PFR: broken tackles by each player in each game, as runner and as receiver
+    for r in fetch('pfr_advstats/advstats_week_rush_%d.csv' % ssn) or []:
+        k_ = (r['game_id'], r['team'], r['pfr_player_name']); o_ = pfrb.get(k_, (0, 0)); pfrb[k_] = (o_[0] + int(num(r.get('rushing_broken_tackles')) or 0), o_[1])
+    for r in fetch('pfr_advstats/advstats_week_rec_%d.csv' % ssn) or []:
+        k_ = (r['game_id'], r['team'], r['pfr_player_name']); o_ = pfrb.get(k_, (0, 0)); pfrb[k_] = (o_[0], o_[1] + int(num(r.get('receiving_broken_tackles')) or 0))
     req = urllib.request.Request('https://api.sleeper.app/v1/players/nfl', headers={'User-Agent': 'rumble-hub', 'Accept-Encoding': 'identity'})
     sl = json.load(urllib.request.urlopen(req, timeout=90))
     g2s = {m['gsis_id'].strip(): pid for pid, m in sl.items() if m and (m.get('gsis_id') or '').strip()}
@@ -235,6 +240,14 @@ def main():
             rem = nd - sum(1 for x in mine if x.get('dr'))
             cand = sorted([x for x in mine if not x.get('dr') and not x.get('pd') and not x.get('ta') and x.get('cth') != 0], key=lambda x: -(x.get('cp') or 0))
             for x in cand[:max(0, rem)]: x['dr'] = 1; x['drx'] = 1
+        for (pg, ptm, pn), (nr, nc) in pfrb.items():   # his broken tackles that game, laid on his best runs and his best catch-and-runs (PFR gives the count, not the plays)
+            if pg != gid: continue
+            pp = pn.split(); rid = sid('', (pp[0][0] + ''.join(pp[1:])) if pp else '', ptm)
+            if not rid: continue
+            runs = sorted([x for x in plays if x.get('t') == 'run' and (x.get('ru') or [''])[0] == rid and x.get('y', 0) >= 3], key=lambda x: -x['y'])
+            cats = sorted([x for x in plays if x.get('t') == 'pass' and x.get('comp') and (x.get('rc') or [''])[0] == rid and x.get('yac', 0) >= 3], key=lambda x: -x.get('yac', 0))
+            for x in runs[:nr]: x['bt'] = 1
+            for x in cats[:nc]: x['bt'] = 1
         prev = [0, 0]   # points this play put on the board (the defense is the other team and the page works the score before each snap out from the one before it)
         for e in plays: e['pts'] = (e['sc1'][0] - prev[0]) + (e['sc1'][1] - prev[1]); prev = e['sc1']
         json.dump({'id': gid, 'w': wk, 'ho': ho, 'aw': aw, 'wx': wxo, 'plays': plays}, open(os.path.join(OUT, gid + '.json'), 'w'), separators=(',', ':'))

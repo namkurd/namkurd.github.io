@@ -127,6 +127,9 @@ jobs:
       - name: "Heights and weights for the pixel replay's little players"
         continue-on-error: true
         run: python3 tools/build_builds.py
+      - name: "Madden-style rating cards (combine, broken tackles) for how the replays' players move (weekly)"
+        continue-on-error: true
+        run: python3 tools/build_ratings.py --weekly
       - name: "How teams and players really play (nflverse), for the pixel replay (once a day)"
         continue-on-error: true
         run: python3 tools/build_tendencies.py --daily
