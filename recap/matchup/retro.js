@@ -659,7 +659,7 @@
       if (RL && RL.gap) { var gmap = { end: 'sweep', tackle: 'cut', guard: 'inside', middle: 'inside' }; if (y2 > 3 && y2 < 12) rtype = gmap[RL.gap] || rtype; else if (y2 >= 12 && RL.gap === 'end') rtype = 'sweep'; }
       var gp = RL && RL.gap ? null : pm.gap && Object.keys(pm.gap).length ? pm.gap : TO.gap || null, gk = gp ? wpick(R, gp) : null;   // which gap this runner really attacks
       if (gk && y2 > 3 && y2 < 12) rtype = { end: 'sweep', tackle: 'cut', guard: 'inside', middle: 'inside' }[gk] || rtype; else if (gk && y2 >= 12 && gk === 'end') rtype = 'sweep';
-      if (RL && RL.scr && y2 >= 3) rtype = 'scramble'; else if (mp === 'QB' && y2 >= 3) rtype = pm.sc != null && pm.sc < .3 ? 'draw' : 'scramble'; else if (mp === 'WR') rtype = 'wrun'; else if (mp === 'TE' && y2 >= 4) rtype = 'sweep';   // a receiver's run is never a dive up the middle: decided below, once the formation is known
+      if (mp === 'QB') rtype = RL ? (RL.scr ? 'scramble' : 'draw') : R() < (pm.sc != null ? clamp((0.45 - pm.sc) * 0.7, .04, .35) : .08) ? 'draw' : 'scramble'; else if (mp === 'WR') rtype = 'wrun'; else if (mp === 'TE' && y2 >= 4) rtype = 'sweep';   // a quarterback's run is never a handoff: a scramble (as charted, or most of the time), or now and then a designed keeper by how much this QB really runs; a receiver's run is never a dive up the middle: decided below, once the formation is known
       var sneak = mp === 'QB' && !ourIsDef && (RL && RL.ql ? !!RL.sneak : y2 <= 2); if (sneak) { rtype = 'sneak'; te2 = K.td ? 1.8 : 1.55; }   // a quarterback on the goal line or a yard to go: the sneak
       if (rtype === 'sweep' || rtype === 'scramble' || rtype === 'draw') te2 = Math.min(4.8, Math.max(te2, 1.7 + y2 * 0.055));
       var rl = pm.rloc && pm.rloc.left + pm.rloc.right > 0 ? pm.rloc.left / (pm.rloc.left + pm.rloc.right) : .5, runLeft = RL && RL.loc && RL.loc !== 'M' ? RL.loc === 'L' : R() < rl;
@@ -681,7 +681,7 @@
       if (sneak) {   // under centre: he takes the snap, drops his head and drives straight behind the centre and guards
         path = [[0, qx2, 26.5], [0.5, qx2, 26.5], [0.95, los2 - 0.2, 26.5], [1.25, los2 + 0.7, 26.5], [te2, endX2, 26.5]];
       } else if (rtype === 'draw') {
-        path = [[0, qx2, 26.5], [0.45, qx2 - 0.8, 26.5], [0.9, los2 + 0.5, 26 + dr], [te2, endX2, ex]];   // a designed QB run: a draw up the middle
+        path = [[0, qx2, 26.5], [0.4, qx2 - 0.2, 26.5], [0.85, los2 - 0.6, 26.5 + dr * 2.2], [1.35, los2 + 1.6, 26.5 + dr * 8], [te2, endX2, clamp(26.5 + dr * 12 + (R() - .5) * 4, 5, 48)]];   // a designed keeper: the mesh with the back, then he pulls it and goes the other way, round the end
       } else if (rtype === 'scramble') {
         path = [[0, qx2, 26.5], [0.45, qx2 - 1.2, 26.5], [1.0, los2 - 1, 26.5 + 8 * dr], [te2, endX2, clamp(26.5 + 8 * dr + (R() - .5) * 8, 4, 49)]];
         C(false, los2 + 1, 26.5 - 4 * dr, 0.45, 8.5, 'dl');   // a lineman breaks free and gives chase
@@ -709,6 +709,9 @@
         path = [[0, bx0, by0], [0.4, hx, 26.4], [0.55, los2 + 0.5, 25 + dr], [te2, endX2, ex]];
       }
       var rb = A(true, path, !ourIsDef, rtype === 'scramble' || rtype === 'draw' || sneak ? 'qb' : posMap[mp] || 'rb'); rb.role = 'main'; if (S.preMo) S.preMo.a = rb; if (wb) wb.hold[1][2] = rb;
+      if (rtype === 'draw') {   // the decoy: the back takes the fake handoff and dives into the line the other way while the quarterback keeps it
+        A(true, [[0, bx0, 26.5 - 2.7 * dr], [0.4, hx, 26.4 - dr * 0.4], [0.75, los2 + 0.6, 26.5 - dr * 1.6], [Math.max(te2, 1.6), los2 + 3.5, 26.5 - dr * 2.6]], false, 'rb'); S.poses = S.poses.filter(function (e) { return e.a !== rb; }); P(rb, 0.28, 0.62, 'hand');
+      }
       var fb = false;   // an I-formation: a fullback leads through the hole
       if (fb) takeOff('wr', 19.5, function () { return [[0, los2 - 4, 24.5], [0.3, los2 - 4, 24.5], [0.75, los2 + 1, 25 + dr], [Math.max(te2 * 0.8, 1.15), los2 + 5, 25 + dr * 1.5]]; });   // the slot receiver is a fullback here
       if (sneak) twoR = true;   // the push sneak is heavy personnel: a second tight end instead of the slot
@@ -1424,6 +1427,7 @@
       else if (ph < .45) { T = [2.2, -6.6]; lg = [[32, -12], [-28, -60]]; ar = [[18, 100], [140, 22]]; ex = 'yell'; }
       else if (ph < .6) { T = [3, -6.2]; lg = [[32, -12], [-30, -55]]; ar = [[-20, 40], [64, 42]]; }
       else { T = [1, -6.8]; lg = [[26, -6], [-16, 0]]; ar = [[8, 40], [22, 32]]; ex = 'calm'; }
+      if (lk.lefty) ar = [ar[1], ar[0]];   // a left-hander throws with the other arm
     }
     else if (pose === 'catch') {   // eyes and hands to the ball, then it is put away; on the run the legs keep going (no skid to a stop to catch it), in the air they tuck under him
       var cv0 = GAIT ? clamp(GAIT.v / 8, 0, 1.1) : 0, cth = GAIT ? GAIT.d * 2.5 : 0, rl = [[40 * cv0 * ss(cth), -(18 + 50 * cv0 * mx(0, cs(cth + .5)))], [40 * cv0 * ss(cth + Math.PI), -(18 + 50 * cv0 * mx(0, cs(cth + Math.PI + .5)))]];
