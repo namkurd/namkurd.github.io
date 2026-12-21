@@ -40,7 +40,7 @@ def tm(t): return FIX.get(t, t)
 
 def main():
     stamp = os.path.join(OUT, '.stamp')
-    VERSION = 'v5'   # bump when the file format gains fields: one rebuild even if it already ran today
+    VERSION = 'v6'   # bump when the file format gains fields: one rebuild even if it already ran today
     if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|' + VERSION:
         print('already built today'); return
     ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1)
@@ -215,6 +215,7 @@ def main():
                     if fr['is_screen_pass'] == 'TRUE': e['screen'] = 1
                     if fr['is_rpo'] == 'TRUE': e['rpo'] = 1
                     if fr['n_blitzers']: e['bl'] = ival(fr['n_blitzers'])
+                    if fr.get('n_defense_box') not in (None, ''): e['box'] = ival(fr['n_defense_box'])   # FTN's count of defenders in the box (participation's, further down, wins when it has one)
                     if fr.get('starting_hash') in ('L', 'M', 'R'): e['hash'] = fr['starting_hash']
                     if fr.get('qb_location') in ('S', 'U', 'P'): e['ql'] = fr['qb_location']
                     for f_, k_ in (('is_motion', 'mo'), ('is_no_huddle', 'nh'), ('is_trick_play', 'trick'), ('is_qb_sneak', 'sneak'), ('is_qb_out_of_pocket', 'oop'), ('is_interception_worthy', 'iw'), ('is_created_reception', 'cr'), ('is_qb_fault_sack', 'qf')):

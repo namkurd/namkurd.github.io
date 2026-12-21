@@ -456,8 +456,25 @@
       slot(deepD, function (ii, n) { return { dx: n === 4 ? 16.5 : 17, hx: n === 4 ? 4.5 : 5, col: '#2b6cff' }; });
       var under = zd.filter(function (a2) { return deepD.indexOf(a2) < 0; });
       slot(under, function (ii, n) { var flat = n >= 4 && (ii === 0 || ii === n - 1); return flat ? { dx: 4, hx: 2.2, col: '#3ddc84' } : { dx: 8, hx: 3, col: '#ffd23f' }; });
+      // the box: when the play is charted with its real count of defenders in the box (FTN or participation), the front is set to it before the snap. A stacked box (8+) walks a safety down, then a
+      // nickel back; a light one (6 or fewer) walks a linebacker out. He keeps the assignment he had (the zone on the art), he just does not line up in it
+      var bxN = RL && RL.box != null ? RL.box : null;
+      if (bxN != null) {
+        var inB = function (a2) { var q = a2.chase || { x: a2.p[0][1], y: a2.p[0][2] }; return !a2.o && /^(dl|lb|sf|db)$/.test(a2.pos || '') && q.x <= los + 5.5 && q.y >= 18 && q.y <= 35; }, gaps = [31.8, 21.2, 29.5, 23.5, 27.8, 25.2], gi = 0;
+        for (var gl = 0; gl < 4; gl++) {
+          var curB = S.actors.filter(inB).length;
+          if (curB < bxN) {
+            var up = sfs.concat(inner).filter(function (a2) { return a2.chase && !inB(a2) && !a2.boxed; }).sort(function (u, v) { return (u.pos === 'sf' ? 0 : 1) - (v.pos === 'sf' ? 0 : 1) || Math.abs(u.chase.y - 26.5) - Math.abs(v.chase.y - 26.5); })[0];
+            if (!up) break; up.boxed = 1; up.chase.x = los + 4.6; up.chase.y = gaps[gi++ % gaps.length]; up.p[0] = [0, up.chase.x, up.chase.y];
+          } else if (curB > bxN) {
+            var out = lbs.filter(function (a2) { return a2.chase && inB(a2) && !a2.boxed; }).sort(function (u, v) { return Math.abs(v.chase.y - 26.5) - Math.abs(u.chase.y - 26.5); })[0];
+            if (!out) break; out.boxed = 1; out.chase.x = los + 6.8; out.chase.y = clamp(out.chase.y + (out.chase.y < 26.5 ? -1 : 1) * 6.5, 6, 47); out.p[0] = [0, out.chase.x, out.chase.y];
+          } else break;
+        }
+        S.box = bxN;
+      }
       S.zart = zart; S.dart = S.actors.filter(function (a2) { return !a2.o && a2.chase && a2.chase.cov; }).map(function (a2) { return { a: a2, cv: a2.chase.cov }; });
-      S.shell = { base: 'BASE', '34': '3-4', nickel: 'NICKEL', dime: 'DIME', goal: 'GOAL LINE' }[pkg] + ' ' + { c0: 'COVER 0', c1: 'COVER 1', c2: 'COVER 2', c3: 'COVER 3', c4: 'COVER 4' }[shk] + (bl.length ? ' BLITZ ' + bl.length : '');
+      S.shell = { base: 'BASE', '34': '3-4', nickel: 'NICKEL', dime: 'DIME', goal: 'GOAL LINE' }[pkg] + ' ' + { c0: 'COVER 0', c1: 'COVER 1', c2: 'COVER 2', c3: 'COVER 3', c4: 'COVER 4' }[shk] + (bl.length ? ' BLITZ ' + bl.length : '') + (S.box >= 8 ? ' - ' + S.box + ' IN THE BOX' : '');
       S.pkg = pkg; S.shk = shk; S.qbx = opt.qx || los - 5;
     };
     // an existing defender is given a new path (so a play never has more than eleven of them): the one lined up nearest y0 in the given spot
@@ -605,7 +622,10 @@
       var endX = K.td ? 112.5 : los + y;
       var caves = RB() < (RL && RL.bl != null ? (RL.bl >= 2 ? .6 : RL.bl === 1 ? .35 : .12) : (TDF.press != null ? clamp(TDF.press * 1.6, .12, .65) : .4)) * (playAct ? .8 : 1);   // the pocket caves in
       var pocket = caves ? 'flush' : br('pocket', [['sit', 3], ['climb', 2], ['slide', 2]]), qfwd = pocket === 'climb' ? 1.6 : 0, qlat = pocket === 'slide' ? pickb([-2.2, 2.2]) : pocket === 'flush' ? pickb([-1.8, 1.8]) : 0;
-      var roll = RL && RL.oop && !K.two && rt !== 'screen' ? (onLeft ? -7 : 7) : 0; if (roll) qfwd = 0.5;   // FTN charted him out of the pocket: he rolls out toward the side he throws to
+      // a throw-away has to be legal (no intentional grounding): either the passer has rolled out of the tackle box and the ball crosses the line of scrimmage, or a receiver is in the area
+      var taOut = !!(RL && RL.ta && K.inc && !K.two && rt !== 'screen' && (RL.oop || RB() < .5));
+      var roll = taOut || RL && RL.oop && !K.two && rt !== 'screen' ? (cy < 26.5 ? -1 : 1) * (taOut ? 9.5 : 7) : 0; if (roll) qfwd = taOut ? 1.6 : 0.5;   // FTN charted him out of the pocket (or the throw-away needs it): he rolls out toward the side he throws to
+      if (taOut) { caves = false; qlat = 0; }   // FTN charted him out of the pocket: he rolls out toward the side he throws to
       var qdt = Math.min(tt - 0.2, playAct ? .82 : air <= 6 ? .36 : air >= 20 ? .68 : .5), qb = A(true, [[0, qx, 26.5]].concat(playAct ? [[0.38, shot ? qx - 0.3 : los - 3.7, 26.5]] : []).concat([[qdt, qd, 26.5], [tt, qd + qfwd, 26.5 + qlat + roll], [te, qd + qfwd, 26.5 + qlat + roll]]), K.qb && !ourIsDef, 'qb'); qb.role = K.qb ? 'main' : 'mate';
       var rbFake = playAct && algn === 'back' && tc > 1.25 && rt !== 'screen';   // the back is the receiver: he is the one who fakes the handoff, then slips out of the backfield for the pass
       if (playAct && algn === 'back' && !rbFake) playAct = false;
@@ -676,7 +696,7 @@
       if (K.inc) {   // an incompletion: broken up at the catch point, thrown past him, or dropped; the ball ends up on the grass
         // why it fell incomplete, from what was charted: a defender's hand on it, a drop (charted, or credited to him for the game), thrown away, a ball nobody could catch, or just out of reach. Nothing known: a ball that misses
         var iv = RL && RL.pd ? 'swat' : RL && RL.dr ? 'drop' : RL && RL.ta ? 'away' : RL && RL.cth === 0 ? (air >= 12 ? 'over' : 'low') : RL && RL.cth === 1 ? 'wide' : air >= 15 ? 'over' : 'wide', isd = awayD >= 0 ? 1 : -1, sdl = cy < 26.5 ? -1 : 1;
-        var land = iv === 'over' ? [cx + 5.2, cy + 3 * isd] : iv === 'swat' ? [cx + 1.2, cy + 2.4 * isd] : iv === 'away' ? [cx + 2.5, sdl < 0 ? -1.6 : 54.9] : iv === 'low' ? [cx - 0.6, cy + 0.2 * isd] : iv === 'wide' ? [cx + 2.2, cy + 3.2 * isd] : [cx + 0.7, cy + 0.5 * isd];
+        var land = iv === 'over' ? [cx + 5.2, cy + 3 * isd] : iv === 'swat' ? [cx + 1.2, cy + 2.4 * isd] : iv === 'away' ? (taOut ? [Math.max(cx + 2.5, los + 4.5), sdl < 0 ? -1.6 : 54.9] : [cx + 2.2, cy + 3.4 * isd]) : iv === 'low' ? [cx - 0.6, cy + 0.2 * isd] : iv === 'wide' ? [cx + 2.2, cy + 3.2 * isd] : [cx + 0.7, cy + 0.5 * isd];
         var mid = [cx + (land[0] - cx) * .45, cy + (land[1] - cy) * .45];
         S.thr = 1; S.ball = { hold: [[0, tt, qb]], fly: [[tt, tc, arcFor(tc - tt, 1), null, iv === 'away' ? land.slice() : null, RELEASE, iv === 'over' ? 5.5 : iv === 'low' ? 1.4 : 4.6], [tc, tc + 0.5, iv === 'swat' ? 3.2 : iv === 'over' ? 1.4 : 1.1, iv === 'away' ? land.slice() : [cx, cy], land.slice(), iv === 'over' ? 5.5 : iv === 'low' ? 1.4 : 4.6, 0, 0, 'fum'], [tc + 0.5, tc + 0.8, 0.4, land.slice(), [land[0] + 1.1, land[1] + 0.5 * isd], 0, 0, 0, 'fum']], from: [cx, cy], to: [land[0] + 1.1, land[1] + 0.5 * isd] };
         if (iv === 'swat' && cb1) { P(cb1, tc - 0.3, tc + 0.2, 'leap'); imp('stiff', tc, cx + 0.3, cy, [cb1]); } else if (iv === 'drop') imp('fum', tc, cx, cy, [wr]); else if (cb1 && jump) P(cb1, tc - 0.25, tc + 0.28, 'leap');
