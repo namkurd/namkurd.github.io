@@ -322,7 +322,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var SLR = '/SleeperLiveRumbles/', API = 'https://api.sleeper.app/v1';
-  var CLIP_EXTRA = 2.5, END_HOLD = 1.1, CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 11, CLIPCUT = 0.65, START_WAIT = 7, LOAD_WAIT = 9, RETRO = 3.0;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
+  var CLIP_EXTRA = 2.5, END_HOLD = 0.4, CARD = 1.4, BIGCARD = 2.0, PERPLAY = 0.7, GROUPMAX = 3.6, CLIPMAX = 11, CLIPCUT = 0.65, START_WAIT = 7, LOAD_WAIT = 9, RETRO = 3.0;   // seconds: a play with no video, a touchdown or turnover with no video, each extra play of one player's run of plays (one screen, at most GROUPMAX), the longest clip; the share of a clip that plays (the first half); how long a clip may take to start
   // a play worth its own pixel replay: a score or turnover, 4+ points, or a gain of 15+ yards
   function bigPlay(p) { var y = /(\d+)\s*yd/.exec(p.label || ''); return BIG.test(p.label) || Math.abs(p.pts) >= 4 || !!y && +y[1] >= 15; }
   // jersey numbers and skin tones for the little players: Sleeper's player list and data/skin.json (read off the headshots), loaded in the background
