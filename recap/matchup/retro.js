@@ -427,8 +427,8 @@
       // all of it is visible before the ball is thrown, and then everyone closes on the ball
       var cov = TDF.cov || { COVER_3: .4, COVER_1: .2, COVER_2: .25, COVER_4: .15 }, sh = RL && RL.cov ? RL.cov : wpick(R, cov);
       var shk = /COVER_0/.test(sh) ? 'c0' : /COVER_1|^MAN/.test(sh) ? 'c1' : /COVER_4/.test(sh) ? 'c4' : /COVER_2|2_MAN|COVER_6/.test(sh) ? 'c2' : 'c3', twoHigh = shk === 'c2' || shk === 'c4';
-      var recv = S.actors.filter(function (a2) { return a2.o && (a2.pos === 'wr' || a2.pos === 'te' || a2.pos === 'rb') && a2.p[0][1] <= los; }), mans = [], lbs = [], sfs = [];
-      var cmp = clamp((109.2 - los) / 16, .22, 1), D = function (x, y, r, v, pos, cv) { if (cmp < 1) { x = los + (x - los) * cmp; if (cv.x != null) cv.x = los + (cv.x - los) * cmp; } var a2 = C(false, x, y, r, v, pos); a2.chase.cov = cv; if (cv.t === 'man') mans.push(a2); if (pos === 'lb') lbs.push(a2); if (pos === 'sf') sfs.push(a2); return a2; };
+      var recv = S.actors.filter(function (a2) { return a2.o && (a2.pos === 'wr' || a2.pos === 'te' || a2.pos === 'rb') && a2.p[0][1] <= los; }), mans = [], lbs = [], sfs = [], dbs = [];
+      var cmp = clamp((109.2 - los) / 16, .22, 1), D = function (x, y, r, v, pos, cv) { if (cmp < 1) { x = los + (x - los) * cmp; if (cv.x != null) cv.x = los + (cv.x - los) * cmp; } var a2 = C(false, x, y, r, v, pos); a2.chase.cov = cv; if (cv.t === 'man') mans.push(a2); if (pos === 'lb') lbs.push(a2); if (pos === 'sf') sfs.push(a2); if (pos === 'db') dbs.push(a2); return a2; };
       var Z = function (x, y) { return { t: 'zone', x: x, y: y }; }, M = { t: 'man' }, side = function (y) { return y < 26.5 ? -1 : 1; }, press = R() < .45;
       var manish = shk === 'c0' || shk === 'c1', lbDepth = pkg === 'goal' ? 3.5 : 4.8;
       var lbYs = { base: [21.5, 26.5, 31.5], nickel: [22, 31], dime: [26.5], goal: [20.5, 24.8, 28.2, 32.5], '34': [24.2, 29] }[pkg].map(function (y) { return y + shf * .6; });
@@ -443,8 +443,21 @@
       // man defenders shadow the receiver nearest them
       var free = recv.slice(); mans.forEach(function (d) { var best = null, bd = 1e9; free.forEach(function (r2) { var dd = Math.abs(r2.p[0][2] - d.chase.y) + (d.pos === 'lb' ? (r2.pos === 'rb' || r2.pos === 'te' ? 0 : 12) : 0); if (dd < bd) { bd = dd; best = r2; } }); if (best) { d.chase.cov = { t: 'man', tgt: best, ly: pickb([-.9, .9]) }; free.splice(free.indexOf(best), 1); } else d.chase.cov = Z(los + 8, d.chase.y); });
       // blitzers: a certainty out of zero coverage, sometimes out of man, now and then out of zone
-      var nb = shk === 'c0' ? 2 : shk === 'c1' ? (R() < .35 ? 1 : 0) : (R() < .1 ? 1 : 0); var bl = lbs.concat(sfs).slice(0, nb); bl.forEach(function (d) { d.chase.cov = { t: 'blitz' }; }); S.blitz = bl.length;
-      S.shell = { base: 'BASE', '34': '3-4', nickel: 'NICKEL', dime: 'DIME', goal: 'GOAL LINE' }[pkg] + ' ' + { c0: 'COVER 0', c1: 'COVER 1', c2: 'COVER 2', c3: 'COVER 3', c4: 'COVER 4' }[shk] + (bl.length ? ' BLITZ' : '');
+      var nb = RL && RL.bl != null ? RL.bl : RL && RL.rush != null ? Math.max(0, RL.rush - 4) : shk === 'c0' ? 2 : shk === 'c1' ? (R() < .35 ? 1 : 0) : (R() < .1 ? 1 : 0);   // how many were really sent (FTN's blitzer count, or the rushers over four), else the shell's habit
+      var inner = dbs.slice().sort(function (u, v) { return Math.abs(u.chase.y - 26.5) - Math.abs(v.chase.y - 26.5); }), bpool = lbs.concat(inner.slice(0, Math.max(0, inner.length - 2)), sfs, inner.slice(Math.max(0, inner.length - 2)));
+      var bl = bpool.slice(0, Math.min(nb, 6)); bl.forEach(function (d) { d.chase.cov = { t: 'blitz' }; }); S.blitz = bl.length; S.blitzN = nb;
+      // the zone call, by the book: the deep zones split the field evenly (thirds, halves, quarters) and nobody shares one; what is left underneath is spread evenly too, the outside ones flats and the
+      // inside ones hooks. A man is assigned a zone he may not line up in: he runs to it at the snap
+      var zd = S.actors.filter(function (a2) { return !a2.o && a2.chase && a2.chase.cov && a2.chase.cov.t === 'zone'; }), zart = [];
+      var deepSf = zd.filter(function (a2) { return a2.pos === 'sf' && (a2.chase.cov.x - los) / cmp >= 12; }).slice(0, shk === 'c2' || shk === 'c4' ? 2 : 1);
+      var cbz = zd.filter(function (a2) { return a2.pos === 'db'; }).sort(function (u, v) { return Math.abs(v.chase.y - 26.5) - Math.abs(u.chase.y - 26.5); }).slice(0, 2);
+      var deepD = shk === 'c3' || shk === 'c4' ? deepSf.concat(cbz) : shk === 'c2' || shk === 'c1' ? deepSf : [];
+      var slot = function (list, mk) { list.sort(function (u, v) { return u.chase.y - v.chase.y; }); list.forEach(function (a2, ii) { var cy = (ii + 0.5) * 53 / list.length, hw = Math.min(9, 53 / list.length / 2 * .94), z = mk(ii, list.length); a2.chase.cov.x = los + z.dx * cmp; a2.chase.cov.y = cy; zart.push({ x: los + z.dx * cmp, y: cy, hx: z.hx * cmp, hy: hw, col: z.col }); }); };
+      slot(deepD, function (ii, n) { return { dx: n === 4 ? 16.5 : 17, hx: n === 4 ? 4.5 : 5, col: '#2b6cff' }; });
+      var under = zd.filter(function (a2) { return deepD.indexOf(a2) < 0; });
+      slot(under, function (ii, n) { var flat = n >= 4 && (ii === 0 || ii === n - 1); return flat ? { dx: 4, hx: 2.2, col: '#3ddc84' } : { dx: 8, hx: 3, col: '#ffd23f' }; });
+      S.zart = zart; S.dart = S.actors.filter(function (a2) { return !a2.o && a2.chase && a2.chase.cov; }).map(function (a2) { return { a: a2, cv: a2.chase.cov }; });
+      S.shell = { base: 'BASE', '34': '3-4', nickel: 'NICKEL', dime: 'DIME', goal: 'GOAL LINE' }[pkg] + ' ' + { c0: 'COVER 0', c1: 'COVER 1', c2: 'COVER 2', c3: 'COVER 3', c4: 'COVER 4' }[shk] + (bl.length ? ' BLITZ ' + bl.length : '');
       S.pkg = pkg; S.shk = shk; S.qbx = opt.qx || los - 5;
     };
     // an existing defender is given a new path (so a play never has more than eleven of them): the one lined up nearest y0 in the given spot
@@ -1722,20 +1735,20 @@
     var ga = g.globalAlpha; g.globalAlpha = ga * al * 0.92;
     var tf = S.thr ? (S.ball.fly || []).filter(function (f) { return f[5] === RELEASE; })[0] : null, tcat = tf ? tf[1] : null;
     // the defense: zones, tethers and blitzes
-    var D = S.actors.filter(function (a) { return !a.o && a.cvr; }), deep = D.filter(function (a) { return a.cvr.t === 'zone' && a.cvr.x - S.los >= 10; }).length, qbA = S.actors.filter(function (a) { return a.o && a.pos === 'qb'; })[0];
-    if (S.thr || D.some(function (a) { return a.cvr.t === 'blitz'; })) D.forEach(function (a) {
-      var cv = a.cvr, p0 = at(a.p, sn);
-      if (cv.t === 'zone') {
-        var dpt = cv.x - S.los, isDeep = dpt >= 10, ry = isDeep ? clamp(26 / Math.max(2, deep) * .92, 5, 12) : dpt < 6 ? 4.6 : 5.6, rx = isDeep ? 7 : dpt < 6 ? 2.8 : 3.8, col = isDeep ? '#2b6cff' : dpt < 6 ? '#3ddc84' : '#ffd23f';
-        var zx = X(cv.x), zy = Y(cv.y); zoneArt(g, zx, zy, Math.abs(X(cv.x + rx) - zx), Math.abs(Y(cv.y + ry) - zy), col);
-      } else if (cv.t === 'man' && cv.tgt) {
+    var qbA = S.actors.filter(function (a) { return a.o && a.pos === 'qb'; })[0], DA = S.dart || [], nbz = 0;
+    (S.zart || []).forEach(function (z) { var zx = X(z.x), zy = Y(z.y); zoneArt(g, zx, zy, Math.abs(X(z.x + z.hx) - zx), Math.abs(Y(z.y + z.hy) - zy), z.col); });   // zones: the assignment the defender runs to, not where he lines up
+    DA.forEach(function (e) {
+      var a = e.a, cv = e.cv, p0 = at(a.p, sn);
+      if (cv.t === 'man' && cv.tgt) {
         var q0 = at(cv.tgt.p, sn), px = [[X(p0.x), Y(p0.y)], [X(q0.x), Y(q0.y)]], n = Math.max(2, Math.ceil(Math.hypot(px[1][0] - px[0][0], px[1][1] - px[0][1]) / 3));
         for (var k = 0; k < n; k++) if (k % 2 === 0) { g.fillStyle = '#ff9de2'; g.fillRect(Math.round(px[0][0] + (px[1][0] - px[0][0]) * k / n), Math.round(px[0][1] + (px[1][1] - px[0][1]) * k / n), 2, 2); }
       } else if (cv.t === 'blitz' && qbA) {
-        var qp = at(qbA.p, sn), mid = [(p0.x + qp.x) / 2, (p0.y + qp.y) / 2 + (p0.y < qp.y ? -1.2 : 1.2)];
+        var qp = at(qbA.p, sn), mid = [(p0.x + qp.x) / 2, (p0.y + qp.y) / 2 + (p0.y < qp.y ? -1.2 : 1.2)]; nbz++;
         chalk(g, chaikin([[X(p0.x), Y(p0.y)], [X(mid[0]), Y(mid[1])], [X(qp.x + 0.8), Y(qp.y)]], 2), '#ff3b3b', t, true);
+        g.fillStyle = '#ff3b3b'; g.fillRect(Math.round(X(p0.x)) - 2, Math.round(Y(p0.y)) - 3, 5, 5); g.fillStyle = '#fff'; g.fillRect(Math.round(X(p0.x)) - 1, Math.round(Y(p0.y)) - 2, 3, 3);   // a red dot on the man who is coming
       }
     });
+    if (nbz) { var bt = 'BLITZ ' + nbz, bx = Math.round(X(S.los)) - 4 * 6 - 4, by = Math.round(Y(26.5)) - 32; textOutlined(g, bt, clamp(bx, 24, W - 24), clamp(by, 12, H - 40), 1, '#ff6b6b'); }
     // the offense: skill-player routes
     var who = S.actors.filter(function (a) { return a.o && !a.chase && a.p.length > 1 && (S.thr ? /^(wr|te|rb)$/.test(a.pos || '') : a === S.key && /^(rb|qb|wr|te)$/.test(a.pos || '')); });
     who.forEach(function (a) {
