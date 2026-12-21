@@ -1994,7 +1994,11 @@
     if (tx0) {
       var col = tx0.flash && Math.floor(t * 6) % 2 ? '#ffffff' : '#ffd23f', kx = Math.max(2, Math.min(3, Math.floor((W - 10) / (tx0.s.length * 6)))), age = t - tx0.t;
       if (age < 0.08 && kx > 2) kx--;   // it pops in
-      var tw = tx0.s.length * 6 * kx - kx, ty0 = HH + 6; g.fillStyle = '#0a0a1299'; g.fillRect(Math.round(W / 2 - tw / 2) - 6, ty0 - 4, tw + 12, 5 * kx + 8);
+      var tw = tx0.s.length * 6 * kx - kx, ty0 = HH + 6, pn = S.hud && S.hud.nm && tx0.big && !/IN THE AIR/.test(tx0.s) ? String(S.hud.nm).toUpperCase().slice(0, 26) : '';
+      if (pn) {   // whose play it is, in white above the result: "CAM SKATTEBO" over "4 YD CATCH"
+        var kn = pn.length * 12 <= W - 24 ? 2 : 1, nw = pn.length * 6 * kn - kn, bw = Math.max(tw, nw) + 12, nh = kn * 5 + 4;
+        g.fillStyle = '#0a0a1299'; g.fillRect(Math.round(W / 2 - bw / 2), ty0 - 4, bw, 5 * kx + 8 + nh); textOutlined(g, pn, W / 2, ty0, kn, '#ffffff'); ty0 += nh;
+      } else { g.fillStyle = '#0a0a1299'; g.fillRect(Math.round(W / 2 - tw / 2) - 6, ty0 - 4, tw + 12, 5 * kx + 8); }
       textOutlined(g, tx0.s, W / 2, ty0, kx, col);
     }
     if (S.hud && S.hud.cap) { g.fillStyle = '#0a0a12'; g.fillRect(0, 0, W, 12); var wh = S.hud.who ? String(S.hud.who).toUpperCase().slice(0, 9) : '', ww = wh ? wh.length * 6 + 7 : 0;
