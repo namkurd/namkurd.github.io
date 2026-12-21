@@ -619,7 +619,7 @@
       if (playAct) S.actors.forEach(function (o2) { if (o2.o && o2.pos === 'ol') { P(o2, 0.3, 0.9, 'rblock'); P(o2, 0.9, 3.5, 'pblock'); } });   // the line fires out as if it is a run, then sets for pass protection
       P(qb, tt - 0.15, tt + 0.3, 'throw');
       var jump = y >= 18 && RB() < .65 || tight && RB() < .6;   // a deep ball, or a tight window: he goes up for it with the defender right there   // a deep ball: the receiver leaps for it, the corner right there
-      if (jump) { P(wr, tc - 0.25, tc + 0.28, 'leap'); if (cb1) P(cb1, tc - 0.25, tc + 0.28, 'leap'); } else P(wr, tc - 0.18, tc + 0.12, 'catch');
+      if (jump) { P(wr, tc - 0.25, tc + 0.28, 'leap'); if (cb1) P(cb1, tc - 0.25, tc + 0.28, 'leap'); } else { P(wr, tc - 0.18, tc + 0.12, 'catch'); var ty0 = at(wr.p, tc).y; if (ty0 < 3.2 || ty0 > 50.1) S.poses[S.poses.length - 1].toe = true; }   // right at the sideline he drags a toe in
       if (cb1 && cb1.pos === 'db' && rt !== 'screen') {   // the man on him reads the route: on a vertical one he opens his hips and runs with him, eyes back for the ball late; on a break he sticks his foot in the ground and drives on it
         var deep = /^(go|post|corner|wheel)$/.test(rt) || air >= 15, tq9 = null, tLk = jump ? tc - 0.25 : tc - 0.02;
         if (deep) {
@@ -1057,6 +1057,7 @@
       var qb = qb0;
       if (qb && live) { P(qb, SNAP * .3, SNAP * .55, 'signal'); P(qb, SNAP * .58, SNAP * .8, 'point'); P(qb, SNAP * .84, SNAP + (gun ? 0.3 : 0.08), gun ? 'ready' : 'uc'); }   // he calls the protection, points out the front, then gets his hands ready for the snap on the cadence
       S.actors.forEach(function (a) { if (!a.o && a.pos !== 'dl') { P(a, 0, SNAP * .6, 'stand'); P(a, SNAP * .6, SNAP + .2, 'ready'); } });   // the back seven loosen up, then get into their stance
+      if (live) S.actors.forEach(function (a) { if (!a.o && a.pos === 'db' && a.chase && a.chase.cov && a.chase.cov.t === 'man' && a.p[0][1] < los + 3) P(a, SNAP + .02, SNAP + .42, 'jam', -1); });   // a press corner jams his man at the line
     };
     // near the goal line nobody runs out of the back of the end zone or off the field: on a run, a wideout, tight end or back with no part in it
     // picks up a defender and stays on him; on a pass, a route that would leave the field stops at the end line or the sideline
@@ -1277,12 +1278,12 @@
   // build: a named player's real height and weight (data/builds.json) set his width and height; everyone else gets the build of his position
   // a build: height scales the sprite; weight goes into the body itself, not a stretch of the whole figure (which widened the helmet): bulk thickens the torso and pads,
   // and the big men (linemen, or anyone that heavy) carry a belly, as in Retro Bowl. Skill players stay sleek unless they really are big (a tight end, a DK Metcalf)
-  var ARCH = { qb: [1.04, .15, 0], rb: [.95, .3, 0], wr: [1.02, 0, 0], te: [1.06, .55, 0], ol: [1.06, 1, 1], dl: [1.05, 1, .8], lb: [1.02, .5, 0], db: [.98, 0, 0], cb: [.98, 0, 0], s: [.99, .1, 0], k: [1, 0, 0], p: [1, .1, 0] };
+  var ARCH = { qb: [1.04, .15, 0], rb: [.95, .3, 0], wr: [1.02, 0, 0], te: [1.06, .55, 0], ol: [1.07, 1, 1], dl: [1.05, 1, .8], lb: [1.02, .5, 0], db: [.98, 0, 0], cb: [.98, 0, 0], s: [.99, .1, 0], k: [1, 0, 0], p: [1, .1, 0] };
   function buildScale(who, pos) {
     var ps = String(pos || '').toLowerCase(), line = ps === 'ol' || ps === 'dl';
     if (who && who.ht && who.wt) {
       var bmi = who.wt / (who.ht * who.ht) * 703, bulk = clamp((bmi - 27.5) / 7, 0, 1), belly = clamp((who.wt - 285) / 45, 0, 1) * (line || who.wt >= 290 ? 1 : 0);
-      return { sx: 1, sy: clamp(1 + (who.ht - 72) * 0.015, .9, 1.11), bulk: bulk, belly: belly };
+      return { sx: clamp(1 + (who.wt - 230) * 0.0009, .95, 1.09), sy: clamp(1 + (who.ht - 72) * 0.015, .9, 1.11), bulk: bulk, belly: belly };   // wider for the heavy men, a touch slimmer for the 190-pound receivers
     }
     var a = ARCH[ps]; return a ? { sx: 1, sy: a[0], bulk: a[1], belly: a[2] } : null;
   }
@@ -1421,6 +1422,7 @@
     else if (pose === 'pop') { T = [6.4, -5.5]; lg = [[-28, 18], [30, -30]]; ar = [[36, 82], [28, 88]]; ex = 'grit'; }   // the shoulder hit: arms tucked, the pads doing the work
     else if (pose === 'bull') { var bq = ss(t * 12); T = [5.4, -6]; lg = [[-36 + bq * 4, 30], [36, -50]]; ar = [[112, 8], [106, 10]]; ex = 'grit'; }   // a bull rush: hands up in the blocker's chest, legs driving
     else if (pose === 'rip') { var rq = ss(t * 10); T = [3.2, -6.4]; lg = [[-30, 26], [32, -44]]; ar = [[40, 50], [120 + rq * 50, 8]]; ex = 'grit'; }   // a rip move: the outside arm comes up under the blocker's
+    else if (pose === 'jam') { var jp = ss(t * 14); T = [1.4, -6.9]; hd = [1.6, -4]; lg = [[-14, 8], [18, -10]]; ar = [[92 + jp * 8, 4], [88 + jp * 8, 8]]; ex = 'grit'; }   // press coverage: square at the line, both hands punching into the receiver's chest
     else if (pose === 'swim') { var sw2 = ss(t * 9); T = [3, -6.2]; lg = [[-28, 28], [30, -45]]; ar = [[160 + sw2 * 20, 5], [84, 12]]; ex = 'grit'; }
     else if (pose === 'kneel') { T = [-1, -6.6]; lg = [[62, -62], [-4, -88]]; ar = [[40, 80], [30, 85]]; var kp = Math.floor(t * 3) % 2; if (kp) ar = [[150, 10], [140, 15]]; }
     else if (pose === 'kick') { var kq = ph < .4 ? ph / .4 : 1; T = [-1.5, -7]; lg = kq < 1 ? [[-4, 0], [-50 * (kq), -70 * (kq)]] : [[-4, 0], [78, -6]]; ar = [[-62, 20], [48, 30]]; ex = 'grit'; }
@@ -1436,7 +1438,7 @@
     }
     else if (pose === 'catch') {   // eyes and hands to the ball, then it is put away; on the run the legs keep going (no skid to a stop to catch it), in the air they tuck under him
       var cv0 = GAIT ? clamp(GAIT.v / 8, 0, 1.1) : 0, cth = GAIT ? GAIT.d * 2.5 : 0, rl = [[40 * cv0 * ss(cth), -(18 + 50 * cv0 * mx(0, cs(cth + .5)))], [40 * cv0 * ss(cth + Math.PI), -(18 + 50 * cv0 * mx(0, cs(cth + Math.PI + .5)))]];
-      if (ph < .6) { T = [1, -6.9]; lg = leapt ? [[34, -70], [8, -40]] : cv0 > .35 ? rl : [[-10, 0], [28, -48]]; ar = leapt ? [[160, 6], [152, 10]] : cv0 > .7 && ph < .45 ? [[148, 14], [140, 18]] : [[132, 8], [122, 12]]; ex = 'grit'; running = cv0 > .35 && !leapt; }   // a high point with both arms full stretch; reaching out in stride over the shoulder on a ball he runs under
+      if (ph < .6) { T = [1, -6.9]; lg = leapt ? [[34, -70], [8, -40]] : cv0 > .35 ? rl : GAIT && GAIT.toe ? [[2, 0], [-30, -36]] : [[-10, 0], [28, -48]]; ar = leapt ? [[160, 6], [152, 10]] : cv0 > .7 && ph < .45 ? [[148, 14], [140, 18]] : [[132, 8], [122, 12]]; ex = 'grit'; running = cv0 > .35 && !leapt; }   // a high point with both arms full stretch; reaching out in stride over the shoulder on a ball he runs under
       else { T = [1.4 + cv0, -6.8]; lg = cv0 > .35 ? rl : [[-8, 0], [12, -10]]; ar = [[28, 118], [36, 105]]; tuck = true; running = cv0 > .35; }
     }
     else if (pose === 'cheer') { var ch = Math.floor(t * 6) % 2, hop = Math.abs(ss(t * 9)), sq0 = 1 - Math.min(1, hop * 2.5); T = [0, -7 + sq0 * 1.2]; lg = [[-8 + 30 * sq0, -56 * sq0], [12 + 26 * sq0, -50 * sq0]]; ar = [[132 + ch * 22, 14 - sq0 * 30], [132 + (1 - ch) * 22, 14 - sq0 * 30]]; hd = [1, -4.5]; ex = 'yell'; }   // a jump for joy: squats into it, straightens out at the top
@@ -1963,7 +1965,7 @@
     list.forEach(function (q) {
       var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, turned = !q.a.o && vx > 0.6, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? (/^(ol|dl|te)$/.test(q.a.pos || '') ? (t < S.snap * .72 ? 'ready' : q.a.pos === 'dl' ? 'four' : 'set') : q.a.pos === 'qb' && q.a.o ? 'stand' : q.a.o && q.a.pos === 'wr' && t >= S.snap * .72 ? 'wrset' : 'ready') : q.mv ? (turned ? 'run' : vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
       var lift = 0, ph = 0;
-      var pd = 0; S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { pose = e.p; pd = e.d; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); if (pose === 'down') ph = Math.max(.001, (t - e.t0) / 0.3); } });
+      var pd = 0, toeF = false; S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { toeF = !!e.toe; pose = e.p; pd = e.d; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); if (pose === 'down') ph = Math.max(.001, (t - e.t0) / 0.3); } });
       if (q.a.pos === 'qb' && q.a.o && !S.posts && S.los != null && t > (S.snap || 0) + 0.1 && q.x < S.los - 0.5 && holdAt(S.ball, t) === q.a) { if (pose === 'back') pose = 'drop'; else if (pose === 'stand') pose = 'qbset'; }   // his drop and his set, not a backpedal and a stand
       if (S.down && S.down.a === q.a && t >= S.down.t && !(S.down.up && t >= S.down.up)) { pose = 'down'; ph = (S.down.fwd ? -1 : 1) * Math.max(.001, (t - S.down.t) / 0.3); }
       var fd = q.a.o || turned ? 1 : -1, hq = holdAt(S.ball, t);
@@ -1971,7 +1973,7 @@
         var bxd = b.x - q.x; if (Math.abs(bxd) > 0.5) fd = bxd > 0 ? 1 : -1;
         if (q.mv && vx * fd < -0.25) { if (Math.abs(vx) < 0.75) pose = 'back'; else fd = -fd; } else if (q.mv) pose = 'run';
       }
-      var w0 = where(S, q.a, t - 0.06), w1 = where(S, q.a, t + 0.06); GAIT = { sf: (function (a) { var pp = a.role && S.hud && S.hud.ppl && S.hud.ppl[a.role], rs = pp && pp.rt && pp.rt.rs || ''; return /Long/.test(rs) ? .88 : /Short/.test(rs) ? 1.14 : 1; })(q.a), d: q.d, v: q.v, acc: ((w1.v || 0) - (w0.v || 0)) / 0.12, far: false, two: false };
+      var w0 = where(S, q.a, t - 0.06), w1 = where(S, q.a, t + 0.06); GAIT = { toe: toeF, sf: (function (a) { var pp = a.role && S.hud && S.hud.ppl && S.hud.ppl[a.role], rs = pp && pp.rt && pp.rt.rs || ''; return /Long/.test(rs) ? .88 : /Short/.test(rs) ? 1.14 : 1; })(q.a), d: q.d, v: q.v, acc: ((w1.v || 0) - (w0.v || 0)) / 0.12, far: false, two: false };
       if (hq0 === q.a && q.a.pos === 'qb' && (S.los == null || q.x < S.los)) GAIT.qb = true;
       if (hq0 === q.a && t > (S.snap || 0) + 0.3) {   // the carrier: which arm the ball goes in, and whether he wraps it up with both
         var nd = null; list.forEach(function (o) { if (o.a.o !== q.a.o) { var dd = Math.hypot(o.x - q.x, (o.y - q.y) * 1.2); if (!nd || dd < nd.d) nd = { d: dd, dy: o.y - q.y }; } });
