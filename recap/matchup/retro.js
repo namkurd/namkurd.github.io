@@ -249,12 +249,12 @@
   var CONC = {
         smash: { wide: 'curl', slot: 'corner', far: 'go', te: 'flat', slot2: 'out', te2: 'flat' }, mesh: { wide: 'go', slot: 'mesh1', far: 'mesh2', te: 'spot', slot2: 'flat', te2: 'flat' },
         verticals: { wide: 'go', slot: 'seam', far: 'go', te: 'seam', slot2: 'go', te2: 'seam' }, levels: { wide: 'dig', slot: 'cross', far: 'go', te: 'out', slot2: 'cross', te2: 'flat' },
-        flood: { wide: 'go', slot: 'out', far: 'curl', te: 'flat', slot2: 'corner', te2: 'flat' }, stick: { te: 'stick', slot: 'flat', wide: 'go', far: 'curl', slot2: 'flat', te2: 'flat' },
+        flood: { wide: 'fl3', slot: 'fl2', far: 'go', te: 'fl1', slot2: 'fl2', te2: 'fl1' }, stick: { te: 'stick', slot: 'flat', wide: 'go', far: 'curl', slot2: 'flat', te2: 'flat' },
         spacing: { wide: 'curl', slot: 'stick', far: 'curl', te: 'stick', slot2: 'stick', te2: 'stick' }, dagger: { slot: 'dig', wide: 'go', far: 'post', te: 'flat', slot2: 'seam', te2: 'flat' },
         postwheel: { slot: 'post', wide: 'wheel', far: 'go', te: 'stick', slot2: 'wheel', te2: 'stick' },
         yankee: { wide: 'post', far: 'dig', slot: 'seam', te: 'flat', slot2: 'drag', te2: 'flat' }, curlflat: { wide: 'curl', far: 'curl', slot: 'flat', slot2: 'flat', te: 'stick', te2: 'flat' },
         drive: { wide: 'dig', far: 'go', slot: 'drag', slot2: 'stick', te: 'flat', te2: 'flat' }, sail: { wide: 'go', slot: 'corner', far: 'out', te: 'flat', slot2: 'out', te2: 'flat' },
-        snag: { wide: 'corner', slot: 'stick', far: 'flat', te: 'flat', slot2: 'curl', te2: 'stick' }, scissors: { wide: 'post', slot: 'corner', far: 'dig', te: 'flat', slot2: 'corner', te2: 'flat' }, bench: { wide: 'go', slot: 'out', far: 'curl', te: 'stick', slot2: 'out', te2: 'flat' },
+        snag: { wide: 'corner', slot: 'stick', far: 'flat', te: 'flat', slot2: 'curl', te2: 'stick' }, scissors: { wide: 'scpost', slot: 'sccorner', far: 'dig', te: 'flat', slot2: 'curl', te2: 'flat' }, bench: { wide: 'go', slot: 'out', far: 'curl', te: 'stick', slot2: 'out', te2: 'flat' },
         slants: { wide: 'slant', slot: 'slant', far: 'slant', slot2: 'slant', te: 'flat', te2: 'flat' },
         whipc: { wide: 'whip', slot: 'drag', far: 'comeback', te: 'stick', slot2: 'whip', te2: 'flat' }, screen: { wide: 'block', far: 'block', slot: 'block', te: 'block', slot2: 'block', te2: 'block' }
   };
@@ -279,7 +279,7 @@
     'HB Stretch': { g: ['tackle', 'end'] }, 'Outside Zone': { g: ['tackle', 'end'] }, 'Wide Zone Wk': { g: ['tackle', 'end'] }, 'HB Toss': { g: ['end'] }, 'HB Toss Crack': { g: ['end'] }, 'Crack Toss': { g: ['end'] }, 'HB Zone Toss': { g: ['end'] },
     'Jet Sweep': { g: ['end'] }, 'Jet Sweep Wk': { g: ['end'] }, 'End Around': { g: ['end'] }, 'End Around Lead': { g: ['end'] }
   };
-  var RTAL = { seam: 'go', comeback: 'curl', drag: 'cross', whip: 'out', stick: 'curl', cross2: 'cross', stutter: 'go', fade: 'go', mesh1: 'cross', mesh2: 'cross', xdeep: 'dig', xdeep2: 'dig', spot: 'curl', hitch: 'curl' };   // a concept's route as one of the target's catch routes
+  var RTAL = { scpost: 'post', sccorner: 'corner', fl1: 'cross', fl2: 'dig', fl3: 'dig', seam: 'go', comeback: 'curl', drag: 'cross', whip: 'out', stick: 'curl', cross2: 'cross', stutter: 'go', fade: 'go', mesh1: 'cross', mesh2: 'cross', xdeep: 'dig', xdeep2: 'dig', spot: 'curl', hitch: 'curl' };   // a concept's route as one of the target's catch routes
   function concHas(c, rt, nm) { var C = nm && PLAYRT[nm] || CONC[c]; if (!C) return false; for (var k in C) if (C[k] === rt || RTAL[C[k]] === rt) return true; return false; }
   function scene(lab, offT, defT, ourIsDef, hud, salt) {
     var K = kind(lab);
@@ -392,6 +392,11 @@
         else if (kd === 'cross2') { q(1.0, 7, y + iw * 5); q(2.0, 8, y + iw * 15); q(2.8, 8.5, y + iw * 20); }
         else if (kd === 'stick') { q(0.8, 5, y + iw * .4); q(1.5, 5.2, y + iw * 1); }
         else if (kd === 'wheel') { q(0.7, 2, y + so * 4); q(1.6, d + 8, y + so * 8); q(2.6, d + 16, y + so * 9); }
+        else if (kd === 'scpost') { q(1.1, 9, y); q(1.9, 15, y + iw * 8); q(2.7, 22, y + iw * 14); }   // scissors: the outside man's post and the slot man's corner stem together to nine yards, then swap sides, crossing in front of each other around twelve
+        else if (kd === 'sccorner') { q(1.1, 9, y); q(1.9, 15, y + so * 8); q(2.7, 22, y + so * 14); }
+        else if (kd === 'fl1') { q(0.7, 4, y); q(1.4, 4.6, y + iw * 8); q(2.2, 5, y + iw * 16); }   // flood: three levels all breaking in, one on top of the next: a crosser at four,
+        else if (kd === 'fl2') { q(1.0, 9.5, y); q(1.7, 10, y + iw * 9); q(2.5, 10.5, y + iw * 17); }   // a dig at ten,
+        else if (kd === 'fl3') { q(1.5, 14.5, y); q(2.2, 15, y + iw * 9); q(3.0, 15.5, y + iw * 17); }   // and a deep in at fifteen
         else if (kd === 'block') { q(0.4, 1.5, y + iw * .5); }
         else { q(1.6, d, y); }
         return st;
@@ -1770,11 +1775,13 @@
     var hw2 = Math.round(rx * .45); g.fillStyle = col + 'd0'; g.fillRect(cx - hw2, cy - ry, hw2 * 2, 2); g.fillRect(cx - hw2, cy + ry - 1, hw2 * 2, 2);
   }
   // which players have a route to chalk: the skill players on a pass, the carrier on a run; how long (seconds after the snap) each one's art runs
+  function routeEnd(a, sn) { var pz = at(a.p, sn), e = 1.2; for (var u = 0.1; u <= 6.5; u += 0.1) { var z = at(a.p, sn + u); if (Math.hypot(z.x - pz.x, z.y - pz.y) > 0.1) e = u; pz = z; } return e; }   // when a receiver stops moving: the end of his route
   function artRoutes(S, sn) {
     var tf = S.thr ? (S.ball.fly || []).filter(function (f) { return f[5] === RELEASE; })[0] : null, tcat = tf ? tf[1] : null, out = [];
     S.actors.filter(function (a) { return a.o && !a.chase && a.p.length > 1 && (S.thr ? /^(wr|te|rb)$/.test(a.pos || '') : a === S.key && /^(rb|qb|wr|te)$/.test(a.pos || '')); }).forEach(function (a) {
       if (S.poses.some(function (e) { return e.a === a && /block/.test(e.p) && e.t0 < sn + 1.2 && e.t1 > sn + 0.25; })) return;   // blocking: nothing
-      var cut = S.thr ? (a === S.key && tcat != null ? Math.min(2.2, tcat - sn) : Math.min(2.2, (tcat != null ? tcat - sn : 1.4) + 1)) : 1.9, len = 0, pz = at(a.p, sn);
+      var cut = S.thr ? (a === S.key && tcat != null ? Math.min(4.6, tcat - sn) : Math.min(6, routeEnd(a, sn))) : 1.9, len = 0   // the whole route shows, breaks and all (a crossing or a stack of levels is the point), up to the catch for the target, a little past the throw for everyone else
+      , pz = at(a.p, sn);
       for (var u = 0.1; u <= cut + 1e-6; u += 0.1) { var z = at(a.p, sn + u); len += Math.hypot(z.x - pz.x, z.y - pz.y); pz = z; }
       if (len >= 2.5) out.push({ a: a, cut: cut });
     });
