@@ -113,7 +113,7 @@
   // for a player's head, the dark behind the mask cleared so his face shows); the hand-drawn helmet above stands in until it loads
   var HORD = ['ARI',  'ATL',  'BAL',  'BUF',  'CAR',  'CHI',  'CIN',  'CLE',  'DAL',  'DEN',  'DET',  'GB',  'HOU',  'IND',  'JAX',  'KC',  'LAC',  'LAR',  'LV',  'MIA',  'MIN',  'NE',  'NO',  'NYG',  'NYJ',  'PHI',  'PIT',  'SEA',  'SF',  'TB',  'TEN',  'WAS'], HATL = null;
   if (typeof Image !== 'undefined') { HATL = new Image(); HATL.onload = function () { HATL.ok = true; HELMC = {}; }; var classic = false; try { classic = /[?&]helmets=classic/.test(location.search) || localStorage.getItem('dtf.helmets') === 'classic'; } catch (e) { /* default */ }   // the previous helmet sheet is kept as an alternate: ?helmets=classic, or localStorage dtf.helmets = 'classic'
-    HATL.src = classic ? '/recap/matchup/helmets_classic.png' : '/recap/matchup/helmets.png'; }
+    HATL.src = classic ? '/recap/matchup/helmets_classic.png?v=2' : '/recap/matchup/helmets.png?v=2'; }
   function helmetArt(tm, big) {
     var i = HORD.indexOf(tm); if (i < 0 || !HATL || !HATL.ok) return null;
     var w = big ? 46 : 19, h = big ? 31 : 13, c = document.createElement('canvas'); c.width = w; c.height = h; var cg = c.getContext('2d'); cg.drawImage(HATL, i * 46, big ? 0 : 31, w, h, 0, 0, w, h); c.art = true;
@@ -143,6 +143,7 @@
     [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]].forEach(function (d) { textAt(g, s, x + d[0], y + d[1], k, '#0a0a12', true); });
     textAt(g, s, x, y, k, col, true); textAt(g, s, x, y, k, 'rgba(255,255,255,0.35)', true, true);
   }
+  function initName(n) { var w = String(n || '').replace(/[^A-Za-z'\-. ]+/g, ' ').trim().replace(/\s+(jr|sr|ii|iii|iv|v)\.?$/i, '').split(/\s+/).filter(Boolean); if (!w.length) return ''; if (w.length === 1) { var m1 = /^([A-Za-z])\.(.{2,})$/.exec(w[0]); return m1 ? m1[1] + '. ' + m1[2] : w[0]; } var f = w[0].replace(/\./g, ''); return f.charAt(0) + '. ' + w[w.length - 1]; }   // 'Tyler Allgeier' or 'T.Allgeier' → 'T. Allgeier'
   function textAt(g, s, x, y, k, col, center, topRow) {
     s = String(s).toUpperCase(); var w = s.length * 6 * k - k; if (center) x = Math.round(x - w / 2); g.fillStyle = col;
     for (var i = 0; i < s.length; i++) { var gl = FONT[s[i]] || FONT[' ']; for (var r = 0; r < (topRow ? 1 : 5); r++) for (var c = 0; c < 5; c++) if (gl[r] & (16 >> c)) g.fillRect(x + i * 6 * k + c * k, y + r * k, k, topRow ? Math.max(1, k >> 1) : k); }
@@ -1848,9 +1849,18 @@
     if (E.td) { var bx = tx + (lab.length + 1) * 6 * lk, bw = 2 * 6 * lk + 4; if (Math.floor(at * 4) % 2 || k < 1) { g.fillStyle = '#ffd23f'; g.fillRect(bx - 2, ly - 2, bw, lk * 5 + 4); text(g, 'TD', bx, ly, lk, '#0c1a3e', false, true); } else text(g, 'TD', bx, ly, lk, '#ffd23f', false, false); }
     ly += lk * 5 + 5;
     if (E.link) { var kl = fit(E.link, 2); text(g, E.link, tx, ly, kl, '#ffb15c', false, false); ly += kl * 5 + 5; }
-    var pts = String(E.pts || ''), pk = 2, pbw = pts.length * 6 * pk + 8, pby = Math.min(ly + 1, py + ph - 8 - pk * 5 - 2);
-    g.fillStyle = E.neg ? '#ef4444' : '#ffd23f'; g.fillRect(tx - 2, pby - 2, pbw, pk * 5 + 4); text(g, pts, tx + 2, pby, pk, '#0c1a3e', false, true);
-    if (E.cum) { var cx0 = tx + pbw + 8, ck = cx0 + String(E.cum).length * 12 <= tx + tw ? 2 : 1; text(g, E.cum, cx0, pby + (ck === 2 ? 0 : 3), ck, '#ffffff', false, false); }
+    var pts = String(E.pts || ''), pk = 2, pbw = pts.length * 6 * pk + 8, pby = Math.min(ly + 1, py + ph - 8 - pk * 5 - 2), ag = at - t0;
+    if (E.fa != null) {   // the fantasy points, in three beats: his total coming in, the points this play earned popping in, then the new total
+      var popT = 0.75, upT = 1.35;
+      if (ag >= popT) { var sk = ag < popT + 0.22 ? (Math.floor(ag * 40) % 2 ? 1 : -1) : 0; g.fillStyle = E.neg ? '#ef4444' : '#ffd23f'; g.fillRect(tx - 2, pby - 2 + sk, pbw, pk * 5 + 4); text(g, pts, tx + 2, pby + sk, pk, '#0c1a3e', false, true); }
+      else { g.fillStyle = '#ffffff22'; g.fillRect(tx - 2, pby - 2, pbw, pk * 5 + 4); }
+      var up = ag >= upT, fv = up ? E.fa : E.fb, fs0 = 'TOTAL ' + fv, fk = 2, fx0 = tx + pbw + 8; if (fx0 + fs0.length * 12 > tx + tw) fk = 1;
+      var hot = up && ag < upT + 0.5 && Math.floor(ag * 8) % 2 === 0; text(g, fs0, fx0, pby + (fk === 2 ? 0 : 3), fk, hot ? (E.neg ? '#ff8a8a' : '#ffd23f') : '#ffffff', false, false);
+    } else {
+      g.fillStyle = E.neg ? '#ef4444' : '#ffd23f'; g.fillRect(tx - 2, pby - 2, pbw, pk * 5 + 4); text(g, pts, tx + 2, pby, pk, '#0c1a3e', false, true);
+      if (E.cum) { var cx0 = tx + pbw + 8, ck = cx0 + String(E.cum).length * 12 <= tx + tw ? 2 : 1; text(g, E.cum, cx0, pby + (ck === 2 ? 0 : 3), ck, '#ffffff', false, false); }
+    }
+    if (E.stat) { var st0 = E.who ? String(E.who).length * 6 + 10 : 0; text(g, E.stat, tx + st0, py + 8, 1, '#ffb15c', false, true); }   // his running game line, small, up beside the team and clock
     return true;
   }
   function drawBallAt(g, S, t, b, X, Y) {   // the ball: a shadow on the grass that shrinks and fades as it climbs, a short trail in flight, the ball above it by its height
@@ -1988,6 +1998,10 @@
       FLASH = 0;
     });
     GAIT = null; NOSH = false;
+    if (hq0 && t > (S.snap || 0) + 0.05) {   // whoever has the ball wears his name: first initial and surname, in white, under his feet
+      var hp0 = S.hud && S.hud.ppl, hw = hp0 && (hq0.role && hp0[hq0.role] || (hq0.o && hq0.pos === 'qb' && hp0.qb)), hn = hw && initName(hw.name), hqq = list.filter(function (q) { return q.a === hq0; })[0];
+      if (hn && hqq) { var lw = hn.length * 6, lx0 = clamp(Math.round(X(hqq.x)), lw / 2 + 2, W - lw / 2 - 2); textOutlined(g, hn, lx0, Math.min(Math.round(Y(hqq.y)) + 5, H - 26), 1, '#ffffff'); }
+    }
     if (S.posts) posts();
     sideline(g, S, t, X, Y);
     // the ball: a shadow on the grass and the ball above it by its height
