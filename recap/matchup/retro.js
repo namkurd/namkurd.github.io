@@ -281,7 +281,7 @@
   }
 
   // ---- how teams and players really play (data/tendencies.json: shotgun, play action, route mix, run gaps, blitz, man/zone ...)
-  var DATA = null;
+  var DATA = null, TRAT = null;   // TRAT: data/team_ratings.json, each team's units from EA's Madden ratings (rush, cov, pblk, qbawr)
   var DEPTH = { screen: [-3, 3], flat: [0, 6], angle: [1, 8], slant: [2, 10], cross: [3, 13], out: [4, 20], curl: [6, 16], dig: [9, 24], post: [14, 50], corner: [14, 45], go: [18, 80], wheel: [10, 45] };
   function wpick(R, w) {   // a key picked by weight
     var tot = 0, k; for (k in w) tot += w[k]; var r = R() * tot; for (k in w) { r -= w[k]; if (r <= 0) return k; } return k;
@@ -401,7 +401,7 @@
       return g === 'base' ? 'spread' : g === 'empty' && back ? 'spread' : g;
     };
     var bookLab = function (b) { S.book = { coach: MB.teams[offT].coach, form: b.f.name, play: b.n, mo: !!b.p.motion }; return (b.f.name + ' - ' + b.n).toUpperCase(); };
-    var TO = DATA && DATA.teams[offT] || {}, TDF = DATA && DATA.teams[defT] || {}, RSHQ = clamp(((DATA && DATA.teams[defT] || {}).press != null ? (DATA.teams[defT].press - .2) / .15 : .5) * .7 + R() * .3, 0, 1), PL = DATA && DATA.players || {}, ids = hud && hud.ids || {}, pm = PL[ids.main] || {}, mm = PL[ids.mate] || {};
+    var TO = DATA && DATA.teams[offT] || {}, TDF = DATA && DATA.teams[defT] || {}, RSHQ = clamp(((DATA && DATA.teams[defT] || {}).press != null ? (DATA.teams[defT].press - .2) / .15 : .5) * (TRAT && TRAT[defT] && TRAT[offT] ? .4 : .7) + (TRAT && TRAT[defT] && TRAT[offT] ? clamp(.5 + ((TRAT[defT].rushP != null ? TRAT[defT].rushP : .5) - (TRAT[offT].pblkP != null ? TRAT[offT].pblkP : .5)) * .6, 0, 1) * .35 : 0) + R() * (TRAT && TRAT[defT] && TRAT[offT] ? .25 : .3), 0, 1), PL = DATA && DATA.players || {}, ids = hud && hud.ids || {}, pm = PL[ids.main] || {}, mm = PL[ids.mate] || {};
     var S = { kind: K && K.k, actors: [], ball: [], texts: [], poses: [], fx: [], name: 'PLAY', off: colors(offT), def: colors(defT), end: 3.2, hud: hud || null, td: !!K.td || K.k === 'fg', offT: offT, defT: defT, dec: DEC };
     S.rebuild = function () { return scene(lab, offT, defT, ourIsDef, hud, Math.floor(Math.random() * 1e9)); };
     var RL = hud && hud.real || null; S.real = RL;
@@ -3118,7 +3118,7 @@
     })();
     return function () { live = false; cancelAnimationFrame(raf); };
   }
-  window.DTFRetro = { _call: function (S) { return callOf(S); }, _routes: function () { return { CONC: CONC, PLAYRT: PLAYRT, RTAL: RTAL }; }, _helm: helmetCanvas, _bs: buildScale, _v2: function (b) { V2 = !!b; }, _gait: function (o) { GAIT = o; }, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; var k0 = { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; return arguments[4] && ALTS[tm + ':' + arguments[4]] ? dressAlt(k0, true, ALTS[tm + ':' + arguments[4]], null, pc) : k0; }, _alts: function () { return ALTS; }, _altwk: ALTWK, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, text: text, colors: colors, setData: function (d) { DATA = d; }, scene: scene, play: play,
+  window.DTFRetro = { _call: function (S) { return callOf(S); }, _routes: function () { return { CONC: CONC, PLAYRT: PLAYRT, RTAL: RTAL }; }, _helm: helmetCanvas, _bs: buildScale, _v2: function (b) { V2 = !!b; }, _gait: function (o) { GAIT = o; }, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; var k0 = { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; return arguments[4] && ALTS[tm + ':' + arguments[4]] ? dressAlt(k0, true, ALTS[tm + ':' + arguments[4]], null, pc) : k0; }, _alts: function () { return ALTS; }, _altwk: ALTWK, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, text: text, colors: colors, setData: function (d) { DATA = d; if (!TRAT && window.fetch) { TRAT = {}; fetch('/data/team_ratings.json').then(function (r) { return r.json(); }).then(function (t) { TRAT = t; }).catch(function () {}); } }, scene: scene, play: play,
     // the sound bites land on the same moments on every page (the reel, the game viewer, the weekly recap): the third-down call on the snap, "all the way"
     // and the big-gain calls once he is running after the catch (and the touchdown call as he gets there), everything else as the play is decided.
     // fire(file) is the page's own player (it checks that the play is still on and the sound is up); tdFile is the touchdown call for a long score

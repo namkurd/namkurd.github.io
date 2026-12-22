@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """data/ratings_madden.json: official Madden ratings for the skill players, matched to Sleeper ids, from the ratings workbook (one sheet per ratings update, newest first).
+The ratings now come straight from EA's site: tools/fetch_madden_ea.py (this workbook importer is kept for an offline file).
 
     python3 tools/import_madden.py path/to/Madden_Ratings.xlsx
 
