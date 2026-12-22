@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "note": "Former managers, for past seasons: managers.json is this season's league only (the feed rewrites it). users: Sleeper user id -> name. rosters: a season's roster with no owner in Sleeper -> name.",
+  "users": { "622238358105575424": "Tommy" },
+  "rosters": { "2023": { "9": "Tommy" } }
+}

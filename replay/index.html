@@ -86,7 +86,8 @@
     box.appendChild(r1); box.appendChild(r2); return box;
   }
   // seasons: the current one from league.json, past ones from what has been built (game replays and Rumble Central's archive)
-  var CUR = 0, YRS = [], LGS = {}, IXS = {}, PLS = {};
+  var CUR = 0, YRS = [], LGS = {}, IXS = {}, PLS = {}, FM = {};
+  C.json('/data/former_managers.json').then(function (d) { FM = d || {}; }, function () {});   // past seasons' managers who have since left
   var yrP = C.json('/league.json').then(function (l) { CUR = +l.season; LGS[CUR] = l.league_id;
     return Promise.all([C.json('/data/games/seasons.json').catch(function () { return []; }), C.json(SLR + 'seasons/index.json').catch(function () { return { seasons: [] }; }), C.json('/managers.json').catch(function () { return { managers: [] }; })]); })
     .then(function (r) { (r[1].seasons || []).forEach(function (x) { LGS[+x.season] = x.league_id; }); (r[2].managers || []).forEach(function (x) { if (x.sleeper_user_id) MG[x.sleeper_user_id] = x; });
@@ -130,7 +131,7 @@
       var PO = null; yrP.then(function () { return Promise.all([lgP(S.yr), past() ? C.json(SLR + 'seasons/' + S.yr + '/playoffs.json').catch(function () { return {}; }) : {}]); }).then(function (r) { L = r[0]; PO = ((r[1] || {}).weeks || {})[w]; return C.json(API + '/league/' + L.id + '/matchups/' + w, { ttl: 60000 }); }).then(function (ms) {
         if (S.step !== st) return; menu.innerHTML = ''; var by = {}, me = meUid();
         (ms || []).forEach(function (x) { if (x.matchup_id != null) (by[x.matchup_id] = by[x.matchup_id] || []).push(x); });
-        var nm = function (x) { var u = L.own[x.roster_id]; return (MG[u] || {}).name || (L.us[u] || {}).display_name || ('TEAM ' + x.roster_id); }, pt = function (x) { return (x.points || 0).toFixed(1); };
+        var nm = function (x) { var u = L.own[x.roster_id]; return (MG[u] || {}).name || (FM.users || {})[u] || ((FM.rosters || {})[S.yr] || {})[x.roster_id] || (L.us[u] || {}).display_name || ('TEAM ' + x.roster_id); }, pt = function (x) { return (x.points || 0).toFixed(1); };
         var list = Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).map(function (id) { var p = by[id].sort(function (a, b) { return a.roster_id - b.roster_id; }); return { id: id, a: p[0], b: p[1] }; }).filter(function (m) { return m.a && m.b; });
         list = RR.finals(PO, list, ms || [], function (rid) { return nm({ roster_id: rid }); });   // a three-team final: every pair of finalists, first
         var fin = list.filter(function (m) { return m.final; });

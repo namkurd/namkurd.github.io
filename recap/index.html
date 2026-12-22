@@ -328,14 +328,17 @@
   .cover .cvn { position: absolute; left: 14px; top: 12px; z-index: 2; background: #000000a0; padding: 3px 10px; } .cover .cvn[hidden], .cover .cvb [hidden] { display: none; }
   .cover[hidden] { display: none; }
   /* the watch chooser: how much of your matchup, how fast, how much drawn on it; each way with how long it will take */
-  .how { position: absolute; inset: 0; z-index: 5; background: #0b0c10f2; display: flex; align-items: center; justify-content: center; padding: 14px; overflow: auto; } .how[hidden] { display: none; }
+  .how { position: absolute; inset: 0; z-index: 5; background: #0b0c10; display: flex; align-items: safe center; justify-content: center; padding: 14px; overflow: auto; } .how[hidden] { display: none; }
   .how .hw { width: min(560px, 100%); display: flex; flex-direction: column; gap: 10px; }
   .how h2 { margin: 0 0 2px; color: var(--cream); font-size: 1.25rem; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
   .how .hopts { display: flex; flex-direction: column; gap: 6px; }
   .how .hopts button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 12px; background: var(--ink); border: 2px solid var(--line); border-left: 5px solid var(--line); color: var(--cream); }
   .how .hopts button.on { border-color: var(--gold); background: #1f1a16; }
   .how .hopts b { font-size: 1.05rem; letter-spacing: .04em; text-transform: uppercase; } .how .hopts small { grid-column: 1; color: var(--dim); font-size: .82rem; line-height: 1.25; }
-  .how .hopts .tm { grid-row: 1 / span 2; grid-column: 2; align-self: center; text-align: right; font-variant-numeric: tabular-nums; font-weight: 900; font-size: 1.15rem; color: var(--gold); } .how .hopts .tm em { display: block; font-style: normal; font-weight: 700; font-size: .72rem; color: var(--dim); letter-spacing: .04em; }
+  .how .hopts .tm { text-align: right; font-variant-numeric: tabular-nums; font-weight: 900; font-size: 1.05rem; color: var(--gold); } .how .hopts em { text-align: right; font-style: normal; font-weight: 700; font-size: .72rem; color: var(--dim); white-space: nowrap; align-self: center; }
+  .how .hopts b, .how .hopts .tm { align-self: baseline; } .how .hopts button { padding: 8px 12px; }
+  @media (min-width: 900px) { .how .hw { width: min(640px, 100%); } .how .hopts b, .how .hopts small { white-space: nowrap; } .how .hopts button { padding: 12px 16px; } }   /* a desktop: one wide list, every line on one line */
+  @media (min-width: 900px) and (max-height: 780px) { .how h2 { display: none; } .how .hw { gap: 7px; } .how .hopts { gap: 5px; } .how .hopts button { padding: 7px 16px; } .how .hgo .hbk, .how .hgo .hst { padding-top: 10px; padding-bottom: 10px; } }   /* a short window: everything on screen, Start included */
   .how .hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--dim); font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
   .how .segm { display: flex; border: 2px solid var(--line); } .how .segm button { all: unset; cursor: pointer; padding: 6px 12px; font-weight: 900; font-size: .85rem; color: var(--cream); letter-spacing: .06em; } .how .segm button.on { background: var(--gold); color: var(--ink); }
   .how .hgo { display: flex; gap: 10px; justify-content: center; margin-top: 4px; } .how .hgo button { margin: 0; } .how .hgo .hbk { background: none; border-color: var(--line); padding: 14px 22px; font-size: 1rem; }
@@ -386,9 +389,9 @@
   <div class="toast" id="toast" hidden></div>
   <div class="cover" id="cover">
     <div class="how" id="how" hidden><div class="hw">
-      <h2>How do you want to watch?</h2>
+      <h2>Watch</h2>
       <div class="hopts" id="hopts"></div>
-      <div class="hrow"><span>Rumble Replay speed</span><div class="segm" id="hsp"></div></div>
+      <div class="hrow"><span>Speed</span><div class="segm" id="hsp"></div></div>
       <div class="hrow"><span>Overlays</span><div class="segm" id="hvw"></div></div>
       <div class="hgo"><button type="button" class="hbk" id="hback">Back</button><button type="button" class="hst" id="hstart">&#9654; Start</button></div>
     </div></div>
@@ -945,8 +948,8 @@
   // ---- the watch chooser (after Watch): video only, the big plays, the scoring plays or your whole matchup, each with how long the recap will run; the
   // Rumble Replay speed and how much is drawn on them. A first visit starts on scoring plays at 1.5x, clean
   var HOW = { tier: (function () { try { var t = localStorage.getItem('dtf.recap.tier'); if (/^(video|big|scoring|all)$/.test(t || '')) return t; } catch (e) { /* private mode */ } return voOn() ? 'video' : 'scoring'; })(), est: null };
-  var TIERN = [['video', 'Video only', 'Real game clips only. No Rumble Replays.'], ['big', 'Big plays', 'Rumble Replays of the touchdowns, turnovers and 6+ point plays in your matchup, then the week\u2019s top 5.'],
-    ['scoring', 'Scoring plays', 'Every significant scoring play in your matchup, then the week\u2019s top 10.'], ['all', 'My whole matchup', 'Every play in your matchup worth more than 2 points, plus turnovers and big swings, then the top 10.']];
+  var TIERN = [['video', 'Video only', 'Real clips, no replays'], ['big', 'Big plays', 'TDs, turnovers, 6+ pts \u00b7 top 5'],
+    ['scoring', 'Scoring plays', 'Every scoring play \u00b7 top 10'], ['all', 'Whole matchup', 'Every 2+ pt play \u00b7 top 10']];
   function rpGet() { try { var r = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); return { speed: [0.5, 1, 1.5, 2, 4].indexOf(r.speed) >= 0 ? r.speed : 1.5, view: /^(clean|tv|coach)$/.test(r.view || '') ? r.view : r.speed == null ? 'clean' : 'tv' }; } catch (e) { return { speed: 1.5, view: 'clean' }; } }
   function rpSet(o) { var r = rpGet(); for (var k in o) r[k] = o[k]; try { localStorage.setItem('dtf.rp', JSON.stringify(r)); } catch (e) { /* private mode */ } }
   function restSecs() { return raw.filter(function (x) { return x.type !== 'clips' && x.type !== 'matchup'; }).reduce(function (t, x) { return t + (x.dur || 8); }, 0); }
@@ -954,7 +957,7 @@
     var sp = rpGet().speed, vw = rpGet().view;
     $('hopts').innerHTML = TIERN.map(function (o) {
       var e = HOW.est && HOW.est[o[0]], m = e ? Math.round(e.fixed + e.rr / sp) : null;
-      return '<button type="button" data-t="' + o[0] + '" class="' + (HOW.tier === o[0] ? 'on' : '') + '"><b>' + o[1] + '</b><small>' + o[2] + '</small><span class="tm">' + (m == null ? '&hellip;' : fmt(Math.round(m + restSecs()))) + '<em>' + (m == null ? 'estimating' : 'matchup ' + fmt(m) + ' \u00b7 ' + e.n + ' plays') + '</em></span></button>';
+      return '<button type="button" data-t="' + o[0] + '" class="' + (HOW.tier === o[0] ? 'on' : '') + '"><b>' + o[1] + '</b><span class="tm">' + (m == null ? '&hellip;' : fmt(Math.round(m + restSecs()))) + '</span><small>' + o[2] + '</small><em>' + (m == null ? '' : e.n + ' plays') + '</em></button>';
     }).join('');
     $('hsp').innerHTML = [1, 1.5, 2].map(function (v) { return '<button type="button" data-v="' + v + '" class="' + (sp === v ? 'on' : '') + '">' + v + '\u00d7</button>'; }).join('');
     $('hvw').innerHTML = [['clean', 'Clean'], ['tv', 'TV'], ['coach', 'Coach']].map(function (v) { return '<button type="button" data-v="' + v[0] + '" class="' + (vw === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('');

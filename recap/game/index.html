@@ -149,12 +149,12 @@
       LID = String(r[0].league_id); var gid = WK && GAME && ((r[1] || {})[WK] || {})[GAME];
       if (!gid) { picker(r[1] || {}, WK, GAME); throw null; }   // no game, or one without a replay yet: every game that has one, by week
       return Promise.all([get('/data/games/' + gid + '.json'), get(API + '/league/' + LID).catch(function () { return {}; }), get(API + '/league/' + LID + '/rosters').catch(function () { return []; }), get(API + '/league/' + LID + '/users').catch(function () { return []; }),
-        get('/data/players_slim.json').catch(function () { return {}; }), get('/data/skin.json').catch(function () { return {}; }), get('/data/builds.json').catch(function () { return {}; }), get('/data/looks.json').catch(function () { return {}; }), get('/data/tendencies.json').catch(function () { return null; }), get('/managers.json').catch(function () { return { managers: [] }; }), get('/data/advw/' + String(gid).slice(0, 4) + '.json').catch(function () { return {}; })]);
+        get('/data/players_slim.json').catch(function () { return {}; }), get('/data/skin.json').catch(function () { return {}; }), get('/data/builds.json').catch(function () { return {}; }), get('/data/looks.json').catch(function () { return {}; }), get('/data/tendencies.json').catch(function () { return null; }), get('/managers.json').catch(function () { return { managers: [] }; }), get('/data/advw/' + String(gid).slice(0, 4) + '.json').catch(function () { return {}; }), get('/data/former_managers.json').catch(function () { return {}; })]);
     }).then(function (a) {
       G = a[0]; SC = (a[1] || {}).scoring_settings || { pass_yd: .04, pass_td: 4, pass_int: -2, rush_yd: .1, rush_td: 6, rec: 1, rec_yd: .1, rec_td: 6, fum_lost: -2, fgm: 3, xpm: 1 };
       var users = {}; (a[3] || []).forEach(function (u) { users[u.user_id] = u; });
       var mg = {}, mu = {}; ((a[9] || {}).managers || []).forEach(function (m) { mg[m.roster_id] = m.name; if (m.sleeper_user_id) mu[m.sleeper_user_id] = m.name; });
-      (a[2] || []).forEach(function (r) { var nm = mu[r.owner_id] || (YR ? '' : mg[r.roster_id]) || (users[r.owner_id] || {}).display_name || ('Team ' + r.roster_id); (r.players || []).forEach(function (p) { OWN[String(p)] = nm; }); });
+      (a[2] || []).forEach(function (r) { var fm = a[11] || {}, nm = mu[r.owner_id] || (fm.users || {})[r.owner_id] || (YR && ((fm.rosters || {})[YR] || {})[r.roster_id]) || (YR ? '' : mg[r.roster_id]) || (users[r.owner_id] || {}).display_name || ('Team ' + r.roster_id); (r.players || []).forEach(function (p) { OWN[String(p)] = nm; }); });
       var ps = a[4] || {}; Object.keys(ps).forEach(function (k) { var p = ps[k]; if (!p) return; if (p.number != null) PNUM[k] = p.number; if (p.full_name) PN[k] = p.full_name; if (p.position) PPOS[k] = p.position; });
       ADV = (a[10] || {}).p || {};
       PSKIN = a[5] || {}; PBLD = a[6] || {}; LK = a[7] || {};
