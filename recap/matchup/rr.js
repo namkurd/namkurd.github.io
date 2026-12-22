@@ -217,14 +217,8 @@
           g.fillStyle = '#0a0a12d0'; g.fillRect(16, Math.round(8 - 30 * (1 - dr)), W - 32, 30); g.fillStyle = '#ffd23f'; g.fillRect(16, Math.round(8 - 30 * (1 - dr)) + 29, W - 32, 1);
           r.text(g, 'THE ' + (q.n || '1ST') + ' QUARTER', W / 2, Math.round(12 - 30 * (1 - dr)), 2, '#ffffff', true);
           r.text(g, fit(q.name || '', 40), W / 2, Math.round(28 - 30 * (1 - dr)), 1, '#ffd23f', true);
-          games.forEach(function (x, i) {
-            if (u < .45 + i * .22) return; var y = 46 + i * 11, ga = fit(x.g, 11);
-            g.fillStyle = '#0a0a12b0'; g.fillRect(24, y - 2, W - 48, 10);
-            r.text(g, ga, 30, y, 1, x.a.length || x.b.length ? '#ffffff' : '#8a90b0');
-            var xa = 104; x.a.slice(0, 2).forEach(function (n) { n = fit(n, 11); g.fillStyle = opt.a.col || '#4fc3f7'; g.fillRect(xa, y, 2, 6); r.text(g, n, xa + 4, y, 1, '#dfe7ff'); xa += n.length * 6 + 10; });
-            x.b.slice(0, 2).forEach(function (n) { n = fit(n, 11); g.fillStyle = opt.b.col || '#ff8a65'; g.fillRect(xa, y, 2, 6); r.text(g, n, xa + 4, y, 1, '#dfe7ff'); xa += n.length * 6 + 10; });
-          });
-          if ((q.more || 0) > 0 && u > .45 + games.length * .22) r.text(g, '+ ' + q.more + ' MORE GAME' + (q.more > 1 ? 'S' : ''), W / 2, 46 + games.length * 11 + 1, 1, '#9fd0ff', true);
+          var MN = q.men;   // whose men play this quarter, one column per manager (the NFL games only matter as the window's name)
+          if (MN && r._men) { r._men(g, W / 4 + 2, 44, 124, MN.a, opt.a.col, opt.a.name, u - .25, 1); r._men(g, W * 3 / 4 - 2, 44, 124, MN.b, opt.b.col, opt.b.name, u - .25, 1); g.fillStyle = '#ffffff22'; g.fillRect(W / 2, 46, 1, 96); r.text(g, 'VS', W / 2, 46, 1, '#ffd23f', true); }
         }
         raf = requestAnimationFrame(draw);
       }
