@@ -17,6 +17,10 @@
     '.rr-ch{display:flex;flex-direction:column;gap:8px;width:min(96vw,520px)}.rr-ch .rr-b{justify-content:space-between;gap:12px;width:100%}.rr-ch .rr-b.sk{border-color:#ffffff44;min-height:36px}' +
     '.rr-b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;background:#11152b;border:3px solid #ffd23f;box-shadow:inset -3px -3px 0 #0006,0 0 0 2px #000;color:#fff;cursor:pointer;text-decoration:none}' +
     '.rr-b:hover,.rr-b:focus-visible{background:#1d2450;outline:none}.rr-b canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;max-width:100%;height:auto;min-width:0}.rr-b{min-width:0;max-width:100%;box-sizing:border-box}';
+  CSS += '.rr-scr{position:relative;line-height:0}.rr-ov .rr-ch.rr-on{position:absolute;left:3px;right:3px;bottom:3px;width:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;background:linear-gradient(#05060c00,#05060cd9 30%);line-height:1.15}' +
+    '.rr-ov .rr-ch.rr-on .rr-b{min-height:0;padding:7px 10px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;background:#0b0f2ae6;border:2px solid #ffd23f;border-radius:4px;font:800 clamp(11px,1.7vw,17px)/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#ffd23f;letter-spacing:.04em;text-transform:uppercase;text-align:left;cursor:pointer}' +
+    '.rr-ov .rr-ch.rr-on .rr-b small{font:600 clamp(9px,1.2vw,13px)/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#9fd0ff;letter-spacing:.03em}' +
+    '.rr-ov .rr-ch.rr-on .rr-b:hover,.rr-ov .rr-ch.rr-on .rr-b:focus-visible{background:#ffd23f;color:#0b0f2a;outline:none}.rr-ov .rr-ch.rr-on .rr-b:hover small,.rr-ov .rr-ch.rr-on .rr-b:focus-visible small{color:#0b0f2a}';   // the Fantasy Bowl lengths, on the screen itself, in clean type
   CSS += '@media (min-width:900px) and (min-height:600px){.rr-ch{width:min(92vw,760px)}.rr-b{min-height:56px;padding:10px 20px}.rr-b canvas{zoom:1.5}.rr-ov{gap:16px}}';   // a desktop: bigger buttons and labels
   // a phone: once a replay is picked, go full screen and turn the picture sideways where the browser allows it (Android); iPhone Safari allows neither, so there you turn the phone
   function landscape() {
@@ -137,10 +141,10 @@
           r.text(g, bn, Math.round(W / 2 + 18 + 80 * (1 - slide)), 76, 2, '#ffffff');
           g.fillStyle = opt.b.col || '#ff8a65'; g.fillRect(Math.round(W / 2 + 18 + bn.length * 12 + 2 + 80 * (1 - slide)), 75, 3, 14);
         }
-        if (opt.line) r.text(g, fit(opt.line, 42), W / 2, 98, 1, '#ffffff', true);
+        if (opt.line && !opt.onScreen) r.text(g, fit(opt.line, 42), W / 2, 98, 1, '#ffffff', true);   // (on-screen choices: the opening says it)
       }
       parade(g, t, cs);
-      if (t > 1.1 && Math.floor(t * 2.2) % 2) r.text(g, ch ? 'PICK YOUR PLAYS' : 'TAP TO START', W / 2, 104 + 2, 1, '#ffd23f', true);
+      if (t > 1.1 && Math.floor(t * 2.2) % 2 && !opt.onScreen) r.text(g, ch ? 'PICK YOUR PLAYS' : 'TAP TO START', W / 2, 104 + 2, 1, '#ffd23f', true);
       raf = requestAnimationFrame(draw);
     }
     raf = requestAnimationFrame(draw);
@@ -149,12 +153,19 @@
       var kd = function (e) {
         if (e.key === 'Escape') { e.preventDefault(); done(null); return; }
         if (!ch && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); done(true); return; }
-        if (ch && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { var all = [].slice.call(o.ov.querySelectorAll('.rr-b')), i = all.indexOf(document.activeElement); e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus(); }
+        if (ch && /^Arrow(Down|Up|Left|Right)$/.test(e.key)) { var all = [].slice.call(o.ov.querySelectorAll('.rr-b')), i = all.indexOf(document.activeElement), st = opt.onScreen && /Down|Up/.test(e.key) ? 2 : 1; e.preventDefault(); all[(i + (/Down|Right/.test(e.key) ? st : -st) + all.length * 2) % all.length].focus(); }
       };
       document.addEventListener('keydown', kd);
       if (!ch) { o.ov.addEventListener('click', function () { done(true); }); setTimeout(function () { done(true); }, opt.hold || 5200); return; }
       // the choices sit under the card: what to watch is the last thing asked before the kickoff
       var box = document.createElement('div'); box.className = 'rr-ch';
+      if (opt.onScreen) {   // on the screen itself, in clean type; a tap anywhere else on the picture picks nothing
+        box.classList.add('rr-on'); var scr = document.createElement('div'); scr.className = 'rr-scr'; o.ov.insertBefore(scr, o.cv); scr.appendChild(o.cv); scr.appendChild(box);
+        ch.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'rr-b'; b.textContent = c.label; if (c.sub) { var sm = document.createElement('small'); sm.textContent = c.sub; b.appendChild(sm); } if (c.aria) b.setAttribute('aria-label', c.aria); b.addEventListener('click', function () { done(c.value); }); box.appendChild(b); });
+        o.ov.style.setProperty('--rr-room', '40px');
+        setTimeout(function () { var f = box.querySelector('.rr-b'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }, 300);
+        return;
+      }
       ch.forEach(function (c) {
         var b = btn({ label: c.label, fn: function () { done(c.value); }, col: c.skip ? '#b8bdd6' : '#ffd23f' }); if (c.skip) b.classList.add('sk');
         if (c.sub) b.appendChild(label(c.sub, 1, '#9fd0ff')); if (c.aria) b.setAttribute('aria-label', c.aria); box.appendChild(b);
@@ -165,6 +176,49 @@
     });
   }
 
+  // the Fantasy Bowl's opening: the matchup, then the first quarter and the real games it is made of. A tap or a key skips it.
+  function intro(opt) {
+    opt = opt || {}; var r = R(); if (!r || !r.text) return Promise.resolve();
+    var o = overlay(), g = o.g, t0 = performance.now(), live = true, raf = 0, q = opt.q || {}, games = (q.games || []).slice(0, 6), hold = opt.hold || 6.2;
+    o.ov.setAttribute('aria-label', 'The Fantasy Bowl. ' + (opt.a || {}).name + ' against ' + (opt.b || {}).name + '. ' + (q.n || '1st') + ' quarter: ' + (q.name || '') + '. ' + games.map(function (x) { return x.g; }).join(', '));
+    var hA = opt.a && opt.a.team && r._helmet ? r._helmet(opt.a.team) : null, hB = opt.b && opt.b.team && r._helmet ? r._helmet(opt.b.team) : null, T2 = 2.3;
+    return new Promise(function (res) {
+      var done = function () { if (!live) return; live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); close(o, res); };
+      var kd = function (e) { if (/^(Enter| |Escape)$/.test(e.key)) { e.preventDefault(); done(); } };
+      function draw(now) {
+        if (!live) return; var t = (now - t0) / 1000; if (t > hold) return done(); g.imageSmoothingEnabled = false; stage(g, t);
+        if (t < T2) {   // the matchup
+          var sl = Math.min(1, t / .45), an = fit(opt.a.name, 10), bn = fit(opt.b.name, 10);
+          r.text(g, fit(opt.kicker || 'THE FANTASY BOWL', 40), W / 2, 14, 1, '#9fd0ff', true);
+          if (hA) g.drawImage(hA, Math.round(14 - 70 * (1 - sl)), 50, Math.round(hA.width * .8), Math.round(hA.height * .8));
+          if (hB) { g.save(); g.translate(Math.round(W - 14 + 70 * (1 - sl)), 50); g.scale(-1, 1); g.drawImage(hB, 0, 0, Math.round(hB.width * .8), Math.round(hB.height * .8)); g.restore(); }
+          g.fillStyle = opt.a.col || '#4fc3f7'; g.fillRect(W / 2 - 14 - an.length * 12 - 6 - Math.round(90 * (1 - sl)), 27, 3, 14);
+          r.text(g, an, W / 2 - 14 - an.length * 12 - Math.round(90 * (1 - sl)), 28, 2, '#ffffff');
+          g.fillStyle = opt.b.col || '#ff8a65'; g.fillRect(W / 2 + 14 + bn.length * 12 + 2 + Math.round(90 * (1 - sl)), 27, 3, 14);
+          r.text(g, bn, W / 2 + 14 + Math.round(90 * (1 - sl)), 28, 2, '#ffffff');
+          r.text(g, 'VS', W / 2, 31, 1, '#ffd23f', true);
+          if (t > .6) { r.text(g, '0.0', W / 2 - 40, 58, 2, opt.a.col || '#ffffff', true); r.text(g, '-', W / 2, 60, 1, '#b8bdd6', true); r.text(g, '0.0', W / 2 + 40, 58, 2, opt.b.col || '#ffffff', true); }
+          if (opt.line && t > .9) r.text(g, fit(opt.line, 42), W / 2, 84, 1, '#ffffff', true);
+          if (t > 1.3 && Math.floor(t * 4) % 2) r.text(g, 'KICKOFF', W / 2, 97, 2, '#ffd23f', true);
+        } else {   // the first quarter: which real games make it up, and whose men play in them
+          var u = t - T2, dr = Math.min(1, u / .3);
+          g.fillStyle = '#0a0a12d0'; g.fillRect(16, Math.round(8 - 30 * (1 - dr)), W - 32, 30); g.fillStyle = '#ffd23f'; g.fillRect(16, Math.round(8 - 30 * (1 - dr)) + 29, W - 32, 1);
+          r.text(g, 'THE ' + (q.n || '1ST') + ' QUARTER', W / 2, Math.round(12 - 30 * (1 - dr)), 2, '#ffffff', true);
+          r.text(g, fit(q.name || '', 40), W / 2, Math.round(28 - 30 * (1 - dr)), 1, '#ffd23f', true);
+          games.forEach(function (x, i) {
+            if (u < .45 + i * .22) return; var y = 46 + i * 11, ga = fit(x.g, 11);
+            g.fillStyle = '#0a0a12b0'; g.fillRect(24, y - 2, W - 48, 10);
+            r.text(g, ga, 30, y, 1, x.a.length || x.b.length ? '#ffffff' : '#8a90b0');
+            var xa = 104; x.a.slice(0, 2).forEach(function (n) { n = fit(n, 11); g.fillStyle = opt.a.col || '#4fc3f7'; g.fillRect(xa, y, 2, 6); r.text(g, n, xa + 4, y, 1, '#dfe7ff'); xa += n.length * 6 + 10; });
+            x.b.slice(0, 2).forEach(function (n) { n = fit(n, 11); g.fillStyle = opt.b.col || '#ff8a65'; g.fillRect(xa, y, 2, 6); r.text(g, n, xa + 4, y, 1, '#dfe7ff'); xa += n.length * 6 + 10; });
+          });
+          if ((q.more || 0) > 0 && u > .45 + games.length * .22) r.text(g, '+ ' + q.more + ' MORE GAME' + (q.more > 1 ? 'S' : ''), W / 2, 46 + games.length * 11 + 1, 1, '#9fd0ff', true);
+        }
+        raf = requestAnimationFrame(draw);
+      }
+      raf = requestAnimationFrame(draw); document.addEventListener('keydown', kd); o.ov.addEventListener('click', done);
+    });
+  }
   function summary(opt) {
     opt = opt || {}; var r = R(); if (!r || !r.text) return;
     var o = overlay(), g = o.g, kit = kitOf(opt.hero), t0 = performance.now(), live = true, raf = 0, rows = opt.rows || [], lines = (opt.lines || []).slice(0, 4);
@@ -212,5 +266,5 @@
     out.sort(function (x, y) { return (y.final ? 1 : 0) - (x.final ? 1 : 0) || x.id - y.id; });
     return out;
   }
-  window.DTFRR = { finals: finals, parade: parade, cast: cast, real: real, title: title, summary: summary, label: label, button: btn, stage: stage, kit: kitOf, hero: GIBBS, W: W, H: H, fit: fit };
+  window.DTFRR = { finals: finals, parade: parade, cast: cast, real: real, title: title, intro: intro, summary: summary, label: label, button: btn, stage: stage, kit: kitOf, hero: GIBBS, W: W, H: H, fit: fit };
 })();

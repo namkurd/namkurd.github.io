@@ -528,6 +528,14 @@
     var h = +o.hour % 24; if (o.weekday === 'Sun') return h < 12 ? 1 : h < 15 ? 2 : h < 19 ? 3 : 4;
     return /Mon|Tue/.test(o.weekday) ? 4 : 1;
   }
+  var fbIntroQ = 0;   // the quarter the opening already announced: its first play does not announce it again
+  function fbIntroGames(q) {   // the real games that make up a quarter: those with either manager's starters first, with their men
+    var men = function (T, gm) { return (T.st || []).filter(function (sid) { return gameOf(sid).game === gm; }).map(function (sid) { return isDef(sid) ? sid + ' D' : fbShort0(sid).replace(/\s+(JR\.?|SR\.?|II|III|IV)$/, ''); }); };
+    var L = Object.keys((TL && TL.g) || {}).filter(function (gm) { return fbQuarter(gm) === q; }).map(function (gm) { return { g: gm.replace('@', ' @ '), a: men(A, gm), b: men(B, gm), ko: TL.g[gm].ko || 0 }; })
+      .sort(function (x, y) { return (y.a.length + y.b.length > 0) - (x.a.length + x.b.length > 0) || x.ko - y.ko; });
+    var withMen = L.filter(function (x) { return x.a.length || x.b.length; }), shown = (withMen.length ? withMen : L).slice(0, 6);
+    return { n: ['', '1ST', '2ND', '3RD', '4TH'][q] || '1ST', name: fbWindow(q), games: shown, more: L.length - shown.length };
+  }
   function fbWindow(q) {   // what a quarter of the Fantasy Bowl is in real life: the window of games it covers
     var days = {}; Object.keys((TL && TL.g) || {}).forEach(function (gm) { if (fbQuarter(gm) !== q) return; var o = {}; try { new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).formatToParts(new Date(TL.t0 + TL.g[gm].ko * 1000)).forEach(function (x) { o[x.type] = x.value; }); } catch (e) { /* none */ } if (o.weekday) days[o.weekday] = 1; });
     if (q === 2) return 'THE 1 PM WINDOW'; if (q === 3) return 'THE 4 PM WINDOW';
@@ -625,7 +633,7 @@
       hud.fk = { o: o.code, d: d.code }; hud.fkDef = ((m.fb.off === 'A' ? B : A).st || []).filter(isDef)[0] || ''; hud.fkn = { o: o.ab, d: d.ab }; hud.fkh = ta.code; hud.fkhn = ta.ab;   // the left-hand team is at home: his field
       hud.fb = { a: [ta.ab, ta.col], b: [tb.ab, tb.col], s0: m.fb.s0, s1: m.fb.s1, q: 'Q' + m.fb.q, c: m.fb.c || '', poss: o.ab }; hud.otf = fbOnField(m);
       var used = {}; [hud.ids && hud.ids.main, hud.ids && hud.ids.mate, hud.real && hud.real.qb, hud.real && hud.real.rc && hud.real.rc[0]].forEach(function (x) { if (x) used[x] = 1; });
-      var who2 = fbWho; if (m.fb.inj) hud.inj = m.fb.inj; if (m.fb.q !== m.fb.pq) hud.fbq = { q: m.fb.q, name: fbWindow(m.fb.q) };   // the first play of a quarter says so
+      var who2 = fbWho; if (m.fb.inj) hud.inj = m.fb.inj; if (m.fb.q !== m.fb.pq && !(!m.fb.pq && fbIntroQ === m.fb.q)) hud.fbq = { q: m.fb.q, name: fbWindow(m.fb.q) };   // the first play of a quarter says so
       var pm = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
       if (pm) hud.mood = { happy: (pm.pts >= 0 ? pm.side : pm.side === 'A' ? 'B' : 'A').toLowerCase(), big: /TD|touchdown|interception|fumble|safety|sack/i.test(pm.label || '') || Math.abs(pm.pts) >= 4 };   // which bench cheers, and whether the other one hangs its head
       var sideOf = function (T, tt) { var st = {}, ir = ((rosters[T.rid] || {}).reserve || []); (T.st || []).forEach(function (x) { st[x] = 1; }); return { code: tt.code,
@@ -722,9 +730,13 @@
     mode = keep; build();
     var sub = function (m) { return est[m][0] + ' PLAYS \u00b7 ABOUT ' + est[m][1] + (m === 'fbq' ? ' SEC' : ' MIN'); };
     var fbOnly = true;   // a fantasy matchup is the Fantasy Bowl now, at whatever length
-    DTFRR.title({ kicker: (YR ? YR + ' \u00b7 ' : '') + 'WEEK ' + week + ' \u00b7 ' + (curMuFinal() ? 'THE CHAMPIONSHIP BOWL' : 'THE FANTASY BOWL'), a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: fbOnly ? 'THE MATCHUP AS ONE GAME - NO SPOILERS' : "PLUS THE LEAGUE'S TOP 10 - NO SPOILERS",
+    DTFRR.title({ onScreen: fbOnly, kicker: (YR ? YR + ' \u00b7 ' : '') + 'WEEK ' + week + ' \u00b7 ' + (curMuFinal() ? 'THE CHAMPIONSHIP BOWL' : 'THE FANTASY BOWL'), a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: fbOnly ? 'THE MATCHUP AS ONE GAME - NO SPOILERS' : "PLUS THE LEAGUE'S TOP 10 - NO SPOILERS",
       choices: fbOnly ? [['fbq', 'THE 45-SECOND CUT'], ['fb3', 'THE 3-MINUTE CUT'], ['fb', 'THE FULL GAME'], ['fba', 'EVERY PLAY']].map(function (c) { return { label: c[1], sub: sub(c[0]), value: c[0], aria: 'The Fantasy Bowl, ' + c[1].toLowerCase() + ', ' + sub(c[0]) }; }) : [{ label: 'THE 45-SECOND CUT', sub: sub('quick'), value: 'quick', aria: 'The 45-second cut, ' + sub('quick') }, { label: 'THE 3-MINUTE CUT', sub: sub('q3'), value: 'q3', aria: 'The 3-minute cut, ' + sub('q3') }, { label: 'THE FANTASY BOWL', sub: sub('fb'), value: 'fb', aria: 'The Fantasy Bowl, your matchup as one game, ' + sub('fb') }, { label: 'BIG PLAYS', sub: sub('big'), value: 'big', aria: 'Big plays, ' + sub('big') }, { label: 'EVERY SCORING PLAY', sub: sub('all'), value: 'all', aria: 'Every scoring play, ' + sub('all') }] })
-      .then(function (v) { if (!v) { location.href = '/replay/'; return; } mode = v; choose(mid); begin(); });
+      .then(function (v) { if (!v) { location.href = '/replay/'; return; } mode = v; choose(mid);
+        if (!isFB() || !seq.length || !seq[0].m.fb || !DTFRR.intro) return begin();
+        var cs2 = getComputedStyle(document.documentElement), q1 = seq[0].m.fb.q; fbIntroQ = q1;
+        DTFRR.intro({ kicker: (curMuFinal() ? 'THE CHAMPIONSHIP BOWL' : 'THE FANTASY BOWL') + ' \u00b7 WEEK ' + week, a: { name: A.name, col: cs2.getPropertyValue('--a').trim(), team: fbTeam('A').code }, b: { name: B.name, col: cs2.getPropertyValue('--b').trim(), team: fbTeam('B').code },
+          line: (A.st || []).length ? 'FOUR QUARTERS - ONE PER WINDOW OF GAMES' : '', q: fbIntroGames(q1) }).then(begin); });
   }
   function recOf(t) { var st = ((rosters[t.rid] || {}).settings) || {}; return '<span class="hm-k">H2H </span>' + (st.wins || 0) + '-' + (st.losses || 0); }
   var lastWp = 50;
