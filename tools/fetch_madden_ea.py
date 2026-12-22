@@ -7,6 +7,7 @@ Writes:
   data/madden_ea.json      the snapshot: every player's card (name, team, position, number, overall, archetype, abilities, every rating)
   data/ratings_madden.json the skill players' cards, matched to Sleeper ids, in the keys build_ratings.py merges (as tools/import_madden.py did
                            from the workbook): spd acc agi cod btk trk stf juk spn str jmp car awr srr mrr drr ovr arch rs ab
+  data/def_players.json    every defense's players, best first by group (dl lb db sf): number, overall, speed, acceleration, agility, pursuit, tackle, hit power, height, weight
   data/team_ratings.json   each team's units for the replay engine: rush (its best four pass rushers' moves and block shedding), cov (its
                            best five cover men), pblk (its five best pass blockers), qbawr (its starter's awareness); rushP covP pblkP place each unit in the league, 0 the worst to 1 the best
 EA updates the site through the season; run this again to pick the new ratings up."""
@@ -35,6 +36,8 @@ def page(n):
 
 
 def main():
+    if '--snapshot' in sys.argv:   # rebuild the derived files from the saved snapshot, no fetch
+        snap = json.load(open(os.path.join(HUB, 'data', 'madden_ea.json')))['players']; derive(snap); return
     first = page(1); items = list(first['items']); pages = (first.get('totalItems', 0) + 99) // 100
     for n in range(2, pages + 1): items += page(n)['items']; time.sleep(0.4)
     snap = []
@@ -46,6 +49,10 @@ def main():
                      'ab': [a.get('label') for a in (it.get('playerAbilities') or []) if a.get('label')] or None, 'st': st})
     json.dump({'source': 'www.ea.com/games/madden-nfl/ratings', 'fetched': time.strftime('%Y-%m-%d'), 'players': snap}, open(os.path.join(HUB, 'data', 'madden_ea.json'), 'w'), separators=(',', ':'))
     print('EA ratings: %d players' % len(snap))
+    derive(snap)
+
+
+def derive(snap):
 
     # the skill players, matched to Sleeper ids (by name and position; the jersey number or team when a name is shared)
     req = urllib.request.Request('https://api.sleeper.app/v1/players/nfl', headers={'User-Agent': 'rumble-hub', 'Accept-Encoding': 'identity'})
@@ -80,7 +87,7 @@ def main():
     teams = {}
     for t, ps in tm.items():
         st = lambda q, k: q['st'].get(k) or 0
-        rush = sorted([max(st(q, 'powerMoves'), st(q, 'finesseMoves')) * .6 + st(q, 'blockShedding') * .4 for q in ps if q['pos'] in ('LEDGE', 'REDGE', 'DT', 'LE', 'RE', 'SAM', 'WILL')], reverse=True)[:4]
+        rush = sorted([max(st(q, 'powerMoves'), st(q, 'finesseMoves')) * .6 + st(q, 'blockShedding') * .4 for q in ps if q['pos'] in ('LEDG', 'REDG', 'LEDGE', 'REDGE', 'DT', 'LE', 'RE', 'SAM', 'WILL')], reverse=True)[:4]
         cov = sorted([max(st(q, 'manCoverage'), st(q, 'zoneCoverage')) for q in ps if q['pos'] in ('CB', 'FS', 'SS')], reverse=True)[:5]
         pblk = sorted([st(q, 'passBlock') for q in ps if q['pos'] in ('LT', 'LG', 'C', 'RG', 'RT')], reverse=True)[:5]
         qb = sorted([q for q in ps if q['pos'] == 'QB'], key=lambda q: -(q['ovr'] or 0))[:1]
@@ -90,6 +97,17 @@ def main():
         for v in teams.values(): v[k + 'P'] = round(vs.index(v[k]) / max(1, len(vs) - 1), 2) if v[k] is not None else None
     json.dump(teams, open(os.path.join(HUB, 'data', 'team_ratings.json'), 'w'), separators=(',', ':'), sort_keys=True)
     print('team units: %d teams' % len(teams))
+
+    # each defense, best first by position group, for the replays: the men who line up, with their number, build and the ratings that move them
+    GRP = {'DT': 'dl', 'LEDG': 'dl', 'REDG': 'dl', 'LE': 'dl', 'RE': 'dl', 'MIKE': 'lb', 'WILL': 'lb', 'SAM': 'lb', 'MLB': 'lb', 'LOLB': 'lb', 'ROLB': 'lb', 'CB': 'db', 'FS': 'sf', 'SS': 'sf'}
+    dp = {}
+    for p in sorted(snap, key=lambda q: -(q['ovr'] or 0)):
+        g = GRP.get(p['pos'])
+        if not g or p['team'] not in TEAMS.values(): continue
+        st = p['st']
+        dp.setdefault(p['team'], []).append([((p['fn'] or '')[:1] + '.' + (p['ln'] or '')), g, p['no'], p['ovr'], st.get('speed'), st.get('acceleration'), st.get('agility'), st.get('pursuit'), st.get('tackle'), st.get('hitPower'), p['ht'], p['wt'], (p['fn'] or '') + ' ' + (p['ln'] or '')])
+    json.dump({'k': ['n', 'g', 'no', 'ovr', 'spd', 'acc', 'agi', 'pur', 'tak', 'hit', 'ht', 'wt', 'full'], 't': dp}, open(os.path.join(HUB, 'data', 'def_players.json'), 'w'), separators=(',', ':'))
+    print('defenders: %d teams' % len(dp))
 
 
 if __name__ == '__main__':

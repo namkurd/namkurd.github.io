@@ -25,7 +25,7 @@
   .sb .mid { text-align: center; font-size: .75rem; color: var(--dim); line-height: 1.25; letter-spacing: .04em; }
   .sb .mid strong { display: block; color: var(--cream); font-size: .9rem; }
   .vid { position: relative; aspect-ratio: 16 / 9; background: #000; border: 3px solid var(--gold); box-shadow: 0 8px 22px #0009; overflow: hidden; }
-  .vid canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .vid canvas:not(.pxl) { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
   @media (max-width: 560px) { .vid { margin: 0 -12px; border-left: 0; border-right: 0; } }   /* a phone: the field runs edge to edge, every pixel of width counts */
   .vid .held { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #000a; font-weight: 900; font-size: 1.3rem; color: var(--gold); letter-spacing: .12em; }
   .vid.paused .held { display: flex; }
@@ -43,7 +43,7 @@
   /* full screen (the real thing where the browser allows it, a fixed layer where it does not): the picture alone, landscape, with the controls floating over it */
   .vid.fsm { aspect-ratio: auto; width: 100vw; height: 100vh; height: 100dvh; border: 0; margin: 0; box-shadow: none; background: #000; }
   .vid.fsm.fb { position: fixed; inset: 0; z-index: 100; }
-  .vid.fsm canvas { inset: auto; left: 50%; top: 50%; width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); transform: translate(-50%, -50%); }
+  .vid.fsm canvas:not(.pxl) { inset: auto; left: 50%; top: 50%; width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); transform: translate(-50%, -50%); }
   .vid.fsm .ctl { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 18px 10px 10px; background: linear-gradient(transparent, #000d); transition: opacity .25s; }
   .vid.fsm .ctl .xfs { display: inline-block; } .vid.fsm .ctl .fsb { display: none; }
   .vid.fsm.idle .ctl { opacity: 0; pointer-events: none; } .vid.fsm.idle { cursor: none; }

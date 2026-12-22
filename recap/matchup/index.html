@@ -183,6 +183,19 @@
   .cover .st { text-align: center; color: var(--cream); font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; }
   .cover .go, .end .go { align-self: center; padding: 14px 38px; border: 3px solid var(--gold); background: var(--red); color: #fff; font-weight: 900; font-size: 1.3rem; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
   .cover .go:disabled { opacity: .55; cursor: default; background: var(--ink); color: var(--gold); }
+  /* the play bar: one dot per play, like an old scorebug's possession lights. The one on now glows, the ones played take the scorer's colour,
+     the league's top 10 sit after a gap as squares. Hover or focus says what the play is; a tap jumps straight to it. */
+  .pbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 10px; z-index: 21; display: flex; align-items: center; gap: 3px; box-sizing: border-box; max-width: calc(100% - 24px); padding: 6px 10px; border-radius: 999px; background: #05070fcc; box-shadow: 0 2px 10px #0008; transition: opacity .25s; }
+  .pbar .pd { flex: 1 1 12px; min-width: 3px; max-width: 12px; height: 10px; padding: 0; border: 0; border-radius: 6px; background: #ffffff38; cursor: pointer; transition: transform .12s, background .2s; }
+  .pbar .pd.a.done { background: var(--a); } .pbar .pd.b.done { background: var(--b); } .pbar .pd.l.done { background: #f0914a; }
+  .pbar .pd.t { border-radius: 2px; height: 8px; } .pbar .gap { flex: 0 0 8px; height: 10px; border-left: 1px solid #ffffff40; margin-left: 4px; }
+  .pbar .pd.on { background: #ffd23f; transform: scale(1.45); box-shadow: 0 0 8px #ffd23fcc; }
+  .pbar .pd:hover, .pbar .pd:focus-visible { transform: scale(1.5); outline: none; background: #fff; }
+  .ptip { position: absolute; z-index: 22; bottom: 36px; transform: translateX(-50%); max-width: min(320px, 86vw); padding: 7px 10px; border-radius: 8px; background: #05070ff0; border: 1px solid #ffffff2a; color: #fff; font: 700 12px/1.35 var(--dtf-font, system-ui); box-shadow: 0 6px 18px #000a; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ptip b { color: #ffd23f; font-weight: 800; } .ptip small { display: block; color: #c8d0f0; font-weight: 600; }
+  html.rrm .pbar { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 62px); } html.rrm .ptip { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 90px); }
+  html.rrm.idle .pbar { opacity: .5; } html.rrm.idle .ptip { display: none; }
+  @media (min-width: 760px) { html.rrm .pbar { top: calc(env(safe-area-inset-top) + 8px); bottom: auto; left: 12px; transform: none; max-width: calc(100% - 430px); } html.rrm .ptip { top: calc(env(safe-area-inset-top) + 36px); bottom: auto; } }
   html.rrm #cover { display: none; }
   /* Rum Bowl Replay: the same full-screen player as the NFL game replay. The pixel screen is the whole page; the fantasy score and win chance are drawn inside it */
   html.rrm, html.rrm body { background: #000; overflow: hidden; }
@@ -190,10 +203,19 @@
   html.rrm .board, html.rrm .worm, html.rrm #cards, html.rrm .meanwhile, html.rrm .top .ttl, html.rrm .top #clock, html.rrm .sheet { display: none !important; }
   html.rrm .seg { position: absolute; inset: 0; padding: 0; display: block; }
   html.rrm .vid, html.rrm .vid.on { display: block; position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; aspect-ratio: auto; border: 0 !important; box-shadow: none; background: #000; }
-  html.rrm .vid canvas { inset: auto !important; left: 50% !important; top: 50% !important; width: min(100vw, 177.78dvh) !important; height: min(56.25vw, 100dvh) !important; transform: translate(-50%, -50%); }
+  html.rrm .vid canvas:not(.pxl) { inset: auto !important; left: 50% !important; top: 50% !important; width: min(100vw, 177.78dvh) !important; height: min(56.25vw, 100dvh) !important; transform: translate(-50%, -50%); }
   html.rrm .top { position: fixed; left: 10px; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 20; padding: 0; border: 0; background: none; transition: opacity .25s; }
   html.rrm .top #back { background: #000000b8; color: #ffffffcc; padding: 6px 10px; font-size: .72rem; letter-spacing: .08em; border: 0; }
   html.rrm .ctl { position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; margin: 0; padding: 26px 12px calc(env(safe-area-inset-bottom) + 10px); justify-content: flex-end; border: 0; background: linear-gradient(transparent, #000d); transition: opacity .25s; }
+  /* in Rum Bowl Replay the controls are part of the game screen: pixel icons and the game's pixel font on hard-edged navy plates */
+  html.rrm .ctl button { width: auto; height: auto; min-width: 44px; min-height: 40px; padding: 8px 12px; border-radius: 0; background: #0b0f2a; border: 2px solid #000; color: #c8d0f0; box-shadow: inset 2px 2px 0 #ffffff1f, inset -2px -2px 0 #00000066, 3px 3px 0 #000; display: inline-flex; align-items: center; justify-content: center; }
+  html.rrm .ctl button:hover, html.rrm .ctl button:focus-visible { background: #1a2150; outline: none; } html.rrm .ctl button:active { transform: translate(2px, 2px); box-shadow: inset 2px 2px 0 #ffffff1f, 1px 1px 0 #000; }
+  html.rrm .ctl button.p { background: #ffd23f; } html.rrm .ctl button.p:hover { background: #ffe27a; }
+  html.rrm .top #back { border-radius: 0; background: #0b0f2a; border: 2px solid #000; box-shadow: inset 2px 2px 0 #ffffff1f, 3px 3px 0 #000; padding: 7px 10px; display: inline-flex; }
+  html.rrm .pbar { border-radius: 0; background: #0b0f2ae6; border: 2px solid #000; box-shadow: inset 2px 2px 0 #ffffff1f, 3px 3px 0 #000; padding: 6px 8px; }
+  html.rrm .pbar .pd { border-radius: 0; height: 8px; box-shadow: 1px 1px 0 #000; } html.rrm .pbar .pd.on { box-shadow: 0 0 0 2px #000, 0 0 10px #ffd23f; }
+  html.rrm .ptip { border-radius: 0; background: #0b0f2af2; border: 2px solid #000; box-shadow: inset 2px 2px 0 #ffffff1f, 3px 3px 0 #000; padding: 7px 9px; white-space: normal; }
+  html.rrm .ptip canvas { margin: 1px 0; } html.rrm .ptip { max-width: min(480px, 94vw); }
   html.rrm.idle .ctl, html.rrm.idle .top { opacity: 0; pointer-events: none; } html.rrm.idle { cursor: none; }   /* opened from Rum Bowl Replay: the title card asks instead */
   .modes { display: flex; justify-content: center; gap: 0; }
   .modes button { background: var(--ink); color: var(--cream); border: 2px solid var(--gold); padding: 6px 14px; font-size: 1rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
@@ -316,6 +338,7 @@
     <div class="meanwhile" id="mw"></div>
   </div>
   <div class="worm" id="worm" aria-label="Score margin through the week; tap to jump"><svg viewBox="0 0 1000 100" preserveAspectRatio="none"><line class="z" x1="0" x2="1000" y1="50" y2="50"/><path class="ln" id="wl"/><line class="cur" id="wc" y1="0" y2="100"/></svg><span class="lab A" id="wa"></span><span class="lab B" id="wb"></span><div id="dots"></div></div>
+  <div class="pbar" id="pbar" role="group" aria-label="Plays" hidden></div><div class="ptip" id="ptip" hidden></div>
   <div class="ctl">
     <button id="prev" aria-label="Previous play"><svg viewBox="0 0 24 24"><path d="M17 4v16L6 12z"/></svg></button>
     <button id="pp" class="p" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg></button>
@@ -505,11 +528,12 @@
       } else { m.who = who; m.n = m.plays.length === 1 ? 1 : -1; merged.push(m); }
     });
     seq = merged.map(function (m) { m.group = m.n > 1; m.uid = 'm' + m.sec + ':' + m.who; return { m: m, dur: m.clips.length ? CLIPMAX : cardDur(m) }; });
-    if (mode === 'quick') {   // the 45-second cut: the plays that mattered most, in game order, until it runs about 45 seconds (35 to 55)
+    if (mode === 'quick' || mode === 'q3') {   // the 45-second cut (35 to 55) or the 3-minute cut (2:45 to 3:20): the plays that mattered most, in game order, until it runs that long
+      var goal = mode === 'q3' ? [170, 200] : [40, 55];
       var spd = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5, worth = function (m) { return m.plays.reduce(function (a, p) { return Math.max(a, Math.abs(p.pts) + (/\bTD\b|touchdown/i.test(p.label) ? 6 : 0) + (/interception|fumble|safety|blocked/i.test(p.label) ? 8 : 0)); }, 0); };
       var secsOf = function (x) { return rrSecs(x, spd); };
       var tot = 0, keepQ = [];
-      seq.slice().sort(function (x, y) { return worth(y.m) - worth(x.m); }).forEach(function (x) { if (tot >= 40) return; var d = secsOf(x); if (!d || tot + d > 55 && keepQ.length) return; keepQ.push(x); tot += d; });
+      seq.slice().sort(function (x, y) { return worth(y.m) - worth(x.m); }).forEach(function (x) { if (tot >= goal[0]) return; var d = secsOf(x); if (!d || tot + d > goal[1] && keepQ.length) return; keepQ.push(x); tot += d; });
       seq = seq.filter(function (x) { return keepQ.indexOf(x) >= 0; }); quickSecs = Math.round(tot);
       mainN = seq.length; A.fin = fA; B.fin = fB; return;   // no league top 10 on this cut
     }
@@ -547,11 +571,11 @@
   function rrSecs(x, spd) { var sc = null; try { sc = retroOf(x.m, true, true); } catch (e) { sc = null; } return sc ? (sc.dur || sc.end) / (spd || 1.5) + END_HOLD + 0.9 : 0; }   // how long one play runs as a pixel replay
   function rrTitle() {
     titled = true; var keep = mode, est = {}, cs = getComputedStyle(document.documentElement);
-    ['quick', 'big', 'all'].forEach(function (m) { mode = m; build(); var sp = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5; est[m] = [mainN, m === 'quick' ? quickSecs : Math.max(1, Math.round(seq.reduce(function (t, s) { return t + rrSecs(s, sp); }, 0) / 60))]; });
+    ['quick', 'q3', 'big', 'all'].forEach(function (m) { mode = m; build(); var sp = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5; est[m] = [mainN, m === 'quick' ? quickSecs : m === 'q3' ? Math.max(1, Math.round(quickSecs / 60)) : Math.max(1, Math.round(seq.reduce(function (t, s) { return t + rrSecs(s, sp); }, 0) / 60))]; });
     mode = keep; build();
     var sub = function (m) { return est[m][0] + ' PLAYS \u00b7 ABOUT ' + est[m][1] + (m === 'quick' ? ' SEC' : ' MIN'); };
     DTFRR.title({ kicker: (YR ? YR + ' \u00b7 ' : '') + 'WEEK ' + week + ' \u00b7 ' + (curMuFinal() ? 'CHAMPIONSHIP' : 'FANTASY MATCHUP'), a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: "PLUS THE LEAGUE'S TOP 10 - NO SPOILERS",
-      choices: [{ label: 'THE 45-SECOND CUT', sub: sub('quick'), value: 'quick', aria: 'The 45-second cut, ' + sub('quick') }, { label: 'BIG PLAYS', sub: sub('big'), value: 'big', aria: 'Big plays, ' + sub('big') }, { label: 'EVERY SCORING PLAY', sub: sub('all'), value: 'all', aria: 'Every scoring play, ' + sub('all') }] })
+      choices: [{ label: 'THE 45-SECOND CUT', sub: sub('quick'), value: 'quick', aria: 'The 45-second cut, ' + sub('quick') }, { label: 'THE 3-MINUTE CUT', sub: sub('q3'), value: 'q3', aria: 'The 3-minute cut, ' + sub('q3') }, { label: 'BIG PLAYS', sub: sub('big'), value: 'big', aria: 'Big plays, ' + sub('big') }, { label: 'EVERY SCORING PLAY', sub: sub('all'), value: 'all', aria: 'Every scoring play, ' + sub('all') }] })
       .then(function (v) { if (!v) { location.href = '/replay/'; return; } mode = v; choose(mid); begin(); });
   }
   function recOf(t) { var st = ((rosters[t.rid] || {}).settings) || {}; return '<span class="hm-k">H2H </span>' + (st.wins || 0) + '-' + (st.losses || 0); }
@@ -842,7 +866,7 @@
     if (i >= seq.length) return finish();
     if (i < 0) i = 0;
     var s = seq[i], m = s.m;
-    idx = i; tell({ dtfMatchup: 'prog', i: i, n: seq.length });
+    idx = i; tell({ dtfMatchup: 'prog', i: i, n: seq.length }); pbarMark(i);
     if (s.reel) return goReel(i, s);
     if (s.top) return goTop(i, s);
     var before = i > 0 ? seq[i - 1].m.score : { A: 0, B: 0 };
@@ -1204,7 +1228,7 @@
   }
   function finish() {
     if (INREC) { ended = true; musicStop(); tell({ dtfMatchup: 'done' }); return; }
-    ended = true; musicStop(); cursor(mainN);
+    ended = true; musicStop(); cursor(mainN); pbarMark(seq.length);
     if (seq.length === mainN) drawBoard(A.fin, B.fin, A.fin - (mainN ? seq[mainN - 1].m.score.A : 0), B.fin - (mainN ? seq[mainN - 1].m.score.B : 0));
     setTimeout(function () { if (ended) showEnd(); }, 1500);
   }
@@ -1227,10 +1251,46 @@
     $('rcl').href = '/SleeperLiveRumbles/rumbles.html?season=' + (league.season || '') + '&wp=' + week + '.' + A.rid + '.' + B.rid;
     $('end').hidden = false;
   }
+  // ---- the play bar
+  function pInfo(i) {
+    var s = seq[i]; if (!s) return ['', ''];
+    var m = s.m, p = m.plays[0], who = p.owner || (p.side === 'A' ? A.name : p.side === 'B' ? B.name : ''), pts = m.plays.reduce(function (t, q) { return t + q.pts; }, 0);
+    var top = s.top ? '#' + s.top + ' of the week \u00b7 ' : '', what = m.group ? m.plays.length + ' plays' : p.label;
+    return [top + nameOf(p.sid) + ' \u00b7 ' + what, (who ? who + ' ' : '') + (pts >= 0 ? '+' : '\u2212') + Math.abs(pts).toFixed(1) + (m.game ? ' \u00b7 ' + m.game.replace('@', ' @ ') : '') + (p.clk ? ' \u00b7 ' + p.clk : '')];
+  }
+  function pTip(i, el, keep) {
+    var t = $('ptip'), inf = pInfo(i); if (!inf[0]) { t.hidden = true; return; }
+    if (pxOn()) { t.innerHTML = ''; var cut = function (x) { x = String(x).replace(/[^A-Za-z0-9!'\-+.:@&% ]+/g, ' ').replace(/ +/g, ' ').trim(); return x.length > 34 ? x.slice(0, 33) + '.' : x; }; t.appendChild(DTFRetro.pxLab((i + 1) + ' OF ' + seq.length + '  ' + cut(inf[0]), '#ffd23f', 2)); t.appendChild(DTFRetro.pxLab(cut(inf[1]), '#c8d0f0', 2)); }
+    else t.innerHTML = '<b>' + (i + 1) + '/' + seq.length + '</b> ' + esc(inf[0]) + '<small>' + esc(inf[1]) + '</small>';
+    t.hidden = false;
+    var r = el.getBoundingClientRect(), host = t.offsetParent ? t.offsetParent.getBoundingClientRect() : { left: 0, width: innerWidth }, x = r.left + r.width / 2 - host.left, half = (t.offsetWidth || Math.min(320, host.width * .86)) / 2;
+    t.style.left = Math.max(half + 6, Math.min(host.width - half - 6, x)) + 'px';
+    clearTimeout(t._h); if (keep) t._h = setTimeout(function () { t.hidden = true; }, keep);
+  }
+  function pbarBuild() {
+    var bar = $('pbar'); bar.innerHTML = ''; if (seq.length < 2) { bar.hidden = true; return; }
+    seq.forEach(function (s, i) {
+      if (s.top && !(seq[i - 1] || {}).top) { var gp = document.createElement('span'); gp.className = 'gap'; bar.appendChild(gp); }
+      var b = document.createElement('button'), p = s.m.plays[0]; b.type = 'button'; b.className = 'pd ' + ({ A: 'a', B: 'b' }[p.side] || 'l') + (s.top ? ' t' : ''); b.setAttribute('data-i', i);
+      b.setAttribute('aria-label', 'Play ' + (i + 1) + ' of ' + seq.length + ': ' + pInfo(i).join(', '));
+      bar.appendChild(b);
+    });
+    bar.style.width = (seq.length * 15 + 28 + (seq.some(function (s) { return s.top; }) ? 13 : 0)) + 'px'; bar.hidden = false; pbarMark(idx);
+  }
+  function pbarMark(i) { [].forEach.call($('pbar').querySelectorAll('.pd'), function (d) { var k = +d.getAttribute('data-i'); d.classList.toggle('on', k === i); d.classList.toggle('done', k < i); d.setAttribute('aria-current', k === i ? 'true' : 'false'); }); }
+  (function () {
+    var bar = $('pbar');
+    bar.addEventListener('click', function (e) { var d = e.target.closest('.pd'); if (!d) return; var i = +d.getAttribute('data-i'); if (!started) { begin(); } paused = false; ppIcon(); go(i); pTip(i, d, 1600); });
+    bar.addEventListener('mouseover', function (e) { var d = e.target.closest('.pd'); if (d) pTip(+d.getAttribute('data-i'), d); });
+    bar.addEventListener('focusin', function (e) { var d = e.target.closest('.pd'); if (d) pTip(+d.getAttribute('data-i'), d); });
+    bar.addEventListener('mouseleave', function () { $('ptip').hidden = true; }); bar.addEventListener('focusout', function () { $('ptip').hidden = true; });
+  })();
   function begin() {
-    $('cover').hidden = true; $('end').hidden = true; started = true; ended = false; paused = false; ppIcon(); musicStart(); go(0); }
+    $('cover').hidden = true; $('end').hidden = true; started = true; ended = false; paused = false; ppIcon(); musicStart(); pbarBuild(); go(0); }
   var muted = false;
-  function ppIcon() { $('pp').innerHTML = paused ? '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
+  function pxOn() { return RRM && window.DTFRetro && DTFRetro.pxLab; }
+  function pxIcons() { if (!pxOn()) return; [['prev', 'prev'], ['next', 'next']].forEach(function (k) { var b = $(k[0]); b.innerHTML = ''; b.appendChild(DTFRetro.pxLab('', '#c8d0f0', 3, k[1])); }); var m = $('mu'); m.innerHTML = ''; m.appendChild(DTFRetro.pxLab('', '#c8d0f0', 3, muted ? 'mute' : 'snd')); var bk = $('back'); if (bk && !bk._px) { bk._px = 1; bk.innerHTML = ''; bk.appendChild(DTFRetro.pxLab(innerWidth < 560 ? '' : 'RUM BOWL', '#c8d0f0', 2, 'back')); } }
+  function ppIcon() { if (pxOn()) { $('pp').innerHTML = ''; $('pp').appendChild(DTFRetro.pxLab('', '#0b0f2a', 3, paused ? 'play' : 'pause', true)); $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); pxIcons(); return; } $('pp').innerHTML = paused ? '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
   function current() { return ['ytA', 'ytB'].map(function (k) { return pool[k]; }).filter(function (r) { return r && r.playing; })[0]; }
   function toggle() {
     if (!started) return begin();
@@ -1269,7 +1329,7 @@
   $('mu').addEventListener('click', function () {
     muted = !muted; var r = current();
     if (r) { try { clipSound(r); } catch (e) { /* not ready */ } MUSIC.duck = !muted; }
-    musicVol(); this.classList.toggle('off', muted); this.setAttribute('aria-pressed', muted); });
+    musicVol(); this.classList.toggle('off', muted); this.setAttribute('aria-pressed', muted); pxIcons(); });
   $('seg').addEventListener('click', function (e) { if (!started || e.target.closest('a')) return; var r = $('seg').getBoundingClientRect(); go((e.clientX - r.left) < r.width * .25 ? Math.max(0, idx - 1) : idx + 1); });   // a tap on the left quarter goes back a play, anywhere else moves on
   $('navl').addEventListener('click', function (e) { e.stopPropagation(); if (started) go(Math.max(0, idx - 1)); });
   $('navr').addEventListener('click', function (e) { e.stopPropagation(); if (started) go(idx + 1); });

@@ -122,6 +122,9 @@ def main():
             if pa['defenders_in_box']: e['box'] = int(num(pa['defenders_in_box']) or 0)
             if pa['route']: e['rt'] = pa['route']
             if pa['time_to_throw']: e['ttt'] = round(num(pa['time_to_throw']) or 0, 1)
+            nm_, ps_, nu_ = (pa.get('defense_names') or '').split(';'), (pa.get('defense_positions') or '').split(';'), (pa.get('defense_numbers') or '').split(';')
+            if len(nm_) >= 9 and len(ps_) == len(nm_):   # the eleven on defense, 'F.Last|POS|no;...': the replay gives each defender his own number, build and speed
+                e['dd'] = ';'.join('%s|%s|%s' % ((n_.split()[0][0] + '.' + ' '.join(n_.split()[1:])) if len(n_.split()) > 1 else n_, ps_[i_], (nu_[i_] if i_ < len(nu_) else '').split('.')[0]) for i_, n_ in enumerate(nm_))
         weeks.setdefault(int(r['week']), {}).setdefault(ex, []).append(e)
         if ispass and e['qb']: weeks[int(r['week'])].setdefault(e['qb'], []).append(e)
     os.makedirs(OUT, exist_ok=True)
