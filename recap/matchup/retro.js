@@ -262,8 +262,15 @@
     s = String(s).toUpperCase(); var w = s.length * 6 * k - k; if (center) x = Math.round(x - w / 2); g.fillStyle = col;
     for (var i = 0; i < s.length; i++) { var gl = FONT[s[i]] || FONT[' ']; for (var r = 0; r < (topRow ? 1 : 5); r++) for (var c = 0; c < 5; c++) if (gl[r] & (16 >> c)) g.fillRect(x + i * 6 * k + c * k, y + r * k, k, topRow ? Math.max(1, k >> 1) : k); }
   }
+  var TXC = {}, TXN = 0;   // each string, size and colour is drawn dot by dot once, then copied: the scorebug and the banners redraw every frame
   function text(g, s, x, y, k, col, center, flat) {
     s = String(s).toUpperCase(); var w = s.length * 6 * k - k; if (center) x = Math.round(x - w / 2);
+    if (typeof document === 'undefined' || !s.length || k !== Math.round(k)) return text0(g, s, x, y, k, col, flat);
+    var key = s + '|' + k + '|' + col + '|' + (flat ? 1 : 0), c = TXC[key];
+    if (!c) { if (++TXN > 800) { TXC = {}; TXN = 0; } c = TXC[key] = document.createElement('canvas'); c.width = w + k + 1; c.height = 6 * k + 1; text0(c.getContext('2d'), s, 0, 0, k, col, flat); }
+    g.drawImage(c, Math.round(x), Math.round(y));
+  }
+  function text0(g, s, x, y, k, col, flat) {
     (flat ? [[col, 0]] : [['#000000', k], [col, 0]]).forEach(function (pass) {
       g.fillStyle = pass[0];
       for (var i = 0; i < s.length; i++) { var gl = FONT[s[i]] || FONT[' ']; for (var r = 0; r < 5; r++) for (var c = 0; c < 5; c++) if (gl[r] & (16 >> c)) g.fillRect(x + i * 6 * k + c * k + pass[1], y + r * k + pass[1], k, k); }
@@ -2051,7 +2058,12 @@
     used[n] = 1; return n;
   }
   var JDIG = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 3, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7] };
-  function shade(hex, k) {   // darker (k < 1) or lighter (k > 1), hue-shifted the way pixel artists ramp a colour: shadows lean cool (toward blue), highlights lean warm (toward yellow)
+  var SHADEC = {}, SHADEN = 0;
+  function shade(hex, k) {   // darker (k < 1) or lighter (k > 1), hue-shifted the way pixel artists ramp a colour: shadows lean cool (toward blue), highlights lean warm (toward yellow). Remembered: it is asked for the same few colours every frame
+    var key = hex + k, hit = SHADEC[key]; if (hit) return hit; if (++SHADEN > 4000) { SHADEC = {}; SHADEN = 0; }
+    return (SHADEC[key] = shade0(hex, k));
+  }
+  function shade0(hex, k) {
     var n = parseInt(hex.slice(1, 7), 16), d = Math.abs(k - 1), wm = [1, .96, .82], cl = [.92, .97, 1.12];
     var c = [n >> 16, n >> 8 & 255, n & 255].map(function (v, i) { return Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) * wm[i] : v * k * (1 + (cl[i] - 1) * Math.min(1, d * 1.6))))); });
     return '#' + c.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
@@ -2144,24 +2156,34 @@
     else if (pose === 'bend') { lean = dir * .55; dust = Math.floor(t * 8) % 2; }
     else if (pose === 'edgeset') lean = dir * .5;
     if (GAIT && (pose === 'run' || pose === 'stiff' || pose === 'catch') && GAIT.v > 1) lean += dir * (clamp(GAIT.acc / 45, -.32, .3) + (GAIT.two && pose === 'run' ? .22 : 0));   // driving forward out of a cut, sitting back on his heels as he plants into one; the shoulder dropped into contact
+    // each man keeps the sprite he was last drawn with and is redrawn every other frame (the bench every third), staggered so half the field renders each frame:
+    // his limbs move at 30 frames a second, his position still at the screen's rate. A change of pose, facing or ball, or a jump in time, redraws him at once
+    var ca = CURA; CURA = null; var sig = ca ? pose + '|' + dir + '|' + (hl ? 1 : 0) + '|' + lift + '|' + (hasBall ? 1 : 0) + '|' + (FACE || '') + '|' + (rot ? 1 : 0) + '|' + (k.bs ? k.bs.sx + 'x' + k.bs.sy : '') : null, cs = ca && ca._spr;
+    if (ca && ca._par == null) ca._par = SPRN++ % 6;
+    var every = ca && ca.bench ? 3 : 2, reuse = !!(cs && cs.sig === sig && cs.kit === k && t >= cs.t && t - cs.t < 0.15 && (FID + ca._par) % every !== 0);
     if (!OFFC) { OFFC = document.createElement('canvas'); OFFS = document.createElement('canvas'); OFFF = document.createElement('canvas'); OFFG = document.createElement('canvas'); OFFT = document.createElement('canvas'); [OFFC, OFFS, OFFF, OFFG, OFFT].forEach(function (c) { c.width = 72; c.height = 72; }); }
-    var b = k.bs || { sx: 1, sy: 1 }, og = OFFC.getContext('2d'), sg = OFFS.getContext('2d'), fg = OFFF.getContext('2d');
+    if (!OFFX) OFFX = { c: OFFC.getContext('2d'), s: OFFS.getContext('2d'), f: OFFF.getContext('2d'), g: OFFG.getContext('2d'), t: OFFT.getContext('2d') };
+    var b = k.bs || { sx: 1, sy: 1 }, og = OFFX.c, sg = OFFX.s, fg = OFFX.f, hp0;
+    if (reuse) { fg.clearRect(0, 0, 72, 72); fg.drawImage(cs.cv, 0, 0); hp0 = cs.hp; DUSTQ = dust ? d0 : null; OWNBALL = false; }
+    else {
     og.clearRect(0, 0, 72, 72); og.imageSmoothingEnabled = false; DUSTQ = null;
     OWNBALL = !!(g.canvas && (g.canvas.width === 44 || g.canvas.getAttribute && g.canvas.getAttribute('data-ownball')));   // the end card's and the mascot's 44-wide canvases: no play there to draw the ball
-    HANDP = null; MASKQ = []; var fb = FACE && /^(run|stand|ready|back)$/.test(pose) && !rot; if (fb) { lean = 0; playerFB(og, 36, 54, k, FACE, pose, t, hl, lift, ph, hasBall); } else player0(og, 36, 54, k, dir, pose, t, hl, lift, ph, hasBall); OWNBALL = false; var hp0 = HANDP; HANDP = null; var mq = MASKQ; MASKQ = null; if (dust) DUSTQ = d0;
+    HANDP = null; MASKQ = []; var fb = FACE && /^(run|stand|ready|back)$/.test(pose) && !rot; if (fb) { lean = 0; playerFB(og, 36, 54, k, FACE, pose, t, hl, lift, ph, hasBall); } else player0(og, 36, 54, k, dir, pose, t, hl, lift, ph, hasBall); OWNBALL = false; hp0 = HANDP; HANDP = null; var mq = MASKQ; MASKQ = null; if (dust) DUSTQ = d0;
     sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, 72, 72); sg.drawImage(OFFC, 0, 0);
     sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#0d1018'; sg.fillRect(0, 0, 72, 72); sg.globalCompositeOperation = 'source-over';
     fg.clearRect(0, 0, 72, 72); fg.imageSmoothingEnabled = false;
     // a one-pixel outline all round (it is what makes a small sprite read as one figure), selectively coloured: ink on the shadow side (below and to the right), which grounds him,
     // and on the lit side (above and to the left) a dark, cool tint of his helmet or jersey, so he reads as a rounded, lit body rather than a cut-out. Never lighter than a deep tint, so it keeps its edge on the grass.
-    var tg0 = OFFT.getContext('2d'), tnt = function (c) { var l0 = lum(c) || .01; return shade(c, Math.min(.42, .2 / l0)); };
+    var tg0 = OFFX.t, tnt = function (c) { var l0 = lum(c) || .01; return shade(c, Math.min(.42, .2 / l0)); };
     tg0.globalCompositeOperation = 'source-over'; tg0.clearRect(0, 0, 72, 72); tg0.drawImage(OFFC, 0, 0); tg0.globalCompositeOperation = 'source-in';
     tg0.fillStyle = tnt(k.shirt || '#888888'); tg0.fillRect(0, 0, 72, 72); tg0.fillStyle = tnt(k.helmet || k.shirt || '#888888'); tg0.fillRect(0, 0, 72, 40); tg0.globalCompositeOperation = 'source-over';
     var lit = [[-1, 0], [0, -1]], shd = [[1, 0], [0, 1]];   // one light for the whole field, high and to the left, whichever way a man faces
     shd.forEach(function (d) { fg.drawImage(OFFS, d[0], d[1]); }); lit.forEach(function (d) { fg.drawImage(OFFT, d[0], d[1]); }); fg.drawImage(OFFC, 0, 0); mq.forEach(function (f) { f(fg); });
+      if (ca) { if (!cs) { cs = ca._spr = { cv: document.createElement('canvas') }; cs.cv.width = 72; cs.cv.height = 72; cs.g = cs.cv.getContext('2d'); } cs.g.clearRect(0, 0, 72, 72); cs.g.drawImage(OFFF, 0, 0); cs.sig = sig; cs.kit = k; cs.t = t; cs.hp = hp0; }
+    }
     var w = Math.round(72 * b.sx * hsq * hs2), h = Math.round(72 * b.sy * vsq), px = Math.round(x - 36 * b.sx * hsq * hs2), py = Math.round(y - 54 * b.sy * vsq);   // scaled about the feet, so a squash stays planted
     if (!NOSH) shadowAt(g, x, y);
-    var src = OFFF; if (lean) { var lg = OFFG.getContext('2d'); lg.clearRect(0, 0, 72, 72); lg.imageSmoothingEnabled = false; for (var rw = 0; rw < 72; rw++) lg.drawImage(OFFF, 0, rw, 72, 1, Math.round((54 - rw) * lean * 0.26), rw, 72, 1); src = OFFG; }   // a pixel-crisp lean: each row slides over
+    var src = OFFF; if (lean) { var lg = OFFX.g; lg.clearRect(0, 0, 72, 72); lg.imageSmoothingEnabled = false; for (var rw = 0; rw < 72;) { var sh0 = Math.round((54 - rw) * lean * 0.26), r1 = rw + 1; while (r1 < 72 && Math.round((54 - r1) * lean * 0.26) === sh0) r1++; lg.drawImage(OFFF, 0, rw, 72, r1 - rw, sh0, rw, 72, r1 - rw); rw = r1; } src = OFFG; }   // a pixel-crisp lean: each band of rows slides over (one copy per band, not per row)   // a pixel-crisp lean: each row slides over
     g.imageSmoothingEnabled = false;
     if (GLOW && GLOW.a > 0.02) {   // the aura: his silhouette in the glow colour, one pixel out all round, under the figure
       if (!OFFR) { OFFR = document.createElement('canvas'); OFFR.width = 72; OFFR.height = 72; }
@@ -2195,7 +2217,7 @@
   // the same man seen from the front (coming at the camera) or the back (going away), built on the profile rig's own measurements so the three views are one player:
   // the same height (helmet, pads, torso and legs row for row), the same kit, build, gear and look, the same light high on the screen's left. The helmet is read off the
   // team's own helmet art (its shell, its cage and the edge of its logo seen side-on), not drawn as a plain box.
-  var GLOW = null, OFFR = null;   // GLOW { c, a }: a coloured aura round the next player drawn (a rusher bearing down, a player on the other side)
+  var GLOW = null, OFFR = null, OFFX = null, CURA = null, FID = 0, SPRN = 0;   // GLOW { c, a }: a coloured aura round the next player drawn (a rusher bearing down, a player on the other side)
   var FACE = null, FACING = true; try { FACING = !/[?&]facing=0\b/.test(location.search); } catch (e) { }
   var HSTRIPE = { CLE: ['#ffffff', '#4a2a12'], GB: ['#ffffff', '#1f3d2c'], PIT: ['#ffb612'], LV: ['#101014'], DAL: ['#ffffff', '#0b2a5c'], IND: ['#0b3d91'], BUF: ['#c60c30', '#00338d'] };   // the centre stripes the real helmets carry (no stripe is drawn on a helmet that has none)
   var FBH = {};
@@ -2339,7 +2361,7 @@
     if (pose === 'flex') y -= Math.round(Math.abs(Math.sin(t * 5)) * 2);
     var leapt = pose === 'leap' || pose === 'catch' && lift > 0; if (pose === 'leap') pose = 'catch';
     var F = function (c, a, b, w, h) { g.fillStyle = c; var ra = Math.round(a); g.fillRect(x + (D > 0 ? ra : -ra - w), y + Math.round(b), w, h); };
-    var LN = function (c, x0, y0, x1, y1, w) { var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (var q = 0; q <= n; q++) F(c, x0 + (x1 - x0) * q / n - w / 2, y0 + (y1 - y0) * q / n - w / 2, w, w); };
+    var LN = function (c, x0, y0, x1, y1, w) { var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))), lk = ''; for (var q = 0; q <= n; q++) { var ax = x0 + (x1 - x0) * q / n - w / 2, ay = y0 + (y1 - y0) * q / n - w / 2, k3 = Math.round(ax) + ',' + Math.round(ay); if (k3 === lk) continue; lk = k3; F(c, ax, ay, w, w); } };   // (a stamp that lands on the last one's pixels is skipped)
     var JP = function (ox, oy, a, l) { return [ox + l * Math.sin(a * RAD), oy + l * Math.cos(a * RAD)]; };
     // ---- the pose: torso vector, head offset, legs [thigh angle, knee bend] far/near, arms [shoulder, elbow] far/near
     var T = [0, -7.6], hd = [1, -4], lg = [[-8, 0], [8, 0]], ar = [[-8, 12], [8, 12]], tuck = false, running = false, th = t * 21, sa = 1, we = 0;
@@ -2452,7 +2474,7 @@
     var hy = -Math.max(F0[1], F1[1]); hy = Math.max(-12, Math.min(-3, hy));
     var S = [T[0], hy + T[1]], HIP = [0, hy], CC = [S[0] + hd[0], S[1] + hd[1]];
     var SL = D > 0 ? -1 : 1, rW = function (v) { return Math.max(1, Math.round(v)); };   // SL: one pixel toward the screen's left (the light) in the body's own mirrored space
-    var LNT = function (c, x0, y0, x1, y1, w0, w1) { var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.5)); for (var q = 0; q <= n; q++) { var f = q / n, w = rW(w0 + (w1 - w0) * f), cx0 = x0 + (x1 - x0) * f - w / 2, cy0 = y0 + (y1 - y0) * f - w / 2; if (w < 3) F(c, cx0, cy0, w, w); else { F(c, cx0 + 1, cy0, w - 2, 1); F(c, cx0, cy0 + 1, w, w - 2); F(c, cx0 + 1, cy0 + w - 1, w - 2, 1); } } };   // a tapered limb, whole pixels only, its brush with the corners cut so limbs are round, never boxes
+    var LNT = function (c, x0, y0, x1, y1, w0, w1) { var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.5)); for (var q = 0, lk = ''; q <= n; q++) { var f = q / n, w = rW(w0 + (w1 - w0) * f), cx0 = x0 + (x1 - x0) * f - w / 2, cy0 = y0 + (y1 - y0) * f - w / 2, k3 = Math.round(cx0) + ',' + Math.round(cy0) + ',' + w; if (k3 === lk) continue; lk = k3; if (w < 3) F(c, cx0, cy0, w, w); else { F(c, cx0 + 1, cy0, w - 2, 1); F(c, cx0, cy0 + 1, w, w - 2); F(c, cx0 + 1, cy0 + w - 1, w - 2, 1); } } };   // a tapered limb, whole pixels only, its brush with the corners cut so limbs are round, never boxes
     var leg2 = function (a, b, near) {   // v2: a thigh that is full at the hip and tapers to the knee, a knee pad, a calf that swells behind the shin and thins to the ankle, a low cleat
       var col = near ? k.pants : shade(k.pants, .62), kn = JP(HIP[0], HIP[1], a, LTH), ft = JP(kn[0], kn[1], a + b, LSH); ft[1] = Math.min(ft[1], 0);
       var rt = [HIP[0] + clamp((kn[0] - HIP[0]) * .35, -1.6, 1.6) + (near ? .4 : -.4), HIP[1]], TW = 4.3 + BK0 * .3, SW = 2.7 + BK0 * .2, sa2 = (a + b) * RAD, bkv = [-Math.cos(sa2), Math.sin(sa2)];
@@ -3426,7 +3448,9 @@
     var b = Math.floor(t * 12), n = Math.round(2 + 16 * hot);
     for (var i = 0; i < n; i++) { var r = ((b * 7919 + i * 104729) % 2147483647) * 16807 % 2147483647 / 2147483647, r2 = ((b * 131 + i * 7877) * 48271) % 2147483647 / 2147483647; var fx = Math.floor(r * W), fy = Math.floor(r2 * (y1 - 3)) + 1; g.fillStyle = r2 > .5 ? '#ffffff' : '#fff4c8'; g.fillRect(fx, fy, 1, 1); if (hot > .5 && r > .6) { g.fillStyle = '#ffffff60'; g.fillRect(fx - 1, fy, 3, 1); g.fillRect(fx, fy - 1, 1, 3); } }
   }
+  var SPRC = true;   // sprite reuse between frames (off for still frames: DTFRetro.frame)
   function draw(g, S, t) {
+    FID++;
     var HH = S.hud && S.hud.sc ? 22 : 12, F, b, X, Y;
     if (t < 0) { if (S.qcard) drawQCard(g, S, t); else drawBoard(g, S, t); }
     else {
@@ -3551,7 +3575,7 @@
       FLASH = flashOf(S, q.a, t);
       GLOW = null; if (S.pressG) S.pressG.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t <= e.t1 + 0.25) { var fo = t > e.t1 ? 1 - (t - e.t1) / 0.25 : Math.min(1, (t - e.t0) / 0.2); GLOW = { c: '#ff2a1a', a: fo * (0.45 + 0.45 * Math.abs(Math.sin(t * 9))) }; } });   // a rusher bearing down on the passer pulses red
       if (!GLOW && q.a.opp) GLOW = { c: '#ff3b30', a: 0.55 };   // a player whose points go to the other side
-      player(g, X(q.x), Y(q.y), q.a.kit, FX ? -fd : fd, pose, t / (S.tempo || 1), q.a.hl && t >= hlFrom(S, q.a), lift, ph, hq0 === q.a); GLOW = null; q.a._hand = LASTHAND ? { t: t, x: LASTHAND[0], y: LASTHAND[1] } : null; FACE = null;
+      CURA = SPRC ? q.a : null; player(g, X(q.x), Y(q.y), q.a.kit, FX ? -fd : fd, pose, t / (S.tempo || 1), q.a.hl && t >= hlFrom(S, q.a), lift, ph, hq0 === q.a); CURA = null; GLOW = null; q.a._hand = LASTHAND ? { t: t, x: LASTHAND[0], y: LASTHAND[1] } : null; FACE = null;
       FLASH = 0;
     });
     GAIT = null; NOSH = false;
@@ -3850,6 +3874,7 @@
     }
     return bar;
   }
+  var PIC = null, PICG = null;   // the one offscreen picture every replay draws into
   function play(canvas, S, isPaused, loop, opts) {   // loop: run again after a short hold (the little replays on the matchup card)
     var g = canvas.getContext('2d'); g.imageSmoothingEnabled = false;
     var t = -(S.intro || 0), last = performance.now(), raf = 0, live = true, hold = 0, tempo = S.tempo || 1, ss = 0, ssN = 0, small = false; S.postT = 0;
@@ -3878,8 +3903,13 @@
       var pz = !!(isPaused() || scrub); if (pz !== !!S.vpz) { S.vpz = pz; voPause(pz); try { if (window.speechSynthesis) { if (pz) speechSynthesis.pause(); else speechSynthesis.resume(); } } catch (e) { /* none */ } }   // the booth pauses with the picture
       if (!isPaused() && !scrub) { var t0 = t; t = Math.min(S.end, t + dt * tempo * rateAt(S, t) * RP.speed); if (S.onAt) S.onAt.forEach(function (e) { if (!e.done && t0 < e.t && t >= e.t) { e.done = 1; e.fn(); } }); if (S.onImp) (S.imp || []).forEach(function (e) { if (t0 < e.t && t >= e.t) S.onImp(e); }); if (t >= S.end) S.postT += dt; var vw = RP.call && RP.voice && S.postT < hold0 + 9 && (voBusy() || (S.callEnd && S.end + S.postT * RP.speed < S.callEnd + 0.2));   // the replay waits for the booth to finish its sentence
       if (!loop && !doneF && t >= S.end && S.postT >= hold0 && !vw && opts.onDone) { doneF = true; opts.onDone(); } if (loop && t >= S.end) { hold += dt; if (hold > 0.9) { hold = 0; t = -(S.intro || 0); var nx = S.rebuild && S.rebuild(); if (nx) { nx.fieldImg = S.fieldImg; nx.intro = S.intro; if (S.tempo) tempo = nx.tempo || 1; S = nx; } } } }
-      S.small = small; g.setTransform(ss || 1, 0, 0, ss || 1, 0, 0); g.imageSmoothingEnabled = false;
-      draw(g, S, t); raf = requestAnimationFrame(tick);
+      S.small = small;
+      if (ss > 1) {   // drawn once at the game's own 528 x 297 grid, then blown up in one copy: every fill costs a ninth of what it did at 3x, and the pixels come out the same
+        if (!PIC || PIC.width !== W) { PIC = document.createElement('canvas'); PIC.width = W; PIC.height = H; PICG = PIC.getContext('2d'); }
+        PICG.setTransform(1, 0, 0, 1, 0, 0); PICG.imageSmoothingEnabled = false; draw(PICG, S, t);
+        g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(PIC, 0, 0, W * ss, H * ss);
+      } else { g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; draw(g, S, t); }
+      raf = requestAnimationFrame(tick);
     })();
     return function () { live = false; cancelAnimationFrame(raf); voStop(); if (pill && pill._off) pill._off(); };
   }
@@ -3918,5 +3948,5 @@
     },
     speed: function () { return RP.speed; }, view: function () { return RP.view; }, call: function () { return RP.call; }, setCall: function (b, v) { RP.call = !!b; RP.voice = !!v; rpSave(); }, pv: function () { return RP.pv; }, setPv: function (b) { RP.pv = !!b; rpSave(); }, setView: function (v) { rpView(v); rpSave(); }, card: function (cv, S, t) {   // only the end-of-play card, on a clear canvas (laid over a highlight video's last frame)
     if (!S._cardKit) { var oc = document.createElement('canvas'); oc.width = W; oc.height = H; draw(oc.getContext('2d'), S, S.end); S._cardKit = true; }   // one pass of the play off screen dresses the players, so his sprite has its kit
-    var g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false; S.endCard = true; endCard(g, S, cardT(S) + Math.max(0, t)); }, frame: function (cv, S, t) { var g = cv.getContext("2d"); g.imageSmoothingEnabled = false; draw(g, S, t); }, kind: kind, W: W, H: H, _at: at, _ball: ballAt };
+    var g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false; S.endCard = true; endCard(g, S, cardT(S) + Math.max(0, t)); }, frame: function (cv, S, t, live) { var g = cv.getContext("2d"); g.imageSmoothingEnabled = false; SPRC = !!live; draw(g, S, t); SPRC = true; }, kind: kind, W: W, H: H, _at: at, _ball: ballAt };
 })();
