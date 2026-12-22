@@ -487,6 +487,7 @@
   function choose(id) {
     stop(); mid = id; var m = matchups.filter(function (x) { return x.id === id; })[0];
     A = teamOf(m.a.roster_id); B = teamOf(m.b.roster_id);
+    A.st = (m.a.starters || []).filter(function (p) { return p && p !== '0'; }); B.st = (m.b.starters || []).filter(function (p) { return p && p !== '0'; });
     A.ids = {}; B.ids = {}; (m.a.starters || []).forEach(function (p) { A.ids[p] = 1; }); (m.b.starters || []).forEach(function (p) { B.ids[p] = 1; });
     A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points;
     build();
@@ -530,16 +531,32 @@
       m.fb = { q: fbQuarter(m.game), off: isDef(p.sid) && TO.test(p.label) ? other(p.side) : p.side, s1: [sc1.A, sc1.B], s0: [sc1.A - own.A, sc1.B - own.B], nfl: gameOf(p.sid).team };
     });
     seq.sort(function (x, y) { return x.m.fb.q - y.m.fb.q || x.m.sec - y.m.sec; });
-    var out = seq;
+    var out = seq; out.forEach(function (x, i) { x.m.fb.pq = i ? out[i - 1].m.fb.q : 0; });   // the quarter before: when it changes, the men whose games are over go off and the next window's come on
     var byQ = {}; out.forEach(function (x) { (byQ[x.m.fb.q] = byQ[x.m.fb.q] || []).push(x.m); });
     Object.keys(byQ).forEach(function (q) { var L = byQ[q]; L.forEach(function (m, i) { var s = Math.round(900 * (1 - (i + 1) / (L.length + 1))); m.fb.c = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }); });
     return 0;
+  }
+  function fbShort(sid) { var n = isDef(sid) ? String(sid) + ' D/ST' : String(nameOf(sid) || sid), w = n.split(' '); return (isDef(sid) ? n : w.length > 1 ? w.slice(1).join(' ') : n).toUpperCase().replace(/[^A-Z0-9 .'\/-]/g, '').slice(0, 9); }
+  function fbOnField(m) {   // each side's starters whose games are in this quarter's window, with their points before and after this play (and who went off at the change)
+    var at = function (sid, sec) { return (TL.ev || []).reduce(function (a, e) { return e[1] === sid && e[0] <= sec ? a + e[2] : a; }, 0); };
+    var mine = {}; m.plays.forEach(function (q) { mine[q.sid] = (mine[q.sid] || 0) + q.pts; });
+    var side = function (T) {
+      var on = [], out = [];
+      (T.st || []).forEach(function (sid) {
+        var g = gameOf(sid).game; if (!g) return; var q = fbQuarter(g), p1 = at(sid, m.sec);
+        if (q === m.fb.q) on.push({ n: fbShort(sid), p0: p1 - (mine[sid] || 0), p1: p1, hot: !!mine[sid] });
+        else if (m.fb.pq && q === m.fb.pq && m.fb.pq !== m.fb.q) out.push({ n: fbShort(sid), p0: p1, p1: p1 });
+      });
+      return { on: on, out: out };
+    };
+    var ta = fbTeam('A'), tb = fbTeam('B');
+    return { q: m.fb.q, pq: m.fb.pq, a: Object.assign(side(A), { ab: ta.ab, col: ta.col }), b: Object.assign(side(B), { ab: tb.ab, col: tb.col }) };
   }
   function fbScene(m, lab, offT, defT, to, hud) {   // a play of the Fantasy Bowl: both sides in their managers' kits, the game's own score bug
     if (m.fb && hud) {
       var ta = fbTeam('A'), tb = fbTeam('B'), o = m.fb.off === 'A' ? ta : tb, d = m.fb.off === 'A' ? tb : ta;
       hud.fk = { o: o.code, d: d.code }; hud.fkn = { o: o.ab, d: d.ab }; hud.fkh = ta.code; hud.fkhn = ta.ab;   // the left-hand team is at home: his field
-      hud.fb = { a: [ta.ab, ta.col], b: [tb.ab, tb.col], s0: m.fb.s0, s1: m.fb.s1, q: 'Q' + m.fb.q, c: m.fb.c || '', poss: o.ab };
+      hud.fb = { a: [ta.ab, ta.col], b: [tb.ab, tb.col], s0: m.fb.s0, s1: m.fb.s1, q: 'Q' + m.fb.q, c: m.fb.c || '', poss: o.ab }; hud.otf = fbOnField(m);
       if (!hud.real) { var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }; hud.l = tb.ab + ' ' + f1(m.fb.s1[1]) + '  ' + ta.ab + ' ' + f1(m.fb.s1[0]); hud.r = 'Q' + m.fb.q + ' ' + (m.fb.c || ''); }   // no real play behind it: the score and the clock
     }
     return DTFRetro.scene(lab, offT, defT, to, hud);

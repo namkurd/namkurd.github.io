@@ -195,6 +195,31 @@
     cg.putImageData(im, 0, 0); return HELMC[key] = cv;
   }
   var helmetIcon = function (tm) { return helmetCanvas(tm, true); };
+  // the Fantasy Bowl's ON THE FIELD boards, one in each top corner: who each manager has playing in this quarter's window and his points, ticking up when this play scores.
+  // At a change of quarter the men whose games are over slide off (FINAL) and the next window's slide on.
+  function otfPanels(g, S, t) {
+    var o = S.hud.otf; if (S._otfT0 == null || t < S._otfT0) S._otfT0 = t;
+    var el = t - S._otfT0, sw = o.pq && o.pq !== o.q, k = sw ? clamp((el - 0.3) / 1.4, 0, 1) : 1, done = t >= (S.scoreT != null ? S.scoreT : S.end * 0.6);
+    var PW = 98, top = (S.hud.sc ? 22 : 12) + 3 + (S._wxTag ? 11 : 0) + (S.hud.mu && !S.hud.mu.off && S.hud.cap ? 26 : 0);
+    [['a', 3, -1], ['b', W - PW - 3, 1]].forEach(function (P) {
+      var T = o[P[0]]; if (!T) return; var y0 = P[0] === 'b' ? (S.hud.sc ? 22 : 12) + 3 : top, x0 = P[1];
+      var phaseOut = sw && k < .5, list = phaseOut ? T.out : T.on, slide = sw ? (phaseOut ? k * 2 : 1 - (k - .5) * 2) : 0, dx = Math.round(P[2] * slide * (PW + 8));
+      if (!list.length && !phaseOut) return;
+      var rowsN = Math.max(1, list.length), h = 10 + rowsN * 8 + 2;
+      g.fillStyle = '#0a0a12cc'; g.fillRect(x0, y0, PW, 10); g.fillStyle = T.col || '#ffd23f'; g.fillRect(x0, y0, 2, h);
+      text(g, (T.ab + ' ' + (phaseOut ? 'Q' + o.pq + ' FINAL' : 'ON FIELD')).slice(0, 16), x0 + 5, y0 + 2, 1, phaseOut ? '#9aa3b5' : '#ffd23f', false, true);
+      g.save(); g.beginPath(); g.rect(x0, y0 + 10, PW, h - 10); g.clip();
+      g.fillStyle = '#0a0a12b8'; g.fillRect(x0 + dx, y0 + 10, PW, h - 10);
+      if (!list.length) text(g, 'NOBODY', x0 + 5 + dx, y0 + 12, 1, '#9aa3b5', false, true);
+      list.forEach(function (r, i) {
+        var yy = y0 + 12 + i * 8, v = done ? r.p1 : r.p0, sc = (Math.round(v * 10) / 10).toFixed(1), gain = done && r.p1 - r.p0 > .04, fl = gain && Math.floor(t * 8) % 2;
+        text(g, r.n, x0 + 5 + dx, yy, 1, phaseOut ? '#9aa3b5' : r.hot ? '#ffffff' : '#d9dee8', false, true);
+        if (fl) { g.fillStyle = '#ffd23f'; g.fillRect(x0 + PW - 4 - sc.length * 6 + dx, yy - 1, sc.length * 6 + 1, 7); }
+        text(g, sc, x0 + PW - 3 - sc.length * 6 + dx, yy, 1, fl ? '#0a0a12' : phaseOut ? '#9aa3b5' : '#ffd23f', false, true);
+      });
+      g.restore();
+    });
+  }
   function hT(S, o) { return S.fkz ? S.fkz[o ? 0 : 1] : o ? S.offT : S.defT; }   // whose helmet goes on the banners: the managers' in the Fantasy Bowl
 
   // ---- a 5x5 pixel font (rows of 5 bits, 16 = left)
@@ -3264,6 +3289,7 @@
         });
       }
     }
+    if (S.hud && S.hud.otf && S.hud.cap !== false) otfPanels(g, S, t);
     if (t >= 0) endCard(g, S, t);
     // scanlines and a vignette: the old arcade look
     g.fillStyle = '#00000012'; for (var sl = 1; sl < H; sl += 2) g.fillRect(0, sl, W, 1);   // light scanlines: the look without the murk
