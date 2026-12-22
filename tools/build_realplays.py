@@ -30,11 +30,14 @@ def num(v):
 
 def main():
     stamp = os.path.join(OUT, '.stamp')
-    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|v3':
+    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|v4':
         print('already built today'); return
     ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1)
     pbp = fetch('pbp/play_by_play_%d.csv.gz' % ssn, True)
     if pbp is None: sys.exit('no play-by-play yet')
+    pbp = list(pbp)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import pfr_contact
+    CT = pfr_contact.alloc(pbp, fetch, ssn)   # PFR's contact charting laid on the plays: yards before contact, broken tackles, who missed
     part, ftn = {}, {}
     for r in fetch('pbp_participation/pbp_participation_%d.csv' % ssn) or []: part[(r['nflverse_game_id'], r['play_id'])] = r
     for r in fetch('ftn_charting/ftn_charting_%d.csv' % ssn) or []: ftn[(r['nflverse_game_id'], r['nflverse_play_id'])] = r
@@ -102,6 +105,7 @@ def main():
             gid = g2s.get(r.get(c + '_player_id', ''), '') or byname.get(nk(r.get(c + '_player_name', ''), FIX.get(r['defteam'], r['defteam'])), '')
             if r.get(c + '_player_id') and (gid or r.get(c + '_player_name')) and len(tk) < 2 and gid not in [x[0] for x in tk if gid]: tk.append([gid, r.get(c + '_player_name', '')])
         if tk: e['tk'] = tk
+        for k_, v_ in CT.get((r['game_id'], r['play_id']), {}).items(): e[k_] = v_
         if fr:
             if fr['is_play_action'] == 'TRUE': e['pa'] = 1
             if fr['is_screen_pass'] == 'TRUE': e['screen'] = 1
@@ -131,7 +135,7 @@ def main():
     for w, d in weeks.items():
         json.dump(d, open(os.path.join(OUT, 'w%d.json' % w), 'w'), separators=(',', ':'))
         print('week', w, sum(len(v) for v in d.values()), 'plays')
-    open(stamp, 'w').write(dt.date.today().isoformat() + '|v3')
+    open(stamp, 'w').write(dt.date.today().isoformat() + '|v4')
 
 
 if __name__ == '__main__':
