@@ -1494,6 +1494,7 @@
       P(d, rel - 0.3, rel + 0.02, 'lunge', ux < 0 ? -1 : 1); P(d, rel + 0.02, rel + 0.4, 'bull', ux < 0 ? -1 : 1);
       if (!(S.imp || []).some(function (e) { return e.k === 'press'; })) imp('press', Math.max(0.4, tP - 0.1), q0.x, q0.y, [qb]);
       imp('shove', rel + 0.06, qs.x + 0.35, qs.y + uy * 0.3, [qb, d]); S.texts.push({ t: rel + 0.08, s: early ? 'ON THE RUN!' : 'SHOVED!', until: rel + 0.8 });
+      if (!d.blz && d.pos !== 'dl') { d.blz = 1; S.blitz = (S.blitz || 0) + 1; if (S.dart && !S.dart.some(function (e) { return e.a === d; })) S.dart.push({ a: d, cv: { t: 'blitz' } }); }   // a late blitz: whoever comes is shown as the blitzer
       (S.pressG = S.pressG || []).push({ a: d, t0: Math.max(0.3, tP - 0.45), t1: rel + 0.15 }); S.hurry = { t: tP, rel: rel };
       S.actors.forEach(function (o) { if (o.o || o === d || !o.p.length) return;   // a second man who gets home is held off: a body's width away, never through him
         o.p.forEach(function (z) { if (z[0] < 0.3 || z[0] > rel + 0.4) return; var q = at(qb.p, z[0]), dx = z[1] - q.x, dy = z[2] - q.y, dl = Math.hypot(dx, dy); if (dl < 1.3) { var f = 1.3 / (dl || 1); z[1] = q.x + (dl ? dx * f : 1.3); z[2] = q.y + (dl ? dy * f : 0); } }); });
@@ -3437,6 +3438,7 @@
           if (!S._fq) S._fq = S.hud.fill.slice(); var fx = -1; S._fq.forEach(function (f, j) { if (fx < 0 && f.pos === a.pos) fx = j; }); if (fx < 0 && S._fq.length) fx = 0;
           if (fx >= 0) { who = S._fq.splice(fx, 1)[0]; a.who = who; }
         }
+        if (FK && who.opp) a.opp = 1;   // the other side's man: drawn with a red aura
         if (FK && who.own && who.tm && TEAMC[who.tm]) { tm = who.tm; pc = colors(tm); home = HELM[tm] || pc[0]; pants = lum(pc[1]) > .5 ? pc[1] : a.o ? '#e6e6e6' : pc[0]; }   // a real player wears his own team's uniform; the men filling out the roster wear the manager's
         var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
         var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
