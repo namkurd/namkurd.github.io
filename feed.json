@@ -1657,7 +1657,7 @@
       "Steven"
      ],
      "winner": "Jake",
-     "edge": 172.1,
+     "edge": 176.0,
      "gets": [
       {
        "m": "Jake",
@@ -1717,7 +1717,7 @@
       "Stephanie"
      ],
      "winner": "Stephanie",
-     "edge": 6.4,
+     "edge": 19.6,
      "gets": [
       {
        "m": "Alex",
@@ -1747,7 +1747,7 @@
       "Ankit"
      ],
      "winner": "Ankit",
-     "edge": 39.0,
+     "edge": 53.8,
      "gets": [
       {
        "m": "Aidan",
@@ -1775,7 +1775,7 @@
       "Alex"
      ],
      "winner": "Alex",
-     "edge": 196.4,
+     "edge": 201.0,
      "gets": [
       {
        "m": "Ben",
@@ -1890,7 +1890,7 @@
       "Steven"
      ],
      "winner": "Steven",
-     "edge": 48.4,
+     "edge": 59.3,
      "gets": [
       {
        "m": "Alex",
@@ -1946,7 +1946,7 @@
     {
      "rank": 1,
      "title": "Kirk Cousins · Ryan",
-     "sub": "+92 PAR · $21 · Wk 2",
+     "sub": "+101 PAR · $21 · Wk 2",
      "managers": [
       "Ryan"
      ],
@@ -1955,7 +1955,7 @@
     {
      "rank": 2,
      "title": "Jonah Coleman · Ben",
-     "sub": "+77 PAR · $76 · Wk 2",
+     "sub": "+89 PAR · $76 · Wk 2",
      "managers": [
       "Ben"
      ],
@@ -1964,7 +1964,7 @@
     {
      "rank": 3,
      "title": "Braelon Allen · Jake",
-     "sub": "+56 PAR · $150 · Wk 3",
+     "sub": "+70 PAR · $150 · Wk 3",
      "managers": [
       "Jake"
      ],
@@ -2059,6 +2059,15 @@
     },
     {
      "rank": 3,
+     "title": "San Francisco 49ers · Jake",
+     "sub": "+16 PAR · Wk 10",
+     "managers": [
+      "Jake"
+     ],
+     "href": "/FAB-Management/?season=2026&manager=Jake"
+    },
+    {
+     "rank": 4,
      "title": "Shedeur Sanders · Alex",
      "sub": "+14 PAR · Wk 9",
      "managers": [
@@ -2067,7 +2076,7 @@
      "href": "/FAB-Management/?season=2026&manager=Alex"
     },
     {
-     "rank": 4,
+     "rank": 5,
      "title": "T.J. Hockenson · Haan",
      "sub": "+14 PAR · Wk 4",
      "managers": [
@@ -2076,7 +2085,7 @@
      "href": "/FAB-Management/?season=2026&manager=Haan"
     },
     {
-     "rank": 5,
+     "rank": 6,
      "title": "Chimere Dike · Jake",
      "sub": "+13 PAR · Wk 11",
      "managers": [
@@ -2085,7 +2094,7 @@
      "href": "/FAB-Management/?season=2026&manager=Jake"
     },
     {
-     "rank": 6,
+     "rank": 7,
      "title": "New York Giants · Jake",
      "sub": "+12 PAR · Wk 8",
      "managers": [
@@ -2094,22 +2103,13 @@
      "href": "/FAB-Management/?season=2026&manager=Jake"
     },
     {
-     "rank": 7,
+     "rank": 8,
      "title": "Malik Willis · Alex",
      "sub": "+11 PAR · Wk 5",
      "managers": [
       "Alex"
      ],
      "href": "/FAB-Management/?season=2026&manager=Alex"
-    },
-    {
-     "rank": 8,
-     "title": "San Francisco 49ers · Jake",
-     "sub": "+11 PAR · Wk 10",
-     "managers": [
-      "Jake"
-     ],
-     "href": "/FAB-Management/?season=2026&manager=Jake"
     },
     {
      "rank": 9,
@@ -2122,12 +2122,12 @@
     },
     {
      "rank": 10,
-     "title": "Jacksonville Jaguars · Alex",
-     "sub": "+8 PAR · Wk 13",
+     "title": "Tommy Tremble · Jake",
+     "sub": "+10 PAR · Wk 15",
      "managers": [
-      "Alex"
+      "Jake"
      ],
-     "href": "/FAB-Management/?season=2026&manager=Alex"
+     "href": "/FAB-Management/?season=2026&manager=Jake"
     }
    ]
   }
@@ -2136,57 +2136,57 @@
   {
    "m": "Steven",
    "rank": 1,
-   "rumbles": 180
-  },
-  {
-   "m": "Ben",
-   "rank": 2,
-   "rumbles": 178
+   "rumbles": 186
   },
   {
    "m": "Stephanie",
+   "rank": 2,
+   "rumbles": 184
+  },
+  {
+   "m": "Ben",
    "rank": 3,
-   "rumbles": 164
+   "rumbles": 181
   },
   {
    "m": "Jake",
    "rank": 4,
-   "rumbles": 159
+   "rumbles": 178
   },
   {
    "m": "Haan",
    "rank": 5,
+   "rumbles": 162
+  },
+  {
+   "m": "Alex",
+   "rank": 6,
    "rumbles": 155
   },
   {
    "m": "Ryan",
-   "rank": 6,
-   "rumbles": 148
-  },
-  {
-   "m": "Alex",
    "rank": 7,
-   "rumbles": 146
+   "rumbles": 150
   },
   {
    "m": "Ankit",
    "rank": 8,
-   "rumbles": 139
+   "rumbles": 140
   },
   {
    "m": "Kaitlyn",
    "rank": 9,
-   "rumbles": 119
+   "rumbles": 136
   },
   {
    "m": "Joe",
    "rank": 10,
-   "rumbles": 117
+   "rumbles": 131
   },
   {
    "m": "Christian",
    "rank": 11,
-   "rumbles": 106
+   "rumbles": 110
   },
   {
    "m": "Aidan",
@@ -2200,5 +2200,5 @@
   "violations": [],
   "blocked": []
  },
- "generatedAt": "2026-12-22T06:39:39Z"
+ "generatedAt": "2026-12-22T09:15:58Z"
 }
