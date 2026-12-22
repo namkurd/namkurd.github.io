@@ -7,7 +7,8 @@ Writes:
   data/madden_ea.json      the snapshot: every player's card (name, team, position, number, overall, archetype, abilities, every rating)
   data/ratings_madden.json the skill players' cards, matched to Sleeper ids, in the keys build_ratings.py merges (as tools/import_madden.py did
                            from the workbook): spd acc agi cod btk trk stf juk spn str jmp car awr srr mrr drr ovr arch rs ab
-  data/def_players.json    every defense's players, best first by group (dl lb db sf): number, overall, speed, acceleration, agility, pursuit, tackle, hit power, height, weight
+  data/def_players.json    every defense's players, best first by group (dl lb db sf): number, overall, speed, acceleration, agility, pursuit, tackle, hit power, height, weight, name,
+                           block shedding, power and finesse moves, play recognition, man and zone coverage, strength, jumping, press
   data/team_ratings.json   each team's units for the replay engine: rush (its best four pass rushers' moves and block shedding), cov (its
                            best five cover men), pblk (its five best pass blockers), qbawr (its starter's awareness); rushP covP pblkP place each unit in the league, 0 the worst to 1 the best
 EA updates the site through the season; run this again to pick the new ratings up."""
@@ -71,7 +72,11 @@ def derive(snap):
         s = p['st']; rs = s.get('runningStyle')
         card = {'spd': s.get('speed'), 'acc': s.get('acceleration'), 'agi': s.get('agility'), 'cod': s.get('changeOfDirection'), 'btk': s.get('breakTackle'), 'trk': s.get('trucking'), 'stf': s.get('stiffArm'),
                 'juk': s.get('jukeMove'), 'spn': s.get('spinMove'), 'str': s.get('strength'), 'jmp': s.get('jumping'), 'car': s.get('carrying'), 'awr': s.get('awareness'), 'srr': s.get('shortRouteRunning'),
-                'mrr': s.get('mediumRouteRunning'), 'drr': s.get('deepRouteRunning'), 'ovr': p['ovr'], 'arch': p['arch'], 'rs': rs if isinstance(rs, str) and rs != 'None' else None, 'ab': p['ab']}
+                'mrr': s.get('mediumRouteRunning'), 'drr': s.get('deepRouteRunning'),
+                'cth': s.get('catching'), 'cit': s.get('catchInTraffic'), 'spc': s.get('spectacularCatch'),   # how he catches: hands, in a crowd, the highlight grab
+                'ovr': p['ovr'], 'arch': p['arch'], 'rs': rs if isinstance(rs, str) and rs != 'None' else None, 'ab': p['ab']}
+        if pos == 'QB': card.update({'thp': s.get('throwPower'), 'tas': s.get('throwAccuracyShort'), 'tam': s.get('throwAccuracyMid'), 'tad': s.get('throwAccuracyDeep'),   # the passer: arm, touch at each depth,
+                                     'tor': s.get('throwOnTheRun'), 'tup': s.get('throwUnderPressure'), 'pac': s.get('playAction'), 'bsk': s.get('breakSack')})   # on the move, with a man in his face, the fake, shedding a sack
         out.setdefault(c[0], {k: v for k, v in card.items() if v is not None})
     keep = os.path.join(HUB, 'data', 'ratings_madden.json')   # a player EA no longer lists (retired, released) keeps his last card
     if os.path.exists(keep):
@@ -105,8 +110,9 @@ def derive(snap):
         g = GRP.get(p['pos'])
         if not g or p['team'] not in TEAMS.values(): continue
         st = p['st']
-        dp.setdefault(p['team'], []).append([((p['fn'] or '')[:1] + '.' + (p['ln'] or '')), g, p['no'], p['ovr'], st.get('speed'), st.get('acceleration'), st.get('agility'), st.get('pursuit'), st.get('tackle'), st.get('hitPower'), p['ht'], p['wt'], (p['fn'] or '') + ' ' + (p['ln'] or '')])
-    json.dump({'k': ['n', 'g', 'no', 'ovr', 'spd', 'acc', 'agi', 'pur', 'tak', 'hit', 'ht', 'wt', 'full'], 't': dp}, open(os.path.join(HUB, 'data', 'def_players.json'), 'w'), separators=(',', ':'))
+        dp.setdefault(p['team'], []).append([((p['fn'] or '')[:1] + '.' + (p['ln'] or '')), g, p['no'], p['ovr'], st.get('speed'), st.get('acceleration'), st.get('agility'), st.get('pursuit'), st.get('tackle'), st.get('hitPower'), p['ht'], p['wt'], (p['fn'] or '') + ' ' + (p['ln'] or ''),
+                                              st.get('blockShedding'), st.get('powerMoves'), st.get('finesseMoves'), st.get('playRecognition'), st.get('manCoverage'), st.get('zoneCoverage'), st.get('strength'), st.get('jumping'), st.get('press')])   # after 'full', so older readers keep their columns
+    json.dump({'k': ['n', 'g', 'no', 'ovr', 'spd', 'acc', 'agi', 'pur', 'tak', 'hit', 'ht', 'wt', 'full', 'bsh', 'pmv', 'fmv', 'prc', 'mcv', 'zcv', 'str', 'jmp', 'prs'], 't': dp}, open(os.path.join(HUB, 'data', 'def_players.json'), 'w'), separators=(',', ':'))
     print('defenders: %d teams' % len(dp))
 
 
