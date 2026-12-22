@@ -724,8 +724,18 @@
         P(rq, tt - 0.3, tt + 0.22, 'lunge', -1); P(rq, tt + 0.22, tt + 0.6, 'fallf', -1); P(rq, tt + 0.6, tt + 1.2, 'laidf', -1); P(rq, tt + 1.2, tt + 1.5, 'rise', -1);
         var hq = at(qb.p, tt + 0.22); imp('qbhit', tt + 0.24, hq.x + 0.3, hq.y, [qb, rq]); (S.shake = S.shake || []).push({ t: tt + 0.24, a: 1.1 }); S.texts.push({ t: tt + 0.26, s: 'HIT AS HE THROWS!', until: tt + 1.1 });
       } else {
-        P(qb, tt - 0.15, tt + 0.3, 'fade'); P(qb, tt + 0.3, tt + 0.7, 'brace'); P(rq, tt - 0.3, tt + 0.1, 'leap', -1);   // arms up in the passing lane as it leaves his hand
-        var hq2 = at(qb.p, tt - 0.4); imp('press', tt - 0.45, hq2.x, hq2.y, [qb]); S.texts.push({ t: tt - 0.4, s: 'PRESSURE!', until: tt + 0.45 });
+        var hq2 = at(qb.p, tt - 0.4); imp('press', tt - 0.45, hq2.x, hq2.y, [qb]);
+        if (R() < .5) {   // he gets there but does not get him down: a shove in the back of the shoulder that moves the passer off his spot a yard, with a burst where the two meet
+          var qs = at(qb.p, tt), lastS = qb.p[qb.p.length - 1][0], rsd3 = rq.p.length ? sd0 : 1;
+          qb.p = qb.p.filter(function (z) { return z[0] <= tt; }).concat([[tt + 0.08, qs.x, qs.y], [tt + 0.4, qs.x - 1.2, qs.y - rsd3 * 0.35], [Math.max(lastS, tt + 1.2), qs.x - 1.2, qs.y - rsd3 * 0.35]]);
+          rq.p = rq.p.filter(function (z) { return z[0] < tt - 0.1; }).concat([[tt - 0.05, qs.x + 0.95, qs.y + rsd3 * 0.55], [tt + 0.1, qs.x + 0.55, qs.y + rsd3 * 0.3], [tt + 0.45, qs.x - 0.5, qs.y - rsd3 * 0.1], [tt + 1.0, qs.x - 1.7, qs.y - rsd3 * 0.7]]);   // his momentum carries him through the spot where the passer was
+          P(qb, tt - 0.15, tt + 0.1, 'fade'); P(qb, tt + 0.1, tt + 0.55, 'hit'); P(qb, tt + 0.55, tt + 1.0, 'brace');
+          P(rq, tt - 0.32, tt - 0.05, 'lunge', -1); P(rq, tt - 0.05, tt + 0.4, 'bull', -1);
+          imp('shove', tt + 0.06, qs.x + 0.35, qs.y + rsd3 * 0.3, [qb, rq]); S.texts.push({ t: tt + 0.08, s: 'SHOVED!', until: tt + 0.9 });
+        } else {   // or he gets a hand up and jumps in the passing lane, the swat a strike burst at his palm
+          P(qb, tt - 0.15, tt + 0.3, 'fade'); P(qb, tt + 0.3, tt + 0.7, 'brace'); P(rq, tt - 0.3, tt + 0.1, 'leap', -1);
+          var hq3 = at(rq.p, tt - 0.05); imp('stiff', tt - 0.04, hq3.x - 0.5, hq3.y, [rq]); S.texts.push({ t: tt - 0.4, s: 'PRESSURE!', until: tt + 0.45 });
+        }
       }
       return rq;
     };
@@ -1080,7 +1090,7 @@
         if (iv3 === 'deep') return [[0, x, y0], [tt3, x + 0.6, y0 + (rs - y0) * .3], [tc3 - 0.1, cx3 + 0.2, rs], [tc3 + 0.35, cx3 - 1, rs - 0.5 * ds], [te3, back, rs - 3 * ds]];   // the man in the middle of the field runs under an overthrow, over his shoulder
         return [[0, x, y0], [tc3, cx3 - 0.4, rs + 2.6 * ds], [tc3 + 0.42, cx3 - 2.4, rs + 0.6 * ds], [te3, back, rs - 2 * ds]];   // after the catch he gathers it in, turns and gets upfield (no burst sideways out of it)
       }) || takeDef('db', rs, function (x, y0) { return [[0, x, y0], [tc3, cx3 - 0.4, rs + 2.6 * ds], [tc3 + 0.42, cx3 - 2.4, rs + 0.6 * ds], [te3, back, rs - 2 * ds]]; });
-      pick3.hl = !!ourIsDef; pick3.role = 'main';
+      pick3.hl = !!ourIsDef; pick3.role = 'main'; if (!ourIsDef) pick3.noFant = true;   // our passer threw it: the man who picked it off is a real defender, not the fantasy player
       takeDef('sf', 33, function (x, y0) { return [[0, x, y0], [te3, back + 5, 21]]; });
       P(q3, tt3 - 0.15, tt3 + 0.3, 'throw');
       var hit3 = IR && IR.hit && iv3 !== 'line', rq3 = IR && (IR.hit || IR.pr) && iv3 !== 'line' ? rushQB(q3, los3 - 7, 26.5, tt3, !!hit3) : null;   // most picks come with a man in the passer's face
@@ -1115,6 +1125,7 @@
       if (td3) { tdText(te3 + 0.05, 'PICK SIX!'); celebrate(pick3, te3, S.ball); slow(te3 - 0.5, te3, 0.5); }
       else if (downAt) { S.down = { a: pick3, t: te3 }; slow(tc3 - 0.3, tc3 + 0.35, 0.4); S.texts.push({ t: te3 + 0.05, s: ry3 > 0 ? ry3 + ' YD RETURN' : 'INTERCEPTION', big: true, res: true }); S.down.up = iv3 === 'dive' ? te3 + 0.6 : te3 + 0.35; celebrate(pick3, S.down.up + 0.05, null); }
       else { S.down = { a: pick3, t: te3 }; wrap(pick3, te3, ry3 >= 15); slow(tc3 - 0.2, tc3 + 0.2, 0.55); S.texts.push({ t: te3 + 0.05, s: ry3 + ' YD RETURN', big: true, res: true }); S.down.up = S.down.t + 0.65; P(pick3, S.down.up, S.down.up + 0.35, 'riseb'); celebrate(pick3, S.down.up + 0.35, null); }   // the defense celebrates a pick: he pops up and his teammates mob him
+      if (!ourIsDef) S.texts.forEach(function (x) { x.nmA = pick3; });   // the call-outs name the man who made the play
       S.end = td3 ? te3 + 1.5 : S.down.up + 1.5; S.key = pick3; S.keyEnd = te3;
     } else if (K.k === 'ret') {
       // a punt, kickoff or fumble run back: the returner (ours) catches it deep and the coverage is too late
@@ -1145,6 +1156,8 @@
       line(los4, 0.8, !!K.off, null, false, { concept: bk4 && !runF ? bk4.p.concept : null });
       var rush = K.off ? takeDef('lb', 21, function (x, y0) { return [[0, x, y0], [hit, hc.x + 0.6, hc.y - 0.6]]; }) : sv === 'blitz' ? takeDef('lb', 26.5 + 5 * rsd, function (x, y0) { return [[0, x, y0], [0.45, x, y0], [hit - 0.25, los4 + 0.5, 26.3 + 1.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.5 * rsd]]; }) : sv === 'stunt' ? takeDef('dl', 26.5 + 2 * rsd, function (x, y0) { return [[0, x, y0], [0.3, los4 + 0.8, 26.5 - 2.5 * rsd], [0.7, los4 - 2, 26.5 - 1 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; }) : takeDef('dl', 26.5 + 4 * rsd, function (x, y0) { return [[0, x, y0], [0.4, los4 - 1, 26 + 4.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; });
       if (K.k === 'sack' && !K.off) S.pvPlan = { a: 0.35, b: hit, n: 3, tgt: null };
+      else if (K.off && lossQ) S.pvPlan = { a: 0.35, b: hit, n: 3, tgt: null };   // a sacked-and-stripped passer has his pocket ring and his eyes too: its absence would give the play away
+      else if (K.off && cat4) S.pvPlan = { a: 0.3, b: 0.42, n: 2, tgt: carrier };   // a quick throw that is fumbled after the catch
       if (sv === 'stunt' || sv !== 'edge' && R() < .5 || K.k === 'sack' && R() < .3) {   // a second man comes free and joins the pile
         var r2 = takeDef('dl', 26.5 - 4 * rsd, function (x, y0) { return [[0, x, y0], [0.35, los4 + 0.6, 26.5 + (sv === 'stunt' ? 2.5 : 0) * rsd], [hit + 0.1, hc.x + 0.3, hc.y - 0.7 * rsd], [hit + 0.45, hc.x - 0.4, hc.y - 0.5 * rsd]]; });
         if (r2 && K.k === 'sack') { r2.p.push([hit + 0.5, hc.x - 0.3, hc.y - 0.6 * rsd]); P(r2, hit + 0.25, hit + 0.5, 'dive'); P(r2, hit + 0.5, 99, 'pile2'); }   // a second man piles on once the two are going down
@@ -2646,7 +2659,7 @@
     if (me) {   // his own sprite, twice size, in the space at the card's right, standing on its bottom edge and popping out over the top
       if (!CARDSPR) { CARDSPR = document.createElement('canvas'); CARDSPR.width = 44; CARDSPR.height = 50; }
       var sg = CARDSPR.getContext('2d'); sg.clearRect(0, 0, 44, 50); sg.imageSmoothingEnabled = false;
-      var pos = String(E.pos || me.pos || '').toLowerCase(); pos = /^(qb|rb|wr|te|k)$/.test(pos) ? pos : E.def ? 'def' : pos === 'fb' ? 'rb' : pos;
+      var pos = String(E.pos || me.pos || '').toLowerCase(); pos = me.noFant ? 'def' : /^(qb|rb|wr|te|k)$/.test(pos) ? pos : E.def ? 'def' : pos === 'fb' ? 'rb' : pos;
       var cp = cardPose(E, at, pos, me.kit);
       GAIT = cp.run ? { d: at * 7.5, v: 7.5, acc: 0, far: false, two: false } : null;
       player(sg, 22, 46, me.kit, -1, cp.p, at, false, 0, cp.ph, !!cp.ball);
@@ -2715,6 +2728,10 @@
         var kf = dt / 0.32; if (kf < 0 || kf > 1) return;
         if (kf < .55) star(cx, cy, 7, 3 + kf * 6, 7 + kf * 12, kf * .6, '#ffffff', '#ffd23f');   // POP
         for (var m = 0; m < 6; m++) { var am = m * 1.05 + .5, dm = 4 + kf * 16; px(cx + Math.cos(am) * dm, cy + Math.sin(am) * dm * .7 - kf * 3, m % 2 ? '#ffd23f' : '#ffffff'); px(cx + Math.cos(am) * dm + 1, cy + Math.sin(am) * dm * .7 - kf * 3, m % 2 ? '#ffd23f' : '#ffffff'); }
+      } else if (e.k === 'shove') {   // a short, hard burst where his hands land: a small star, the pads' shock lines and a puff of turf, no screen flash
+        var kv = dt / 0.3; if (kv < 0 || kv > 1) return;
+        star(cx, cy, 7, 3 + kv * 4, 7 + kv * 10, .5, kv < .3 ? '#ffffff' : '#ffe680', '#e8402a');
+        for (var l2 = 0; l2 < 6; l2++) { var al2 = l2 * 1.05 + .3, r1 = 9 + kv * 8; px(cx + Math.cos(al2) * r1, cy + Math.sin(al2) * r1 * .7, '#ffffff'); px(cx + Math.cos(al2) * (r1 + 2), cy + Math.sin(al2) * (r1 + 2) * .7, '#ffd23f'); }
       } else if (e.k === 'truck' || e.k === 'sack' || e.k === 'qbhit') {
         if (dt >= 0 && dt < 0.07) { g.fillStyle = '#ffffff'; g.globalAlpha = .11; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
         var kt = dt / 0.34; if (kt < 0 || kt > 1) return;
@@ -3040,7 +3057,7 @@
       if (!a.kit) {
         var tm = a.o ? S.offT : S.defT, pc = a.o ? S.off : S.def, home = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : a.o ? '#e6e6e6' : pc[0];
         if (!S.rn) S.rn = rng(hash(S.offT + S.defT + 'k')), S.used = { t: {}, f: {} };
-        var who = (S.swap && a.o && a.who && a.who.wt) ? a.who : a.role && S.hud && S.hud.ppl && S.hud.ppl[a.role] || (a.o && a.pos === 'qb' && S.hud && S.hud.ppl && S.hud.ppl.qb) || a.who || {}, rr = S.rn;
+        var who = a.noFant ? (a.who || {}) : (S.swap && a.o && a.who && a.who.wt) ? a.who : a.role && S.hud && S.hud.ppl && S.hud.ppl[a.role] || (a.o && a.pos === 'qb' && S.hud && S.hud.ppl && S.hud.ppl.qb) || a.who || {}, rr = S.rn;
         var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
         var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
         if (who.no != null) S.used[a.o ? 't' : 'f'][who.no] = 1;
@@ -3091,7 +3108,7 @@
     });
     GAIT = null; NOSH = false;
     if (hq0 && t > (S.snap || 0) + 0.05) {   // whoever has the ball wears his name: first initial and surname, in white, under his feet
-      var hp0 = S.hud && S.hud.ppl, hw = hp0 && (hq0.role && hp0[hq0.role] || (hq0.o && hq0.pos === 'qb' && hp0.qb)), hn = hw && initName(hw.name), hqq = list.filter(function (q) { return q.a === hq0; })[0];
+      var hp0 = S.hud && S.hud.ppl, hw = hq0.noFant ? (hq0.who || null) : hp0 && (hq0.role && hp0[hq0.role] || (hq0.o && hq0.pos === 'qb' && hp0.qb)), hn = hw && initName(hw.name), hqq = list.filter(function (q) { return q.a === hq0; })[0];
       if (hn && hqq) { var lw = hn.length * 6, lx0 = clamp(Math.round(X(hqq.x)), lw / 2 + 2, W - lw / 2 - 2); textOutlined(g, hn, lx0, Math.min(Math.round(Y(hqq.y)) + 5, H - 26), 1, '#ffffff'); }
     }
     if (RP.art) routeArt(g, S, t, X, Y);   // the play art, over everyone (the viewer's ART switch)
@@ -3205,7 +3222,7 @@
     if (tx0) {
       var col = tx0.flash && Math.floor(t * 6) % 2 ? '#ffffff' : tx0.col || '#ffd23f', kx = Math.max(1, Math.min(2, Math.floor((W - 10) / (tx0.s.length * 6)))), age = t - tx0.t;
       if (age < 0.08 && kx > 1) kx--;   // it pops in
-      var tw = tx0.s.length * 6 * kx - kx, ty0 = HH + 6, pn = S.hud && S.hud.nm && tx0.big && !/IN THE AIR/.test(tx0.s) ? String(S.hud.nm).toUpperCase().slice(0, 26) : '';
+      var tw = tx0.s.length * 6 * kx - kx, ty0 = HH + 6, pn = tx0.nmA ? (tx0.nmA.who && tx0.nmA.who.name ? String(tx0.nmA.who.name).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').replace(/\s+(Jr|Sr|II|III|IV|V)\.?$/i, '').trim().toUpperCase().slice(0, 26) : '') : S.hud && S.hud.nm && tx0.big && !/IN THE AIR/.test(tx0.s) ? String(S.hud.nm).toUpperCase().slice(0, 26) : '';
       if (pn) {   // whose play it is, in white above the result: "CAM SKATTEBO" over "4 YD CATCH"
         var kn = 1, nw = pn.length * 6 * kn - kn, bw = Math.max(tw, nw) + 12, nh = kn * 5 + 4;
         g.fillStyle = '#0a0a1299'; g.fillRect(Math.round(W / 2 - bw / 2), ty0 - 4, bw, 5 * kx + 8 + nh); textOutlined(g, pn, W / 2, ty0, kn, '#ffffff'); ty0 += nh;
