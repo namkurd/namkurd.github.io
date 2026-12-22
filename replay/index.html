@@ -55,8 +55,9 @@
     var hero = $('hero'), bw = hero.clientWidth, bh = hero.clientHeight, sc = Math.max(2, Math.min(Math.floor(bh / 150), Math.floor(bw / 300) || 2)), w = Math.max(180, Math.floor(bw / sc)), h = Math.max(149, Math.floor(bh / sc));
     if (w === MW && h === MH && sc === SC && cast) return; var nw = w !== MW; MW = w; MH = h; SC = sc; mq.width = w; mq.height = h; mq.style.width = w * sc + 'px'; mq.style.height = h * sc + 'px';
     var scr = $('scr'); scr.style.top = Math.round(58 * sc) + 'px'; scr.style.bottom = Math.round(46 * sc) + 'px'; scr.style.maxHeight = '';
-    if (nw || !cast) { cast = null; RR.real(MW).then(function (c) { if (c.w === MW) cast = c; }); }
+    if (nw || !cast) loadCast();
   }
+  function loadCast() { var w = MW, y = S.yr; cast = null; RR.real(w, undefined, y).then(function (c) { if (c.w === w && S.yr === y && MW === w) cast = c; }); }   // the runners are the picked season's top 50 scorers
   size(); var rsz = 0; addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(size, 150); });
   (function draw(now) {
     var t = ((now || performance.now()) - t0) / 1000, cx = MW / 2; g.imageSmoothingEnabled = false; RR.stage(g, t, MW, MH);
@@ -90,6 +91,9 @@
   // a season's league: its rosters (whose team was whose that year) and users, named by the hub's managers where they match
   function lgP(y) { return LG && LG.y === y ? LG.p : (LG = { y: y, p: (function () { var id = LGS[y]; if (!id) return Promise.reject(new Error('no league')); return Promise.all([C.json(API + '/league/' + id + '/rosters', { ttl: 600000 }), C.json(API + '/league/' + id + '/users', { ttl: 600000 })]).then(function (r) { var us = {}, own = {}; r[1].forEach(function (u) { us[u.user_id] = u; }); r[0].forEach(function (x) { own[x.roster_id] = x.owner_id; }); return { id: id, own: own, us: us }; }); })() }).p; }
   function ixP(y) { return IXS[y] || (IXS[y] = C.json('/data/games/index' + (y === CUR ? '' : '_' + y) + '.json')); }
+  var PTS = {};
+  function ptsP(y) { return PTS[y] || (PTS[y] = C.json('/data/games/pts_' + y + '.json').catch(function () { return {}; })); }   // fantasy points by player and week
+  function fp(x) { return (Math.round(x * 10) / 10).toFixed(1); }
   function plP(y) { return PLS[y] || (PLS[y] = C.json('/data/games/pl_' + y + '.json').catch(function () { return null; })); }
   function meUid() { try { var me = JSON.parse(localStorage.getItem('dtf.me') || 'null'); if (!me) return ''; for (var k in MG) if (MG[k].id === me.id) return k; } catch (e) { /* none */ } return ''; }
 
@@ -102,7 +106,7 @@
       menu.appendChild(B('NFL game', function () { go('gweek'); }, { cls: 'big' }));
       menu.appendChild(B('Player', function () { go('psearch'); }, { cls: 'big' }));
       if (YRS.length > 1) { var yr = document.createElement('div'); yr.className = 'yr'; yr.setAttribute('role', 'group'); yr.setAttribute('aria-label', 'Season'); yr.innerHTML = '<span>SEASON</span>';
-        YRS.forEach(function (y) { var b = document.createElement('button'); b.type = 'button'; b.textContent = y; if (y === S.yr) b.className = 'on'; b.setAttribute('aria-pressed', y === S.yr ? 'true' : 'false'); b.addEventListener('click', function () { S.yr = y; render(); }); yr.appendChild(b); });
+        YRS.forEach(function (y) { var b = document.createElement('button'); b.type = 'button'; b.textContent = y; if (y === S.yr) b.className = 'on'; b.setAttribute('aria-pressed', y === S.yr ? 'true' : 'false'); b.addEventListener('click', function () { S.yr = y; loadCast(); render(); }); yr.appendChild(b); });
         menu.appendChild(yr); }
       say('Choose: a fantasy matchup, the Fantasy Bowl, an NFL game, or a player.');
     }
@@ -139,9 +143,9 @@
       }).catch(function () { menu.innerHTML = ''; menu.appendChild(msg('Couldn\u2019t load the matchups. Try again.')); });
     }
     else if (st === 'game' || st === 'pweek') {
-      title(st === 'game' ? 'Pick a game' : 'Pick one of his games', st === 'game' ? 'Week ' + S.data.w + (yl ? ' \u00b7 ' + yl : '') : yl); menu.appendChild(msg('Loading games\u2026'));
-      Promise.all([ixP(S.yr), st === 'pweek' ? plP(S.yr) : null]).then(function (r) {
-        var ix = r[0], pl = r[1]; if (S.step !== st) return; menu.innerHTML = '';
+      title(st === 'game' ? 'Pick a game' : 'Pick one of his games', st === 'game' ? 'Week ' + S.data.w + (yl ? ' \u00b7 ' + yl : '') : S.yr + ' season'); menu.appendChild(msg('Loading games\u2026'));
+      Promise.all([ixP(S.yr), st === 'pweek' ? plP(S.yr) : null, st === 'pweek' ? ptsP(S.yr) : null]).then(function (r) {
+        var ix = r[0], pl = r[1], pt = r[2] && S.data.pid ? r[2][S.data.pid] || {} : {}; if (S.step !== st) return; menu.innerHTML = '';
         var list = [];
         if (st === 'game') Object.keys(ix[S.data.w] || {}).sort().forEach(function (k) { list.push([S.data.w, k]); });
         else if (pl && pl[S.data.pid]) pl[S.data.pid].slice().reverse().forEach(function (x) { if ((ix[x[0]] || {})[x[1]]) list.push(x); });   // the games he has a stat in, whoever he played for
@@ -149,32 +153,46 @@
         if (!list.length) { menu.appendChild(msg(st === 'pweek' ? 'No replays of his games yet.' : 'No games that week.')); return; }
         var gr = document.createElement('div'); gr.className = st === 'game' ? 'grid' : 'menu';
         list.forEach(function (x) {
-          var lab = (st === 'pweek' ? 'Wk ' + x[0] + ' \u00b7 ' : '') + x[1].replace('@', ' @ ');
-          gr.appendChild(B(lab, null, { grid: st === 'game', href: '/recap/game/?w=' + x[0] + '&g=' + encodeURIComponent(x[1]) + (S.data.pid ? '&p=' + encodeURIComponent(S.data.pid) : '') + yq('y') + '&rr=1' }));
+          var lab = (st === 'pweek' ? 'Wk ' + x[0] + ' \u00b7 ' : '') + x[1].replace('@', ' @ '), pp = st === 'pweek' && pt[x[0]] != null ? pt[x[0]] : null;
+          gr.appendChild(B(lab, null, { grid: st === 'game', html: pp == null ? '' : esc(lab) + ' <span class="sc">\u00b7 ' + fp(pp) + ' pts</span>', aria: pp == null ? '' : lab + ', ' + fp(pp) + ' fantasy points', href: '/recap/game/?w=' + x[0] + '&g=' + encodeURIComponent(x[1]) + (S.data.pid ? '&p=' + encodeURIComponent(S.data.pid) : '') + yq('y') + '&rr=1' }));
         });
         menu.appendChild(gr); focusFirst();
       }).catch(function () { menu.innerHTML = ''; menu.appendChild(msg('No game replays for that season yet.')); });
     }
-    else if (st === 'psearch') {
-      title('Find a player', yl); sub = ''; var inp = document.createElement('input'); inp.id = 'q'; inp.type = 'search'; inp.placeholder = 'Type a name'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', 'Player name');
+    else if (st === 'psearch') {   // any player from any season; the season comes after
+      title('Find a player', ''); sub = ''; var inp = document.createElement('input'); inp.id = 'q'; inp.type = 'search'; inp.placeholder = 'Type a name'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', 'Player name');
       var res = document.createElement('div'); res.className = 'menu'; menu.appendChild(inp); menu.appendChild(res);
       var norm = function (x) { return String(x || '').toLowerCase().replace(/[.'\u2019-]/g, '').replace(/\s+/g, ' ').trim(); };
-      var PL = null, yr = S.yr, old = past();
-      var pick = function (id, p) { sub = (p.full_name || '') + ' ' + (old ? yr : (p.team || '')); go('pweek', { pid: id, team: p.team }); };
+      var PLS2 = null, ids = {};
+      var pick = function (id, p) { sub = p.full_name || ''; go('pyear', { pid: id, name: p.full_name, team: p.team }); };
       var show = function () {
         var k = norm(inp.value); res.innerHTML = '';
-        if (!SLIM) { res.appendChild(msg('Loading players\u2026')); return; }
+        if (!SLIM || !PLS2) { res.appendChild(msg('Loading players\u2026')); return; }
         if (k.length < 2) { res.appendChild(msg('Type at least two letters.')); return; }
         var hit = [];
-        Object.keys(SLIM).forEach(function (id) { var p = SLIM[id]; if (!p || (!old && !p.team) || (PL && !PL[id]) || ['QB', 'RB', 'WR', 'TE', 'K'].indexOf(p.position) < 0) return; var n = norm(p.full_name), i = n.indexOf(k); if (i < 0) return; hit.push([i === 0 || n.indexOf(' ' + k) >= 0 ? 0 : 1, n, id, p]); });
+        Object.keys(ids).forEach(function (id) { var p = SLIM[id]; if (!p || ['QB', 'RB', 'WR', 'TE', 'K'].indexOf(p.position) < 0) return; var n = norm(p.full_name), i = n.indexOf(k); if (i < 0) return; hit.push([i === 0 || n.indexOf(' ' + k) >= 0 ? 0 : 1, n, id, p]); });
         hit.sort(function (a, b) { return a[0] - b[0] || (a[1] < b[1] ? -1 : 1); });
-        hit.slice(0, 8).forEach(function (h) { var tl = old ? (PL[h[2]] || []).length + ' games' : h[3].team; res.appendChild(B(h[3].full_name + ' \u00b7 ' + h[3].position + ' \u00b7 ' + tl, function () { pick(h[2], h[3]); }, { aria: h[3].full_name + ', ' + h[3].position + ', ' + tl })); });
+        hit.slice(0, 8).forEach(function (h) { var yy = ids[h[2]], tl = yy.length > 1 ? yy[yy.length - 1] + '\u2013' + yy[0] : String(yy[0]); res.appendChild(B(h[3].full_name + ' \u00b7 ' + h[3].position + ' \u00b7 ' + (h[3].team || tl), function () { pick(h[2], h[3]); }, { aria: h[3].full_name + ', ' + h[3].position + ', ' + tl })); });
         if (!hit.length) res.appendChild(msg('No player by that name.'));
       };
       inp.addEventListener('input', show);
       SLIM = null;
-      yrP.then(function () { return plP(yr); }).then(function (pl) { PL = pl; return old && pl ? C.players(Object.keys(pl)) : C.slim(); }).then(function (s) { SLIM = s; show(); }, function () { res.innerHTML = ''; res.appendChild(msg('Couldn\u2019t load the player list.')); });
+      yrP.then(function () { return Promise.all(YRS.map(plP)); }).then(function (pls) { PLS2 = pls; YRS.forEach(function (y, n) { Object.keys(pls[n] || {}).forEach(function (id) { (ids[id] = ids[id] || []).push(y); }); }); return C.players(Object.keys(ids)); }).then(function (s) { SLIM = s; show(); }, function () { res.innerHTML = ''; res.appendChild(msg('Couldn\u2019t load the player list.')); });
       setTimeout(function () { try { inp.focus(); } catch (e) { /* old browser */ } }, 50); show();
+    }
+    else if (st === 'pyear') {   // the seasons he has games in, with what he scored in each
+      title(S.data.name || 'Player', 'Pick a season'); menu.appendChild(msg('Loading seasons\u2026'));
+      yrP.then(function () { return Promise.all(YRS.map(function (y) { return Promise.all([plP(y), ptsP(y)]); })); }).then(function (r) {
+        if (S.step !== st) return; menu.innerHTML = ''; var any = false;
+        YRS.forEach(function (y, n) {
+          var gm = ((r[n][0] || {})[S.data.pid] || []), pt = (r[n][1] || {})[S.data.pid] || null; if (!gm.length) return; any = true;
+          var tot = pt ? Object.keys(pt).reduce(function (a, w) { return a + pt[w]; }, 0) : null;
+          var txt = y + ' \u00b7 ' + gm.length + ' game' + (gm.length === 1 ? '' : 's');
+          menu.appendChild(B(txt, function () { S.yr = y; loadCast(); sub = (S.data.name || '') + ' ' + y; go('pweek', { pid: S.data.pid, team: S.data.team }); }, { html: esc(txt) + (tot == null ? '' : ' <span class="sc">\u00b7 ' + fp(tot) + ' pts</span>'), aria: txt + (tot == null ? '' : ', ' + fp(tot) + ' fantasy points') }));
+        });
+        if (!any) menu.appendChild(msg('No game replays for him yet.')); else focusFirst();
+      }).catch(function () { menu.innerHTML = ''; menu.appendChild(msg('Couldn\u2019t load his seasons. Try again.')); });
+      say('Pick a season.');
     }
   }
   // the keyboard: arrows move through the choices, Escape goes back
