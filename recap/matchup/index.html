@@ -1285,6 +1285,12 @@
     bar.addEventListener('focusin', function (e) { var d = e.target.closest('.pd'); if (d) pTip(+d.getAttribute('data-i'), d); });
     bar.addEventListener('mouseleave', function () { $('ptip').hidden = true; }); bar.addEventListener('focusout', function () { $('ptip').hidden = true; });
   })();
+  if (window.DTFRetro && DTFRetro.onVo) DTFRetro.onVo(function (on) { musicDuck(on); });   // the music drops under the booth
+  if (q('vocollect') === '1') window.__voRun = function () {   // tools/vo_collect.js: every line each cut would say, played straight through from a fresh booth
+    var keep = mode; window.__voCollect = window.__voCollect || [];
+    (q('vomodes') || 'quick,q3').split(',').forEach(function (md) { mode = md; build(); DTFRetro._boothReset(); seq.forEach(function (s) { var sc = null; try { sc = retroOf(s.m, true, true); } catch (e) { sc = null; } if (sc) DTFRetro._call(sc); }); });
+    mode = keep; build(); DTFRetro._boothReset(); return { n: window.__voCollect.length, ids: matchups.map(function (m) { return m.id; }), week: week };
+  };
   function begin() {
     $('cover').hidden = true; $('end').hidden = true; started = true; ended = false; paused = false; ppIcon(); musicStart(); pbarBuild(); go(0); }
   var muted = false;
