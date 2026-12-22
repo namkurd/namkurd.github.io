@@ -151,5 +151,21 @@
     var first = bt.querySelector('.rr-b'); if (first) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }, 300);
     return { close: function () { live = false; cancelAnimationFrame(raf); close(o); } };
   }
-  window.DTFRR = { parade: parade, cast: cast, title: title, summary: summary, label: label, button: btn, stage: stage, kit: kitOf, hero: GIBBS, W: W, H: H, fit: fit };
+  // a three-team final (Rumble Central's seasons/<year>/playoffs.json marks the week "three": every finalist against each of the others).
+  // Sleeper can only pair two rosters a week, so the pairs it lacks are added here, with ids 100 + their place in that list (stable,
+  // so a link to one keeps working). ms: [{id, a, b}] from Sleeper's matchups; ents: that week's entries; nm(roster_id) -> manager name.
+  function finals(pw, ms, ents, nm) {
+    if (!pw || !pw.three || !pw.games) return ms;
+    var rid = {}; ents.forEach(function (e) { rid[String(nm(e.roster_id)).toLowerCase()] = e; });
+    var out = ms.slice();
+    pw.games.forEach(function (gm, i) {
+      var a = rid[String(gm.w).toLowerCase()], b = rid[String(gm.l).toLowerCase()]; if (!a || !b) return;
+      var same = out.filter(function (m) { return (m.a.roster_id === a.roster_id && m.b.roster_id === b.roster_id) || (m.a.roster_id === b.roster_id && m.b.roster_id === a.roster_id); })[0];
+      if (same) { same.final = true; return; }
+      out.push({ id: 100 + i, a: a, b: b, final: true });
+    });
+    out.sort(function (x, y) { return (y.final ? 1 : 0) - (x.final ? 1 : 0) || x.id - y.id; });
+    return out;
+  }
+  window.DTFRR = { finals: finals, parade: parade, cast: cast, title: title, summary: summary, label: label, button: btn, stage: stage, kit: kitOf, hero: GIBBS, W: W, H: H, fit: fit };
 })();

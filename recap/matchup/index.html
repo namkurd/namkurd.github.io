@@ -404,13 +404,14 @@
     ADV = {}; fetch('/data/advw/' + (league && league.season || new Date().getFullYear()) + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { ADV = (d && d.p) || {}; }).catch(function () {});   // Next Gen, per player per week
     RP = {}; if (!YR) fetch('/data/realplays/w' + w + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { RP = d || {}; }).catch(function () {});
     week = w; $('cwk').textContent = (YR ? YR + ' \u00b7 ' : '') + 'Week ' + w; $('cst').textContent = 'Loading week ' + w + '\u2026'; $('go').disabled = true;
-    return Promise.all([get(SB + 'wp_timeline/week_' + w + '.json'), get(SB + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w)]).then(function (r) {
+    return Promise.all([get(SB + 'wp_timeline/week_' + w + '.json'), get(SB + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w), YR ? get(SB + 'playoffs.json').catch(function () { return {}; }) : {}]).then(function (r) {
       TL = r[0]; CL = r[1].clips || {};
       Object.keys(TL.g || {}).forEach(wxLoad);
       var by = {};
       r[2].forEach(function (x) { if (x.matchup_id == null) return; (by[x.matchup_id] = by[x.matchup_id] || []).push(x); });
       matchups = Object.keys(by).map(function (k) { var p = by[k].sort(function (a, b) { return a.roster_id - b.roster_id; }); return { id: +k, a: p[0], b: p[1] }; }).filter(function (m) { return m.a && m.b; });
       matchups.sort(function (x, y) { return x.id - y.id; });
+      if (window.DTFRR) matchups = DTFRR.finals(((r[3] || {}).weeks || {})[w], matchups, r[2], function (rid) { return teamOf(rid).name; });   // a three-team final: every pair of finalists
       var want = parseInt(q('m'), 10), me = meRoster();
       var pick = matchups.filter(function (m) { return m.id === want; })[0] || matchups.filter(function (m) { return m.a.roster_id === me || m.b.roster_id === me; })[0] || matchups[0];
       if (!pick) throw new Error('no matchups in week ' + w);
@@ -521,12 +522,13 @@
     if (RRM && !titled && window.DTFRR) rrTitle();
   }
   // opened from Rum Bowl Replay: the matchup is already picked, so the pixel title card replaces the cover and asks which plays
+  function curMuFinal() { var m = matchups.filter(function (x) { return x.id === mid; })[0]; return !!(m && m.final); }
   function rrTitle() {
     titled = true; var keep = mode, est = {}, cs = getComputedStyle(document.documentElement);
     ['big', 'all'].forEach(function (m) { mode = m; build(); est[m] = [mainN, Math.max(1, Math.round(seq.reduce(function (t, s) { return t + (s.m.clips.length ? 6 : s.dur); }, 0) / 60))]; });
     mode = keep; build();
     var sub = function (m) { return est[m][0] + ' PLAYS \u00b7 ABOUT ' + est[m][1] + ' MIN'; };
-    DTFRR.title({ kicker: (YR ? YR + ' \u00b7 ' : '') + 'WEEK ' + week + ' \u00b7 FANTASY MATCHUP', a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: "PLUS THE LEAGUE'S TOP 10 - NO SPOILERS",
+    DTFRR.title({ kicker: (YR ? YR + ' \u00b7 ' : '') + 'WEEK ' + week + ' \u00b7 ' + (curMuFinal() ? 'CHAMPIONSHIP' : 'FANTASY MATCHUP'), a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: "PLUS THE LEAGUE'S TOP 10 - NO SPOILERS",
       choices: [{ label: 'BIG PLAYS', sub: sub('big'), value: 'big', aria: 'Big plays, ' + sub('big') }, { label: 'EVERY SCORING PLAY', sub: sub('all'), value: 'all', aria: 'Every scoring play, ' + sub('all') }] })
       .then(function (v) { if (!v) { location.href = '/replay/'; return; } mode = v; choose(mid); begin(); });
   }

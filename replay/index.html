@@ -127,16 +127,21 @@
     else if (st === 'fmatch') {
       var w = S.data.w; menu.appendChild(msg('Loading matchups\u2026'));
       var L = null;
-      yrP.then(function () { return lgP(S.yr); }).then(function (l) { L = l; return C.json(API + '/league/' + l.id + '/matchups/' + w, { ttl: 60000 }); }).then(function (ms) {
+      var PO = null; yrP.then(function () { return Promise.all([lgP(S.yr), past() ? C.json(SLR + 'seasons/' + S.yr + '/playoffs.json').catch(function () { return {}; }) : {}]); }).then(function (r) { L = r[0]; PO = ((r[1] || {}).weeks || {})[w]; return C.json(API + '/league/' + L.id + '/matchups/' + w, { ttl: 60000 }); }).then(function (ms) {
         if (S.step !== st) return; menu.innerHTML = ''; var by = {}, me = meUid();
         (ms || []).forEach(function (x) { if (x.matchup_id != null) (by[x.matchup_id] = by[x.matchup_id] || []).push(x); });
-        Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).forEach(function (id) {
-          var p = by[id].sort(function (a, b) { return a.roster_id - b.roster_id; }); if (p.length < 2) return;
-          var nm = function (x) { var u = L.own[x.roster_id]; return (MG[u] || {}).name || (L.us[u] || {}).display_name || ('TEAM ' + x.roster_id); }, pt = function (x) { return (x.points || 0).toFixed(1); };
+        var nm = function (x) { var u = L.own[x.roster_id]; return (MG[u] || {}).name || (L.us[u] || {}).display_name || ('TEAM ' + x.roster_id); }, pt = function (x) { return (x.points || 0).toFixed(1); };
+        var list = Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).map(function (id) { var p = by[id].sort(function (a, b) { return a.roster_id - b.roster_id; }); return { id: id, a: p[0], b: p[1] }; }).filter(function (m) { return m.a && m.b; });
+        list = RR.finals(PO, list, ms || [], function (rid) { return nm({ roster_id: rid }); });   // a three-team final: every pair of finalists, first
+        var fin = list.filter(function (m) { return m.final; });
+        if (fin.length) { var h = document.createElement('div'); h.className = 'row'; h.appendChild(RR.label('CHAMPIONSHIP', 2, '#ffd23f')); menu.appendChild(h); }
+        list.forEach(function (m, n) {
+          var p = [m.a, m.b];
+          if (fin.length && n === fin.length) { var h2 = document.createElement('div'); h2.className = 'row'; h2.appendChild(RR.label('THE REST OF THE WEEK', 1, '#9fd0ff')); menu.appendChild(h2); }
           var mine = !!me && (L.own[p[0].roster_id] === me || L.own[p[1].roster_id] === me);
-          var b = B(RR.fit(nm(p[0]), 9) + ' ' + pt(p[0]) + '-' + pt(p[1]) + ' ' + RR.fit(nm(p[1]), 9), null, { href: '/recap/matchup/?week=' + w + '&m=' + id + yq('season') + '&rr=1', col: mine ? '#6fe39a' : '#ffd23f' });
-          b.setAttribute('aria-label', nm(p[0]) + ' ' + pt(p[0]) + ' versus ' + nm(p[1]) + ' ' + pt(p[1]));
-          if (mine) menu.insertBefore(b, menu.firstChild); else menu.appendChild(b);
+          var b = B(RR.fit(nm(p[0]), 9) + ' ' + pt(p[0]) + '-' + pt(p[1]) + ' ' + RR.fit(nm(p[1]), 9), null, { href: '/recap/matchup/?week=' + w + '&m=' + m.id + yq('season') + '&rr=1', col: mine ? '#6fe39a' : '#ffd23f' });
+          b.setAttribute('aria-label', (m.final ? 'Championship: ' : '') + nm(p[0]) + ' ' + pt(p[0]) + ' versus ' + nm(p[1]) + ' ' + pt(p[1]));
+          if (mine && !fin.length) menu.insertBefore(b, menu.firstChild); else menu.appendChild(b);
         });
         if (!menu.children.length) menu.appendChild(msg('No matchups that week.'));
         focusFirst();
