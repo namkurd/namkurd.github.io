@@ -654,10 +654,12 @@
       S.pkg = pkg; S.shk = shk; S.qbx = opt.qx || los - 5;
     };
     // an existing defender is given a new path (so a play never has more than eleven of them): the one lined up nearest y0 in the given spot
-    var takeDef = function (pos, y0, build) {
+    var takeDef = function (pos, y0, build, asBlitz) {   // asBlitz: the man is coming after the passer, so the man the defense marked as its blitzer is the one who comes
       var best = null, bd = 1e9;
-      S.actors.forEach(function (a) { if (a.o || a.taken || a.pos !== pos) return; var sy = a.chase ? a.chase.y : a.p[0][2], d = Math.abs(sy - y0); if (d < bd) { bd = d; best = a; } });
+      [true, false].forEach(function (pass1) { if (best) return; S.actors.forEach(function (a) { if (a.o || a.taken || a.pos !== pos || pass1 && !!a.blz !== !!asBlitz) return; var sy = a.chase ? a.chase.y : a.p[0][2], d = Math.abs(sy - y0); if (d < bd) { bd = d; best = a; } }); });
       if (!best) return null;
+      if (asBlitz && !best.blz) { best.blz = 1; S.blitz = (S.blitz || 0) + 1; if (S.dart && !S.dart.some(function (e) { return e.a === best; })) S.dart.push({ a: best, cv: { t: 'blitz' } }); }
+      else if (!asBlitz && best.blz) { best.blz = 0; S.blitz = Math.max(0, (S.blitz || 1) - 1); }   // a marked blitzer drafted into another job stops being shown as one
       var sx = best.chase ? best.chase.x : best.p[0][1], sy2 = best.chase ? best.chase.y : best.p[0][2];
       best.chase = null; best.p = build(sx, sy2); best.taken = true; return best;
     };
@@ -1263,7 +1265,7 @@
       var runF = KO && !cat4 && !lossQ, bk4 = bookPick(runF ? { run: 1, tp: mp || null, gun: 'U', gk: RL && RL.gap || null, dir: RL && RL.loc || 'R' } : { gun: fRL && fRL.ql ? fRL.ql : sv === 'roll' ? 'U' : 'G', air: cat4 ? dpt4 : 12, pa: sv === 'roll' || !!(fRL && fRL.pa) });   // the call that was on, sack or fumble or not
       if (bk4) S.formation = bookLab(bk4);
       line(los4, 0.8, !!K.off || runF, null, false, { concept: bk4 && !runF ? bk4.p.concept : null });
-      var rush = KO && !(fRL && lossQ) ? takeDef('lb', 21, function (x, y0) { return [[0, x, y0], [hit, hc.x + 0.6, hc.y - 0.6]]; }) : sv === 'blitz' ? takeDef('lb', 26.5 + 5 * rsd, function (x, y0) { return [[0, x, y0], [0.45, x, y0], [hit - 0.25, los4 + 0.5, 26.3 + 1.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.5 * rsd]]; }) : sv === 'stunt' ? takeDef('dl', 26.5 + 2 * rsd, function (x, y0) { return [[0, x, y0], [0.3, los4 + 0.8, 26.5 - 2.5 * rsd], [0.7, los4 - 2, 26.5 - 1 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; }) : takeDef('dl', 26.5 + 4 * rsd, function (x, y0) { return [[0, x, y0], [0.4, los4 - 1, 26 + 4.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; });
+      var rush = KO && !(fRL && lossQ) ? takeDef('lb', 21, function (x, y0) { return [[0, x, y0], [hit, hc.x + 0.6, hc.y - 0.6]]; }) : sv === 'blitz' ? takeDef('lb', 26.5 + 5 * rsd, function (x, y0) { return [[0, x, y0], [0.45, x, y0], [hit - 0.25, los4 + 0.5, 26.3 + 1.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.5 * rsd]]; }, true) : sv === 'stunt' ? takeDef('dl', 26.5 + 2 * rsd, function (x, y0) { return [[0, x, y0], [0.3, los4 + 0.8, 26.5 - 2.5 * rsd], [0.7, los4 - 2, 26.5 - 1 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; }) : takeDef('dl', 26.5 + 4 * rsd, function (x, y0) { return [[0, x, y0], [0.4, los4 - 1, 26 + 4.5 * rsd], [hit, hc.x + 0.6, hc.y + 0.8 * rsd]]; });
       if (K.k === 'sack' && !K.off) S.pvPlan = { a: 0.35, b: hit, n: 3, tgt: null };
       else if (KO && lossQ) S.pvPlan = { a: 0.35, b: hit, n: 3, tgt: null };   // a sacked-and-stripped passer has his pocket ring and his eyes too: its absence would give the play away
       else if (KO && cat4) S.pvPlan = { a: 0.3, b: 0.42, n: 2, tgt: carrier };   // a quick throw that is fumbled after the catch
@@ -1464,6 +1466,38 @@
         else d.p.push([tm + hold + 1.8, e1.x + 5 * sgR, clamp(e1.y - ay * 1.5, 1, 52)]);   // he sheds it late and trails the play
       });
     })(S.retBlk);
+    // pressure that the pursuit produced: a blitzer or a rusher who comes free never just stands next to the passer. The first man to get within two yards
+    // is the pressure: he flashes red while he closes, the passer slides away from him (a step up and away) and gets it off on the run or off his back foot,
+    // and the rusher arrives with the ball: a shove that knocks the passer back a step, never a tackle. Anyone else who gets home is held a body's width off.
+    if (S.pvPlan && S.pvPlan.tgt && !S.toRet) (function () {
+      var qb = S.actors.filter(function (a) { return a.o && a.pos === 'qb'; })[0], rel = S.pvPlan.b; if (!qb || !(rel > 0.6)) return;
+      if (S.actors.some(function (a) { return a.beat; })) return;   // rushQB has already staged this one
+      var best = null;
+      S.actors.forEach(function (d) { if (d.o || !d.p.length) return;
+        for (var t = 0.4; t <= rel + 0.02; t += 0.05) { var q = at(qb.p, t), w = at(d.p, t); if (Math.hypot(w.x - q.x, w.y - q.y) < 2.0) { if (!best || t < best.t) best = { d: d, t: t, w: w }; break; } } });
+      if (!best) return;
+      var d = best.d, tP = Math.max(0.45, best.t), q0 = at(qb.p, tP), sy = best.w.y >= q0.y ? 1 : -1, early = tP < rel - 0.3;
+      if (early) {   // he feels it: steps up and slides away, and throws on the move
+        var kq = qb.p.filter(function (z) { return z[0] < tP - 0.05; }), qr = at(qb.p, rel), dx0 = 0.7, dy0 = -sy * 1.4;
+        kq.push([tP - 0.05, q0.x, q0.y], [rel, qr.x + dx0, clamp(qr.y + dy0, 2, 51)]); qb.p.filter(function (z) { return z[0] > rel; }).forEach(function (z) { kq.push([z[0], z[1] + dx0, clamp(z[2] + dy0, 2, 51)]); }); qb.p = kq;
+      }
+      var qs = at(qb.p, rel), ux = best.w.x - at(qb.p, best.t).x, uy = best.w.y - at(qb.p, best.t).y, ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+      var orig = d.p.slice(), kd = d.p.filter(function (z) { return z[0] < tP - 0.05; }), wP = at(d.p, tP - 0.05);
+      kd.push([tP - 0.05, wP.x, wP.y], [rel - 0.02, qs.x + ux * 0.95, qs.y + uy * 0.95], [rel + 0.12, qs.x + ux * 0.45, qs.y + uy * 0.45], [rel + 0.45, qs.x - 0.7, qs.y + uy * 0.2]);
+      var cx = qs.x - 0.7, cy = qs.y + uy * 0.2;   // then he turns and chases the ball like everyone else, from where he is (no skating to his old line)
+      for (var tq = rel + 0.65; tq <= S.end + 0.6; tq += 0.2) { var go = at(orig, tq), ddx = go.x - cx, ddy = go.y - cy, dd = Math.hypot(ddx, ddy), mv = Math.min(dd, 1.7); if (dd > 0.01) { cx += ddx / dd * mv; cy += ddy / dd * mv; } kd.push([tq, cx, cy]); }
+      d.p = kd;
+      var qb2 = qb.p.filter(function (z) { return z[0] <= rel + 0.06; }), lastQ = qb.p[qb.p.length - 1][0];
+      qb2.push([rel + 0.08, qs.x, qs.y], [rel + 0.4, qs.x - 1.1, qs.y - uy * 0.35], [Math.max(lastQ, rel + 1.2), qs.x - 1.1, qs.y - uy * 0.35]); qb.p = qb2;
+      S.poses = S.poses.filter(function (e) { return !(e.a === qb && e.t0 > rel - 0.45 && e.t0 < rel + 0.1 && e.p === 'throw') && !(e.a === d && e.t1 > tP - 0.1 && e.t0 < rel + 0.5); });
+      P(qb, rel - 0.16, rel + 0.08, 'fade'); P(qb, rel + 0.08, rel + 0.42, 'hit'); P(qb, rel + 0.42, rel + 0.9, 'brace');
+      P(d, rel - 0.3, rel + 0.02, 'lunge', ux < 0 ? -1 : 1); P(d, rel + 0.02, rel + 0.4, 'bull', ux < 0 ? -1 : 1);
+      if (!(S.imp || []).some(function (e) { return e.k === 'press'; })) imp('press', Math.max(0.4, tP - 0.1), q0.x, q0.y, [qb]);
+      imp('shove', rel + 0.06, qs.x + 0.35, qs.y + uy * 0.3, [qb, d]); S.texts.push({ t: rel + 0.08, s: early ? 'ON THE RUN!' : 'SHOVED!', until: rel + 0.8 });
+      (S.pressG = S.pressG || []).push({ a: d, t0: Math.max(0.3, tP - 0.45), t1: rel + 0.15 }); S.hurry = { t: tP, rel: rel };
+      S.actors.forEach(function (o) { if (o.o || o === d || !o.p.length) return;   // a second man who gets home is held off: a body's width away, never through him
+        o.p.forEach(function (z) { if (z[0] < 0.3 || z[0] > rel + 0.4) return; var q = at(qb.p, z[0]), dx = z[1] - q.x, dy = z[2] - q.y, dl = Math.hypot(dx, dy); if (dl < 1.3) { var f = 1.3 / (dl || 1); z[1] = q.x + (dl ? dx * f : 1.3); z[2] = q.y + (dl ? dy * f : 0); } }); });
+    })();
     // acceleration: a quick back is at speed in two strides (the ground is covered early, then he cruises); a plodder winds up slowly. Same start, same finish, a different curve between
     if (RTG && S.key && S.keyEnd) (function (a) {
       var he = S.ball.hold.filter(function (h) { return h[2] === a && h[0] > 0.2; })[0]; if (!he) return;
@@ -1771,6 +1805,7 @@
     if (S.fgX) S.fgX.t = tf(S.fgX.t); if (S.fum) { S.fum.t = tf(S.fum.t); S.fum.rec = tf(S.fum.rec); } (S.misses || []).forEach(function (m) { m.t = tf(m.t); });
     (S.imp || []).forEach(function (e) { e.t = tf(e.t); }); if (S.cue && S.cue.yac != null) S.cue.yac = tf(S.cue.yac);
     if (S.pv) { S.pv.reads.forEach(function (r) { r.t0 = tf(r.t0); r.t1 = tf(r.t1); }); S.pv.rel = tf(S.pv.rel); }
+    if (S.pressG) S.pressG.forEach(function (e) { e.t0 = tf(e.t0); e.t1 = tf(e.t1); });
     if (S.down) { S.down.t = tf(S.down.t); if (S.down.up) S.down.up = tf(S.down.up); } ['tdT', 'tkT', 'keyEnd', 'end'].forEach(function (k2) { if (S[k2] != null) S[k2] = tf(S[k2]); });
     S.snap = SNAP; S.tempo = S.posts ? Math.max(1.25, S.end / (wall0 * 1.15)) * 0.7 : clamp(0.92 + (S.end - SNAP) * 0.03, 0.95, 1.15) * 0.78;   // close to real game speed: routes and the pocket have time to develop, long plays a touch quicker
     if (S.presnap) S.presnap(SNAP);
@@ -2126,6 +2161,13 @@
     if (!NOSH) shadowAt(g, x, y);
     var src = OFFF; if (lean) { var lg = OFFG.getContext('2d'); lg.clearRect(0, 0, 72, 72); lg.imageSmoothingEnabled = false; for (var rw = 0; rw < 72; rw++) lg.drawImage(OFFF, 0, rw, 72, 1, Math.round((54 - rw) * lean * 0.26), rw, 72, 1); src = OFFG; }   // a pixel-crisp lean: each row slides over
     g.imageSmoothingEnabled = false;
+    if (GLOW && GLOW.a > 0.02) {   // the aura: his silhouette in the glow colour, one pixel out all round, under the figure
+      if (!OFFR) { OFFR = document.createElement('canvas'); OFFR.width = 72; OFFR.height = 72; }
+      var rg = OFFR.getContext('2d'); rg.globalCompositeOperation = 'source-over'; rg.clearRect(0, 0, 72, 72); rg.drawImage(src, 0, 0); rg.globalCompositeOperation = 'source-in'; rg.fillStyle = GLOW.c; rg.fillRect(0, 0, 72, 72); rg.globalCompositeOperation = 'source-over';
+      var gaR = g.globalAlpha; g.globalAlpha = gaR * GLOW.a;
+      [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1]].forEach(function (o) { if (rot) { g.save(); g.translate(Math.round(x) + o[0], Math.round(y) - rcy + o[1]); g.rotate(rot); g.drawImage(OFFR, 0, 0, 72, 72, Math.round(-36 * b.sx), Math.round(-54 * b.sy) + (rcy ? 11 : 0), w, h); g.restore(); } else g.drawImage(OFFR, 0, 0, 72, 72, px + o[0], py + o[1], w, h); });
+      g.globalAlpha = gaR;
+    }
     if (rot) {
       if (!rcy) { var sl = Math.min(1, Math.abs(rot) / 1.2); g.fillStyle = '#0000003a'; g.fillRect(Math.round(x) + (rot > 0 ? -3 : -22 * sl + 3), Math.round(y) - 1, Math.round(22 * sl) + 4, 3); }
       g.save(); g.translate(Math.round(x), Math.round(y) - rcy); g.rotate(rot); g.drawImage(src, 0, 0, 72, 72, Math.round(-36 * b.sx), Math.round(-54 * b.sy) + (rcy ? 11 : 0), w, h); g.restore();
@@ -2151,6 +2193,7 @@
   // the same man seen from the front (coming at the camera) or the back (going away), built on the profile rig's own measurements so the three views are one player:
   // the same height (helmet, pads, torso and legs row for row), the same kit, build, gear and look, the same light high on the screen's left. The helmet is read off the
   // team's own helmet art (its shell, its cage and the edge of its logo seen side-on), not drawn as a plain box.
+  var GLOW = null, OFFR = null;   // GLOW { c, a }: a coloured aura round the next player drawn (a rusher bearing down, a player on the other side)
   var FACE = null, FACING = true; try { FACING = !/[?&]facing=0\b/.test(location.search); } catch (e) { }
   var HSTRIPE = { CLE: ['#ffffff', '#4a2a12'], GB: ['#ffffff', '#1f3d2c'], PIT: ['#ffb612'], LV: ['#101014'], DAL: ['#ffffff', '#0b2a5c'], IND: ['#0b3d91'], BUF: ['#c60c30', '#00338d'] };   // the centre stripes the real helmets carry (no stripe is drawn on a helmet that has none)
   var FBH = {};
@@ -2741,7 +2784,7 @@
     });
     var qbA = S.actors.filter(function (a) { return a.o && a.pos === 'qb'; })[0];
     (S.dart || []).forEach(function (e) {   // on defense only the blitzer gets a trail, until he arrives
-      if (e.cv.t !== 'blitz' || !qbA || RP.art < 2 && S.kind !== 'sack') return;
+      if (!e.a.blz || !qbA || RP.art < 2 && S.kind !== 'sack') return;
       var pts = [];
       for (var u = sn; u <= Math.min(t, sn + 3) + 1e-6; u += 0.1) { var z = at(e.a.p, u), qz = at(qbA.p, u); pts.push([z.x, z.y]); if (Math.hypot(z.x - qz.x, z.y - qz.y) < 1.1) break; }
       if (pts.length > 2) trailLine(g, chaikin(pts, 1).map(function (q) { return [X(q[0]), Y(q[1])]; }), '#8c9096');
@@ -2762,9 +2805,11 @@
       if (cv.t === 'man' && cv.tgt && RP.art >= 2) {
         var q0 = at(cv.tgt.p, sn), px = [[X(p0.x), Y(p0.y)], [X(q0.x), Y(q0.y)]], n = Math.max(2, Math.ceil(Math.hypot(px[1][0] - px[0][0], px[1][1] - px[0][1]) / 3));
         for (var k = 0; k < n; k++) if (k % 2 === 0) { g.fillStyle = '#ff9de2'; g.fillRect(Math.round(px[0][0] + (px[1][0] - px[0][0]) * k / n), Math.round(px[0][1] + (px[1][1] - px[0][1]) * k / n), 2, 2); }
-      } else if (cv.t === 'blitz' && qbA && pre) {
-        var qp = at(qbA.p, sn), mid = [(p0.x + qp.x) / 2, (p0.y + qp.y) / 2 + (p0.y < qp.y ? -1.2 : 1.2)]; nbz++;
-        chalk(g, chaikin([[X(p0.x), Y(p0.y)], [X(mid[0]), Y(mid[1])], [X(qp.x + 0.8), Y(qp.y)]], 2), '#ff3b3b', t, true);
+      } else if (a.blz && qbA && pre) {   // the blitz is drawn along the path he really takes after the snap, as far as the passer
+        var bpts = [[X(p0.x), Y(p0.y)]]; nbz++;
+        for (var ub = sn + 0.1; ub <= sn + 2.2; ub += 0.1) { var zb = at(a.p, ub), qzb = at(qbA.p, ub); bpts.push([X(zb.x), Y(zb.y)]); if (Math.hypot(zb.x - qzb.x, zb.y - qzb.y) < 1.4) break; }
+        if (bpts.length < 3) { var qp = at(qbA.p, sn); bpts.push([X(qp.x + 0.8), Y(qp.y)]); }
+        chalk(g, chaikin(bpts, 2), '#ff3b3b', t, true);
         g.fillStyle = '#ff3b3b'; g.fillRect(Math.round(X(p0.x)) - 2, Math.round(Y(p0.y)) - 3, 5, 5); g.fillStyle = '#fff'; g.fillRect(Math.round(X(p0.x)) - 1, Math.round(Y(p0.y)) - 2, 3, 3);   // a red dot on the man who is coming
       }
     });
@@ -3444,7 +3489,9 @@
       if (gh) for (var gk = gh; gk >= 1; gk--) { var gt = t - gk * 0.07, gp = where(S, q.a, gt), ga0 = g.globalAlpha; g.globalAlpha = gk === 1 ? .32 : .15; player(g, X(gp.x), Y(gp.y), q.a.kit, FX ? -fd : fd, pose, gt / (S.tempo || 1), false, lift, ph, hq0 === q.a); g.globalAlpha = ga0; }
       if (q.a.blz && !S.posts && t > (S.snap || 0) - 0.9 && t < relB + 0.15) blitzGlow(g, X(q.x), Y(q.y), t, t < (S.snap || 0));   // a blitzer glows red from just before the snap until the ball is gone
       FLASH = flashOf(S, q.a, t);
-      player(g, X(q.x), Y(q.y), q.a.kit, FX ? -fd : fd, pose, t / (S.tempo || 1), q.a.hl && t >= hlFrom(S, q.a), lift, ph, hq0 === q.a); q.a._hand = LASTHAND ? { t: t, x: LASTHAND[0], y: LASTHAND[1] } : null; FACE = null;
+      GLOW = null; if (S.pressG) S.pressG.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t <= e.t1 + 0.25) { var fo = t > e.t1 ? 1 - (t - e.t1) / 0.25 : Math.min(1, (t - e.t0) / 0.2); GLOW = { c: '#ff2a1a', a: fo * (0.45 + 0.45 * Math.abs(Math.sin(t * 9))) }; } });   // a rusher bearing down on the passer pulses red
+      if (!GLOW && q.a.opp) GLOW = { c: '#ff3b30', a: 0.55 };   // a player whose points go to the other side
+      player(g, X(q.x), Y(q.y), q.a.kit, FX ? -fd : fd, pose, t / (S.tempo || 1), q.a.hl && t >= hlFrom(S, q.a), lift, ph, hq0 === q.a); GLOW = null; q.a._hand = LASTHAND ? { t: t, x: LASTHAND[0], y: LASTHAND[1] } : null; FACE = null;
       FLASH = 0;
     });
     GAIT = null; NOSH = false;
