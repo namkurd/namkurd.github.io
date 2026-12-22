@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Every snap of every finished NFL game of the season, for the full-game pixel replay (/recap/game/): one file per game, data/games/<game_id>.json, plus
-data/games/index.json ({week: {"AWAY@HOME": game_id}}).
+data/games/index.json ({week: {"AWAY@HOME": game_id}}, the current season), the same per season as data/games/index_<season>.json, data/games/pl_<season>.json
+({sleeper id: [[week, "AWAY@HOME"], ...]}: the games each player has a stat in, so a player's games are found by who he played for that week), and
+data/games/seasons.json ([season, ...], newest first: every season built). A past season is built once with --season and never changes.
 
 Each play carries the same fields as data/realplays (so the pixel engine can stage it: down and distance, spot, shotgun, play action, air yards, run gap, tacklers,
 personnel and coverage ...) plus what a whole game needs: the play type, the description, the score before/after, the win-probability change (wpa), the points it scored,
@@ -43,7 +45,8 @@ def main():
     VERSION = 'v6'   # bump when the file format gains fields: one rebuild even if it already ran today
     if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|' + VERSION:
         print('already built today'); return
-    ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1)
+    cur = dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1
+    ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else cur
     pbp = fetch('pbp/play_by_play_%d.csv.gz' % ssn, True)
     if pbp is None: sys.exit('no play-by-play yet')
     part, ftn = {}, {}
@@ -77,7 +80,7 @@ def main():
         if r['season_type'] != 'REG' or not r['game_id']: continue
         games.setdefault(r['game_id'], []).append(r)
     os.makedirs(OUT, exist_ok=True)
-    index = {}
+    index, pl = {}, {}
     for gid, rows in games.items():
         if not any(x['play_type_nfl'] == 'END_GAME' for x in rows): continue   # only finished games
         ho, aw = tm(rows[0]['home_team']), tm(rows[0]['away_team']); wk = int(rows[0]['week'])
@@ -271,9 +274,15 @@ def main():
         for e in plays: e['pts'] = (e['sc1'][0] - prev[0]) + (e['sc1'][1] - prev[1]); prev = e['sc1']
         json.dump({'id': gid, 'w': wk, 'ho': ho, 'aw': aw, 'wx': wxo, 'ros': roster, 'plays': plays}, open(os.path.join(OUT, gid + '.json'), 'w'), separators=(',', ':'))
         index.setdefault(str(wk), {})[aw + '@' + ho] = gid
-    json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), separators=(',', ':'), sort_keys=True)
-    print('games', sum(len(v) for v in index.values()))
-    open(stamp, 'w').write(dt.date.today().isoformat() + '|' + VERSION)
+        for pid_ in sorted({k_ for e in plays for k_ in (e.get('st') or {}) if k_.isdigit()}): pl.setdefault(pid_, []).append([wk, aw + '@' + ho])
+    if ssn == cur: json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), separators=(',', ':'), sort_keys=True)
+    json.dump(index, open(os.path.join(OUT, 'index_%d.json' % ssn), 'w'), separators=(',', ':'), sort_keys=True)
+    for v_ in pl.values(): v_.sort()
+    json.dump(pl, open(os.path.join(OUT, 'pl_%d.json' % ssn), 'w'), separators=(',', ':'), sort_keys=True)
+    built = sorted({int(f[6:10]) for f in os.listdir(OUT) if re.match(r'^index_\d{4}\.json$', f)}, reverse=True)
+    json.dump(built, open(os.path.join(OUT, 'seasons.json'), 'w'))
+    print('games', sum(len(v) for v in index.values()), 'season', ssn)
+    if ssn == cur: open(stamp, 'w').write(dt.date.today().isoformat() + '|' + VERSION)
 
 
 if __name__ == '__main__':

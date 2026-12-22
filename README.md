@@ -67,7 +67,9 @@ The launcher for every pixel replay, opened from the Rum Bowl Replay button on H
 Gibbs, `shell/icons/rumble-replay.png`, drawn by the engine). Pick a fantasy matchup, an NFL game or a player, then a week, with
 the speed and overlay switches the replays share (`localStorage dtf.rp`). It opens the matchup reel or the game viewer with
 `rr=1`: a pixel title card first (no score shown) and a summary screen at the end, both from `recap/matchup/rr.js`. The game
-viewer with no game chosen lists every game with a replay, by week.
+viewer with no game chosen lists every game with a replay, by week. A Season row picks the year: fantasy matchups from 2021 on come from Rumble Central's archive
+(`seasons/<year>/`, opened with `season=<year>`), NFL games from `data/games/index_<year>.json` (`y=<year>`), and a player's games
+from `data/games/pl_<year>.json`. A past season's games are built once with `python3 tools/build_gameplays.py --season <year>`.
 
 ## Matchup recap (`/recap/matchup/`)
 

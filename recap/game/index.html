@@ -126,7 +126,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function f1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
 
-  var WK = +q('w') || 0, GAME = q('g'), FOCUS = q('p'), LID = q('lid'), RRM = q('rr') === '1';   // rr=1: opened from the Rum Bowl Replay launcher (the title card first)
+  var WK = +q('w') || 0, GAME = q('g'), FOCUS = q('p'), LID = q('lid'), RRM = q('rr') === '1', YR = /^\d{4}$/.test(q('y') || '') ? q('y') : '';   // y=2023: a past season (data/games/index_<y>.json; that year's league for the fantasy side)   // rr=1: opened from the Rum Bowl Replay launcher (the title card first)
   var G = null, ADV = {}, plays = [], PN = {}, PNUM = {}, PSKIN = {}, PBLD = {}, PPOS = {}, LK = {}, SC = {}, OWN = {}, ROS = {}, NAMEOF = {}, QBOF = {};
   var filter = FOCUS ? 'me' : 'big', bigOn = { fan: true, sco: true, gam: true }, shown = [], cur = -1, paused = false, stopPlay = null, timer = 0, tstart = 0, tdur = 0, curScene = null;
   var BIGFP = 6, BIGWPA = 0.06;
@@ -138,9 +138,14 @@
   function boot() {
     if (RRM) { var bk = $('back'); bk.href = '/replay/'; bk.onclick = null; bk.textContent = '\u2190 Rum Bowl Replay'; }
     var fid = /^(\d{4})_(\d\d)_([A-Z]+)_([A-Z]+)$/.exec(GAME || '');   // a game file id works as well as AWAY@HOME
-    if (fid) { WK = WK || +fid[2]; GAME = fid[3] + '@' + fid[4]; }
-    var lg = LID ? Promise.resolve({ league_id: LID }) : get('/league.json');
-    Promise.all([lg, get('/data/games/index.json').catch(function () { return {}; })]).then(function (r) {
+    if (fid) { WK = WK || +fid[2]; GAME = fid[3] + '@' + fid[4]; YR = YR || fid[1]; }
+    var lg = get('/league.json').then(function (l) {
+      if (YR && String(l.season) === YR) YR = '';
+      if (!YR) return LID ? { league_id: LID } : l;
+      if (LID) return { league_id: LID };
+      return get('/SleeperLiveRumbles/seasons/index.json').then(function (ix) { var x = (ix.seasons || []).filter(function (z) { return String(z.season) === YR; })[0]; return x ? { league_id: x.league_id } : l; }, function () { return l; });
+    });
+    Promise.all([lg, get('/data/games/index' + (YR ? '_' + YR : '') + '.json').catch(function () { return {}; })]).then(function (r) {
       LID = String(r[0].league_id); var gid = WK && GAME && ((r[1] || {})[WK] || {})[GAME];
       if (!gid) { picker(r[1] || {}, WK, GAME); throw null; }   // no game, or one without a replay yet: every game that has one, by week
       return Promise.all([get('/data/games/' + gid + '.json'), get(API + '/league/' + LID).catch(function () { return {}; }), get(API + '/league/' + LID + '/rosters').catch(function () { return []; }), get(API + '/league/' + LID + '/users').catch(function () { return []; }),
@@ -148,13 +153,16 @@
     }).then(function (a) {
       G = a[0]; SC = (a[1] || {}).scoring_settings || { pass_yd: .04, pass_td: 4, pass_int: -2, rush_yd: .1, rush_td: 6, rec: 1, rec_yd: .1, rec_td: 6, fum_lost: -2, fgm: 3, xpm: 1 };
       var users = {}; (a[3] || []).forEach(function (u) { users[u.user_id] = u; });
-      var mg = {}; ((a[9] || {}).managers || []).forEach(function (m) { mg[m.roster_id] = m.name; });
-      (a[2] || []).forEach(function (r) { var nm = mg[r.roster_id] || (users[r.owner_id] || {}).display_name || ('Team ' + r.roster_id); (r.players || []).forEach(function (p) { OWN[String(p)] = nm; }); });
+      var mg = {}, mu = {}; ((a[9] || {}).managers || []).forEach(function (m) { mg[m.roster_id] = m.name; if (m.sleeper_user_id) mu[m.sleeper_user_id] = m.name; });
+      (a[2] || []).forEach(function (r) { var nm = mu[r.owner_id] || (YR ? '' : mg[r.roster_id]) || (users[r.owner_id] || {}).display_name || ('Team ' + r.roster_id); (r.players || []).forEach(function (p) { OWN[String(p)] = nm; }); });
       var ps = a[4] || {}; Object.keys(ps).forEach(function (k) { var p = ps[k]; if (!p) return; if (p.number != null) PNUM[k] = p.number; if (p.full_name) PN[k] = p.full_name; if (p.position) PPOS[k] = p.position; });
       ADV = (a[10] || {}).p || {};
       PSKIN = a[5] || {}; PBLD = a[6] || {}; LK = a[7] || {};
       if (a[8] && window.DTFRetro) DTFRetro.setData(a[8]);
-      prep(); start();
+      // a past season: players since retired are not in the hub's list; Sleeper's full list has their names
+      var miss = {}; if (YR) (G.plays || []).forEach(function (p) { Object.keys(p.st || {}).forEach(function (id) { if (/^\d+$/.test(id) && !PN[id]) miss[id] = 1; }); });
+      var fill = Object.keys(miss).length && window.DTFCore ? DTFCore.players(Object.keys(miss)).then(function (all) { Object.keys(miss).forEach(function (k) { var p = all[k]; if (!p) return; if (p.full_name || p.first_name) PN[k] = p.full_name || (p.first_name + ' ' + p.last_name); if (p.position && !PPOS[k]) PPOS[k] = p.position; }); }, function () {}) : Promise.resolve();
+      return fill.then(function () { prep(); start(); });
     }).catch(function (e) { if (e) fail(esc(e && e.message || e)); });
   }
   // every game with a pixel replay, by week: the page works as a place to browse, not only as a link from a game log
@@ -162,11 +170,11 @@
     var wks = Object.keys(ix).map(Number).filter(function (w) { return Object.keys(ix[w] || {}).length; }).sort(function (a, b) { return a - b; });
     if (!wks.length) return fail('No pixel replays have been built yet.');
     if (wks.indexOf(wk) < 0) wk = wks[wks.length - 1];
-    var keep = (FOCUS ? '&p=' + encodeURIComponent(FOCUS) : '') + (LID ? '&lid=' + encodeURIComponent(LID) : '');
+    var keep = (FOCUS ? '&p=' + encodeURIComponent(FOCUS) : '') + (LID ? '&lid=' + encodeURIComponent(LID) : '') + (YR ? '&y=' + YR : '');
     var h = (want ? '<p>There is no pixel replay for ' + esc(String(want).replace('@', ' @ ')) + ' in week ' + esc(String(WK || '?')) + ' yet. Pick another game:</p>' : '<p>Pick a game to watch.</p>') +
       '<div class="gp-w">' + wks.map(function (w) { return '<button class="chip' + (w === wk ? ' on' : '') + '" data-w="' + w + '">Wk ' + w + '</button>'; }).join('') + '</div>' +
       '<div class="gp-g">' + Object.keys(ix[wk]).sort().map(function (g) { return '<a class="row" href="?w=' + wk + '&g=' + encodeURIComponent(g) + keep + '"><b>' + esc(g.replace('@', ' @ ')) + '</b></a>'; }).join('') + '</div>';
-    $('ttl').textContent = 'Game replays \u00b7 week ' + wk; $('msg').innerHTML = h;
+    $('ttl').textContent = 'Game replays \u00b7 ' + (YR ? YR + ' ' : '') + 'week ' + wk; $('msg').innerHTML = h;
     Array.prototype.forEach.call($('msg').querySelectorAll('[data-w]'), function (b) { b.onclick = function () { picker(ix, +b.getAttribute('data-w')); }; });
   }
   function fail(m) { $('msg').innerHTML = m + '<br><br><a href="/" onclick="if (history.length > 1 && document.referrer) { history.back(); return false; }">&larr; Back</a>'; $('ttl').textContent = ''; }
@@ -501,9 +509,9 @@
   }
   function start() {
     $('msg').hidden = true; $('main').hidden = false;
-    $('ttl').textContent = G.aw + ' @ ' + G.ho + ' · Week ' + G.w; document.title = G.aw + ' @ ' + G.ho + ' replay';
+    $('ttl').textContent = G.aw + ' @ ' + G.ho + ' · ' + (YR ? YR + ' ' : '') + 'Week ' + G.w; document.title = G.aw + ' @ ' + G.ho + ' replay';
     bind(); refilter();
-    if (RRM && window.DTFRR) DTFRR.title({ kicker: 'WEEK ' + G.w + ' \u00b7 NFL GAME', a: { name: G.aw, team: G.aw, col: DTFRetro.colors(G.aw)[0] }, b: { name: G.ho, team: G.ho, col: DTFRetro.colors(G.ho)[0] }, line: FOCUS ? nameOf(FOCUS, '') + ' \u00b7 EVERY TOUCH' : 'THE WHOLE GAME, PLAY BY PLAY', hero: heroOf(), choices: whatOpts().map(function (o) { return { label: o[1].toUpperCase(), sub: o[2] + ' PLAY' + (o[2] === 1 ? '' : 'S'), value: o[0], aria: o[1] + ', ' + o[2] + ' plays' }; }).concat([{ label: 'JUST THE PAGE', value: '', skip: true }]) }).then(function (v) { if (v) { filter = v; enterFS(); } start2(); });   // the title card asks what to watch: no second chooser
+    if (RRM && window.DTFRR) DTFRR.title({ kicker: (YR ? YR + ' \u00b7 ' : '') + 'WEEK ' + G.w + ' \u00b7 NFL GAME', a: { name: G.aw, team: G.aw, col: DTFRetro.colors(G.aw)[0] }, b: { name: G.ho, team: G.ho, col: DTFRetro.colors(G.ho)[0] }, line: FOCUS ? nameOf(FOCUS, '') + ' \u00b7 EVERY TOUCH' : 'THE WHOLE GAME, PLAY BY PLAY', hero: heroOf(), choices: whatOpts().map(function (o) { return { label: o[1].toUpperCase(), sub: o[2] + ' PLAY' + (o[2] === 1 ? '' : 'S'), value: o[0], aria: o[1] + ', ' + o[2] + ' plays' }; }).concat([{ label: 'JUST THE PAGE', value: '', skip: true }]) }).then(function (v) { if (v) { filter = v; enterFS(); } start2(); });   // the title card asks what to watch: no second chooser
     else askWhat();
   }
   // the player the replay is about (or the Rum Bowl Replay mascot): his own number, skin and build
@@ -520,7 +528,7 @@
     top.sort(function (a, b) { return Math.abs(val(b)) - Math.abs(val(a)); });
     var lines = top.slice(0, 4).map(function (p) { var id = FOCUS && p.fp[FOCUS] != null ? FOCUS : Object.keys(p.fp).sort(function (a, b) { return Math.abs(p.fp[b]) - Math.abs(p.fp[a]); })[0], v = p.fp[id]; return (v >= 0 ? '+' : '') + v.toFixed(1) + ' ' + nameOf(id, '').split(' ').slice(-1)[0] + ' ' + short(p).replace(/^\S*\d+-[A-Z]\.\S+\s*/, '').replace(/\s*\(.*$/, '').replace(/\bfor (-?\d+) yards?.*$/, '$1 YDS'); });
     var tot = 0; if (FOCUS) plays.forEach(function (p) { if (p.fp[FOCUS]) tot += p.fp[FOCUS]; });
-    DTFRR.summary({ head: 'FINAL \u00b7 WEEK ' + G.w, rows: [{ name: G.aw, score: fin[1], col: DTFRetro.colors(G.aw)[0], win: fin[1] > fin[0] }, { name: G.ho, score: fin[0], col: DTFRetro.colors(G.ho)[0], win: fin[0] > fin[1] }].concat(FOCUS ? [{ name: nameOf(FOCUS, '').split(' ').slice(-1)[0] + ' FPTS', score: tot.toFixed(1), col: '#ffd23f', win: false }] : []),
+    DTFRR.summary({ head: 'FINAL \u00b7 ' + (YR ? YR + ' WK ' : 'WEEK ') + G.w, rows: [{ name: G.aw, score: fin[1], col: DTFRetro.colors(G.aw)[0], win: fin[1] > fin[0] }, { name: G.ho, score: fin[0], col: DTFRetro.colors(G.ho)[0], win: fin[0] > fin[1] }].concat(FOCUS ? [{ name: nameOf(FOCUS, '').split(' ').slice(-1)[0] + ' FPTS', score: tot.toFixed(1), col: '#ffd23f', win: false }] : []),
       linesHead: 'BIGGEST FANTASY PLAYS', lines: lines, hero: heroOf(),
       buttons: [{ label: 'WATCH AGAIN', fn: function () { if (shown.length) playAt(0); } }, { label: 'NEW REPLAY', href: '/replay/' }, { label: 'HOME', href: '/' }] });
   }

@@ -373,14 +373,18 @@
   function tell(o) { if (INREC && window.parent !== window) { o.dtfMatchup = o.dtfMatchup || 1; try { window.parent.postMessage(o, location.origin); } catch (e) { /* not embedded */ } } }
   var WKL = '', league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = q('mode') === 'all' ? 'all' : 'big';
   var TL = null, CL = {}, NM = {}, users = {}, rosters = {};
+  var YR = /^\d{4}$/.test(q('season') || '') ? q('season') : '', SB = SLR;   // season=2024: a past season, from Rumble Central's archive (seasons/<year>/)
   var TOPN = 10, mainN = 0, A = null, B = null, seq = [], idx = -1, paused = false, started = false, ended = false, timer = 0, clipWatch = 0;
 
   // ------------------------------------------------------------------ data
   function boot() {
     var other = (function () { try { return localStorage.getItem('dtf.league') || ''; } catch (e) { return ''; } })();
-    Promise.all([get('/league.json'), get('/managers.json').catch(function () { return { managers: [] }; }), get(SLR + 'wp_timeline/index.json'), get(SLR + 'epa_weekly.json').catch(function () { return {}; })]).then(function (r) {
+    get('/league.json').then(function (lg) {
+      if (!YR || String(lg.season) === YR) { YR = ''; return lg; }
+      return get(SLR + 'seasons/index.json').then(function (ix) { var x = (ix.seasons || []).filter(function (z) { return String(z.season) === YR; })[0]; if (!x) throw new Error('no ' + YR + ' season'); SB = SLR + 'seasons/' + YR + '/'; return { league_id: x.league_id, season: +YR, name: lg.name }; });
+    }).then(function (lg) { return Promise.all([lg, get('/managers.json').catch(function () { return { managers: [] }; }), get(SB + 'wp_timeline/index.json'), get(SB + 'epa_weekly.json').catch(function () { return {}; })]); }).then(function (r) {
       league = r[0]; managers = r[1].managers || []; weeks = (r[2].weeks || []).slice().sort(function (a, b) { return a - b; }); NM = r[3].names || {};
-      if (other && other !== league.league_id) $('cwk').textContent = 'DTF Club only for now';
+      if (!YR && other && other !== league.league_id) $('cwk').textContent = 'DTF Club only for now';
       if (!weeks.length) throw new Error('no finished weeks yet');
       week = parseInt(q('week'), 10); if (weeks.indexOf(week) < 0) week = weeks[weeks.length - 1];
       return Promise.all([get(API + '/league/' + league.league_id + '/users'), get(API + '/league/' + league.league_id + '/rosters')]);
@@ -391,16 +395,16 @@
     }).catch(function (e) { $('cst').textContent = 'Could not load the recap (' + (e && e.message || e) + ')'; });
   }
   function teamOf(rid) {
-    var r = rosters[rid] || {}, u = users[r.owner_id] || {}, m = managers.filter(function (x) { return x.roster_id === rid; })[0];
+    var r = rosters[rid] || {}, u = users[r.owner_id] || {}, m = managers.filter(function (x) { return r.owner_id && x.sleeper_user_id === r.owner_id; })[0] || (YR ? null : managers.filter(function (x) { return x.roster_id === rid; })[0]);
     var md = u.metadata || {};
     return { rid: rid, name: m ? m.name : (u.display_name || 'Team ' + rid), team: md.team_name || u.display_name || '',
       av: md.avatar || (u.avatar ? 'https://sleepercdn.com/avatars/thumbs/' + u.avatar : '') };
   }
   function loadWeek(w) {
     ADV = {}; fetch('/data/advw/' + (league && league.season || new Date().getFullYear()) + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { ADV = (d && d.p) || {}; }).catch(function () {});   // Next Gen, per player per week
-    RP = {}; fetch('/data/realplays/w' + w + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { RP = d || {}; }).catch(function () {});
-    week = w; $('cwk').textContent = 'Week ' + w; $('cst').textContent = 'Loading week ' + w + '\u2026'; $('go').disabled = true;
-    return Promise.all([get(SLR + 'wp_timeline/week_' + w + '.json'), get(SLR + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w)]).then(function (r) {
+    RP = {}; if (!YR) fetch('/data/realplays/w' + w + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { RP = d || {}; }).catch(function () {});
+    week = w; $('cwk').textContent = (YR ? YR + ' \u00b7 ' : '') + 'Week ' + w; $('cst').textContent = 'Loading week ' + w + '\u2026'; $('go').disabled = true;
+    return Promise.all([get(SB + 'wp_timeline/week_' + w + '.json'), get(SB + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w)]).then(function (r) {
       TL = r[0]; CL = r[1].clips || {};
       Object.keys(TL.g || {}).forEach(wxLoad);
       var by = {};
@@ -414,7 +418,7 @@
     });
   }
   function meRoster() {
-    try { var me = JSON.parse(localStorage.getItem('dtf.me') || 'null'); if (!me) return 0; var m = managers.filter(function (x) { return x.id === me.id; })[0]; return m ? m.roster_id : 0; } catch (e) { return 0; }
+    try { var me = JSON.parse(localStorage.getItem('dtf.me') || 'null'); if (!me) return 0; var m = managers.filter(function (x) { return x.id === me.id; })[0]; if (!m) return 0; if (!YR) return m.roster_id; for (var k in rosters) if (rosters[k].owner_id === m.sleeper_user_id) return +k; return 0; } catch (e) { return 0; }
   }
 
   // ------------------------------------------------------------------ the sequence
@@ -503,7 +507,7 @@
 
   // ------------------------------------------------------------------ drawing
   function drawCover() {
-    $('ttl').textContent = 'Week ' + week + ' \u00b7 ' + A.name + ' vs ' + B.name;
+    $('ttl').textContent = (YR ? YR + ' ' : '') + 'Week ' + week + ' \u00b7 ' + A.name + ' vs ' + B.name;
     $('cml').innerHTML = matchups.map(function (m) {
       var a = teamOf(m.a.roster_id), b = teamOf(m.b.roster_id), pa = m.a.custom_points != null ? m.a.custom_points : m.a.points, pb = m.b.custom_points != null ? m.b.custom_points : m.b.points;
       return '<button data-id="' + m.id + '"' + (m.id === mid ? ' class="on"' : '') + '><span' + (pa > pb ? ' class="w"' : '') + '>' + esc(a.name) + '</span><small>' + f2(pa) + ' \u2013 ' + f2(pb) + '</small><span' + (pb > pa ? ' class="w"' : '') + '>' + esc(b.name) + '</span></button>';
@@ -522,7 +526,7 @@
     ['big', 'all'].forEach(function (m) { mode = m; build(); est[m] = [mainN, Math.max(1, Math.round(seq.reduce(function (t, s) { return t + (s.m.clips.length ? 6 : s.dur); }, 0) / 60))]; });
     mode = keep; build();
     var sub = function (m) { return est[m][0] + ' PLAYS \u00b7 ABOUT ' + est[m][1] + ' MIN'; };
-    DTFRR.title({ kicker: 'WEEK ' + week + ' \u00b7 FANTASY MATCHUP', a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: "PLUS THE LEAGUE'S TOP 10 - NO SPOILERS",
+    DTFRR.title({ kicker: (YR ? YR + ' \u00b7 ' : '') + 'WEEK ' + week + ' \u00b7 FANTASY MATCHUP', a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: "PLUS THE LEAGUE'S TOP 10 - NO SPOILERS",
       choices: [{ label: 'BIG PLAYS', sub: sub('big'), value: 'big', aria: 'Big plays, ' + sub('big') }, { label: 'EVERY SCORING PLAY', sub: sub('all'), value: 'all', aria: 'Every scoring play, ' + sub('all') }] })
       .then(function (v) { if (!v) { location.href = '/replay/'; return; } mode = v; choose(mid); begin(); });
   }
@@ -955,7 +959,7 @@
 
   // ---- the commentary: one recorded call per game (/audio/narr/w<week>/index.json lists them), laid over the reel; the long take plays for your own game
   var VO = { clips: null, a: null };
-  function voLoad() { if (VO.clips !== null || !week) return; VO.clips = {}; fetch('/audio/narr/w' + week + '/index.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.clips) { VO.clips = d.clips; VO.base = d.base || '/audio/narr/w' + week + '/'; } }).catch(function () { /* no commentary */ }); }
+  function voLoad() { if (VO.clips !== null || !week) return; if (YR) { VO.clips = {}; return; } /* the calls are this season's */ VO.clips = {}; fetch('/audio/narr/w' + week + '/index.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.clips) { VO.clips = d.clips; VO.base = d.base || '/audio/narr/w' + week + '/'; } }).catch(function () { /* no commentary */ }); }
   function voStop() { if (VO.a) { try { VO.a.pause(); } catch (e) { /* gone */ } VO.a = null; } }
   function voPlay(keys, i) {
     voLoad(); var k = keys.filter(function (x) { return VO.clips && VO.clips[x]; })[0]; if (!k || muted) return false;
@@ -1185,7 +1189,7 @@
     if (RRM && window.DTFRR) {
       var cs = getComputedStyle(document.documentElement), all = []; seq.slice(0, mainN).forEach(function (s) { s.m.plays.forEach(function (p) { all.push(p); }); });
       all.sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); });
-      DTFRR.summary({ head: 'FINAL \u00b7 WEEK ' + week, rows: [{ name: A.name, score: f2(A.fin), col: cs.getPropertyValue('--a').trim(), win: A.fin > B.fin }, { name: B.name, score: f2(B.fin), col: cs.getPropertyValue('--b').trim(), win: B.fin > A.fin }],
+      DTFRR.summary({ head: 'FINAL \u00b7 ' + (YR ? YR + ' WK ' : 'WEEK ') + week, rows: [{ name: A.name, score: f2(A.fin), col: cs.getPropertyValue('--a').trim(), win: A.fin > B.fin }, { name: B.name, score: f2(B.fin), col: cs.getPropertyValue('--b').trim(), win: B.fin > A.fin }],
         linesHead: 'BIGGEST PLAYS', lines: all.slice(0, 4).map(function (p) { return sgn(p.pts).replace('\u2212', '-') + ' ' + String(nameOf(p.sid)).split(' ').slice(-1)[0] + ' ' + short(p.label); }),
         buttons: [{ label: 'WATCH AGAIN', fn: function () { titled = true; begin(); } }, { label: 'NEW REPLAY', href: '/replay/' }, { label: 'HOME', href: '/' }] });
       return;
