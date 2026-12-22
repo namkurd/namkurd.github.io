@@ -34,18 +34,18 @@
     k.tagNo = h.no != null ? String(h.no) : ''; k.tagCol = (r.colors(h.team || 'DET') || ['#333'])[0]; k.last = h.last || ''; return k;
   }
   // the backdrop every card shares: night sky, a row of stadium lights, a crowd band and a strip of field the hero runs along
-  function stage(g, t, w) {
-    var W = w || DW, sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b0f2a'); sky.addColorStop(1, '#1a1240'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    for (var i = 0, ns = Math.round(22 * W / 264); i < ns; i++) { var x = (i * 37 + 11) % W, y = (i * 23 + 5) % 60; g.fillStyle = (Math.floor(t * 3 + i) % 4) ? '#ffffff55' : '#ffffffcc'; g.fillRect(x, y, 1, 1); }
+  function stage(g, t, w, h) {
+    var W = w || DW, H = h || 149, dy = H - 149, sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b0f2a'); sky.addColorStop(1, '#1a1240'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    for (var i = 0, ns = Math.round(22 * W / 264); i < ns; i++) { var x = (i * 37 + 11) % W, y = (i * 23 + 5) % (60 + dy); g.fillStyle = (Math.floor(t * 3 + i) % 4) ? '#ffffff55' : '#ffffffcc'; g.fillRect(x, y, 1, 1); }
     for (var l = 0, nl = Math.round((W - 14) / 47); l < nl; l++) { var lx = 14 + l * 47 + Math.round((W - 14 - nl * 47) / 2); g.fillStyle = '#2b2f45'; g.fillRect(lx, 2, 14, 5); g.fillStyle = (Math.floor(t * 2 + l) % 3) ? '#fff6c8' : '#ffe27a'; for (var d = 0; d < 4; d++) g.fillRect(lx + 1 + d * 3, 3, 2, 3); }
-    for (var c = 0; c < W; c += 2) { g.fillStyle = ['#3a2f5a', '#4a3a6a', '#2f2850', '#5a4378'][(c * 7 + Math.floor(t * 4) * (c % 3 === 0 ? 1 : 0)) % 4]; g.fillRect(c, 112, 2, 4); }
-    g.fillStyle = '#2f8f3a'; g.fillRect(0, 116, W, 33); g.fillStyle = '#287a32'; for (var s = 0; s < W; s += 24) g.fillRect(((s - t * 40) % W + W) % W, 116, 12, 33);
-    g.fillStyle = '#ffffffaa'; for (var y2 = 0; y2 < 3; y2++) for (var x2 = 0; x2 < W; x2 += 32) g.fillRect(((x2 - t * 40) % W + W) % W, 118 + y2 * 11, 1, 6);
+    for (var c = 0; c < W; c += 2) { g.fillStyle = ['#3a2f5a', '#4a3a6a', '#2f2850', '#5a4378'][(c * 7 + Math.floor(t * 4) * (c % 3 === 0 ? 1 : 0)) % 4]; g.fillRect(c, 112 + dy, 2, 4); }
+    g.fillStyle = '#2f8f3a'; g.fillRect(0, 116 + dy, W, 33); g.fillStyle = '#287a32'; for (var s = 0; s < W; s += 24) g.fillRect(((s - t * 40) % W + W) % W, 116 + dy, 12, 33);
+    g.fillStyle = '#ffffffaa'; for (var y2 = 0; y2 < 3; y2++) for (var x2 = 0; x2 < W; x2 += 32) g.fillRect(((x2 - t * 40) % W + W) % W, 118 + dy + y2 * 11, 1, 6);
     g.fillStyle = '#00000022'; for (var sl = 1; sl < H; sl += 2) g.fillRect(0, sl, W, 1);
   }
   // the parade: ball carriers in their teams' kits (the mascot leads), each running his own lane and putting a move on somewhere along it: a juke, a spin,
   // a stiff-arm, a hurdle, a dive for the pylon. With a real cast (DTFRR.real) there is more: a quarterback drops a throw in to his receiver, who
-  // catches it and celebrates, and a scorer stops to point, flex and dance. Every man wears his own number, on a tag over his helmet.
+  // catches it and celebrates, and a scorer stops to point, flex and dance.
   var MOVES = ['juke', 'spin', 'stiff', 'leap', 'juke', 'dive'], CAST = null;
   function cast(hero, w) {
     var base = [hero || GIBBS, { team: 'KC', no: 1, skin: 2 }, { team: 'PHI', no: 2, skin: 0 }, { team: 'SF', no: 3, skin: 3 }, { team: 'BAL', no: 4, skin: 1 }];
@@ -69,8 +69,8 @@
     var f = Math.floor(t * 12) % 2; x = Math.round(x); y = Math.round(y);
     g.fillStyle = '#5a2a0d'; g.fillRect(x - 2, y - 1, 5, 3); g.fillStyle = '#8a4a1e'; g.fillRect(x - 1, y - 1, 3, 1); g.fillStyle = '#f4e9d8'; if (f) g.fillRect(x, y, 1, 1); else g.fillRect(x - 1, y, 2, 1);
   }
-  function parade(g, t, cs, w) {
-    var r = R(); w = w || DW; cs = cs || CAST || (CAST = cast()); var span = w + 60, list = [], fly = [];
+  function parade(g, t, cs, w, h) {
+    var r = R(); w = w || DW; var dy = (h || 149) - 149; cs = cs || CAST || (CAST = cast()); var span = w + 60, list = [], fly = [];
     cs.forEach(function (c) {
       if (c.ty === 'pass') {   // the quarterback stands in, reads it, throws; the receiver comes across, catches it in stride and celebrates
         var u = (t + c.off) % c.P, D = c.dir, qx = D > 0 ? 34 : w - 34, X = function (x) { return D > 0 ? x : w - x; }, tr = 1.3, tc = 2.45, ts = 4.1, te = 5.5;
@@ -96,14 +96,8 @@
       list.push([c.lane, x, c.kit, c.dir, pose, ph, lift, true]);
     });
     list.sort(function (a, b) { return a[0] - b[0]; });
-    list.forEach(function (o) { r._player(g, Math.round(o[1]), o[0], o[2], o[3], o[4], t, false, o[6], o[5], o[7]); });
-    fly.forEach(function (b) { ballAt(g, b[0], b[1], t); });
-    list.forEach(function (o) {   // his number over his helmet, in his team's colour
-      var k = o[2], no = k.tagNo; if (!no || o[1] < -8 || o[1] > w + 8) return;
-      var tw = no.length * 6 + 3, tx = Math.round(o[1] - tw / 2), ty = o[0] - 40 - o[6] - (o[4] === 'dive' ? -8 : 0);
-      g.fillStyle = '#000000aa'; g.fillRect(tx - 1, ty - 1, tw + 2, 9); g.fillStyle = k.tagCol; g.fillRect(tx, ty, tw, 7);
-      r.text(g, no, tx + 2, ty + 1, 1, lumOf(k.tagCol) > .6 ? '#111111' : '#ffffff', false, true);
-    });
+    list.forEach(function (o) { r._player(g, Math.round(o[1]), o[0] + dy, o[2], o[3], o[4], t, false, o[6], o[5], o[7]); });
+    fly.forEach(function (b) { ballAt(g, b[0], b[1] + dy, t); });
   }
   function lumOf(c) { var h = String(c || '#000').replace('#', ''); if (h.length < 6) return 0; var v = [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; }); return .299 * v[0] + .587 * v[1] + .114 * v[2]; }
   function overlay() {

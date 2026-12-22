@@ -7,50 +7,36 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/shell/tokens.css">
 <style>
-  /* Rum Bowl Replay, in the hub's clothes: the hub's nav, colours and cards, with the pixel marquee as the hero */
+  /* Rum Bowl Replay: a hub page (the hub's nav and colours around it) whose screen is the game. The menu lives inside the screen: modern type
+     on pixel-cut panels, so it reads as part of the hub and as part of the game at once */
   html, body { min-height: 100%; } body { -webkit-tap-highlight-color: transparent; }
-  .rb { max-width: 1240px; margin: 0 auto; padding: 14px 16px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; }
-  .hero { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--dtf-border); background: #0b0f2a; box-shadow: 0 10px 36px #0008; }
-  .hero::after { content: ''; position: absolute; inset: 0; border-radius: 14px; box-shadow: inset 0 0 0 2px #ffd23f22; pointer-events: none; }
-  #mq { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
-  .cols { display: grid; gap: 14px; }
-  .card { background: var(--dtf-panel); border: 1px solid var(--dtf-border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-  .card h2 { margin: 0; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--dtf-dim); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .card h2 b { color: var(--dtf-text); font-size: 1.05rem; letter-spacing: .02em; text-transform: none; }
+  .rb { max-width: 1320px; margin: 0 auto; padding: 12px 14px calc(18px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  .hero { position: relative; height: calc(100dvh - 96px); min-height: 440px; border-radius: 14px; overflow: hidden; border: 1px solid var(--dtf-border); background: #0b0f2a; box-shadow: 0 10px 36px #0008; }
+  @media (max-width: 760px) { .hero { height: calc(100dvh - 104px - env(safe-area-inset-bottom)); } }
+  #mq { position: absolute; left: 50%; top: 0; transform: translateX(-50%); image-rendering: pixelated; image-rendering: crisp-edges; }
+  .scr { position: absolute; left: 50%; transform: translateX(-50%); width: min(620px, calc(100% - 28px)); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-width: thin; padding: 4px 4px 8px; box-sizing: border-box; }
+  .scr h2 { margin: 0; text-align: center; font: 800 .8rem/1.2 var(--dtf-font); letter-spacing: .18em; text-transform: uppercase; color: #9fd0ff; text-shadow: 2px 2px 0 #000; }
   .menu { display: flex; flex-direction: column; gap: 8px; }
-  .hb { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; padding: 12px 14px; border-radius: 12px; background: #ffffff08; border: 1px solid var(--dtf-border); color: var(--dtf-text); font: 700 15px/1.25 var(--dtf-font); text-decoration: none; cursor: pointer; }
-  .hb:hover, .hb:focus-visible { border-color: var(--dtf-accent); background: #f0914a14; outline: none; }
-  .hb .ic { width: 38px; height: 38px; flex: none; border-radius: 10px; display: grid; place-items: center; font-size: 20px; background: #ffffff0d; }
-  .hb .tx { display: flex; flex-direction: column; min-width: 0; flex: 1; } .hb small { color: var(--dtf-dim); font-weight: 600; font-size: .8rem; }
-  .hb .go { color: var(--dtf-dim); font-size: 1.2rem; } .hb.mine { border-color: #3fb56b; background: #3fb56b14; }
-  .hb .sc { font-variant-numeric: tabular-nums; color: var(--dtf-dim); font-weight: 600; } .hb .w { color: #ffd23f; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; } .grid .hb { justify-content: center; text-align: center; padding: 10px 6px; }
-  .sub { font: 800 .72rem/1 var(--dtf-font); letter-spacing: .08em; text-transform: uppercase; color: #ffd23f; margin: 6px 2px 0; } .sub.dim { color: var(--dtf-dim); }
-  .opt { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px 10px; }
-  .opt > span { font-size: .76rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dtf-dim); }
-  .seg { display: flex; flex-wrap: wrap; gap: 4px; background: #0f1115; border: 1px solid var(--dtf-border); border-radius: 10px; padding: 3px; }
-  .seg button { flex: 1 0 auto; min-width: 44px; padding: 7px 10px; border: 0; border-radius: 7px; background: none; color: var(--dtf-dim); font: 700 13px/1 var(--dtf-font); cursor: pointer; }
-  .seg button.on { background: #2a2f3a; color: #fff; } .seg button:focus-visible { outline: 2px solid var(--dtf-accent); }
-  .seg button.pv.on { background: #00a8e1; }
-  .note { color: var(--dtf-dim); font-size: .8rem; line-height: 1.4; margin: 0; }
-  .nav { display: flex; gap: 8px; } .nav .hb { width: auto; padding: 8px 14px; font-size: 13px; }
-  #q { width: 100%; box-sizing: border-box; padding: 12px 14px; font: 700 16px/1 var(--dtf-font); color: var(--dtf-text); background: #0f1115; border: 1px solid var(--dtf-border); border-radius: 12px; outline: none; }
-  #q:focus { border-color: var(--dtf-accent); }
-  .msg { color: var(--dtf-dim); font-size: .9rem; margin: 4px 2px; }
-  @media (min-width: 960px) {   /* a desktop: the marquee runs the width of the page, the choices and the settings side by side under it */
-    .cols { grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); align-items: start; }
-    .hb { padding: 14px 16px; font-size: 16px; } .grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
-  }
+  .hb { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 12px 16px; background: #0b0f2ad9; border: 2px solid #ffd23f; border-radius: 3px; box-shadow: 3px 3px 0 #000; color: #fff; font: 800 15px/1.2 var(--dtf-font); letter-spacing: .07em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+  .hb:hover, .hb:focus-visible { background: #ffd23f; color: #0b0f2a; outline: none; } .hb:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+  .hb.mine { border-color: #6fe39a; } .hb .sc { opacity: .75; font-variant-numeric: tabular-nums; } .hb .w { color: #ffd23f; } .hb:hover .w, .hb:focus-visible .w { color: #0b0f2a; }
+  .hb.big { padding: 16px; font-size: 17px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; } .grid .hb { padding: 10px 4px; font-size: 14px; }
+  .yr { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; margin-top: 4px; }
+  .yr span { font: 800 .72rem/1 var(--dtf-font); letter-spacing: .16em; color: #9fd0ff; text-shadow: 2px 2px 0 #000; margin-right: 4px; }
+  .yr button { padding: 6px 10px; background: #0b0f2ad9; border: 2px solid #ffffff55; border-radius: 3px; color: #fff; font: 800 13px/1 var(--dtf-font); letter-spacing: .05em; cursor: pointer; box-shadow: 2px 2px 0 #000; }
+  .yr button.on { background: #ffd23f; border-color: #ffd23f; color: #0b0f2a; } .yr button:focus-visible { outline: 2px solid #fff; }
+  .sub { text-align: center; font: 800 .72rem/1 var(--dtf-font); letter-spacing: .16em; text-transform: uppercase; color: #ffd23f; text-shadow: 2px 2px 0 #000; margin-top: 4px; } .sub.dim { color: #9fd0ff; }
+  .nav { display: flex; justify-content: center; } .nav .hb { width: auto; padding: 7px 14px; font-size: 12px; border-color: #ffffff77; }
+  #q { width: 100%; box-sizing: border-box; padding: 12px 14px; font: 800 16px/1 var(--dtf-font); letter-spacing: .05em; text-transform: uppercase; color: #ffd23f; background: #0b0f2ae6; border: 2px solid #ffd23f; border-radius: 3px; box-shadow: 3px 3px 0 #000; outline: none; }
+  .msg { text-align: center; color: #c8d0f0; font: 700 .85rem/1.4 var(--dtf-font); text-shadow: 1px 1px 0 #000; margin: 4px 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style></head><body class="dtf-page">
 <main class="rb">
   <h1 class="sr">Rum Bowl Replay</h1>
-  <div class="hero"><canvas id="mq" width="264" height="149" data-ownball="1" aria-hidden="true"></canvas></div>
+  <div class="hero" id="hero"><canvas id="mq" width="264" height="149" data-ownball="1" aria-hidden="true"></canvas>
+    <div class="scr" id="scr"><h2 id="stepT">Choose your replay</h2><div class="menu" id="menu"></div><div class="nav" id="nav"></div></div></div>
   <p class="sr" id="say" aria-live="polite"></p>
-  <div class="cols">
-    <section class="card"><h2><b id="stepT">Choose your replay</b><span id="stepS"></span></h2><div class="menu" id="menu"></div><div class="nav" id="nav"></div></section>
-    <section class="card" id="set"><h2><b>Settings</b><span>every replay page</span></h2><div class="opt" id="opts"></div><p class="note">Prime Vision lays the quarterback's pocket and his eyes over any view: a ring under him that goes from green to red as the rush gets home, and a beam that follows his reads (wider for a sharper passer).</p></section>
-  </div>
 </main>
 <script src="/shell/core.js"></script>
 <script src="/recap/matchup/retro.js"></script>
@@ -61,63 +47,44 @@
   var R = window.DTFRetro, RR = window.DTFRR, C = window.DTFCore, API = 'https://api.sleeper.app/v1', SLR = '/SleeperLiveRumbles/';
   var $ = function (id) { return document.getElementById(id); }, menu = $('menu'), nav = $('nav');
   var S = { step: 'mode', hist: [] }, LG = null, MG = {}, SLIM = null;
-  var SPEEDS = [0.5, 1, 1.5, 2, 4], VIEWS = [['clean', 'Clean'], ['tv', 'TV'], ['coach', 'Coach']];
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function rp() { try { var o = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); return { speed: SPEEDS.indexOf(o.speed) >= 0 ? o.speed : 1.5, view: o.view || 'clean', pv: !!o.pv }; } catch (e) { return { speed: 1.5, view: 'clean', pv: false }; } }
-  function rpSet(k, v) { var o = {}; try { o = JSON.parse(localStorage.getItem('dtf.rp') || '{}') || {}; } catch (e) { o = {}; } var c = rp(); o.speed = c.speed; o.view = c.view; o.pv = c.pv; o[k] = v; try { localStorage.setItem('dtf.rp', JSON.stringify(o)); } catch (e) { /* private mode */ } }
 
-  // ---- the marquee: logo, the step's heading, and real players running the field (a wider stage on a desktop)
-  var HEAD = { mode: 'CHOOSE YOUR REPLAY', fweek: 'FANTASY MATCHUP', fmatch: 'PICK A MATCHUP', gweek: 'NFL GAME', game: 'PICK A GAME', psearch: 'FIND A PLAYER', pweek: 'PICK A GAME' };
-  var mq = $('mq'), g = mq.getContext('2d'), t0 = performance.now(), sub = '', MW = 264, cast = null, wide = window.matchMedia('(min-width: 960px)');
-  // the stage is always 149 pixels tall; how wide depends on the panel's shape, so a wide screen gets a wider field (and more players) at a sharp whole-pixel scale
+  // ---- the screen: the stage drawn at a whole-pixel scale to fill the panel (a taller panel, a taller sky), the menu laid in the sky between the title and the field
+  var mq = $('mq'), g = mq.getContext('2d'), t0 = performance.now(), sub = '', MW = 264, MH = 149, SC = 2, cast = null;
   function size() {
-    var hw = mq.parentNode.clientWidth || 360, hh = Math.min(hw / (wide.matches ? 2.2 : 1.78), innerHeight * (wide.matches ? .46 : .36)), w = Math.max(264, Math.min(600, Math.round(149 * hw / hh)));
-    if (w === MW && mq.width === w) return; MW = w; mq.width = MW; mq.height = 149; cast = null; RR.real(MW).then(function (c) { if (c.w === MW) cast = c; });
+    var hero = $('hero'), bw = hero.clientWidth, bh = hero.clientHeight, sc = Math.max(2, Math.min(Math.floor(bh / 150), Math.floor(bw / 300) || 2)), w = Math.max(180, Math.floor(bw / sc)), h = Math.max(149, Math.floor(bh / sc));
+    if (w === MW && h === MH && sc === SC && cast) return; var nw = w !== MW; MW = w; MH = h; SC = sc; mq.width = w; mq.height = h; mq.style.width = w * sc + 'px'; mq.style.height = h * sc + 'px';
+    var scr = $('scr'); scr.style.top = Math.round(58 * sc) + 'px'; scr.style.bottom = Math.round(46 * sc) + 'px'; scr.style.maxHeight = '';
+    if (nw || !cast) { cast = null; RR.real(MW).then(function (c) { if (c.w === MW) cast = c; }); }
   }
-  MW = 0; size(); var rsz = 0; addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(size, 150); });
+  size(); var rsz = 0; addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(size, 150); });
   (function draw(now) {
-    var t = ((now || performance.now()) - t0) / 1000, cx = MW / 2; g.imageSmoothingEnabled = false; RR.stage(g, t, MW);
+    var t = ((now || performance.now()) - t0) / 1000, cx = MW / 2; g.imageSmoothingEnabled = false; RR.stage(g, t, MW, MH);
     R.text(g, 'RUM BOWL', cx, 14, 3, '#ffd23f', true); R.text(g, 'REPLAY', cx, 36, 3, '#ff6a3d', true);
-    R.text(g, HEAD[S.step] || '', cx, 66, 1, '#9fd0ff', true);
-    if (sub) R.text(g, RR.fit(sub, Math.floor(MW / 6.3)), cx, 78, 1, '#ffffff', true);
-    RR.parade(g, t, cast || undefined, MW);
+    RR.parade(g, t, cast || undefined, MW, MH);
     requestAnimationFrame(draw);
   })();
 
-  var ICON = { fweek: '\uD83C\uDFC8', gweek: '\uD83C\uDFDF\uFE0F', psearch: '\uD83D\uDC64' };
   function B(label, fn, o) {   // a hub button: a label, an optional line under it and an icon; a link when it goes to a page
     o = o || {}; var b = document.createElement(o.href ? 'a' : 'button'); b.className = 'hb' + (o.cls ? ' ' + o.cls : ''); if (o.href) b.href = o.href; else b.type = 'button';
-    b.innerHTML = (o.ic ? '<span class="ic" aria-hidden="true">' + o.ic + '</span>' : '') + '<span class="tx"><span>' + (o.html || esc(label)) + '</span>' + (o.sub ? '<small>' + esc(o.sub) + '</small>' : '') + '</span>' + (o.grid ? '' : '<span class="go" aria-hidden="true">\u203A</span>');
+    b.innerHTML = o.html || esc(label);
     if (o.aria) b.setAttribute('aria-label', o.aria); if (fn) b.addEventListener('click', fn); return b;
   }
   function msg(t) { var p = document.createElement('p'); p.className = 'msg'; p.textContent = t; return p; }
   function head(t, dim) { var h = document.createElement('div'); h.className = 'sub' + (dim ? ' dim' : ''); h.textContent = t; return h; }
   function say(t) { $('say').textContent = t; }
-  function title(t, s2) { $('stepT').textContent = t; $('stepS').textContent = s2 || ''; }
+  function title(t, s2) { $('stepT').textContent = t + (s2 ? ' \u00b7 ' + s2 : ''); }
   function focusFirst() { var b = menu.querySelector('.hb, input'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }
   function go(step, data, back) { if (!back && S.step !== step) S.hist.push({ step: S.step, data: S.data, sub: sub }); S.step = step; S.data = data; render(); }
   function back() { var h = S.hist.pop(); if (!h) { location.href = '/'; return; } S.step = h.step; S.data = h.data; sub = h.sub || ''; render(); }
   function navBar() { nav.innerHTML = ''; if (S.step !== 'mode') nav.appendChild(B('\u2039 Back', back, { grid: true })); }
-  // the settings every replay page reads: season, speed, view and Prime Vision
-  function segRow(lab, items, cur, fn, cls) {
-    var sp = document.createElement('span'); sp.textContent = lab; var sg = document.createElement('div'); sg.className = 'seg'; sg.setAttribute('role', 'group'); sg.setAttribute('aria-label', lab);
-    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; if (cls) b.className = cls; if (it[0] === cur) b.classList.add('on'); b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { fn(it[0]); opts(); }); sg.appendChild(b); });
-    $('opts').appendChild(sp); $('opts').appendChild(sg);
-  }
-  function opts() {
-    var cur = rp(); $('opts').innerHTML = '';
-    if (YRS.length > 1) segRow('Season', YRS.map(function (y) { return [y, String(y)]; }), S.yr, function (y) { S.yr = y; sub = past() ? S.yr + ' SEASON' : ''; if (S.step !== 'mode') { S.hist = []; S.step = 'mode'; } render(); });
-    segRow('Speed', SPEEDS.map(function (x) { return [x, x + '\u00d7']; }), cur.speed, function (x) { rpSet('speed', x); });
-    segRow('View', VIEWS, cur.view, function (v) { rpSet('view', v); });
-    segRow('Prime Vision', [[false, 'Off'], [true, 'On']], cur.pv, function (v) { rpSet('pv', v); }, 'pv');
-  }
   // seasons: the current one from league.json, past ones from what has been built (game replays and Rumble Central's archive)
   var CUR = 0, YRS = [], LGS = {}, IXS = {}, PLS = {}, FM = {};
   C.json('/data/former_managers.json').then(function (d) { FM = d || {}; }, function () {});   // past seasons' managers who have since left
   var yrP = C.json('/league.json').then(function (l) { CUR = +l.season; LGS[CUR] = l.league_id;
     return Promise.all([C.json('/data/games/seasons.json').catch(function () { return []; }), C.json(SLR + 'seasons/index.json').catch(function () { return { seasons: [] }; }), C.json('/managers.json').catch(function () { return { managers: [] }; })]); })
     .then(function (r) { (r[1].seasons || []).forEach(function (x) { LGS[+x.season] = x.league_id; }); (r[2].managers || []).forEach(function (x) { if (x.sleeper_user_id) MG[x.sleeper_user_id] = x; });
-      var all = {}; all[CUR] = 1; r[0].forEach(function (y) { all[y] = 1; }); Object.keys(LGS).forEach(function (y) { all[y] = 1; }); YRS = Object.keys(all).map(Number).sort(function (a, b) { return b - a; }); if (!S.yr) S.yr = CUR; opts(); });
+      var all = {}; all[CUR] = 1; r[0].forEach(function (y) { all[y] = 1; }); Object.keys(LGS).forEach(function (y) { all[y] = 1; }); YRS = Object.keys(all).map(Number).sort(function (a, b) { return b - a; }); if (!S.yr) S.yr = CUR; if (S.step === 'mode') render(); });
   function past() { return S.yr && S.yr !== CUR; }
   function yq(k) { return past() ? '&' + k + '=' + S.yr : ''; }
   // a season's league: its rosters (whose team was whose that year) and users, named by the hub's managers where they match
@@ -129,10 +96,13 @@
   function render() {
     menu.innerHTML = ''; navBar(); var st = S.step, yl = past() ? S.yr + ' season' : '';
     if (st === 'mode') {
-      title('Choose your replay', yl);
-      menu.appendChild(B('Fantasy matchup', function () { go('fweek'); }, { ic: ICON.fweek, sub: 'A week\u2019s head-to-head, played out as a pixel game with the score in the corner' }));
-      menu.appendChild(B('NFL game', function () { go('gweek'); }, { ic: ICON.gweek, sub: 'A whole game: the big plays, your players, or every snap' }));
-      menu.appendChild(B('Player', function () { go('psearch'); }, { ic: ICON.psearch, sub: 'Every game a player had, and his plays in each' }));
+      title('Choose your replay');
+      menu.appendChild(B('Fantasy matchup', function () { go('fweek'); }, { cls: 'big' }));
+      menu.appendChild(B('NFL game', function () { go('gweek'); }, { cls: 'big' }));
+      menu.appendChild(B('Player', function () { go('psearch'); }, { cls: 'big' }));
+      if (YRS.length > 1) { var yr = document.createElement('div'); yr.className = 'yr'; yr.setAttribute('role', 'group'); yr.setAttribute('aria-label', 'Season'); yr.innerHTML = '<span>SEASON</span>';
+        YRS.forEach(function (y) { var b = document.createElement('button'); b.type = 'button'; b.textContent = y; if (y === S.yr) b.className = 'on'; b.setAttribute('aria-pressed', y === S.yr ? 'true' : 'false'); b.addEventListener('click', function () { S.yr = y; render(); }); yr.appendChild(b); });
+        menu.appendChild(yr); }
       say('Choose: a fantasy matchup, an NFL game, or a player.');
     }
     else if (st === 'fweek' || st === 'gweek') {
@@ -160,8 +130,7 @@
           var p = [m.a, m.b], wa = (p[0].points || 0) > (p[1].points || 0);
           if (fin.length && n === fin.length) menu.appendChild(head('The rest of the week', true));
           var mine = !!me && (L.own[p[0].roster_id] === me || L.own[p[1].roster_id] === me);
-          var b = B('', null, { href: '/recap/matchup/?week=' + w + '&m=' + m.id + yq('season') + '&rr=1', cls: mine ? 'mine' : '', html: '<span class="' + (wa ? 'w' : '') + '">' + esc(nm(p[0])) + '</span> <span class="sc">' + pt(p[0]) + ' \u2013 ' + pt(p[1]) + '</span> <span class="' + (wa ? '' : 'w') + '">' + esc(nm(p[1])) + '</span>', sub: mine ? 'Your matchup' : m.final ? 'For the title' : '',
-            aria: (m.final ? 'Championship: ' : '') + nm(p[0]) + ' ' + pt(p[0]) + ' versus ' + nm(p[1]) + ' ' + pt(p[1]) });
+          var b = B('', null, { href: '/recap/matchup/?week=' + w + '&m=' + m.id + yq('season') + '&rr=1', cls: mine ? 'mine' : '', html: '<span class="' + (wa ? 'w' : '') + '">' + esc(nm(p[0])) + '</span> <span class="sc">' + pt(p[0]) + ' \u2013 ' + pt(p[1]) + '</span> <span class="' + (wa ? '' : 'w') + '">' + esc(nm(p[1])) + '</span>',             aria: (m.final ? 'Championship: ' : '') + nm(p[0]) + ' ' + pt(p[0]) + ' versus ' + nm(p[1]) + ' ' + pt(p[1]) });
           if (mine && !fin.length) menu.insertBefore(b, menu.firstChild); else menu.appendChild(b);
         });
         if (!menu.children.length) menu.appendChild(msg('No matchups that week.'));
@@ -198,7 +167,7 @@
         var hit = [];
         Object.keys(SLIM).forEach(function (id) { var p = SLIM[id]; if (!p || (!old && !p.team) || (PL && !PL[id]) || ['QB', 'RB', 'WR', 'TE', 'K'].indexOf(p.position) < 0) return; var n = norm(p.full_name), i = n.indexOf(k); if (i < 0) return; hit.push([i === 0 || n.indexOf(' ' + k) >= 0 ? 0 : 1, n, id, p]); });
         hit.sort(function (a, b) { return a[0] - b[0] || (a[1] < b[1] ? -1 : 1); });
-        hit.slice(0, 8).forEach(function (h) { var tl = old ? (PL[h[2]] || []).length + ' games' : h[3].team; res.appendChild(B(h[3].full_name, function () { pick(h[2], h[3]); }, { sub: h[3].position + ' \u00b7 ' + tl, aria: h[3].full_name + ', ' + h[3].position + ', ' + tl })); });
+        hit.slice(0, 8).forEach(function (h) { var tl = old ? (PL[h[2]] || []).length + ' games' : h[3].team; res.appendChild(B(h[3].full_name + ' \u00b7 ' + h[3].position + ' \u00b7 ' + tl, function () { pick(h[2], h[3]); }, { aria: h[3].full_name + ', ' + h[3].position + ', ' + tl })); });
         if (!hit.length) res.appendChild(msg('No player by that name.'));
       };
       inp.addEventListener('input', show);
@@ -214,7 +183,7 @@
     var all = Array.prototype.slice.call(document.querySelectorAll('#menu .hb, #nav .hb')), i = all.indexOf(document.activeElement);
     if (!all.length) return; e.preventDefault(); var n = all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]; n.focus();
   });
-  var q0 = new URLSearchParams(location.search).get('mode'); opts(); render(); if (q0 && { matchup: 1, game: 1, player: 1 }[q0]) go(q0 === 'matchup' ? 'fweek' : q0 === 'game' ? 'gweek' : 'psearch');
+  var q0 = new URLSearchParams(location.search).get('mode'); render(); if (q0 && { matchup: 1, game: 1, player: 1 }[q0]) go(q0 === 'matchup' ? 'fweek' : q0 === 'game' ? 'gweek' : 'psearch');
 })();
 </script>
 <script src="/shell/nav.js" defer></script>

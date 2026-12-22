@@ -683,6 +683,11 @@
     var rushQB = function (qb, qx0, qy0, tt, hit) {
       var tBt = Math.max(0.42, tt - (0.3 + 0.6 * RSHQ)), sd0 = pick([-1, 1]), rq = takeDef('dl', qy0 + sd0 * 3, function (x, y0) { return hit ? [[0, x, y0], [0.25, x, y0], [tBt, x - 0.7, y0 + sd0 * 0.5], [tt - 0.05, qx0 + 1.2, qy0 + sd0 * 0.8], [tt + 0.22, qx0 + 0.1, qy0 + sd0 * 0.3], [tt + 0.55, qx0 - 0.7, qy0 + sd0 * 0.2], [tt + 1.6, qx0 - 0.7, qy0 + sd0 * 0.2]] : [[0, x, y0], [0.25, x, y0], [tBt, x - 0.7, y0 + sd0 * 0.5], [tt - 0.05, qx0 + 1.3, qy0 + sd0 * 0.9], [tt + 0.4, qx0 - 0.6, qy0 + sd0 * 1.7], [tt + 0.9, qx0 - 1.6, qy0 + sd0 * 2.6]]; });
       if (!rq) return null;
+      if (tt - tBt > 0.3) {   // the pocket caves: he feels it and tries to get out, sliding away from the man coming free (a step or two before a hit lands; a real scramble on a hurry)
+        var escY = qy0 - sd0 * (hit ? 0.9 : 2.2 + R() * 1.4), escX = qx0 + (hit ? 0.2 : 0.7), lastT = qb.p[qb.p.length - 1][0], kp = qb.p.filter(function (q) { return q[0] <= tBt; });
+        kp.push([tBt + 0.06, qx0, qy0]); kp.push([tt, escX, escY]); if (lastT > tt) kp.push([lastT, escX + (hit ? 0 : 0.4), escY]); qb.p = kp;
+        if (!hit && tt - tBt > 0.45) { P(qb, tBt + 0.08, tt - 0.16, 'run', 1); S.scram = tBt + 0.08; }
+      }
       P(rq, 0.25, tBt - 0.12, 'bull', -1); P(rq, tBt - 0.12, tBt + 0.1, pick(['rip', 'swim']), -1); rq.beat = tBt;   // locked up with his blocker, then he wins with a move
       S.poses = S.poses.filter(function (e) { return !(e.a === qb && e.p === 'throw' && e.t0 > tt - 0.4 && e.t0 < tt + 0.1); });
       if (hit) {
@@ -2518,6 +2523,113 @@
       }
     });
   }
+  // ---- THE BOOTH: live commentary, written from what the replay knows about the play. Two voices: SAL calls it (play-by-play), DOC colours it.
+  // Each line is timed to the moment it describes (the snap, the pressure, the cut, the catch, the move, the score), never repeats the last thing
+  // either of them said, and carries on from the plays before it (the same man again, an answer from the other side, a matchup swinging late).
+  var TEAMN = { ARI: 'Cardinals', ATL: 'Falcons', BAL: 'Ravens', BUF: 'Bills', CAR: 'Panthers', CHI: 'Bears', CIN: 'Bengals', CLE: 'Browns', DAL: 'Cowboys', DEN: 'Broncos', DET: 'Lions', GB: 'Packers', HOU: 'Texans', IND: 'Colts', JAX: 'Jaguars', KC: 'Chiefs', LV: 'Raiders', LAC: 'Chargers', LAR: 'Rams', LA: 'Rams', MIA: 'Dolphins', MIN: 'Vikings', NE: 'Patriots', NO: 'Saints', NYG: 'Giants', NYJ: 'Jets', PHI: 'Eagles', PIT: 'Steelers', SF: '49ers', SEA: 'Seahawks', TB: 'Buccaneers', TEN: 'Titans', WAS: 'Commanders', OAK: 'Raiders', SD: 'Chargers', STL: 'Rams' };
+  var BOOTH = { n: 0, last: null, used: {}, said: {}, lead: null, voices: null };   // what the booth remembers between plays on this page
+  function surname(n) { n = String(n || '').replace(/^[A-Z][a-z]?\.\s?/, '').trim(); var p = n.split(/\s+/); if (/^(jr|sr|ii|iii|iv|v)\.?$/i.test(p[p.length - 1] || '') && p.length > 1) p.pop(); var l = p[p.length - 1] || ''; if (p.length > 2 && /^(st\.?|van|von|de|del|da|di|le|la|mc)$/i.test(p[p.length - 2])) l = p[p.length - 2] + ' ' + l; return l; }
+  function ordn(d) { return ['', 'First', 'Second', 'Third', 'Fourth'][d] || ''; }
+  function callOf(S) {
+    var hud = S.hud || {}, RL = S.real || {}, P = hud.ppl || {}, mu = hud.mu || null, rn = rng(hash((S.offT || '') + (S.defT || '') + (S.name || '') + (RL.n || '') + 'booth')), out = [];
+    var pk = function (cat, arr) { var u = BOOTH.used[cat] = BOOTH.used[cat] || [], c = arr.filter(function (x, i) { return u.indexOf(i) < 0; }); if (!c.length) { u.length = 0; c = arr; } var v = c[Math.floor(rn() * c.length)]; u.push(arr.indexOf(v)); if (u.length > Math.max(1, arr.length - 2)) u.shift(); return v; };
+    var say = function (t, who, txt, pri) { if (txt) out.push({ t: t, who: who, s: txt.replace(/\s+/g, ' ').trim(), pri: pri || 1 }); };
+    var key = S.key, mainN = surname(P.main && P.main.name), mateN = surname(P.mate && P.mate.name), qbN = surname(P.qb && P.qb.name || RL.qn || (hud.pos === 'QB' ? P.main && P.main.name : ''));
+    var dfn = /^(DL|DE|DT|NT|LB|ILB|OLB|MLB|CB|S|SS|FS|DB|DEF|IDL|EDGE)$/.test(hud.pos || ''), rcN = surname(RL.rc && RL.rc[1]);
+    var who = mainN || rcN || 'him', tgt = hud.pos === 'QB' || dfn ? (rcN || (dfn ? '' : mateN) || 'his man') : who, carrier = dfn ? (rcN || 'the runner') : who, pkN = surname(RL.ip && RL.ip[1]) || (dfn ? mainN : '');
+    var oA = RL.o || S.offT, dA = RL.o ? (RL.o === S.offT ? S.defT : S.offT) : S.defT, OT = TEAMN[oA] || oA || 'the offense', DT = TEAMN[dA] || dA || 'the defense';
+    var _x = 0, tk = S.tkName ? surname(S.tkName.split(' & ')[0].toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); })) : '';
+    var y = RL.y != null ? RL.y : (/(-?\d+)\s*yd/.exec(S.name || hud.cap || '') || [0, 0])[1] * 1, K = S.kind || '', pass = !!(S.pv && !S.pv.sack) || /pass|catch/i.test(hud.cap || '') && !/run/i.test(hud.cap || ''), td = S.tdT != null, sack = !!(S.pv && S.pv.sack) || /sack/i.test(hud.cap || ''), pick = !!S.pick, inc = /incomplete/i.test(hud.cap || '');
+    var snap = S.snap || 2.5, rel = S.pv ? S.pv.rel : (S.ball.fly.filter(function (f) { return f[0] > snap; })[0] || [snap + 1.2])[0];
+    var cat = (S.ball.fly.filter(function (f) { return f[0] >= rel - 0.05; })[0] || [null, null])[1];   // the moment the throw arrives
+    var big = RL.dn >= 3 || RL.ydl != null && RL.ydl <= 20 || RL.q >= 4 && RL.sc1 && Math.abs(RL.sc1[0] - RL.sc1[1]) <= 8, imps = S.imp || [];
+    var fpos = RL.ydl == null ? '' : RL.ydl === 50 ? 'midfield' : RL.ydl > 50 ? 'their own ' + (100 - RL.ydl) : 'the ' + (S.defT || '') + ' ' + RL.ydl;
+    // ---- before the snap: the situation, and who to watch
+    var t0 = snap - 2.1;
+    if (RL.dn) say(t0, 'p', pk('sit', [ordn(RL.dn) + ' and ' + (RL.ydl != null && RL.tg >= RL.ydl ? 'goal' : RL.tg) + (fpos ? ' from ' + fpos : '') + '.', OT + ' with it, ' + ordn(RL.dn).toLowerCase() + ' and ' + RL.tg + (fpos ? ' at ' + fpos : '') + '.', ordn(RL.dn) + ' down, ' + RL.tg + ' to go' + (RL.q ? ', ' + (RL.q > 4 ? 'overtime' : 'Q' + RL.q + ' ' + String(RL.c || '').replace(/^0/, '')) : '') + '.']), 2);
+    else say(t0, 'p', pk('sit0', ['Here come the ' + OT + '.', OT + ' break the huddle.', 'Ball on the hash, ' + OT + ' set.']));
+    var lastM = BOOTH.last, again = lastM && lastM.who === who && who !== 'him';
+    var watch = again ? pk('again', [who + ' again. He\u2019s got a taste for it tonight.', 'Same guy. ' + who + ' keeps finding the ball.', 'Back to ' + who + '. If it ain\u2019t broke...']) :
+      big && RL.dn >= 3 ? pk('money', ['Money down. Keep your eyes on ' + who + '.', 'Big spot. If I\u2019m the defense, I know where ' + who + ' is.', 'This is where you want the ball in ' + who + '\u2019s hands.']) :
+      RL.ydl != null && RL.ydl <= 20 ? pk('rz', ['Red zone. ' + who + ' smells it.', 'Inside the twenty \u2014 nowhere to hide for ' + DT + '.']) : null;
+    if (mu && BOOTH.n >= 2 && Math.abs((mu.pa || 50) - 50) < 18) watch = pk('fant', ['And this matchup? ' + mu.a + ' ' + (+mu.sa).toFixed(1) + ', ' + mu.b + ' ' + (+mu.sb).toFixed(1) + '. Coin flip.', 'Every point matters now between ' + mu.a + ' and ' + mu.b + '. Watch ' + who + '.', mu.a + ' and ' + mu.b + ' are both staring at ' + who + ' right now.']);
+    if (watch) say(snap - 1.15, 'c', watch);
+    if (S.blitzN) say(snap - 0.5, 'p', pk('blz', ['They\u2019re showing blitz \u2014 ' + (S.blitzN + 4) + ' coming!', 'Here comes the pressure, ' + DT + ' sending extra!', 'Linebacker walks down. That\u2019s a blitz look.']), 2);
+    // ---- the play
+    if (pass || pick) {
+      var press = imps.filter(function (e) { return e.k === 'press'; })[0], hitE = imps.filter(function (e) { return e.k === 'qbhit'; })[0];
+      say(snap + 0.25, 'p', pk('drop', [qbN ? qbN + ' takes the snap' + (S.pa ? ', play fake' : '') + '...' : 'Snap' + (S.pa ? ', play action' : '') + '...', (S.formation && /gun/i.test(S.formation) ? 'Out of the gun, ' : 'Under center, ') + (qbN || 'the quarterback') + ' drops...', qbN ? qbN + ' sets up...' : 'He sets up...']));
+      if (hitE) say(hitE.t - 0.35, 'p', pk('hit', ['Here comes the rush \u2014 he gets HAMMERED as he lets it go!', 'Pressure, and he takes a shot!', 'Oh, he paid for that one!']), 3);
+      else if (press) say(press.t, 'p', pk('press', S.scram ? ['Pressure! ' + (qbN || 'He') + ' is flushed, scrambling!', 'Pocket collapses \u2014 he\u2019s on the move!', 'Here they come! ' + (qbN || 'He') + ' escapes to his left... still looking!'] : ['Pressure in his face!', 'Edge is getting home \u2014 hurry up!', 'He\u2019s got company!']), 3);
+      else if (rel - snap > 1.8) say(snap + 1.0, 'c', pk('clean', ['Clean pocket. You could set up a lawn chair back there.', 'All day. The line is giving him a beautiful house.', 'Nobody within five yards of him. That\u2019s a gift.']));
+      if (S.pv && S.pv.reads.length > 1 && !hitE && !press) { var r2 = S.pv.reads[S.pv.reads.length - 1]; say(r2.t0, 'p', pk('read', ['Looks off the first read... comes back to ' + tgt + '...', 'Working through it... ' + tgt + ' coming open...', 'Progression: one, two... ' + tgt + '!'])); }
+      else if (S.pv && S.pv.q < .35 && S.pv.reads.length === 1) say(snap + 0.9, 'c', pk('stare', ['He\u2019s staring that one down the whole way.', 'Locked on from the snap.']));
+      var cut = imps.filter(function (e) { return e.k === 'cutk'; })[0];
+      if (cut && !pick) say(cut.t, 'c', pk('cut', S.rrq > .6 ? ['Look at ' + tgt + ' snap that route off. Filthy.', 'Ankle-breaker at the top of the route by ' + tgt + '!', 'That\u2019s a route-running clinic from ' + tgt + '.'] : ['Nice break by ' + tgt + '.', tgt + ' plants and cuts.']));
+      var air = RL.ay != null ? RL.ay : y;
+      if (!pick) say(rel, 'p', pk('throw', air >= 20 ? ['Lets it fly deep for ' + tgt + '!', 'Launches it downfield!', 'Here\u2019s the shot \u2014 ' + tgt + ' going long!'] : air <= 2 ? ['Quick dump to ' + tgt + '.', 'Underneath to ' + tgt + '.'] : ['Fires for ' + tgt + '...', 'Throws to ' + tgt + '...', 'Puts it on ' + tgt + '...']), 2);
+      else say(rel, 'p', pk('throwi', ['Throws for ' + tgt + '... and that\u2019s dangerous!', 'Lets it go into traffic...', 'Tries to fit it in to ' + tgt + '...']), 2);
+      if (inc) say(rel + 0.9, 'p', pk('inc', ['Incomplete.', 'Off the hands. Incomplete.', 'Nobody home. Incomplete.']), 2);
+      else if (pick) say(rel + 0.7, 'p', pk('int', { line: ['BATTED at the line \u2014 and PICKED!', 'Knocked up... and the big fella catches it!'], drop: ['The lineman drops into coverage and it\u2019s thrown right to him!'], tip: ['Tipped... INTERCEPTED!'], dive: ['Diving... INTERCEPTION!'], toe: ['Toes in \u2014 PICKED OFF!'], high: ['Goes up and takes it away! Interception!'], deep: ['Center field... PICKED!'], under: ['Jumps the route! INTERCEPTED!'] }[S.pick] || ['PICKED OFF!']).replace(/!$/, pkN && rn() < .7 ? ' \u2014 ' + pkN + '!' : '!'), 3);
+      else if (cat != null) {
+        var ct = S.ctyp;
+        say(cat - 0.05, 'p', pk('c_' + ct, { toe: ['TOE TAP! Both feet in!', 'Gets the feet down on the sideline \u2014 what control!'], dive: ['He LAYS OUT for it \u2014 what a grab!', 'DIVING CATCH! Full extension!'], one: ['ONE HAND! Are you kidding me?!', 'One-handed! Get that on a poster!'], leap: ['Goes up and gets it!', 'Highpoints it over the defender!'], osc: ['Over the shoulder \u2014 in stride!', 'Drops right in the bucket!'] }[ct] || ['Caught by ' + tgt + '.', tgt + ' hauls it in.', 'Complete to ' + tgt + '.']), 2);
+      }
+      if (sack) say((S.tkT || snap + 2) - 0.2, 'p', pk('sack', ['SACKED! ' + (tk ? tk + ' gets home!' : 'Nowhere to go!'), 'Down goes ' + (qbN || 'the quarterback') + '!', 'Brought down in the backfield!']), 3);
+    } else if (!sack) {
+      say(snap + 0.35, 'p', pk('hand', [(qbN ? qbN + ' hands it to ' : 'Handoff to ') + carrier + '...', carrier + ' takes the handoff' + (RL.loc === 'L' ? ', heading left' : RL.loc === 'R' ? ', bouncing right' : ' up the gut') + '...', 'Give to ' + carrier + '...']), 2);
+    } else say((S.tkT || snap + 2) - 0.2, 'p', pk('sack', ['SACKED!', 'Down he goes!']), 3);
+    // the moves after the catch or the handoff
+    var MV = { juke: ['Juke! He left him grasping at air!', 'A little shake and he\u2019s gone!', 'Oh, the ankles!'], spin: ['Spin move! Pirouette in traffic!', 'Spins out of it!'], stiff: ['STIFF ARM! Get off me!', 'Plants a hand in his facemask!'], truck: ['He runs RIGHT THROUGH him!', 'Bowling ball! Somebody get the license plate!'], leap: ['HURDLES the defender!', 'Up and over!'], cut: ['Cuts it back...', 'Sticks the foot in the ground...'] }, mvn = 0;
+    if (!sack && !pick && !inc) imps.forEach(function (e) { if (mvn >= 2 || !MV[e.k] || e.t <= snap + 0.4 || (e.a && e.a[0] && e.a[0] !== key && e.k !== 'truck')) return; if (e.k === 'cut' && pass) return; mvn++; say(e.t, mvn === 1 ? 'p' : 'c', pk('mv_' + e.k, MV[e.k]), 2); });
+    if (!sack && !inc && !pick && y >= 15 && !td) say((cat || snap + 1.2) + 1.0, 'p', pk('open', [carrier + ' has room! ' + (y >= 30 ? 'Still going!' : ''), 'He\u2019s loose! Twenty, fifteen...', 'Daylight for ' + carrier + '!']), 2);
+    // ---- the result
+    if (td) say(S.tdT - 0.05, 'p', pk('td', ['TOUCHDOWN ' + OT.toUpperCase() + '!', 'HE\u2019S IN! ' + (pass ? tgt : carrier) + ' SCORES!', 'TOUCHDOWN! ' + (y >= 40 ? 'From ' + y + ' yards out!' : 'Paydirt!'), 'Into the end zone \u2014 TOUCHDOWN!']), 4);
+    else if (S.tkT && !sack && !inc && !pick) say(S.tkT, 'p', pk('tk', [(tk ? 'Brought down by ' + tk : 'Brought down') + (y ? ' after ' + y + (y === 1 ? ' yard.' : '.') : '.'), (y > 0 ? 'Gain of ' + y : 'No gain') + (tk ? ', ' + tk + ' with the stop.' : '.'), (y >= (RL.tg || 99) ? 'And that\u2019s a first down!' : (tk ? tk + ' makes the tackle.' : 'Tackled.'))]), 2);
+    // ---- the colour after: the fantasy side, and what came before
+    var aft = (S.scoreT != null ? S.scoreT : S.end * .62) + 0.35, gain = mu ? [mu.sa2 - mu.sa, mu.sb2 - mu.sb] : null, side = gain ? (Math.abs(gain[0]) >= Math.abs(gain[1]) ? 0 : 1) : -1;
+    var line = null;
+    if (mu && gain && Math.abs(gain[side]) > 0.04) {
+      var mg = side ? mu.b : mu.a, op = side ? mu.a : mu.b, pts = gain[side], wp0 = side ? mu.pb : mu.pa, wp1 = side ? mu.pb2 : mu.pa2, flip = (wp0 - 50) * (wp1 - 50) < 0;
+      line = flip ? pk('flip', ['And THAT flips the matchup! ' + mg + ' is now the favorite, ' + Math.round(wp1) + ' percent.', 'Lead change in the win column! ' + op + ' is sweating.']) :
+        pts < 0 ? pk('neg', ['That one costs ' + mg + ' ' + Math.abs(pts).toFixed(1) + '. Ouch.', mg + ' felt that. Minus ' + Math.abs(pts).toFixed(1) + '.']) :
+        BOOTH.lead != null && BOOTH.lead !== side && BOOTH.n > 0 ? pk('answer', ['And ' + mg + ' answers right back! ' + (+(side ? mu.sb2 : mu.sa2)).toFixed(1) + ' now.', mg + ' fires back. This thing\u2019s a heavyweight bout.']) :
+        pk('fpts', ['That\u2019s ' + pts.toFixed(1) + ' for ' + mg + '. Win chance up to ' + Math.round(wp1) + '.', mg + ' banks ' + pts.toFixed(1) + '. ' + op + ' won\u2019t like that.', 'Cha-ching. ' + pts.toFixed(1) + ' for ' + mg + ', ' + Math.round(wp1) + ' percent to win.']);
+      BOOTH.lead = side;
+    }
+    if (!line && td) line = pk('tdc', ['You love to see it. Pure joy.', 'The crowd is ON its feet!', 'That\u2019s a grown man\u2019s touchdown.', again ? who + ' is cooking tonight.' : 'Just a beautiful football play.']);
+    if (!line && (pick || sack)) line = pk('def', ['Defense came to PLAY.', 'That\u2019s a momentum swing right there.', 'The ' + DT + ' sideline is going nuts!']);
+    if (!line && y >= 20) line = pk('bigc', ['Explosive play. That\u2019s what you pay for.', 'Chunk play! The defense has to regroup.', 'Somebody missed an assignment on that one.']);
+    if (line) say(aft, 'c', line, 2);
+    BOOTH.n++; BOOTH.last = { who: who, td: td };
+    // lay the lines out: each holds long enough to read and the next waits its turn (a bigger moment cuts in)
+    out.sort(function (a, b) { return a.t - b.t; }); var lay = [];
+    out.forEach(function (l) {
+      var d = clamp(0.7 + l.s.length * 0.042, 1.1, 3.0), pv = lay[lay.length - 1];
+      if (pv && l.t < pv.u) {
+        if (l.pri >= pv.pri || pv.u - l.t > 1.0) { if (l.t - pv.t < 1.0 && l.pri < pv.pri) return; pv.u = Math.max(pv.t + 1.0, l.t); l.t = pv.u; }   // the bigger moment (or a line that cannot wait) cuts in
+        else { if (pv.u - l.t > 0.6 && l.pri <= 1) return; l.t = pv.u; }   // otherwise it waits its turn (a small remark that would come late is left unsaid)
+      }
+      l.u = l.t + d; lay.push(l);
+    });
+    return lay.filter(function (l, i) { var nx = lay[i + 1]; if (nx && nx.t < l.u) l.u = nx.t; return l.u - l.t >= 0.95 && l.t < S.end + 1.5; });
+  }
+  function boothVoice(l) {   // the two voices, read aloud by the browser when VOICE is on (SAL quicker and higher, DOC lower and easier)
+    try { var ss = window.speechSynthesis; if (!ss) return; if (!BOOTH.voices) { var vs = ss.getVoices().filter(function (v) { return /^en/i.test(v.lang); }); if (!vs.length) return; BOOTH.voices = [vs[0], vs[1] || vs[0]]; }
+      if (l.pri >= 3) ss.cancel(); else if (ss.speaking && ss.pending) return;
+      var u = new SpeechSynthesisUtterance(l.s.replace(/\u2014/g, ', ')); u.voice = BOOTH.voices[l.who === 'p' ? 0 : 1]; u.rate = (l.who === 'p' ? 1.18 : 1.02) * Math.min(1.4, Math.max(1, RP.speed)); u.pitch = l.who === 'p' ? 1.05 : 0.82; ss.speak(u); } catch (e) { /* no speech */ }
+  }
+  function booth(g, S, t) {
+    if (!S.call) S.call = callOf(S);
+    var cur = null; S.call.forEach(function (l) { if (t >= l.t && t < l.u) cur = l; }); if (!cur) return;
+    if (RP.voice && !cur.spoke && t - cur.t < 0.4) { cur.spoke = true; boothVoice(cur); }
+    var k = Math.min(1, (t - cur.t) / 0.12), shown = cur.s.slice(0, Math.max(1, Math.floor((t - cur.t) * 70))), tag = cur.who === 'p' ? 'SAL' : 'DOC', tc = cur.who === 'p' ? '#ffd23f' : '#6fd6ff';
+    var mx = Math.floor((W - 64) / 6), words = shown.toUpperCase().replace(/[\u2018\u2019]/g, "'").replace(/\s*\u2014\s*/g, ' - ').split(' '), rows = [''];
+    words.forEach(function (w) { if ((rows[rows.length - 1] + ' ' + w).trim().length > mx) rows.push(w); else rows[rows.length - 1] = (rows[rows.length - 1] + ' ' + w).trim(); }); rows = rows.slice(0, 2);
+    var full = cur.s.toUpperCase().length > mx ? 2 : 1, bh = 6 + full * 9, by = H - 34 - bh, bw = W - 24;
+    var ga = g.globalAlpha; g.globalAlpha = ga * k; g.fillStyle = '#05060cd0'; g.fillRect(12, by, bw, bh); g.fillStyle = tc; g.fillRect(12, by, 2, bh);
+    text(g, tag, 18, by + 4, 1, tc, false, true); rows.forEach(function (r, i) { text(g, r, 46, by + 4 + i * 9, 1, '#ffffff', false, true); }); g.globalAlpha = ga;
+  }
   // ---- PRIME VISION
   // a filled polygon in whole pixels (scanline spans), so the beam and the pocket stay as crisp as the sprites
   function fillPoly(g, pts) {
@@ -2538,11 +2650,15 @@
     var ga = g.globalAlpha, qx = X(qp.x), qy = Y(qp.y);
     // the pocket
     var dmin = 99; S.actors.forEach(function (a) { if (a.o || a.p.length < 2) return; var w = where(S, a, t); dmin = Math.min(dmin, Math.hypot(w.x - qp.x, (w.y - qp.y) * 1.15)); });
-    var kp = clamp((4.2 - dmin) / 2.9, 0, 1), col = kp < .5 ? mixc('#38e86a', '#ffc933', kp * 2) : mixc('#ffc933', '#ff3b2f', (kp - .5) * 2), pr = 13 + Math.sin(t * (7 + 10 * kp)) * (1 + kp);
+    var ringC = function (k) { return k < .5 ? mixc('#38e86a', '#ffc933', k * 2) : mixc('#ffc933', '#ff3b2f', (k - .5) * 2); }, kp = clamp((4.2 - dmin) / 2.9, 0, 1), col = ringC(kp), pr = 10 + Math.sin(t * (7 + 10 * kp)) * (1 + kp);
     if (has || t < V.rel + 0.3) {
-      var pts = []; for (var i = 0; i < 28; i++) { var an = i / 28 * Math.PI * 2; pts.push([qx + Math.cos(an) * pr, qy + 1 + Math.sin(an) * pr * 0.4]); }
-      g.globalAlpha = ga * fa * .26; g.fillStyle = col; fillPoly(g, pts);
-      g.globalAlpha = ga * fa * .95; for (var r = 0; r < 44; r++) { var a2 = r / 44 * Math.PI * 2; g.fillRect(Math.round(qx + Math.cos(a2) * pr), Math.round(qy + 1 + Math.sin(a2) * pr * 0.4), 2, 2); }
+      var pts = []; for (var i = 0; i < 28; i++) { var an = i / 28 * Math.PI * 2; pts.push([qx + Math.cos(an) * (pr + 10), qy + 1 + Math.sin(an) * (pr + 10) * 0.4]); }
+      g.globalAlpha = ga * fa * .16; g.fillStyle = col; fillPoly(g, pts);
+      [[0, 2.0, 6.8], [1, 1.6, 5.4], [2, 1.2, 4.0]].forEach(function (rg) {   // outer to inner: each turns amber, then red, as the nearest rusher crosses its own distance
+        var k = clamp((rg[2] - dmin) / (rg[2] - rg[1]), 0, 1), rr = pr + (2 - rg[0]) * 5, n = 30 + (2 - rg[0]) * 12;
+        g.globalAlpha = ga * fa * (rg[0] === 2 ? .95 : rg[0] === 1 ? .75 : .55); g.fillStyle = ringC(k);
+        for (var r = 0; r < n; r++) { var a2 = r / n * Math.PI * 2; g.fillRect(Math.round(qx + Math.cos(a2) * rr), Math.round(qy + 1 + Math.sin(a2) * rr * 0.4), 2, rg[0] === 2 ? 2 : 1); }
+      });
     }
     // the eyes
     var q = V.q, L = 16 + 10 * q, half = (15 + 19 * q) * Math.PI / 180, ang = function (a, tt) { var w = where(S, a, tt); return Math.atan2(w.y - qp.y, w.x - qp.x); };
@@ -2802,6 +2918,7 @@
       if (wh) { g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(0, 1, ww, 10); text(g, wh, 4, 3, 1, '#ffffff', false, false); }
       var capS = S.endCard && S.hud.endc && t >= (S.scoreT != null ? S.scoreT + 0.5 : S.end * .75) ? '' : t < (S.scoreT != null ? S.scoreT : S.end * .6) ? revealCap(S, t) : S.hud.cap; text(g, capS.slice(0, Math.floor((W - ww - 8) / 6)), ww + 4, 3, 1, '#ffffff', false, true); }   // the player only until the play ends, then what he did
     if (t >= 0) weather(g, S, t, HH);
+    if (RP.call && !S.posts && !S.endCard2) booth(g, S, t);   // the commentary: play-by-play and colour, in a lower third
     if (S.hud && S.hud.mu && S.hud.cap && !S.hud.mu.off) {   // the fantasy scoreboard (Rumble Replay): both managers with their score and win chance as the play starts, updated once it has resulted
       var mu = S.hud.mu, done = t >= (S.scoreT != null ? S.scoreT : S.end * 0.6), my0 = (S.hud.sc ? 22 : 12) + 3 + (S._wxTag ? 11 : 0), rows = [[mu.a, mu.ca, done ? mu.sa2 : mu.sa, done ? mu.pa2 : mu.pa, mu.sa2 - mu.sa, mu.pa2 - mu.pa], [mu.b, mu.cb, done ? mu.sb2 : mu.sb, done ? mu.pb2 : mu.pb, mu.sb2 - mu.sb, mu.pb2 - mu.pb]];
       if (mu.pa != null) {
@@ -2885,11 +3002,12 @@
   //   CLEAN  the game alone: no call, no callouts, no art
   //   TV     a broadcast: the call and down and distance, the big callouts, and only the art that tells this play's story (the target's route, the throw, the run)
   //   COACH  everything: every route, the defense's zones, man tethers and blitzes, trails for everyone
-  var RP = { speed: 1.5, desc: false, art: 0, view: 'clean' }, SPEEDS = [0.5, 1, 1.5, 2, 4], VIEWS = ['clean', 'tv', 'coach'], VIEWN = { clean: 'CLEAN', tv: 'TV', coach: 'COACH' };
+  var RP = { speed: 1.5, desc: false, art: 0, view: 'tv', call: true, voice: false }, SPEEDS = [0.5, 1, 1.5, 2, 4], VIEWS = ['clean', 'tv', 'coach'], VIEWN = { clean: 'CLEAN', tv: 'TV', coach: 'COACH' };
   RP.pv = false;   // PRIME VISION: the passer's pocket and his eyes, over whichever view is on
   function rpView(v) { RP.view = VIEWS.indexOf(v) >= 0 ? v : 'tv'; RP.desc = RP.view !== 'clean'; RP.art = RP.view === 'coach' ? 2 : RP.view === 'tv' ? 1 : 0; }
-  try { var rp0 = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); if (SPEEDS.indexOf(rp0.speed) >= 0) RP.speed = rp0.speed; RP.pv = !!rp0.pv; rpView(rp0.view || (rp0.speed == null ? 'clean' : rp0.desc === false && rp0.art === false ? 'clean' : 'tv')); } catch (e) { rpView('clean'); }   // a first-time viewer starts at 1.5x on the clean picture; TV and Coach are one tap away
-  function rpSave() { try { localStorage.setItem('dtf.rp', JSON.stringify({ speed: RP.speed, view: RP.view, pv: RP.pv })); } catch (e) { /* private mode */ } try { window.dispatchEvent(new Event('dtf-rp')); } catch (e) { /* old browser */ } }
+  try { var rp0 = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); if (SPEEDS.indexOf(rp0.speed) >= 0) RP.speed = rp0.speed; if (rp0.v !== 2) rp0 = { speed: rp0.speed, v: 2 };   // the new defaults, once for everyone: TV view, Prime Vision off, the booth on
+    RP.pv = !!rp0.pv; RP.call = rp0.call !== false; RP.voice = !!rp0.voice; rpView(rp0.view || 'tv'); } catch (e) { rpView('tv'); }   // a first-time viewer starts at 1.5x on the clean picture; TV and Coach are one tap away
+  function rpSave() { try { localStorage.setItem('dtf.rp', JSON.stringify({ v: 2, speed: RP.speed, view: RP.view, pv: RP.pv, call: RP.call, voice: RP.voice })); } catch (e) { /* private mode */ } try { window.dispatchEvent(new Event('dtf-rp')); } catch (e) { /* old browser */ } }
   var RPACT = null;   // the replay on screen that the keyboard drives
   function rpKey(e) {
     var a = RPACT; if (!a || !a.bar.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2900,6 +3018,7 @@
     else if (k === 'v' || k === 'V') a.view(VIEWS[(VIEWS.indexOf(RP.view) + 1) % VIEWS.length]);
     else if (k === '1' || k === '2' || k === '3') a.view(VIEWS[+k - 1]);
     else if (k === 'p' || k === 'P') a.pv();
+    else if (k === 'c' || k === 'C') a.call();
     else did = false;
     if (did) e.preventDefault();
   }
@@ -2920,16 +3039,19 @@
       bar: bar,
       replay: function () { if (hk && hk.replay) { hk.replay(); say('\u21ba REPLAY'); } },
       speed: function (d) { var i = SPEEDS.indexOf(RP.speed), j = d == null ? (i + 1) % SPEEDS.length : clamp(i + d, 0, SPEEDS.length - 1); RP.speed = SPEEDS[j]; rpSave(); say('SPEED ' + RP.speed + '\u00d7'); },
+      call: function () { if (!RP.call) { RP.call = true; RP.voice = false; } else if (!RP.voice) RP.voice = true; else { RP.call = false; RP.voice = false; try { speechSynthesis.cancel(); } catch (e) { /* none */ } } rpSave(); say(!RP.call ? 'COMMENTARY OFF' : RP.voice ? 'COMMENTARY \u00b7 VOICE ON' : 'COMMENTARY \u00b7 CAPTIONS'); },
       pv: function () { RP.pv = !RP.pv; rpSave(); say(RP.pv ? 'PRIME VISION \u00b7 POCKET + EYES' : 'PRIME VISION OFF'); },
       view: function (v) { rpView(v); rpSave(); say(VIEWN[RP.view] + (RP.view === 'clean' ? ' \u00b7 NO OVERLAYS' : RP.view === 'tv' ? ' \u00b7 BROADCAST' : ' \u00b7 ALL THE ART')); }
     };
     var br = mk('\u21ba', 'Replay this play (R)', api.replay), bs = mk('1\u00d7', 'Replay speed ([ and ])', function () { api.speed(); });
     var seg = document.createElement('div'); seg.style.cssText = 'display:flex;border-radius:3px;overflow:hidden;border:1px solid #ffffff55';
     var vb = VIEWS.map(function (v, i) { var b = mk(narrow && v === 'coach' ? 'PRO' : VIEWN[v], { clean: 'Clean: the game alone', tv: 'TV: the call and the key art', coach: 'Coach: every route and the defense' }[v] + ' (' + (i + 1) + ')', function () { api.view(v); }, ';border:0;border-radius:0' + (i ? ';border-left:1px solid #ffffff33' : '')); seg.appendChild(b); return b; });
+    var bc = mk('CALL', 'Commentary: captions, then voice, then off (C)', function () { api.call(); });
     var bp = mk(narrow ? 'PV' : 'PRIME', 'Prime Vision: the pocket and the passer\'s eyes (P)', function () { api.pv(); });
-    if (hk && hk.replay) bar.appendChild(br); bar.appendChild(bs); bar.appendChild(seg); bar.appendChild(bp);
+    if (hk && hk.replay) bar.appendChild(br); bar.appendChild(bs); bar.appendChild(seg); bar.appendChild(bp); bar.appendChild(bc);
     function paint() {
       bs.textContent = RP.speed + '\u00d7'; bs.style.background = RP.speed === 1 ? '#000000b8' : '#2b6cff';
+      bc.style.background = RP.call ? (RP.voice ? '#e0457b' : '#3a3f55') : '#000000b8'; bc.style.color = RP.call ? '#fff' : '#ffffffaa'; bc.textContent = RP.voice ? 'CALL \u266A' : 'CALL'; bc.setAttribute('aria-pressed', RP.call ? 'true' : 'false');
       bp.style.background = RP.pv ? '#00a8e1' : '#000000b8'; bp.style.color = RP.pv ? '#fff' : '#ffffffaa'; bp.setAttribute('aria-pressed', RP.pv ? 'true' : 'false');
       vb.forEach(function (b, i) { var on = VIEWS[i] === RP.view; b.style.background = on ? '#ffd23f' : '#000000b8'; b.style.color = on ? '#111' : '#ffffffaa'; });
     }
@@ -2996,7 +3118,7 @@
     })();
     return function () { live = false; cancelAnimationFrame(raf); };
   }
-  window.DTFRetro = { _routes: function () { return { CONC: CONC, PLAYRT: PLAYRT, RTAL: RTAL }; }, _helm: helmetCanvas, _bs: buildScale, _v2: function (b) { V2 = !!b; }, _gait: function (o) { GAIT = o; }, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; var k0 = { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; return arguments[4] && ALTS[tm + ':' + arguments[4]] ? dressAlt(k0, true, ALTS[tm + ':' + arguments[4]], null, pc) : k0; }, _alts: function () { return ALTS; }, _altwk: ALTWK, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, text: text, colors: colors, setData: function (d) { DATA = d; }, scene: scene, play: play,
+  window.DTFRetro = { _call: function (S) { return callOf(S); }, _routes: function () { return { CONC: CONC, PLAYRT: PLAYRT, RTAL: RTAL }; }, _helm: helmetCanvas, _bs: buildScale, _v2: function (b) { V2 = !!b; }, _gait: function (o) { GAIT = o; }, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; var k0 = { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; return arguments[4] && ALTS[tm + ':' + arguments[4]] ? dressAlt(k0, true, ALTS[tm + ':' + arguments[4]], null, pc) : k0; }, _alts: function () { return ALTS; }, _altwk: ALTWK, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, text: text, colors: colors, setData: function (d) { DATA = d; }, scene: scene, play: play,
     // the sound bites land on the same moments on every page (the reel, the game viewer, the weekly recap): the third-down call on the snap, "all the way"
     // and the big-gain calls once he is running after the catch (and the touchdown call as he gets there), everything else as the play is decided.
     // fire(file) is the page's own player (it checks that the play is still on and the sound is up); tdFile is the touchdown call for a long score
@@ -3012,7 +3134,7 @@
       if (!file || !sc.td || !(sc.imp || []).some(function (e) { return e.k === 'juke' || e.k === 'spin'; })) return false;
       var done = false; sc.onImp = function (e) { if (done || (e.k !== 'juke' && e.k !== 'spin')) return; done = true; fire(file, true); }; return true;
     },
-    speed: function () { return RP.speed; }, view: function () { return RP.view; }, pv: function () { return RP.pv; }, setPv: function (b) { RP.pv = !!b; rpSave(); }, setView: function (v) { rpView(v); rpSave(); }, card: function (cv, S, t) {   // only the end-of-play card, on a clear canvas (laid over a highlight video's last frame)
+    speed: function () { return RP.speed; }, view: function () { return RP.view; }, call: function () { return RP.call; }, setCall: function (b, v) { RP.call = !!b; RP.voice = !!v; rpSave(); }, pv: function () { return RP.pv; }, setPv: function (b) { RP.pv = !!b; rpSave(); }, setView: function (v) { rpView(v); rpSave(); }, card: function (cv, S, t) {   // only the end-of-play card, on a clear canvas (laid over a highlight video's last frame)
     if (!S._cardKit) { var oc = document.createElement('canvas'); oc.width = W; oc.height = H; draw(oc.getContext('2d'), S, S.end); S._cardKit = true; }   // one pass of the play off screen dresses the players, so his sprite has its kit
     var g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false; S.endCard = true; endCard(g, S, (S.scoreT != null ? S.scoreT + 0.5 : S.end * .75) + Math.max(0, t)); }, frame: function (cv, S, t) { var g = cv.getContext("2d"); g.imageSmoothingEnabled = false; draw(g, S, t); }, kind: kind, W: W, H: H, _at: at, _ball: ballAt };
 })();
