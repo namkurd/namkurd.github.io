@@ -5,7 +5,7 @@
 
 Each player takes his newest sheet's card:
   spd acc agi (speed, acceleration, agility)  cod (change of direction)  btk (break tackle)  trk (trucking)  stf (stiff arm)  juk (juke move)  spn (spin move)
-  str jmp car (strength, jumping, carrying)  ovr  arch (archetype)  rs (running style: stride and how the ball is carried)  ab (his abilities and X-Factors)
+  str jmp car (strength, jumping, carrying)  awr (awareness)  srr mrr drr (short, medium, deep route running)  ovr  arch (archetype)  rs (running style: stride and how the ball is carried)  ab (his abilities and X-Factors)
 build_ratings.py merges this over its combine estimates (src 'madden'); data/ratings_manual.json still wins."""
 import json, os, re, sys, urllib.request
 import openpyxl
@@ -49,6 +49,7 @@ def main():
             rs = g(r, 'stats/runningStyle/value')
             out[pid] = {k: x for k, x in {'spd': v('speed'), 'acc': v('acceleration'), 'agi': v('agility'), 'cod': v('changeOfDirection'), 'btk': v('breakTackle'), 'trk': v('trucking'),
                                           'stf': v('stiffArm'), 'juk': v('jukeMove'), 'spn': v('spinMove'), 'str': v('strength'), 'jmp': v('jumping'), 'car': v('carrying'),
+                                          'awr': v('awareness'), 'srr': v('shortRouteRunning'), 'mrr': v('mediumRouteRunning'), 'drr': v('deepRouteRunning'),   # Prime Vision's cone and the receivers' cuts
                                           'ovr': int(g(r, 'overallRating') or 0) or None, 'arch': re.sub(r' - \w+$', '', g(r, 'archetype/label') or '') or None,
                                           'rs': rs if isinstance(rs, str) and rs != 'None' else None, 'ab': ab or None}.items() if x is not None}
     json.dump(out, open(OUT, 'w'), separators=(',', ':'), sort_keys=True)
