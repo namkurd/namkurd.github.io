@@ -221,7 +221,7 @@
   function otfPanels(g, S, t) {
     var o = S.hud.otf; if (S._otfT0 == null || t < S._otfT0) S._otfT0 = t;
     var el = t - S._otfT0, sw = o.pq && o.pq !== o.q, k = sw ? clamp((el - 0.3) / 1.4, 0, 1) : 1, done = t >= (S.scoreT != null ? S.scoreT : S.end * 0.6);
-    var onL = S.los != null && (S.flip ? S.los >= 82 : S.los <= 38), XO = onL ? W - 2 * 82 - 2 - 4 : 0;   // the play down by one end zone (the camera stops at the end of the field): the boards go to the other corner, off the formation
+    var onL = S.los != null && (S.flip ? S.los >= 82 : S.los <= 38), XO = 0, gaO = g.globalAlpha; if (onL && t > (S.snap || 0) - 0.3 && !done) g.globalAlpha = gaO * 0.5;   // always the bottom-left corner (it never jumps about); with the play down at that end it fades back while the snap is live
     var PW = 82, phaseOut = sw && k < .5, nMax = Math.max(1, ['a', 'b'].reduce(function (m0, sd) { var T0 = o[sd]; return T0 ? Math.max(m0, (phaseOut ? T0.out : T0.on).length) : m0; }, 0)), h = 10 + nMax * 8 + 2 + 9, yb = H - 11 - h;   // side by side, in the bottom-left corner: each manager's score on top, his men on the field and their subtotal below, where the booth's line was
     [['a', XO, -1], ['b', XO + PW + 2, 1]].forEach(function (P) {
       var T = o[P[0]]; if (!T) return; var y0 = yb, x0 = P[1], FBS = S.hud.fb, tot = FBS ? (done ? FBS.s1 : FBS.s0)[P[0] === 'a' ? 0 : 1] : null;
@@ -242,6 +242,7 @@
       g.fillStyle = '#0a0a12e8'; g.fillRect(x0, fy, PW, 9); text(g, String(T.ab).slice(0, 5), x0 + 5, fy + 2, 1, '#ffffff', false, true);
       if (wp != null) text(g, wp + '%', x0 + 37, fy + 2, 1, '#9aa3b5', false, true); if (ts) text(g, ts, x0 + PW - 3 - ts.length * 6, fy + 2, 1, '#ffd23f', false, true);
     });
+    g.globalAlpha = gaO;
   }
   // the Fantasy Bowl's 25-yard-line paint: the Rumble Hub's own tiles, a promotion for the rest of the hub, a different four for every game
   var TILES = ['rumbles', 'recordbook', 'lifetime', 'trades', 'fab', 'auction', 'rulebook', 'h2h', 'managers', 'mine', 'myteam', 'players', 'playoffhunt', 'recap', 'replays', 'scoring'], TILEIMG = {};
@@ -1954,6 +1955,8 @@
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? Math.max(S.keyEnd || 0, S.texts.reduce(function (m, x) { return Math.max(m, x.t); }, 0)) : S.end * 0.6;   // when the fantasy score ticks up: the end of the play, never a mid-run call like TRUCKED!
     S.intro = 0;   // straight to the snap (no play-call board)
     if (S.hud && S.hud.fbq && S.hud.fbq.games && S.hud.fb) { S.intro = 3.2; S.qcard = 1; }
+    else if (S.hud && S.hud.fb && S.hud.chg) { S.intro = S.hud.chg.third ? 3.0 : 2.6; S.pcard = 1; }   // the ball changes hands: the possession screen over the field
+    else if (S.hud && S.hud.fb && S.hud.fbx && S.hud.fbx.two) { S.intro = 2.2; S.twocard = 1; }   // the two-minute warning
     else if (S.hud && S.hud.wh && S.hud.wh.first && S.hud.fb) { S.intro = 2.9; S.whcard = 1; }
     if (S.hud && S.hud.fb && (S.tdT != null || S.fgX) && S.hud.fb.s1 && S.hud.fb.s0 && Math.max(Math.abs(S.hud.fb.s1[0] - S.hud.fb.s0[0]), Math.abs(S.hud.fb.s1[1] - S.hud.fb.s0[1])) >= 2.5) { S.sting = S.end; S.end += 1.5; }   // a score: the scoreboard gets a beat of its own before the next snap   // the two-minute warning, and the Witching Hour begins   // a new Fantasy Bowl quarter: the break card first (the score after the last one, then the window of games ahead)
     // getting up: a man who went down on a play that wasn't a score doesn't lie there until it fades: tacklers push themselves up off the pile one after
@@ -2128,10 +2131,20 @@
   function field(S) {
     var fw = Math.ceil(130 * SX), fh = Math.ceil((53.3 + 2 * M) * SY), cv = document.createElement('canvas'); cv.width = fw; cv.height = fh;
     var g = cv.getContext('2d'), X = function (x) { return Math.round((x + 5) * SX); }, Y = function (y) { return Math.round((y + M) * SY); };
-    var WX = S.hud && S.hud.wx || {}, TURF = !!WX.turf, SNOW = WX.k === 'snow';
-    g.fillStyle = TURF ? '#2f6e32' : '#3f7a2e'; g.fillRect(0, 0, fw, fh);
+    var WX = S.hud && S.hud.wx || {}, TURF = !!WX.turf, SNOW = WX.k === 'snow', SEA = S.hud && S.hud.season || null, SS = SEA && !WX.dome ? SEA.s : '';
+    var GR = TURF ? null : ({ summer: ['#428a2f', '#63aa43', '#6db54d'], late: ['#3e7430', '#5a9341', '#639d47'], winter: ['#3d6a31', '#58884a', '#5f9150'] })[SS] || ['#3f7a2e', '#5d9c3f', '#67a848'];   // the grass through the season: lush in September, tired and dull by December (turf never changes)
+    g.fillStyle = TURF ? '#2f6e32' : GR[0]; g.fillRect(0, 0, fw, fh);
     for (var yd = 0; yd < 120; yd += 5) {   // grass is mown in wide light and dark bands; artificial turf is flatter, with a finer weave
-      g.fillStyle = TURF ? ((yd / 5) % 2 ? '#3f8a3f' : '#46934a') : (yd / 5) % 2 ? '#5d9c3f' : '#67a848'; g.fillRect(X(yd), Y(0), X(yd + 5) - X(yd), Y(53.3) - Y(0)); }
+      g.fillStyle = TURF ? ((yd / 5) % 2 ? '#3f8a3f' : '#46934a') : (yd / 5) % 2 ? GR[1] : GR[2]; g.fillRect(X(yd), Y(0), X(yd + 5) - X(yd), Y(53.3) - Y(0)); }
+    if (!TURF && (SS === 'late' || SS === 'winter')) {   // a season of football on it: the middle of the field worn to dirt between the hashes, worst at midfield
+      var sw0 = 7, rq = function () { sw0 = (sw0 * 16807) % 2147483647; return sw0 / 2147483647; }, wn = SS === 'winter' ? 1400 : 600;
+      for (var wi = 0; wi < wn; wi++) { var wx = 30 + rq() * 60, wy = 18 + rq() * 17.3, wk0 = 1 - Math.abs(wx - 60) / 30; if (rq() > wk0 * 0.9) continue; g.fillStyle = rq() < .5 ? '#7a6a45' : '#6d6040'; g.globalAlpha = 0.25 + rq() * 0.35; g.fillRect(X(wx), Y(wy), 2, 1); }
+      g.globalAlpha = 1;
+    }
+    if (!TURF && SS === 'winter' && SEA.t != null && SEA.t <= 34) {   // frost along the sidelines on a freezing day
+      var fz = 3; for (var fi2 = 0; fi2 < 900; fi2++) { fz = (fz * 48271) % 2147483647; var fxx = (fz % 1000) / 1000 * 120, fz2 = (fz >> 10) % 1000 / 1000, fyy = fz2 < .5 ? fz2 * 6 : 53.3 - (fz2 - .5) * 6; g.fillStyle = '#e8f2ff'; g.globalAlpha = 0.18; g.fillRect(X(fxx), Y(fyy), 1, 1); }
+      g.globalAlpha = 1;
+    }
     if (TURF) { g.fillStyle = '#00000012'; for (var ty0 = Y(0); ty0 < Y(53.3); ty0 += 3) g.fillRect(X(0), ty0, X(120) - X(0), 1); g.fillStyle = '#ffffff10'; for (var tx0 = X(0); tx0 < X(120); tx0 += 24) g.fillRect(tx0, Y(0), 1, Y(53.3) - Y(0)); }
     [[0, S.fkz && !S.home ? colors(S.fkz[S.flip ? 1 : 0]) : S.home ? colors(S.home) : S.flip ? S.def : S.off], [110, S.fkz && !S.home ? colors(S.fkz[S.flip ? 0 : 1]) : S.home ? colors(S.home) : S.flip ? S.off : S.def]].forEach(function (z) {   // end zones, with diagonal stripes: the home team's at both ends
       g.fillStyle = z[1][0]; g.fillRect(X(z[0]), Y(0), X(z[0] + 10) - X(z[0]), Y(53.3) - Y(0));
@@ -2189,7 +2202,10 @@
       g.fillStyle = WX.dome ? '#232a3c' : '#16161f'; g.fillRect(0, z[0], fw, z[1] - z[0]);
       if (WX.dome) { g.fillStyle = '#ffffff14'; for (var rx = 0; rx < fw; rx += 18) g.fillRect(rx, z[0], 1, z[1] - z[0]); g.fillStyle = '#ffd23f40'; g.fillRect(0, zi ? z[0] + 2 : z[1] - 5, fw, 1); }   // under a roof: steel ribs and a ribbon board
       var sr = 11; function q() { sr = (sr * 16807) % 2147483647; return sr / 2147483647; }
-      for (var yy = z[0] + 2; yy < z[1] - 3; yy += 5) for (var xx = 0; xx < fw; xx += 4) { if (q() < .85) { g.fillStyle = q() < .55 ? (q() < .7 ? HC[0] : HC[1] || '#ddd') : STANDS[Math.floor(q() * STANDS.length)]; g.fillRect(xx, yy, 3, 2); g.fillStyle = '#d9a77a'; g.fillRect(xx, yy - 1, 3, 1); } }
+      var SUMW = ['#f4f4f4', '#ffe9a8', '#bfe3ff', '#f4f4f4'], WINC = ['#2a2d3a', '#3b2f2a', '#1f2a3a', '#4a1f24'];   // what the crowd wears: white tees in September, dark coats and wool hats in December
+      for (var yy = z[0] + 2; yy < z[1] - 3; yy += 5) for (var xx = 0; xx < fw; xx += 4) { if (q() < .85) { var sh0 = q() < .55 ? (q() < .7 ? HC[0] : HC[1] || '#ddd') : STANDS[Math.floor(q() * STANDS.length)];
+        if (SS === 'summer' && q() < .35) sh0 = SUMW[Math.floor(q() * SUMW.length)]; else if (SS === 'winter' && q() < .4) sh0 = WINC[Math.floor(q() * WINC.length)]; else if (SS === 'fall' && q() < .15) sh0 = ['#b5651d', '#7a5230', '#c8a165'][Math.floor(q() * 3)];
+        g.fillStyle = sh0; g.fillRect(xx, yy, 3, 2); g.fillStyle = SS === 'winter' && q() < .5 ? (q() < .6 ? HC[0] : '#2a2a2a') : SS === 'late' && q() < .2 ? HC[0] : '#d9a77a'; g.fillRect(xx, yy - 1, 3, 1); } }
       g.fillStyle = zi ? '#00000055' : '#00000033'; g.fillRect(0, zi ? z[0] : z[1] - 3, fw, 3);
     });
     return { cv: cv, X: X, Y: Y };
@@ -3025,6 +3041,46 @@
     }
     if (u < .15) { g.fillStyle = '#c8ff6a'; g.globalAlpha = 1 - u / .15; g.fillRect(0, top, W, bot - top); g.globalAlpha = 1; }   // lightning on the cut in
   }
+  // the possession screen: how the ball changed hands (the real end of a series: the punt, the miss, the pick, the fumble, the downs) laid over the field the
+  // other side is lining up on, then whose ball it is. The two-minute warning uses the same band.
+  function drawPCard(g, S, t) {
+    var HH = S.hud && S.hud.sc ? 22 : 12, u = t + S.intro, D = S.intro, c = S.hud.chg, fb = S.hud.fb, fx = S.hud.fbx || {}, a = Math.min(1, u / 0.2, (D - u) / 0.3), cy = Math.round((HH + H - 11) / 2) + 4, bh = 92, y0 = cy - bh / 2;
+    var ga = g.globalAlpha; g.globalAlpha = ga * a * 0.9; g.fillStyle = '#060814'; g.fillRect(0, y0, W, bh); g.globalAlpha = ga * a;
+    g.fillStyle = '#ffffff0d'; for (var sl = y0 + 1; sl < y0 + bh; sl += 2) g.fillRect(0, sl, W, 1);
+    var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
+    if (!c) {   // the two-minute warning
+      g.fillStyle = '#ffd23f'; g.fillRect(0, y0, W, 2); g.fillRect(0, y0 + bh - 2, W, 2);
+      text(g, 'TWO-MINUTE WARNING', W / 2, y0 + 14, 3, '#ffd23f', true);
+      if (fb && u > .35) { var sa = fb.s0[0], sb = fb.s0[1]; text(g, String(fb.a[0]) + ' ' + f1(sa) + '   ' + String(fb.b[0]) + ' ' + f1(sb), W / 2, y0 + 46, 2, '#ffffff', true);
+        if (u > .7) text(g, Math.abs(sa - sb) <= 8.5 ? (Math.abs(sa - sb) < .05 ? 'ALL SQUARE' : 'A ONE-SCORE GAME') : (sa > sb ? fb.a[0] : fb.b[0]) + ' IN CONTROL', W / 2, y0 + 70, 1, Math.abs(sa - sb) <= 8.5 ? '#ff8a80' : '#9fd0ff', true); }
+      g.globalAlpha = ga; return;
+    }
+    g.fillStyle = c.c || '#ffd23f'; g.fillRect(0, y0, 6, bh); g.fillRect(0, y0, W, 2);
+    var T0 = { punt: 'PUNT', fgx: 'NO GOOD!', 'int': 'INTERCEPTED!', fum: 'FUMBLE!', downs: 'TURNOVER ON DOWNS', hold: 'DEFENSE HOLDS' }[c.k] || 'CHANGE OF POSSESSION', lead = c.third ? 0.55 : 0;
+    if (c.third) {   // first, the third down that killed it
+      var th = c.third, l3 = '3RD & ' + (th.tg || '?') + ' \u00b7 ' + (th.res || 'SHORT') + (th.who ? ' \u00b7 ' + String(th.who).toUpperCase().slice(0, 12) : '');
+      text(g, c.n + ' STALLS', W / 2, y0 + 8, 1, '#9fd0ff', true); text(g, l3, W / 2, y0 + 18, 1, '#ffffff', true);
+    }
+    if (u > lead) {
+      var k = Math.min(1, (u - lead) / 0.18), ty = y0 + (c.third ? 30 : 14);
+      text(g, T0, W / 2, ty + Math.round((1 - k) * 6), T0.length > 12 ? 2 : 3, c.k === 'punt' || c.k === 'hold' ? '#ffffff' : '#ff8a80', true);
+      var det = c.k === 'punt' ? [String(c.pu || '').toUpperCase(), c.y ? c.y + ' YDS' : '', c.res || ''].filter(Boolean).join(' \u00b7 ') : c.k === 'fgx' ? [String(c.kk || '').toUpperCase(), c.y ? c.y + ' YDS' : '', c.res || ''].filter(Boolean).join(' \u00b7 ') :
+        c.k === 'int' ? (c.by ? 'PICKED OFF BY ' + String(c.by).toUpperCase() : '') : c.k === 'fum' ? (c.by ? 'RECOVERED BY ' + String(c.by).toUpperCase() : '') : c.k === 'downs' ? '4TH & ' + (c.tg || '?') + ' \u00b7 STOPPED' : c.n + ' GOES NOWHERE';
+      if (det && u > lead + .25) text(g, det.slice(0, 44), W / 2, ty + (T0.length > 12 ? 20 : 26), 1, '#ffd23f', true);
+      if (c.k === 'punt' && u > lead + .1 && u < lead + 1.5) {   // the ball turning over in the air, toward the other end
+        var pk = clamp((u - lead - .1) / 1.2, 0, 1), dir = S.flip ? 1 : -1, bx = W / 2 - dir * 150 + dir * 300 * pk, by = ty - 2 - Math.sin(pk * Math.PI) * 26, sp = Math.floor(u * 14) % 4;
+        g.fillStyle = '#6b3a1e'; g.fillRect(Math.round(bx) - (sp % 2 ? 1 : 3), Math.round(by) - (sp % 2 ? 2 : 1), sp % 2 ? 3 : 7, sp % 2 ? 5 : 3); g.fillStyle = '#ffffff'; g.fillRect(Math.round(bx) - (sp % 2 ? 0 : 1), Math.round(by) - (sp % 2 ? 1 : 0), sp % 2 ? 1 : 3, 1);
+      }
+    }
+    if (u > lead + 1.0) {   // whose ball it is now
+      var k2 = Math.min(1, (u - lead - 1.0) / 0.2), lab = c.to + ' BALL', lw = lab.length * 12 + 20, lx = W / 2 - lw / 2, ly = y0 + bh - 22;
+      g.fillStyle = c.tc || '#ffd23f'; g.fillRect(lx, ly, Math.round(lw * k2), 16); g.fillStyle = '#060814'; g.fillRect(lx + 2, ly + 2, Math.max(0, Math.round(lw * k2) - 4), 12);
+      if (k2 >= 1) text(g, lab, W / 2, ly + 3, 2, '#ffffff', true);
+      g.fillStyle = c.tc || '#ffd23f'; g.fillRect(W - 6, y0, 6, bh);
+    }
+    if (fx.two) text(g, 'TWO-MINUTE WARNING', W / 2, y0 - 10, 1, '#ffd23f', true);
+    g.globalAlpha = ga;
+  }
   function drawQCard(g, S, t) {   // the break between Fantasy Bowl quarters: where it stands, then the next window and whose men play in it
     var HH = S.hud && S.hud.sc ? 22 : 12, u = t + S.intro, q = S.hud.fbq, fb = S.hud.fb, QN = ['', '1ST', '2ND', '3RD', '4TH'], top = HH, bot = H - 11;
     var gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, '#0b0f2a'); gr.addColorStop(1, '#1a1240'); g.fillStyle = gr; g.fillRect(0, top, W, bot - top);
@@ -3600,6 +3656,7 @@
     var y1 = Math.round(F.Y(-1.4)) - oy; if (y1 <= 2) return;
     var hot = 0, moments = (S.imp || []).filter(function (e) { return /pick|fum|truck|block/.test(e.k); }).map(function (e) { return e.t; });
     if (S.tdT != null) moments.push(S.tdT);
+    if (S.hud && S.hud.fbx && (S.hud.fbx.close || S.hud.fbx.drill)) hot = 0.35 + 0.15 * Math.abs(Math.sin(t * 3));   // a close one late: the stands never sit down
     moments.forEach(function (m) { var d = t - m; if (d >= 0 && d < 3.2) hot = Math.max(hot, d < 0.4 ? 1 : 1 - (d - 0.4) / 2.8); });
     if (hot > 0) {
       var sw = 12, h0 = Math.min(y1, Math.round(F.Y(-1.4)) - 2) - Math.max(0, -oy);
@@ -3623,11 +3680,27 @@
     var b = Math.floor(t * 12), n = Math.round(2 + 16 * hot);
     for (var i = 0; i < n; i++) { var r = ((b * 7919 + i * 104729) % 2147483647) * 16807 % 2147483647 / 2147483647, r2 = ((b * 131 + i * 7877) * 48271) % 2147483647 / 2147483647; var fx = Math.floor(r * W), fy = Math.floor(r2 * (y1 - 3)) + 1; g.fillStyle = r2 > .5 ? '#ffffff' : '#fff4c8'; g.fillRect(fx, fy, 1, 1); if (hot > .5 && r > .6) { g.fillStyle = '#ffffff60'; g.fillRect(fx - 1, fy, 3, 1); g.fillRect(fx, fy - 1, 1, 3); } }
   }
+  // autumn leaves blowing across the field in October and November, breath hanging in the air on a cold day, a warm haze in September
+  function seasonFx(g, S, t, X, Y, list) {
+    var se = S.hud.season, ss = se.s, cold = se.t != null ? se.t <= 42 : ss === 'winter', wd = (S.hud.wx && S.hud.wx.dir) || 1, ga = g.globalAlpha;
+    if (ss === 'fall' || ss === 'late') {
+      var nL = ss === 'fall' ? 9 : 4, LC = ['#d2691e', '#e0a030', '#b8452a', '#c98a2b'];
+      for (var i = 0; i < nL; i++) { var sp = 2.2 + (i * 37 % 10) / 4, ph = (i * 0.618) % 1, fx = ((ph * 140 + t * sp * wd) % 140 + 140) % 140 - 10, fy = 4 + (i * 53 % 46) + Math.sin(t * 1.7 + i) * 1.6, fl = Math.floor(t * 6 + i) % 2;
+        g.fillStyle = LC[i % LC.length]; g.globalAlpha = ga * 0.85; g.fillRect(Math.round(X(fx)), Math.round(Y(fy)), fl ? 2 : 1, fl ? 1 : 2); }
+    }
+    if (cold) {   // each man's breath: a small cloud in front of his face every second or so, drifting up and fading
+      list.forEach(function (q, i) { if (q.a.bench) return; var ph = (t * 0.8 + i * 0.37) % 1.3; if (ph > 0.7) return;
+        var dir = (q.a.o ? 1 : -1) * (S.flip ? -1 : 1), bx = Math.round(X(q.x)) + dir * (4 + ph * 4), by = Math.round(Y(q.y)) - 17 - ph * 5;
+        g.fillStyle = '#f4f8ff'; g.globalAlpha = ga * 0.42 * (1 - ph / 0.7); g.fillRect(bx, by, 2 + Math.round(ph * 3), 1 + Math.round(ph * 2)); });
+    }
+    if (ss === 'summer' && !(S.hud.wx && S.hud.wx.n)) { g.globalAlpha = ga * 0.05; g.fillStyle = '#ffd890'; g.fillRect(0, 0, W, H); }   // the September sun
+    g.globalAlpha = ga;
+  }
   var SPRC = true;   // sprite reuse between frames (off for still frames: DTFRetro.frame)
   function draw(g, S, t) {
     FID++;
     var HH = S.hud && S.hud.sc ? 22 : 12, F, b, X, Y;
-    if (t < 0) { if (S.qcard) drawQCard(g, S, t); else if (S.whcard) drawWHCard(g, S, t); else drawBoard(g, S, t); }
+    if (t < 0) { if (S.qcard) drawQCard(g, S, t); else if (S.whcard) drawWHCard(g, S, t); else if (S.pcard || S.twocard) { draw(g, S, 0); drawPCard(g, S, t); } else drawBoard(g, S, t); }
     else {
     if (!S.fieldImg) S.fieldImg = field(S);
     F = S.fieldImg; b = ballAt(S, t);
@@ -3662,6 +3735,15 @@
       text(g, String(fbS.a[0]).toUpperCase() + ' ' + f1s(fbS.s1[0]) + '   ' + String(fbS.b[0]).toUpperCase() + ' ' + f1s(fbS.s1[1]), W / 2, sy + slide + 28, 1, '#ffffff', true, true);
       text(g, msg, W / 2, sy + slide + 44, 1, /LEAD|TIED/.test(msg) && !/LEADS BY/.test(msg) ? (Math.floor(u * 6) % 2 ? '#ffffff' : '#ffd23f') : '#9fd0ff', true, true);
       g.globalAlpha = 1;
+    }
+    if (S.hud && S.hud.fbx && S.hud.fb && !S.pcard && !S.twocard && !S.qcard && S.hud.fbx.close && t > 0.05 && t < (S.snap || 2.5) - 0.15) {   // late and close: the banner says so before the snap
+      var fbc = S.hud.fb, mg = Math.abs(fbc.s0[0] - fbc.s0[1]), cl = (mg < .05 ? 'ALL SQUARE' : 'ONE-SCORE GAME') + (fbc.c ? ' \u00b7 ' + fbc.c + ' LEFT' : ''), cw = cl.length * 6 + 20, ca = Math.min(1, t / .2, ((S.snap || 2.5) - 0.15 - t) / .25), cyy = HH + 66, gac = g.globalAlpha;
+      g.globalAlpha = gac * ca; g.fillStyle = 'rgba(40,6,10,.9)'; g.fillRect(W / 2 - cw / 2, cyy, cw, 13); g.fillStyle = Math.floor(t * 4) % 2 ? '#ff3b30' : '#ff8a80'; g.fillRect(W / 2 - cw / 2, cyy, 3, 13); g.fillRect(W / 2 + cw / 2 - 3, cyy, 3, 13);
+      text(g, cl, W / 2, cyy + 4, 1, '#ffffff', true, true); g.globalAlpha = gac;
+    }
+    if (S.hud && S.hud.fbx && S.hud.fb && (S.hud.fbx.lch || S.hud.fbx.tie) && S.scoreT != null && t > S.scoreT + 0.15 && t < S.scoreT + 2.0) {   // the score that flips it
+      var fx2 = S.hud.fbx, ll = fx2.tie ? 'ALL SQUARE!' : fx2.win ? String(fx2.lead).toUpperCase() + ' GOES AHEAD!' : String(fx2.lead).toUpperCase() + ' TAKES THE LEAD!', la = Math.min(1, (t - S.scoreT - .15) / .15, (S.scoreT + 2.0 - t) / .3), gal = g.globalAlpha;
+      g.globalAlpha = gal * la; textOutlined(g, ll.slice(0, 30), W / 2, HH + 44, 2, fx2.tie ? '#ffffff' : '#ffd23f'); g.globalAlpha = gal;
     }
     if (S.hud && S.hud.fbPoss && t > 0.05 && t < 1.9) {   // the ball changed hands since the last play: whose it is now
       var pls = (S.hud.fbPoss.k ? S.hud.fbPoss.k + ' - ' : '') + S.hud.fbPoss.n + ' BALL', pa = Math.min(1, t / .2, (1.9 - t) / .3), pw = pls.length * 6 + 26, py = HH + 66; g.globalAlpha = Math.max(0, pa);
@@ -3715,6 +3797,7 @@
           if (fx >= 0) { who = S._fq.splice(fx, 1)[0]; a.who = who; }
         }
         if (FK && who.opp) a.opp = 1;   // the other side's man: drawn with a red aura
+        if (FK && !a.opp && S.hud.oppSide && (a.o ? 'o' : 'd') === S.hud.oppSide) { a.opp = 1; if (!who.name) a.oppD = 1; }   // everyone in the other manager's colours glows red (his named men brighter)
         if (FK && who.own && who.tm && TEAMC[who.tm]) { tm = who.tm; pc = colors(tm); home = HELM[tm] || pc[0]; pants = lum(pc[1]) > .5 ? pc[1] : a.o ? '#e6e6e6' : pc[0]; }   // a real player wears his own team's uniform; the men filling out the roster wear the manager's
         var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
         var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
@@ -3768,7 +3851,7 @@
       if (q.a.blz && !S.posts && t > (S.snap || 0) - 0.9 && t < relB + 0.15) blitzGlow(g, X(q.x), Y(q.y), t, t < (S.snap || 0));   // a blitzer glows red from just before the snap until the ball is gone
       FLASH = flashOf(S, q.a, t);
       GLOW = null; if (S.pressG) S.pressG.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t <= e.t1 + 0.25) { var fo = t > e.t1 ? 1 - (t - e.t1) / 0.25 : Math.min(1, (t - e.t0) / 0.2); GLOW = { c: '#ff2a1a', a: fo * (0.45 + 0.45 * Math.abs(Math.sin(t * 9))) }; } });   // a rusher bearing down on the passer pulses red
-      if (!GLOW && q.a.opp) GLOW = { c: '#ff3b30', a: 0.55 };   // a player whose points go to the other side
+      if (!GLOW && q.a.opp) GLOW = { c: '#ff3b30', a: q.a.oppD ? 0.42 : 0.62 };   // a player whose points go to the other side
       // the eye goes to the ball: once it is in a runner's hands (past the line, or handed off), a pool of light under him, and the men away from the play a shade quieter
       var spA = hq0 && !S.posts && t > (S.snap || 0) + 0.3 && !(hq0.pos === 'qb' && S.los != null && where(S, hq0, t).x < S.los + 0.5) ? hq0 : null, dimA = 0;
       if (spA === q.a) { var hx = X(q.x), hy = Y(q.y), pul = .42 + .1 * Math.sin(t * 8); g.fillStyle = 'rgba(255,236,140,' + pul.toFixed(2) + ')'; for (var hr = -4; hr <= 4; hr++) { var hw = Math.round(11 * Math.sqrt(1 - (hr * hr) / 20.25)); g.fillRect(hx - hw, hy + hr, hw * 2, 1); } }
@@ -3788,6 +3871,7 @@
     if (RP.view !== 'clean' && !S.posts && S.snap != null && (LEGS === S || !LEGS && t > S.snap && list.some(function (q) { return q.a.opp; }))) {   // once a visit: what the red glow means, on the first play that has one
       LEGS = S; var lk = t - S.snap; if (lk >= 0 && lk < 4.5) { var la = Math.min(1, lk / 0.3, (4.5 - lk) / 0.5), ga1 = g.globalAlpha; g.globalAlpha = ga1 * la; g.fillStyle = '#05060f'; g.globalAlpha = ga1 * la * 0.7; g.fillRect(W / 2 - 112, 41, 224, 10); g.globalAlpha = ga1 * la; textOutlined(g, 'RED GLOW = POINTS FOR THE OTHER SIDE', W / 2, 43, 1, '#ff8a80'); g.globalAlpha = ga1; }
     }
+    if (S.hud && S.hud.season && !(S.hud.wx && S.hud.wx.dome)) seasonFx(g, S, t, X, Y, list);   // the time of year, in the air
     if (RP.art) routeArt(g, S, t, X, Y);   // the play art, over everyone (the viewer's ART switch)
     if (S.posts) posts();
     sideline(g, S, t, X, Y);
