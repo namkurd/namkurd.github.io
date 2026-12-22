@@ -101,14 +101,13 @@
     menu.innerHTML = ''; navBar(); var st = S.step, yl = past() ? S.yr + ' season' : '';
     if (st === 'mode') {
       title('Choose your replay');
-      menu.appendChild(B('Fantasy matchup', function () { S.fb = false; go('fweek'); }, { cls: 'big' }));
       menu.appendChild(B('Fantasy Bowl', function () { S.fb = true; go('fweek'); }, { cls: 'big', aria: 'Fantasy Bowl: a fantasy matchup played as one game' }));
       menu.appendChild(B('NFL game', function () { go('gweek'); }, { cls: 'big' }));
       menu.appendChild(B('Player', function () { go('psearch'); }, { cls: 'big' }));
       if (YRS.length > 1) { var yr = document.createElement('div'); yr.className = 'yr'; yr.setAttribute('role', 'group'); yr.setAttribute('aria-label', 'Season'); yr.innerHTML = '<span>SEASON</span>';
         YRS.forEach(function (y) { var b = document.createElement('button'); b.type = 'button'; b.textContent = y; if (y === S.yr) b.className = 'on'; b.setAttribute('aria-pressed', y === S.yr ? 'true' : 'false'); b.addEventListener('click', function () { S.yr = y; loadCast(); render(); }); yr.appendChild(b); });
         menu.appendChild(yr); }
-      say('Choose: a fantasy matchup, the Fantasy Bowl, an NFL game, or a player.');
+      say('Choose: the Fantasy Bowl, an NFL game, or a player.');
     }
     else if (st === 'fweek' || st === 'gweek') {
       title(st === 'fweek' ? (S.fb ? 'Fantasy Bowl' : 'Fantasy matchup') : 'NFL game', 'Pick a week' + (yl ? ' \u00b7 ' + yl : '')); menu.appendChild(msg('Loading weeks\u2026'));
