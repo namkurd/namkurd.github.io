@@ -244,10 +244,10 @@
   }
   // the Fantasy Bowl's 25-yard-line paint: the Rumble Hub's own tiles, a promotion for the rest of the hub, a different four for every game
   var TILES = ['rumbles', 'recordbook', 'lifetime', 'trades', 'fab', 'auction', 'rulebook', 'h2h', 'managers', 'mine', 'myteam', 'players', 'playoffhunt', 'recap', 'replays', 'scoring'], TILEIMG = {};
-  function tileImg(n, cb) { var L = TILEIMG[n]; if (!L) { L = TILEIMG[n] = { ok: false, cbs: [], img: new Image(), big: {} }; L.img.onload = function () { L.ok = true; L.cbs.forEach(function (f) { try { f(); } catch (e) { /* gone */ } }); L.cbs = []; }; L.img.src = '/shell/icons/tools/' + n + '.svg'; } if (!L.ok && cb) L.cbs.push(cb); return L; }
+  function tileImg(n, cb) { var L = TILEIMG[n]; if (!L) { L = TILEIMG[n] = { ok: false, cbs: [], img: new Image(), big: {} }; L.img.onload = function () { L.ok = true; L.cbs.forEach(function (f) { try { f(); } catch (e) { /* gone */ } }); L.cbs = []; }; L.img.src = n === 'cbc' ? '/shell/icons/cbc-coin.webp' : '/shell/icons/tools/' + n + '.svg'; } if (!L.ok && cb) L.cbs.push(cb); return L; }
   function fbTiles(S, q, X, Y, g) {
-    if (!S._tiles) { var rr = rng(hash(S.fkz.join('|') + (S.hud && S.hud.wk || ''))), pool = TILES.slice(), pk = []; while (pk.length < 4 && pool.length) pk.push(pool.splice(Math.floor(rr() * pool.length), 1)[0]); S._tiles = pk; }
-    [15.5, 37.8].forEach(function (yy, j) { var L = tileImg(S._tiles[(q > 60 ? 2 : 0) + j], function () { S.fieldImg = null; }); if (!L.ok) return; var im = chunky(L, 16, 2); g.globalAlpha = .6; g.drawImage(im, X(q) - im.width / 2, Y(yy) - im.height / 2); g.globalAlpha = 1; });
+    if (!S._tiles) { var rr = rng(hash(S.fkz.join('|') + (S.hud && S.hud.wk || ''))), pool = TILES.slice(), pk = []; while (pk.length < 4 && pool.length) pk.push(pool.splice(Math.floor(rr() * pool.length), 1)[0]); if (rr() < .6) pk[Math.floor(rr() * 4)] = 'cbc'; S._tiles = pk; }   // the Content Boy Coin turns up at a 25 more often than not
+    [15.5, 37.8].forEach(function (yy, j) { var L = tileImg(S._tiles[(q > 60 ? 2 : 0) + j], function () { S.fieldImg = null; }); if (!L.ok) return; var cb = S._tiles[(q > 60 ? 2 : 0) + j] === 'cbc', im = chunky(L, cb ? 22 : 16, 2); g.globalAlpha = cb ? .8 : .6; g.drawImage(im, X(q) - im.width / 2, Y(yy) - im.height / 2); g.globalAlpha = 1; });
   }
   function hT(S, o) { return S.fkz ? S.fkz[o ? 0 : 1] : o ? S.offT : S.defT; }   // whose helmet goes on the banners: the managers' in the Fantasy Bowl
 
@@ -1812,6 +1812,7 @@
     if (S.presnap) S.presnap(SNAP);
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? Math.max(S.keyEnd || 0, S.texts.reduce(function (m, x) { return Math.max(m, x.t); }, 0)) : S.end * 0.6;   // when the fantasy score ticks up: the end of the play, never a mid-run call like TRUCKED!
     S.intro = 0;   // straight to the snap (no play-call board)
+    if (S.hud && S.hud.fbq && S.hud.fbq.games && S.hud.fb) { S.intro = 3.2; S.qcard = 1; }   // a new Fantasy Bowl quarter: the break card first (the score after the last one, then the window of games ahead)
     // getting up: a man who went down on a play that wasn't a score doesn't lie there until it fades: tacklers push themselves up off the pile one after
     // another (the top of the pile first), then the carrier, all before the play ends
     if (S.down && S.down.dur && !S.down.up) S.end = Math.max(S.end, S.down.t + S.down.dur + 0.9);   // a long fall is seen all the way to the turf
@@ -2827,6 +2828,28 @@
     }
     g.globalAlpha = ga;
   }
+  function drawQCard(g, S, t) {   // the break between Fantasy Bowl quarters: where it stands, then the next window and whose men play in it
+    var HH = S.hud && S.hud.sc ? 22 : 12, u = t + S.intro, q = S.hud.fbq, fb = S.hud.fb, QN = ['', '1ST', '2ND', '3RD', '4TH'], top = HH, bot = H - 11;
+    var gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, '#0b0f2a'); gr.addColorStop(1, '#1a1240'); g.fillStyle = gr; g.fillRect(0, top, W, bot - top);
+    g.fillStyle = '#ffffff10'; for (var sl = top + 1; sl < bot; sl += 2) g.fillRect(0, sl, W, 1);
+    var wipe = u < 0.18 ? 1 - u / 0.18 : 0; if (wipe) { g.fillStyle = '#ffd23f'; g.fillRect(0, top, Math.round(W * wipe), bot - top); }
+    if (u < 1.35) {   // the quarter that just ended, and the score
+      var a = fb.a, b = fb.b, sa = (fb.s0 || [0, 0])[0], sb = (fb.s0 || [0, 0])[1], f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, k = Math.min(1, u / .3);
+      text(g, 'END OF THE ' + (QN[q.pq] || '') + ' QUARTER', W / 2, top + 30, 2, '#9fd0ff', true);
+      [[a, sa, -1], [b, sb, 1]].forEach(function (r) { var x = W / 2 + r[2] * Math.round(120 * k); g.fillStyle = r[0][1] || '#ffd23f'; g.fillRect(x - 60, top + 70, 120, 3);
+        text(g, String(r[0][0] || ''), x, top + 82, 2, '#ffffff', true); text(g, f1(r[1]), x, top + 106, 3, (r[1] > (r === a ? sb : sa) ? '#ffd23f' : '#c8d0f0'), true); });
+      if (u > .5) { var ld = Math.abs(sa - sb) < .05 ? 'ALL SQUARE' : (sa > sb ? a[0] : b[0]) + ' BY ' + f1(Math.abs(sa - sb)); text(g, String(ld).toUpperCase(), W / 2, top + 150, 1, '#ffffff', true); }
+    } else {   // the next window
+      var v = u - 1.35, dr = Math.min(1, v / .25);
+      text(g, 'THE ' + (QN[q.q] || '') + ' QUARTER', W / 2, Math.round(top + 20 - 20 * (1 - dr)), 3, '#ffffff', true);
+      text(g, String(q.name || ''), W / 2, top + 48, 1, '#ffd23f', true); g.fillStyle = '#ffd23f'; g.fillRect(W / 2 - 110, top + 58, 220, 1);
+      (q.games || []).slice(0, 6).forEach(function (x, i) {
+        if (v < .3 + i * .16) return; var y = top + 68 + i * 15; g.fillStyle = '#0a0a12b0'; g.fillRect(W / 2 - 170, y - 3, 340, 13);
+        text(g, String(x.g || '').toUpperCase(), W / 2 - 162, y, 1, x.a.length || x.b.length ? '#ffffff' : '#8a90b0');
+        var xa = W / 2 - 60; [[x.a, fb.a[1]], [x.b, fb.b[1]]].forEach(function (sd) { sd[0].slice(0, 2).forEach(function (n) { n = String(n).toUpperCase().slice(0, 11); g.fillStyle = sd[1] || '#ffd23f'; g.fillRect(xa, y, 2, 7); text(g, n, xa + 5, y, 1, '#dfe7ff'); xa += n.length * 6 + 12; }); });
+      });
+    }
+  }
   function drawBoard(g, S, t) {   // the play-call board, Tecmo Bowl style: the formation in Xs and Os and the route chalked in as the play is called
     var HH = S.hud && S.hud.sc ? 22 : 12, bx = 6, by = HH + 24, bw = W - 12, bh = H - 11 - by - 14;
     g.fillStyle = '#0b2f1d'; g.fillRect(0, HH, W, H - HH - 11); g.fillStyle = '#12432a'; for (var i = 0; i < W; i += 16) g.fillRect(i, HH, 8, H - HH - 11);
@@ -3361,6 +3384,21 @@
   }
   // the crowd is alive: camera flashes twinkle in the far stands all game and burst on a big moment, and on a score or a turnover the fans jump,
   // the stands bouncing in ragged sections (each a column of seats lifted a pixel or two, out of step with its neighbours) for a few seconds
+  var SIGNF = {"A":[2,5,7,5,5],"B":[6,5,6,5,6],"C":[3,4,4,4,3],"D":[6,5,5,5,6],"E":[7,4,6,4,7],"F":[7,4,6,4,4],"G":[3,4,5,5,3],"H":[5,5,7,5,5],"I":[7,2,2,2,7],"J":[1,1,1,5,2],"K":[5,5,6,5,5],"L":[4,4,4,4,7],"M":[5,7,7,5,5],"N":[6,5,5,5,5],"O":[2,5,5,5,2],"P":[6,5,6,4,4],"Q":[2,5,5,6,3],"R":[6,5,6,5,5],"S":[3,4,2,1,6],"T":[7,2,2,2,2],"U":[5,5,5,5,7],"V":[5,5,5,5,2],"W":[5,5,7,7,5],"X":[5,5,2,5,5],"Y":[5,5,2,2,2],"Z":[7,1,2,4,7],"0":[7,5,5,5,7],"1":[2,6,2,2,7],"2":[6,1,2,4,7],"3":[6,1,2,1,6],"4":[5,5,7,1,1],"5":[7,4,6,1,6],"6":[3,4,7,5,7],"7":[7,1,1,2,2],"8":[7,5,7,5,7],"9":[7,5,7,1,6],"!":[2,2,2,0,2],"#":[5,7,5,7,5],"'":[2,2,0,0,0],".":[0,0,0,0,2],"-":[0,0,7,0,0]," ":[0,0,0,0,0]};   // a 3x5 font for signs in the stands
+  function mini(g, s, x, y, col) { g.fillStyle = col; String(s).toUpperCase().split('').forEach(function (c, i) { var r = SIGNF[c] || SIGNF[' ']; for (var yy = 0; yy < 5; yy++) for (var xx = 0; xx < 3; xx++) if (r[yy] & (4 >> xx)) g.fillRect(x + i * 4 + xx, y + yy, 1, 1); }); }
+  // signs in the far stands, about this game: the managers' names, the man on the ball, the Content Boy Coin, D-FENCE. On a score or a takeaway more go up and they wave
+  function signsOf(S) {
+    if (S._signs) return S._signs; var h = S.hud || {}, L = [], nm = function (w) { return w && w.name ? String(w.name).split(' ').slice(-1)[0].replace(/[^A-Za-z'.-]/g, '').toUpperCase() : ''; };
+    var mainN = nm(h.ppl && h.ppl.main), qbN = nm(h.ppl && h.ppl.qb), oc = (TEAMC[hT(S, 1)] || TEAMC[S.offT] || ['#ffd23f'])[0], dc = (TEAMC[hT(S, 0)] || TEAMC[S.defT] || ['#ffffff'])[0];
+    if (h.fkn) { L.push({ s: 'GO ' + String(h.fkn.o || '').toUpperCase().slice(0, 6), c: oc }, { s: String(h.fkn.d || '').toUpperCase().slice(0, 6) + '!', c: dc }, { s: 'RUM BOWL', c: '#ffd23f' }, { s: 'DTF', c: '#ffffff' }); }
+    else { if (S.offT) L.push({ s: 'GO ' + S.offT, c: oc }); if (S.defT) L.push({ s: S.defT, c: dc }); }
+    if (mainN) L.push({ s: mainN.slice(0, 8), c: '#ffffff' }, { s: mainN.slice(0, 6) + ' MVP', c: oc });
+    if (qbN && qbN !== mainN) L.push({ s: qbN.slice(0, 8), c: '#ffffff' });
+    L.push({ s: 'D', fence: 1, c: dc }, { coin: 1 }, { coin: 1 }, { s: '#1', c: '#ffd23f' });
+    var rr = rng(hash((S.name || '') + (S.offT || '') + (mainN || '') + (h.cap || ''))), out = [], fw = S.fieldImg ? S.fieldImg.cv.width : 900;
+    for (var x = 20 + rr() * 40; x < fw - 20; x += 46 + rr() * 60) out.push({ x: Math.round(x), k: L[Math.floor(rr() * L.length)], ph: rr() * 6, big: rr() < .35 });
+    return (S._signs = out);
+  }
   function crowd(g, S, t, F, ox, oy) {
     var y1 = Math.round(F.Y(-1.4)) - oy; if (y1 <= 2) return;
     var hot = 0, moments = (S.imp || []).filter(function (e) { return /pick|fum|truck|block/.test(e.k); }).map(function (e) { return e.t; });
@@ -3370,12 +3408,27 @@
       var sw = 12, h0 = Math.min(y1, Math.round(F.Y(-1.4)) - 2) - Math.max(0, -oy);
       for (var cx = 0; cx < W; cx += sw) { var ph = Math.sin(t * 17 + (cx + ox) * 0.9) * hot; if (ph > 0.25) g.drawImage(F.cv, cx + ox, Math.max(0, -oy) + oy + 2, sw, h0 - 2, cx, Math.max(0, -oy) + 2 - (ph > .7 ? 2 : 1), sw, h0 - 2); }
     }
+    if (y1 >= 11) {   // the signs: held up, bobbing a little; the 'big moment' ones only go up on a score or a takeaway, then everybody waves
+      var CO = tileImg('cbc', function () { S._cbcSign = null; });
+      signsOf(S).forEach(function (sg) {
+        if (sg.big && hot < .15) return; var sx = sg.x - ox; if (sx < -40 || sx > W + 40) return;
+        var bob = Math.round(Math.sin(t * (hot > .15 ? 9 : 2.2) + sg.ph) * (hot > .15 ? 1.5 : .6)), sy = y1 - 10 + bob;
+        g.fillStyle = '#3a2a20'; g.fillRect(sx, sy + 7, 1, 3);   // the stick
+        if (sg.k.coin) {
+          if (!CO.ok) return; if (!S._cbcSign) S._cbcSign = chunky(CO, 10, 1); g.drawImage(S._cbcSign, sx - 5, sy - 2); return;
+        }
+        var s2 = sg.k.s, tw = s2.length * 4 + 3 + (sg.k.fence ? 10 : 0), lc = lum(sg.k.c) > .55;
+        g.fillStyle = '#0a0a12'; g.fillRect(sx - Math.floor(tw / 2) - 1, sy - 1, tw + 2, 9); g.fillStyle = sg.k.c; g.fillRect(sx - Math.floor(tw / 2), sy, tw, 7);
+        mini(g, s2, sx - Math.floor(tw / 2) + 2, sy + 1, lc ? '#0a0a12' : '#ffffff');
+        if (sg.k.fence) { g.fillStyle = lc ? '#0a0a12' : '#ffffff'; var fx0 = sx - Math.floor(tw / 2) + 2 + s2.length * 4 + 1; for (var fi = 0; fi < 3; fi++) g.fillRect(fx0 + fi * 3, sy + 1, 1, 5); g.fillRect(fx0 - 1, sy + 2, 9, 1); g.fillRect(fx0 - 1, sy + 4, 9, 1); }
+      });
+    }
     var b = Math.floor(t * 12), n = Math.round(2 + 16 * hot);
     for (var i = 0; i < n; i++) { var r = ((b * 7919 + i * 104729) % 2147483647) * 16807 % 2147483647 / 2147483647, r2 = ((b * 131 + i * 7877) * 48271) % 2147483647 / 2147483647; var fx = Math.floor(r * W), fy = Math.floor(r2 * (y1 - 3)) + 1; g.fillStyle = r2 > .5 ? '#ffffff' : '#fff4c8'; g.fillRect(fx, fy, 1, 1); if (hot > .5 && r > .6) { g.fillStyle = '#ffffff60'; g.fillRect(fx - 1, fy, 3, 1); g.fillRect(fx, fy - 1, 1, 3); } }
   }
   function draw(g, S, t) {
     var HH = S.hud && S.hud.sc ? 22 : 12, F, b, X, Y;
-    if (t < 0) drawBoard(g, S, t);
+    if (t < 0) { if (S.qcard) drawQCard(g, S, t); else drawBoard(g, S, t); }
     else {
     if (!S.fieldImg) S.fieldImg = field(S);
     F = S.fieldImg; b = ballAt(S, t);
@@ -3392,7 +3445,12 @@
       var xa = Math.min(X(bx[0] + BSH), X(bx[1] + BSH)), xb = Math.max(X(bx[0] + BSH), X(bx[1] + BSH)), yy = Y(-0.3), up = Y(1) < yy ? -1 : 1;
       g.fillStyle = '#5b4a3a'; g.fillRect(xa, yy - (up < 0 ? 6 : -1), xb - xa, 2); g.fillStyle = '#3b2f25'; g.fillRect(xa, yy - (up < 0 ? 4 : -3), xb - xa, 1);
     });
-    if (S.hud && S.hud.fbq && t < 2.4) {   // the start of a Fantasy Bowl quarter, in every view (Clean too): which quarter, and which window of real games it is
+    if (S.hud && S.hud.fbPoss && t > 0.05 && t < 1.9) {   // the ball changed hands since the last play: whose it is now
+      var pa = Math.min(1, t / .2, (1.9 - t) / .3), pw = S.hud.fbPoss.n.length * 12 + 40, py = HH + 70; g.globalAlpha = Math.max(0, pa);
+      g.fillStyle = 'rgba(10,14,30,.88)'; g.fillRect(W / 2 - pw / 2, py, pw, 20); g.fillStyle = S.hud.fbPoss.c || '#ffd23f'; g.fillRect(W / 2 - pw / 2, py, 4, 20); g.fillRect(W / 2 + pw / 2 - 4, py, 4, 20);
+      text(g, S.hud.fbPoss.n + ' BALL', W / 2, py + 4, 2, '#ffffff', true); g.globalAlpha = 1;
+    }
+    if (S.hud && S.hud.fbq && !S.qcard && t < 2.4) {   // the start of a Fantasy Bowl quarter, in every view (Clean too): which quarter, and which window of real games it is
       var QN = ['', '1ST', '2ND', '3RD', '4TH'][S.hud.fbq.q] || '', qa = Math.min(1, t / 0.2, (2.4 - t) / 0.35), qy = Math.round(H * .36);
       g.globalAlpha = Math.max(0, qa); g.fillStyle = 'rgba(10,14,30,.88)'; g.fillRect(W / 2 - 104, qy, 208, 25); g.fillStyle = '#ffd23f'; g.fillRect(W / 2 - 104, qy, 208, 2); g.fillRect(W / 2 - 104, qy + 23, 208, 2);
       text(g, 'START OF THE ' + QN + ' QUARTER', W / 2, qy + 5, 1, '#ffffff', true); text(g, S.hud.fbq.name, W / 2, qy + 14, 1, '#ffd23f', true); g.globalAlpha = 1;
@@ -3718,19 +3776,20 @@
   //   CLEAN  the game alone: no call, no callouts, no art
   //   TV     a broadcast: the call and down and distance, the big callouts, and only the art that tells this play's story (the target's route, the throw, the run)
   //   COACH  everything: every route, the defense's zones, man tethers and blitzes, trails for everyone
-  var RP = { speed: 1.5, desc: false, art: 0, view: 'tv', call: true, voice: false }, SPEEDS = [0.5, 1, 1.5, 2, 4], VIEWS = ['clean', 'tv', 'coach'], VIEWN = { clean: 'CLEAN', tv: 'TV', coach: 'COACH' };
-  RP.pv = false;   // PRIME VISION: the passer's pocket and his eyes, over whichever view is on
+  var RP = { speed: 1, desc: false, art: 0, view: 'tv', call: false, voice: false }, SPEEDS = [0.5, 1, 1.5, 2, 4], VIEWS = ['clean', 'tv', 'coach'], VIEWN = { clean: 'CLEAN', tv: 'TV', coach: 'COACH' };
+  RP.pv = true;   // PRIME VISION: the passer's pocket and his eyes, over whichever view is on
   function rpView(v) { RP.view = VIEWS.indexOf(v) >= 0 ? v : 'tv'; RP.desc = RP.view !== 'clean'; RP.art = RP.view === 'coach' ? 2 : RP.view === 'tv' ? 1 : 0; }
-  try { var rp0 = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); if (SPEEDS.indexOf(rp0.speed) >= 0) RP.speed = rp0.speed; if (rp0.v !== 2) rp0 = { speed: rp0.speed, v: 2 };   // the new defaults, once for everyone: TV view, Prime Vision off, the booth on
-    RP.pv = !!rp0.pv; RP.call = rp0.call !== false; RP.voice = !!rp0.voice; rpView(rp0.view || 'tv'); } catch (e) { rpView('tv'); }   // a first-time viewer starts at 1.5x on the clean picture; TV and Coach are one tap away
-  function rpSave() { try { localStorage.setItem('dtf.rp', JSON.stringify({ v: 2, speed: RP.speed, view: RP.view, pv: RP.pv, call: RP.call, voice: RP.voice })); } catch (e) { /* private mode */ } try { window.dispatchEvent(new Event('dtf-rp')); } catch (e) { /* old browser */ } }
+  var SPMIN = 0.5, SPMAX = 3, spdOk = function (v) { return typeof v === 'number' && v >= SPMIN && v <= SPMAX; };
+  try { var rp0 = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); if (rp0.v !== 3) rp0 = { v: 3 };   // the new defaults, once for everyone: 1x, TV view, Prime Vision on, the booth off
+    if (spdOk(rp0.speed)) RP.speed = rp0.speed; RP.pv = rp0.pv !== false; RP.call = !!rp0.call; RP.voice = !!rp0.voice; rpView(rp0.view || 'tv'); } catch (e) { rpView('tv'); }   // a first-time viewer starts at 1.5x on the clean picture; TV and Coach are one tap away
+  function rpSave() { try { localStorage.setItem('dtf.rp', JSON.stringify({ v: 3, speed: RP.speed, view: RP.view, pv: RP.pv, call: RP.call, voice: RP.voice })); } catch (e) { /* private mode */ } try { window.dispatchEvent(new Event('dtf-rp')); } catch (e) { /* old browser */ } }
   var RPACT = null;   // the replay on screen that the keyboard drives
   function rpKey(e) {
     var a = RPACT; if (!a || !a.bar.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
     var tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
     var k = e.key, did = true;
     if (k === 'r' || k === 'R') a.replay();
-    else if (k === ']' || k === '+' || k === '=') a.speed(1); else if (k === '[' || k === '-') a.speed(-1);
+    else if (k === ']' || k === '+' || k === '=') a.speed(0.25); else if (k === '[' || k === '-') a.speed(-0.25);
     else if (k === 'v' || k === 'V') a.view(VIEWS[(VIEWS.indexOf(RP.view) + 1) % VIEWS.length]);
     else if (k === '1' || k === '2' || k === '3') a.view(VIEWS[+k - 1]);
     else if (k === 'p' || k === 'P') a.pv();
@@ -3754,19 +3813,24 @@
     var api = {
       bar: bar,
       replay: function () { if (hk && hk.replay) { hk.replay(); say('\u21ba REPLAY'); } },
-      speed: function (d) { var i = SPEEDS.indexOf(RP.speed), j = d == null ? (i + 1) % SPEEDS.length : clamp(i + d, 0, SPEEDS.length - 1); RP.speed = SPEEDS[j]; rpSave(); say('SPEED ' + RP.speed + '\u00d7'); },
+      speed: function (d, abs) { RP.speed = abs != null ? clamp(Math.round(abs * 4) / 4, SPMIN, SPMAX) : clamp(Math.round((RP.speed + (d || 0.25) * 1) * 4) / 4, SPMIN, SPMAX); rpSave(); say('SPEED ' + RP.speed + '\u00d7'); },
       call: function () { if (!RP.call) { RP.call = true; RP.voice = false; } else if (!RP.voice) RP.voice = true; else { RP.call = false; RP.voice = false; try { speechSynthesis.cancel(); } catch (e) { /* none */ } } rpSave(); say(!RP.call ? 'COMMENTARY OFF' : RP.voice ? 'COMMENTARY \u00b7 VOICE ON' : 'COMMENTARY \u00b7 CAPTIONS'); },
       pv: function () { RP.pv = !RP.pv; rpSave(); say(RP.pv ? 'PRIME VISION \u00b7 POCKET + EYES' : 'PRIME VISION OFF'); },
       view: function (v) { rpView(v); rpSave(); say(VIEWN[RP.view] + (RP.view === 'clean' ? ' \u00b7 NO OVERLAYS' : RP.view === 'tv' ? ' \u00b7 BROADCAST' : ' \u00b7 ALL THE ART')); }
     };
-    var br = mk('\u21ba', 'Replay this play (R)', api.replay), bs = mk('1\u00d7', 'Replay speed ([ and ])', function () { api.speed(); });
+    var br = mk('\u21ba', 'Replay this play (R)', api.replay);
+    var bs = document.createElement('label'); bs.style.cssText = PXBTN + ';cursor:default;gap:6px;padding:3px 7px'; bs.title = 'Game speed ([ and ])';   // the game speed: a slider, 0.5x to 3x in quarter steps
+    var bsl = document.createElement('span'), bsr = document.createElement('input'); bsr.type = 'range'; bsr.min = SPMIN; bsr.max = SPMAX; bsr.step = 0.25; bsr.value = RP.speed; bsr.setAttribute('aria-label', 'Game speed');
+    bsr.style.cssText = 'width:' + (narrow ? 56 : 84) + 'px;height:14px;margin:0;accent-color:#6fd6ff;cursor:pointer';
+    bsr.oninput = function () { api.speed(0, +bsr.value); }; ['pointerdown', 'touchstart', 'mousedown', 'click', 'dblclick'].forEach(function (ev) { bsr.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true }); });
+    bs.appendChild(bsl); bs.appendChild(bsr);
     var seg = document.createElement('div'); seg.style.cssText = 'display:flex;gap:0;box-shadow:2px 2px 0 #000';
     var vb = VIEWS.map(function (v, i) { var b = mk(narrow && v === 'coach' ? 'PRO' : VIEWN[v], { clean: 'Clean: the game alone', tv: 'TV: the call and the key art', coach: 'Coach: every route and the defense' }[v] + ' (' + (i + 1) + ')', function () { api.view(v); }, ';box-shadow:inset 2px 2px 0 #ffffff1f,inset -2px -2px 0 #00000066' + (i ? ';border-left:0;border-left:1px solid #ffffff33' : '')); seg.appendChild(b); return b; });
     var bc = mk('CALL', 'Commentary: captions, then voice, then off (C)', function () { api.call(); });
     var bp = mk(narrow ? 'PV' : 'PRIME', 'Prime Vision: the pocket and the passer\'s eyes (P)', function () { api.pv(); });
     if (hk && hk.replay) bar.appendChild(br); bar.appendChild(bs); bar.appendChild(seg); bar.appendChild(bp); bar.appendChild(bc);
     function paint() {
-      lab(br, '', false, 'replay'); bs._on = '#6fd6ff'; lab(bs, RP.speed + 'X', RP.speed !== 1);
+      lab(br, '', false, 'replay'); bsl.innerHTML = ''; bsl.appendChild(pxLab(String(RP.speed) + 'X', RP.speed !== 1 ? '#6fd6ff' : '#c8d0f0', 2)); if (document.activeElement !== bsr) bsr.value = RP.speed; bsr.setAttribute('aria-valuetext', RP.speed + ' times');
       bc._on = RP.voice ? '#ff7aa8' : '#ffd23f'; lab(bc, 'CALL', RP.call, RP.voice ? 'note' : null); bc.setAttribute('aria-pressed', RP.call ? 'true' : 'false');
       bp._on = '#6fd6ff'; lab(bp, narrow ? 'PV' : 'PRIME', RP.pv); bp.setAttribute('aria-pressed', RP.pv ? 'true' : 'false');
       vb.forEach(function (b, i) { var on = VIEWS[i] === RP.view; lab(b, narrow && VIEWS[i] === 'coach' ? 'PRO' : VIEWN[VIEWS[i]], on); });

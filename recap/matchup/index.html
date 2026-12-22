@@ -543,6 +543,11 @@
     return days.Thu && (days.Sun || days.Sat || days.Fri) ? 'THURSDAY + EARLY GAMES' : days.Thu ? 'THURSDAY NIGHT' : days.Sat ? 'SATURDAY' : 'THE EARLY GAMES';
   }
   function fbViewer() { var r = meRoster(); return r && B && +r === +B.rid ? 'B' : 'A'; }   // whose side the watcher is on (the hub's "me"), else the home side
+  function fbMates(m) {   // the other manager's receivers and backs on this quarter's field who really play for the team with the ball (they share its quarterback)
+    var oT = m.fb.off === 'A' ? B : A, on = {}; m.plays.forEach(function (q) { on[q.sid] = 1; });
+    return (oT.st || []).filter(function (sid) { var g = gameOf(sid); return !on[sid] && !isDef(sid) && g.game && g.team === m.fb.nfl && fbQuarter(g.game) === m.fb.q && /^(WR|TE|RB)$/.test((NM[sid] || [])[1] || ''); });
+  }
+  function fbMixed(m) { var sides = {}; m.plays.forEach(function (q) { if (!isDef(q.sid)) sides[q.side] = 1; }); return !!(m.fb.shared || sides.A && sides.B || fbMates(m).length); }   // both managers have men in this huddle
   function fbOwner(sid) { return sid && A && A.ids && A.ids[sid] ? 'A' : sid && B && B.ids && B.ids[sid] ? 'B' : null; }
   function fbArrange() {   // orders the cut into four quarters and gives each play its clock and possession
     var mainOf = function (m) { return m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0]; };
@@ -556,7 +561,7 @@
     });
     seq.sort(function (x, y) { return x.m.fb.q - y.m.fb.q || x.m.sec - y.m.sec; });
     fbComposite();
-    var out = seq; out.forEach(function (x, i) { x.m.fb.pq = i ? out[i - 1].m.fb.q : 0; });   // the quarter before: when it changes, the men whose games are over go off and the next window's come on
+    var out = seq; out.forEach(function (x, i) { x.m.fb.pq = i ? out[i - 1].m.fb.q : 0; x.m.fb.poff = i ? out[i - 1].m.fb.off : null; });   // the quarter before: when it changes, the men whose games are over go off and the next window's come on
     var byQ = {}; out.forEach(function (x) { (byQ[x.m.fb.q] = byQ[x.m.fb.q] || []).push(x.m); });
     Object.keys(byQ).forEach(function (q) { var L = byQ[q]; L.forEach(function (m, i) { var s = Math.round(900 * (1 - (i + 1) / (L.length + 1))); m.fb.c = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }); });
     fbQbSubs().forEach(function (c) {   // his QB goes down on his last snap in the cut, and the backup runs on (before the backup's first play)
@@ -633,7 +638,8 @@
       hud.fk = { o: o.code, d: d.code }; hud.fkDef = ((m.fb.off === 'A' ? B : A).st || []).filter(isDef)[0] || ''; hud.fkn = { o: o.ab, d: d.ab }; hud.fkh = ta.code; hud.fkhn = ta.ab;   // the left-hand team is at home: his field
       hud.fb = { a: [ta.ab, ta.col], b: [tb.ab, tb.col], s0: m.fb.s0, s1: m.fb.s1, q: 'Q' + m.fb.q, c: m.fb.c || '', poss: o.ab }; hud.otf = fbOnField(m);
       var used = {}; [hud.ids && hud.ids.main, hud.ids && hud.ids.mate, hud.real && hud.real.qb, hud.real && hud.real.rc && hud.real.rc[0]].forEach(function (x) { if (x) used[x] = 1; });
-      var who2 = fbWho; if (m.fb.inj) hud.inj = m.fb.inj; if (m.fb.q !== m.fb.pq && !(!m.fb.pq && fbIntroQ === m.fb.q)) hud.fbq = { q: m.fb.q, name: fbWindow(m.fb.q) };   // the first play of a quarter says so
+      var who2 = fbWho; if (m.fb.inj) hud.inj = m.fb.inj; if (m.fb.q !== m.fb.pq && !(!m.fb.pq && fbIntroQ === m.fb.q)) { var gq = fbIntroGames(m.fb.q); hud.fbq = { q: m.fb.q, name: fbWindow(m.fb.q), pq: m.fb.pq, games: m.fb.pq ? gq.games : null }; }
+      else if (m.fb.poff && m.fb.poff !== m.fb.off) hud.fbPoss = { n: String(o.ab || '').toUpperCase().slice(0, 10), c: o.col };   // the ball changed hands   // the first play of a quarter says so
       var pm = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
       if (pm) hud.mood = { happy: (pm.pts >= 0 ? pm.side : pm.side === 'A' ? 'B' : 'A').toLowerCase(), big: /TD|touchdown|interception|fumble|safety|sack/i.test(pm.label || '') || Math.abs(pm.pts) >= 4 };   // which bench cheers, and whether the other one hangs its head
       var sideOf = function (T, tt) { var st = {}, ir = ((rosters[T.rid] || {}).reserve || []); (T.st || []).forEach(function (x) { st[x] = 1; }); return { code: tt.code,
@@ -642,8 +648,9 @@
       hud.side = { a: sideOf(A, ta), b: sideOf(B, tb) };   // the benches and the injured reserve, on the sideline
       var offT2 = m.fb.off === 'A' ? A : B; hud.fill = (offT2.st || []).filter(function (sid) { var g = gameOf(sid).game; return !used[sid] && !isDef(sid) && g && fbQuarter(g) === m.fb.q && /^(WR|TE|RB)$/.test((NM[sid] || [])[1] || ''); })
         .map(function (sid) { var n = nameOf(sid); return { no: PXN[sid], skin: PXS[sid], ht: (PXB[sid] || [])[0], wt: (PXB[sid] || [])[1], name: n, look: LK[String(n).toLowerCase()], rt: RAT[sid], tm: (TL.tm || {})[sid], pos: String((NM[sid] || [])[1]).toLowerCase(), own: true }; });   // his other starters on the field this quarter fill the open skill spots
-      if (m.fb.off === fbViewer() && pm && !isDef(pm.sid)) {   // the other manager's receivers and backs who really play with the passer's team are out there too, marked as his
-        var oT = m.fb.off === 'A' ? B : A, nflO = m.fb.nfl; (oT.st || []).forEach(function (sid) { var g = gameOf(sid); if (used[sid] || isDef(sid) || !g.game || g.team !== nflO || fbQuarter(g.game) !== m.fb.q || !/^(WR|TE|RB)$/.test((NM[sid] || [])[1] || '')) return; var w = fbWho(sid); w.opp = true; hud.fill.push(w); });
+      if (pm && !isDef(pm.sid)) {   // the other manager's receivers and backs who really play with the passer's team are out there too (ahead of his own men from other games), red when they are the watcher's opponent's
+        var mates = fbMates(m).filter(function (sid) { return !used[sid]; }).map(function (sid) { var w = fbWho(sid); w.opp = (m.fb.off === 'A' ? 'B' : 'A') !== fbViewer(); return w; });
+        if (mates.length) { if (m.fb.off !== fbViewer()) hud.fill.forEach(function (w) { w.opp = true; }); hud.fill = mates.concat(hud.fill); }   // in the opponent's huddle, his own men are the red ones
       }
       if (!hud.real) { var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }; hud.l = tb.ab + ' ' + f1(m.fb.s1[1]) + '  ' + ta.ab + ' ' + f1(m.fb.s1[0]); hud.r = 'Q' + m.fb.q + ' ' + (m.fb.c || ''); }   // no real play behind it: the score and the clock
     }
@@ -986,7 +993,7 @@
     var offTm = (/interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def) ? other : mine, qbId = rl0 && rl0.qb, qbNm = rl0 && rl0.qn;
     if (!qbId) { var cnt = {}; Object.keys(RP).forEach(function (k) { (RP[k] || []).forEach(function (e) { if (e && e.o === offTm && e.qb) { cnt[e.qb] = (cnt[e.qb] || 0) + 1; PNM[e.qb] = PNM[e.qb] || e.qn; } }); }); qbId = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; })[0]; }
     if (qbId) ppl.qb = real(qbId, qbNm);
-    if (isFB() && m.fb && m.fb.off === fbViewer()) [['main', p.sid], ['mate', mate && mate.sid || rl0 && rl0.rc && rl0.rc[0] !== p.sid && rl0.rc[0] || rl0 && rl0.qb], ['qb', qbId]].forEach(function (r) { var o = fbOwner(r[1]); if (ppl[r[0]] && o && o !== fbViewer()) ppl[r[0]] = Object.assign({}, ppl[r[0]], { opp: true }); });   // the other manager's man in the watcher's huddle: root against him   // the team's real quarterback in every replay, whoever the play is for: same skin, number and build each time
+    if (isFB() && m.fb && fbMixed(m)) [['main', p.sid], ['mate', mate && mate.sid || rl0 && rl0.rc && rl0.rc[0] !== p.sid && rl0.rc[0] || rl0 && rl0.qb], ['qb', qbId]].forEach(function (r) { var o = fbOwner(r[1]); if (ppl[r[0]] && o && o !== fbViewer()) ppl[r[0]] = Object.assign({}, ppl[r[0]], { opp: true }); });   // the other manager's man in the watcher's huddle: root against him   // the team's real quarterback in every replay, whoever the play is for: same skin, number and build each time
     if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = real(x[0], x[1]); });   // the players who really made the tackle
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
     var ownerT = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, endc = { who: ownerT && ownerT.name || '', name: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), lab: p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s*\(([^)]+)\)/, ' by $1').replace(/\s+/g, ' ').trim(), td: /\bTD\b|touchdown/i.test(p.label), link: (tdWith(p) || '').replace(/[^A-Za-z0-9'\-. ]+/g, ' '), pts: sgn(p.pts).replace('\u2212', '-'), neg: p.pts < 0, cum: '', fb: p.cum != null ? (p.cum - p.pts).toFixed(1) : null, fa: p.cum != null ? p.cum.toFixed(1) : null, photo: shot(p.sid), def: def, pos: String((NM[p.sid] || [])[1] || '').toLowerCase(), wt: (PXB[p.sid] || [])[1] };
