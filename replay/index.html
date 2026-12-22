@@ -97,16 +97,17 @@
     menu.innerHTML = ''; navBar(); var st = S.step, yl = past() ? S.yr + ' season' : '';
     if (st === 'mode') {
       title('Choose your replay');
-      menu.appendChild(B('Fantasy matchup', function () { go('fweek'); }, { cls: 'big' }));
+      menu.appendChild(B('Fantasy matchup', function () { S.fb = false; go('fweek'); }, { cls: 'big' }));
+      menu.appendChild(B('Fantasy Bowl', function () { S.fb = true; go('fweek'); }, { cls: 'big', aria: 'Fantasy Bowl: a fantasy matchup played as one game' }));
       menu.appendChild(B('NFL game', function () { go('gweek'); }, { cls: 'big' }));
       menu.appendChild(B('Player', function () { go('psearch'); }, { cls: 'big' }));
       if (YRS.length > 1) { var yr = document.createElement('div'); yr.className = 'yr'; yr.setAttribute('role', 'group'); yr.setAttribute('aria-label', 'Season'); yr.innerHTML = '<span>SEASON</span>';
         YRS.forEach(function (y) { var b = document.createElement('button'); b.type = 'button'; b.textContent = y; if (y === S.yr) b.className = 'on'; b.setAttribute('aria-pressed', y === S.yr ? 'true' : 'false'); b.addEventListener('click', function () { S.yr = y; render(); }); yr.appendChild(b); });
         menu.appendChild(yr); }
-      say('Choose: a fantasy matchup, an NFL game, or a player.');
+      say('Choose: a fantasy matchup, the Fantasy Bowl, an NFL game, or a player.');
     }
     else if (st === 'fweek' || st === 'gweek') {
-      title(st === 'fweek' ? 'Fantasy matchup' : 'NFL game', 'Pick a week' + (yl ? ' \u00b7 ' + yl : '')); menu.appendChild(msg('Loading weeks\u2026'));
+      title(st === 'fweek' ? (S.fb ? 'Fantasy Bowl' : 'Fantasy matchup') : 'NFL game', 'Pick a week' + (yl ? ' \u00b7 ' + yl : '')); menu.appendChild(msg('Loading weeks\u2026'));
       yrP.then(function () { return st === 'fweek' ? C.json(SLR + (past() ? 'seasons/' + S.yr + '/' : '') + 'wp_timeline/index.json').then(function (x) { return x.weeks || []; }) : ixP(S.yr).then(function (ix) { return Object.keys(ix).map(Number).filter(function (w) { return Object.keys(ix[w] || {}).length; }); }); }).then(function (wks) {
         if (S.step !== st) return; menu.innerHTML = ''; wks.sort(function (a, b) { return a - b; });
         if (!wks.length) { menu.appendChild(msg('No replays built yet.')); return; }
@@ -130,7 +131,7 @@
           var p = [m.a, m.b], wa = (p[0].points || 0) > (p[1].points || 0);
           if (fin.length && n === fin.length) menu.appendChild(head('The rest of the week', true));
           var mine = !!me && (L.own[p[0].roster_id] === me || L.own[p[1].roster_id] === me);
-          var b = B('', null, { href: '/recap/matchup/?week=' + w + '&m=' + m.id + yq('season') + '&rr=1', cls: mine ? 'mine' : '', html: '<span class="' + (wa ? 'w' : '') + '">' + esc(nm(p[0])) + '</span> <span class="sc">' + pt(p[0]) + ' \u2013 ' + pt(p[1]) + '</span> <span class="' + (wa ? '' : 'w') + '">' + esc(nm(p[1])) + '</span>',             aria: (m.final ? 'Championship: ' : '') + nm(p[0]) + ' ' + pt(p[0]) + ' versus ' + nm(p[1]) + ' ' + pt(p[1]) });
+          var b = B('', null, { href: '/recap/matchup/?week=' + w + '&m=' + m.id + yq('season') + '&rr=1' + (S.fb ? '&mode=fb' : ''), cls: mine ? 'mine' : '', html: '<span class="' + (wa ? 'w' : '') + '">' + esc(nm(p[0])) + '</span> <span class="sc">' + pt(p[0]) + ' \u2013 ' + pt(p[1]) + '</span> <span class="' + (wa ? '' : 'w') + '">' + esc(nm(p[1])) + '</span>',             aria: (m.final ? 'Championship: ' : '') + nm(p[0]) + ' ' + pt(p[0]) + ' versus ' + nm(p[1]) + ' ' + pt(p[1]) });
           if (mine && !fin.length) menu.insertBefore(b, menu.firstChild); else menu.appendChild(b);
         });
         if (!menu.children.length) menu.appendChild(msg('No matchups that week.'));

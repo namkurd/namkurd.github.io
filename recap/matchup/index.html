@@ -513,7 +513,8 @@
       var eA = FBK && FBK[(rosters[A.rid] || {}).owner_id], cA = eA && eA.colors ? eA.colors[0] : '#1d3f8f';
       if (fbDist(cA, e.colors[0]) < 95) { var alt = FBALT.filter(function (pr) { return fbDist(cA, pr[0]) > 150; })[(+B.rid || 0) % 3] || FBALT[0]; e = { colors: alt }; }
     }
-    if (window.DTFRetro && DTFRetro.fbTeam) DTFRetro.fbTeam(code, { colors: e.colors, pal: e.pal, decal: e.decal, logo: t.av || '' });
+    var nm = function (x) { return String(x && x.name || '').replace(/[^A-Za-z]/g, '').toUpperCase(); }, me = nm(t), them = nm(side === 'A' ? B : A), ini = me.charAt(0) && me.charAt(0) === them.charAt(0) ? me.slice(0, 2) : me.charAt(0);   // his initial, college style (two letters when both managers share one)
+    if (window.DTFRetro && DTFRetro.fbTeam) DTFRetro.fbTeam(code, { colors: e.colors, pal: e.pal, decal: e.decal, logo: e.field ? '/' + e.field : t.av || '', ini: ini });
     return { code: code, col: e.colors[0], ab: fbAbbr(t) };
   }
   function fbQuarter(game) {
@@ -639,8 +640,9 @@
     ['quick', 'q3', 'fb', 'big', 'all'].forEach(function (m) { mode = m; build(); var sp = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5; est[m] = [mainN, m === 'quick' ? quickSecs : m === 'q3' || m === 'fb' ? Math.max(1, Math.round(quickSecs / 60)) : Math.max(1, Math.round(seq.reduce(function (t, s) { return t + rrSecs(s, sp); }, 0) / 60))]; });
     mode = keep; build();
     var sub = function (m) { return est[m][0] + ' PLAYS \u00b7 ABOUT ' + est[m][1] + (m === 'quick' ? ' SEC' : ' MIN'); };
-    DTFRR.title({ kicker: (YR ? YR + ' \u00b7 ' : '') + 'WEEK ' + week + ' \u00b7 ' + (curMuFinal() ? 'CHAMPIONSHIP' : 'FANTASY MATCHUP'), a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: "PLUS THE LEAGUE'S TOP 10 - NO SPOILERS",
-      choices: [{ label: 'THE 45-SECOND CUT', sub: sub('quick'), value: 'quick', aria: 'The 45-second cut, ' + sub('quick') }, { label: 'THE 3-MINUTE CUT', sub: sub('q3'), value: 'q3', aria: 'The 3-minute cut, ' + sub('q3') }, { label: 'THE FANTASY BOWL', sub: sub('fb'), value: 'fb', aria: 'The Fantasy Bowl, your matchup as one game, ' + sub('fb') }, { label: 'BIG PLAYS', sub: sub('big'), value: 'big', aria: 'Big plays, ' + sub('big') }, { label: 'EVERY SCORING PLAY', sub: sub('all'), value: 'all', aria: 'Every scoring play, ' + sub('all') }] })
+    var fbOnly = q('mode') === 'fb';   // came in through the Fantasy Bowl: straight to kick-off
+    DTFRR.title({ kicker: (YR ? YR + ' \u00b7 ' : '') + 'WEEK ' + week + ' \u00b7 ' + (fbOnly ? 'THE FANTASY BOWL' : curMuFinal() ? 'CHAMPIONSHIP' : 'FANTASY MATCHUP'), a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: fbOnly ? 'THE MATCHUP AS ONE GAME - NO SPOILERS' : "PLUS THE LEAGUE'S TOP 10 - NO SPOILERS",
+      choices: fbOnly ? [{ label: 'KICK OFF', sub: sub('fb'), value: 'fb', aria: 'Kick off the Fantasy Bowl, ' + sub('fb') }] : [{ label: 'THE 45-SECOND CUT', sub: sub('quick'), value: 'quick', aria: 'The 45-second cut, ' + sub('quick') }, { label: 'THE 3-MINUTE CUT', sub: sub('q3'), value: 'q3', aria: 'The 3-minute cut, ' + sub('q3') }, { label: 'THE FANTASY BOWL', sub: sub('fb'), value: 'fb', aria: 'The Fantasy Bowl, your matchup as one game, ' + sub('fb') }, { label: 'BIG PLAYS', sub: sub('big'), value: 'big', aria: 'Big plays, ' + sub('big') }, { label: 'EVERY SCORING PLAY', sub: sub('all'), value: 'all', aria: 'Every scoring play, ' + sub('all') }] })
       .then(function (v) { if (!v) { location.href = '/replay/'; return; } mode = v; choose(mid); begin(); });
   }
   function recOf(t) { var st = ((rosters[t.rid] || {}).settings) || {}; return '<span class="hm-k">H2H </span>' + (st.wins || 0) + '-' + (st.losses || 0); }

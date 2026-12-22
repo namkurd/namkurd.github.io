@@ -5,13 +5,16 @@ the stripe and trim, and the logo itself (its background cut away) is shrunk to 
 (the same format as data/teamstyle.json, so a fantasy helmet is drawn exactly like an NFL one).
 Run where the network is open: python3 tools/build_fbkits.py"""
 import colorsys, io, json, os, re, sys, urllib.request
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, os.path.dirname(__file__))
 from build_teamstyle import decal, SIZES   # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 API = 'https://api.sleeper.app/v1'
+# how each logo is painted on the field, by the logo image (a new upload gets the default again): 'cut' lifts a designed logo off its background;
+# everything else is a round badge (a photo, or a round picture on a square, which loses its corners)
+FIELD = {'5118733ebe982fec72d4e5f6e6353584': 'cut'}   # 12 Teams 1 Cup: a splat logo on white
 
 
 def get(url):
@@ -100,6 +103,25 @@ def kit(img, seed):
     return out
 
 
+def field_logo(img, path, how):
+    """The logo as it is painted on the grass: cut off its background (a designed logo) or a round badge (anything else);
+    sharpened, then pixelated to a small palette with hard edges so it reads as paint, not a photo."""
+    if how == 'cut':
+        cut = cutout(img); a = cut.split()[3]
+        art = cut.crop(a.point(lambda v: 255 if v > 40 else 0).getbbox() or (0, 0) + cut.size)
+    else:
+        src = img.convert('RGBA'); w, h = src.size; k = min(w, h)
+        art = src.crop(((w - k) // 2, (h - k) // 2, (w - k) // 2 + k, (h - k) // 2 + k)).resize((96, 96), Image.LANCZOS)
+        m = Image.new('L', (96, 96), 0); ImageDraw.Draw(m).ellipse((3, 3, 92, 92), fill=255); art.putalpha(m)
+    w, h = art.size; s0 = max(w, h); sq = Image.new('RGBA', (s0, s0), (0, 0, 0, 0)); sq.paste(art, ((s0 - w) // 2, (s0 - h) // 2)); art = sq
+    art = art.filter(ImageFilter.UnsharpMask(radius=2, percent=160, threshold=2)).resize((44, 44), Image.LANCZOS)
+    al = art.split()[3].point(lambda v: 255 if v > 120 else 0)
+    rgb = Image.new('RGB', art.size, (0, 0, 0)); rgb.paste(art, mask=art.split()[3])
+    out = rgb.quantize(colors=14, method=Image.MEDIANCUT).convert('RGBA'); out.putalpha(al)
+    out.save(path)
+    return how
+
+
 def main():
     lid = json.load(open(os.path.join(ROOT, 'league.json')))['league_id']
     out = {}
@@ -110,7 +132,8 @@ def main():
         m = re.search(r'uploads/([0-9a-f]+)', url); local = m and os.path.join(ROOT, 'data', 'avatars', m.group(1) + '.webp')
         try:
             img = Image.open(local) if local and os.path.exists(local) else Image.open(io.BytesIO(get(url)))
-            out[u['user_id']] = dict(kit(img, int(u['user_id']) % 9973), name=(u.get('metadata') or {}).get('team_name') or u.get('display_name') or '')
+            fp = 'data/fbkits/%s.png' % u['user_id']; os.makedirs(os.path.join(ROOT, 'data', 'fbkits'), exist_ok=True); how = field_logo(img, os.path.join(ROOT, fp), FIELD.get(m.group(1) if m else '', 'badge'))
+            out[u['user_id']] = dict(kit(img, int(u['user_id']) % 9973), field=fp, fieldHow=how, name=(u.get('metadata') or {}).get('team_name') or u.get('display_name') or '')
         except Exception as e:
             print('no kit', u.get('display_name'), e, file=sys.stderr)
     json.dump(out, open(os.path.join(ROOT, 'data', 'fbkits.json'), 'w'), separators=(',', ':'))
