@@ -518,7 +518,7 @@
     A.pl = m.a.players || []; B.pl = m.b.players || [];
     A.st = (m.a.starters || []).filter(function (p) { return p && p !== '0'; }); B.st = (m.b.starters || []).filter(function (p) { return p && p !== '0'; }); A.pp = m.a.players_points || {}; B.pp = m.b.players_points || {};
     A.ids = {}; B.ids = {}; (m.a.starters || []).forEach(function (p) { A.ids[p] = 1; }); (m.b.starters || []).forEach(function (p) { B.ids[p] = 1; });
-    A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points;
+    A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points; A.final0 = A.final; B.final0 = B.final; A.cust = m.a.custom_points != null; B.cust = m.b.custom_points != null;
     build();
     if (REEL && q('est') === '1') {   // the recap's chooser asks how long each way of watching would take, before anything plays
       var est = {}; TIERS.forEach(function (t) { buildReel(id, t); est[t] = reelSecs(); }); tell({ dtfMatchup: 'est', tiers: est }); return;
@@ -843,21 +843,21 @@
   }
   // the scoreboard only goes up: each manager's total is the points of the plays shown so far, plus everything else his men had scored by the latest real
   // moment the game has reached (so a series moved up in the order never takes points off the board, and every play's own points land on that play)
-  function fbScore(out) {
-    var ev = (TL.ev || []).filter(function (e) { return A.ids[e[1]] || B.ids[e[1]]; }).sort(function (a, b) { return a[0] - b[0]; }), shown = {};
-    out.forEach(function (x) { x.m.plays.forEach(function (q) { shown[q.sid + ':' + (q.sec != null ? q.sec : x.m.sec)] = 1; }); });
-    var bg = { A: 0, B: 0 }, own = { A: 0, B: 0 }, ei = 0, T = -1e12, hi = [0, 0];
-    var Tend = ev.length ? ev[ev.length - 1][0] : 0, Tbeg = ev.length ? ev[0][0] : 0, N = out.length;
-    out.forEach(function (x, i) {   // (the game's clock moves on as the plays go by, and the last play lands on the real final)
-      var m = x.m; if (ev.length) T = Math.max(T, ev[Math.floor(i / Math.max(1, N - 1) * (ev.length - 1))][0]);   // (step through the day's scoring, not its hours: most of it lands on a Sunday afternoon) if (i === N - 1) T = 1e12;
-      while (ei < ev.length && ev[ei][0] <= T) { var e = ev[ei++]; if (!shown[e[1] + ':' + e[0]]) bg[A.ids[e[1]] ? 'A' : 'B'] += e[2]; }
+  function fbScore(out) {   // the board: at each play, the real running total of each manager's starters at that moment, the play's own points the jump into it; the last play lands on the real final
+    var ev = (TL.ev || []).filter(function (e) { return A.ids[e[1]] || B.ids[e[1]]; }).sort(function (a, b) { return a[0] - b[0]; });
+    var cum = function (T) { var c = [0, 0]; for (var k = 0; k < ev.length && ev[k][0] <= T; k++) c[A.ids[ev[k][1]] ? 0 : 1] += ev[k][2]; return c; };
+    var N = out.length, T = -1e12, hi = [0, 0], fin = cum(1e15);
+    out.forEach(function (x, i) {
+      var m = x.m; if (ev.length) T = Math.max(T, ev[Math.floor(i / Math.max(1, N - 1) * (ev.length - 1))][0]);   // (step through the day's scoring, not its hours: most of it lands on a Sunday afternoon)
+      if (i === N - 1) T = 1e12;
       var d = { A: 0, B: 0 }; m.plays.forEach(function (q) { if (d[q.side] != null) d[q.side] += q.pts; });
-      var s0 = [own.A + bg.A, own.B + bg.B]; own.A += d.A; own.B += d.B; var s1 = [own.A + bg.A, own.B + bg.B];
-      [0, 1].forEach(function (k) { var sd = k ? 'B' : 'A'; if (s0[k] < hi[k]) s0[k] = hi[k]; if (d[sd] >= 0 && s1[k] < s0[k] + d[sd]) s1[k] = s0[k] + d[sd]; hi[k] = Math.max(hi[k], s1[k]); });   // (points lost off screen never take the board backwards)
-      if (i === N - 1) s1 = [own.A + bg.A, own.B + bg.B];
+      var c = cum(Math.max(T, m.sec != null ? m.sec : -1e12)), s1 = [Math.max(c[0], hi[0]), Math.max(c[1], hi[1])], s0 = [s1[0] - Math.max(0, d.A), s1[1] - Math.max(0, d.B)];
+      [0, 1].forEach(function (k) { if (s0[k] < hi[k]) { s0[k] = hi[k]; s1[k] = Math.max(s1[k], s0[k] + Math.max(0, k ? d.B : d.A)); } hi[k] = s1[k]; });   // (never backwards: points lost off screen don't take the board down)
+      if (i === N - 1) { s1 = fin.slice(); s0 = [Math.min(s0[0], s1[0]), Math.min(s0[1], s1[1])]; }
       m.fb.s0 = s0; m.fb.s1 = s1; m.fb.T = T;
     });
   }
+
   // a close game late: lead changes, ties, a one-score game in the last five minutes, the two-minute warning, and the go-ahead score that held up
   // the short cuts skip most of the day, so each time a manager gets the ball his men's day so far streams past first: each starter who has done something since
   // the last time, one at a time, his own little pixel self doing his thing, and his line (7 catches, 96 yds, TD), then the manager's score locks in
@@ -882,9 +882,11 @@
     out.forEach(function (x) {
       var m = x.m;
       if (prev && !m.fail && prev.fb.off !== m.fb.off && !m.fbChg && m.fb.q === prev.fb.q && m.fb.drv && m.fb.dpos === 0 && (m.fb.s0 || [0, 0]).join() !== (prev.fb.s0 || [0, 0]).join()) {
-        var ks = null; prev.plays.some(function (p) { var k = pbpFind(p, prev.game); if (k >= 0 && GAMES[prev.game].plays[k].td) { ks = nextSpot(prev.game, k); return true; } return false; });
+        var ks = null, kd = null; prev.plays.some(function (p) { var k = pbpFind(p, prev.game); if (k >= 0 && GAMES[prev.game].plays[k].td) { ks = nextSpot(prev.game, k);
+          var P = GAMES[prev.game].plays; for (var z = k + 1; z < P.length && z < k + 4; z++) if (P[z].t === 'ko') { var kx = P[z], km = /\d+-([A-Z][\w.'-]*) kicks/.exec(kx.desc || ''); kd = { kk: km ? km[1].replace(/^[A-Z]\./, '') : '', y: kx.y, ry: kx.ry, rt: (kx.rt || [])[1] ? String(kx.rt[1]).replace(/^[A-Z]\./, '') : '', tb: /touchback/i.test(kx.desc || '') }; break; }
+          return true; } return false; });   // (and the real kickoff that followed it: kicker, distance, return)
         if (ks == null && m.fb.drv.ydl >= 55) ks = m.fb.drv.ydl;   // (no charted score to follow: only when his drive starts where a return could put it)
-        if (ks != null) { ks = Math.max(ks, m.fb.drv.ydl); m.fb.ko = 1; m.fb.koS = ks; ds = ks; m.fb.drv0 = ks; }
+        if (ks != null) { var ks0 = ks; ks = Math.max(ks, m.fb.drv.ydl); m.fb.ko = 1; m.fb.koS = ks; m.fb.koD = kd && ks === ks0 ? kd : null; ds = ks; m.fb.drv0 = ks; }   // (the real kickoff's details only when the drive starts where it really ended)
         else ds = null;
       } else if (m.fb.dpos === 0) ds = null;
       else if (ds != null && prev && prev.fb.off === m.fb.off) m.fb.drv0 = ds;   // the rest of that drive is measured from the kickoff too
@@ -986,9 +988,13 @@
       m.fb.s0 = [m.fb.s0[0] + b0.A, m.fb.s0[1] + b0.B]; m.fb.s1 = [m.fb.s1[0] + b1.A, m.fb.s1[1] + b1.B];
     });
   }
-  var FBNICK = { 'amon-ra st brown': 'ARSB', 'jaxson smith-njigba': 'JSN', 'jaxon smith-njigba': 'JSN', 'marvin harrison': 'MHJ', 'christian mccaffrey': 'CMC', 'brian thomas': 'BTJ' };   // the same nicknames the hub's player log uses
-  function fbShort(sid) { var nk = FBNICK[String(nameOf(sid) || '').toLowerCase().replace(/\./g, '').replace(/\s+(jr|sr|ii|iii|iv)$/, '').trim()]; return nk || fbShort0(sid).replace(/\s+(JR\.?|SR\.?|II|III|IV)$/, '').slice(0, 8); }
-  function fbShort0(sid) { var n = isDef(sid) ? String(sid) + ' D/ST' : String(nameOf(sid) || sid), w = n.split(' '); return (isDef(sid) ? n : w.length > 1 ? w.slice(1).join(' ') : n).toUpperCase().replace(/[^A-Z0-9 .'\/-]/g, '').slice(0, 9); }
+  var FBNICK = { 'amon-ra st brown': 'ARSB', 'jaxson smith-njigba': 'JSN', 'jaxon smith-njigba': 'JSN', 'marvin harrison': 'MHJ', 'christian mccaffrey': 'CMC', 'brian thomas': 'BTJ', 'marquez valdes-scantling': 'MVS', 'clyde edwards-helaire': 'CEH', 'dk metcalf': 'DK', 'aj brown': 'AJ BROWN', 'aj dillon': 'AJ DILLON', 'tj hockenson': 'HOCKENSON', 'jk dobbins': 'DOBBINS', 'cj stroud': 'STROUD', 'dj moore': 'DJ MOORE', 'dj chark': 'CHARK', 'kenneth walker': 'K WALKER', 'brian robinson': 'B ROBINSON', 'bijan robinson': 'BIJAN', 'wandale robinson': 'WAN\'DALE', 'josh allen': 'JOSH ALLEN', 'keenan allen': 'K ALLEN', 'mike williams': 'M WILLIAMS', 'javonte williams': 'JAVONTE', 'kyren williams': 'KYREN', 'jameson williams': 'JAMO', 'caleb williams': 'CALEB', 'michael pittman': 'PITTMAN', 'ryan fitzpatrick': 'FITZ', 'odell beckham': 'OBJ', 'travis etienne': 'ETIENNE', 'ceedee lamb': 'CEEDEE', 'ja\'marr chase': 'CHASE', 'tetairoa mcmillan': 'T-MAC', 'puka nacua': 'PUKA', 'deebo samuel': 'DEEBO', 'devon achane': 'ACHANE', 'de\'von achane': 'ACHANE', 'joe mixon': 'MIXON', 'patrick mahomes': 'MAHOMES', 'lamar jackson': 'LAMAR', 'jalen hurts': 'HURTS', 'saquon barkley': 'SAQUON', 'derrick henry': 'HENRY', 'jahmyr gibbs': 'GIBBS', 'ashton jeanty': 'JEANTY' };   // the same nicknames the hub's player log uses, and the ones the broadcasts use   // the same nicknames the hub's player log uses
+  function fbShort(sid) { var nk = FBNICK[String(nameOf(sid) || '').toLowerCase().replace(/\./g, '').replace(/\s+(jr|sr|ii|iii|iv)$/, '').trim()]; return nk || fitName(fbShort0(sid).replace(/\s+(JR\.?|SR\.?|II|III|IV)$/, ''), 10); }
+  function fitName(n, mx) {   // a name in mx letters without cutting it off mid-word: the first half of a hyphenated name, then the vowels out of the back of a long one (FITZPATRCK)
+    n = String(n || ''); if (n.length <= mx) return n; if (/-/.test(n) && n.split('-')[0].length >= 3) return fitName(n.split('-')[0], mx);
+    var a = n.split(''); for (var i = a.length - 2; i > 2 && a.length > mx; i--) if (/[AEIOU]/.test(a[i])) a.splice(i, 1); return a.join('').slice(0, mx);
+  }
+  function fbShort0(sid) { var n = isDef(sid) ? String(sid) + ' D/ST' : String(nameOf(sid) || sid), w = n.split(' '); return (isDef(sid) ? n : w.length > 1 ? w.slice(1).join(' ') : n).toUpperCase().replace(/[^A-Z0-9 .'\/-]/g, '').slice(0, 14); }
   function fbOnField(m) {   // each side's starters whose games are in this quarter's window, with their points before and after this play (and who went off at the change)
     var at = function (sid, sec) { return (TL.ev || []).reduce(function (a, e) { return e[1] === sid && e[0] <= sec ? a + e[2] : a; }, 0); };
     var mine = {}; m.plays.forEach(function (q) { mine[q.sid] = (mine[q.sid] || 0) + q.pts; });
@@ -1008,7 +1014,7 @@
     if (m.fb && hud) {
       var ta = fbTeam('A'), tb = fbTeam('B'), o = m.fb.off === 'A' ? ta : tb, d = m.fb.off === 'A' ? tb : ta;
       hud.fk = { o: o.code, d: d.code }; hud.fkDef = ((m.fb.off === 'A' ? B : A).st || []).filter(isDef)[0] || ''; hud.fkn = { o: o.ab, d: d.ab }; hud.fkh = ta.code; hud.fkhn = ta.ab;   // the left-hand team is at home: his field
-      hud.fb = { a: [ta.ab, ta.col], b: [tb.ab, tb.col], s0: m.fb.s0, s1: m.fb.s1, q: 'Q' + m.fb.q, c: m.fb.c || '', poss: o.ab }; hud.otf = fbOnField(m); hud.reel = m.fb.reel ? { list: m.fb.reel } : null; if (m.fb.ko && m.fb.drv) hud.ko = { st: m.fb.koS, rn: String(o.ab || '').toUpperCase(), kn: String(d.ab || '').toUpperCase() }; if (m.fb.drv) hud.drv0 = { s: m.fb.drv0, y: m.fb.drv.ydl };   // where this drive started, for the shading on the field hud.fbFlip = (m.fb.off === 'A') === (m.fb.q >= 3);   // each manager attacks the same end for a whole half; they change ends at halftime
+      hud.fb = { a: [ta.ab, ta.col], b: [tb.ab, tb.col], s0: m.fb.s0, s1: m.fb.s1, q: 'Q' + m.fb.q, c: m.fb.c || '', poss: o.ab }; hud.otf = fbOnField(m); hud.reel = m.fb.reel ? { list: m.fb.reel, quick: mode === 'fbq' } : null; if (m.fb.ko && m.fb.drv) hud.ko = { d: m.fb.koD, st: m.fb.koS, rn: String(o.ab || '').toUpperCase(), kn: String(d.ab || '').toUpperCase() }; if (m.fb.drv) hud.drv0 = { s: m.fb.drv0, y: m.fb.drv.ydl };   // where this drive started, for the shading on the field hud.fbFlip = (m.fb.off === 'A') === (m.fb.q >= 3);   // each manager attacks the same end for a whole half; they change ends at halftime
       if (m.fb.drv && hud.real && !/^D:/.test(hud.real.k || '') && !isDef((m.plays[0] || {}).sid)) hud.real = Object.assign({}, hud.real, m.fb.drv);
       else if (m.fb.drv && !hud.real) {   // a short snap with no charted detail: the drive gives it its spot and down; the yards and the result are the label's
         var gq = String(m.game || '').split('@'), yl = /(-?\d+) yd/.exec(lab || ''), pt = gameOf((m.plays[0] || {}).sid).team;
@@ -1060,7 +1066,10 @@
   }
   function build() {
     // every event of either lineup, in order; plays at the same moment of the same game become one "moment" (a TD pass and its catch)
-    if (isFB()) fbQbSubs().forEach(function (c) { c.inn.forEach(function (sid) { (c.side === 'A' ? A : B).ids[sid] = 1; }); });   // the QB rule: his backup's plays count for him
+    if (isFB()) {   // the QB rule: his backup's plays count for him, on the board and in the final (the league's own result; Sleeper's raw score leaves them out unless the commissioner keyed it in)
+      var qadd = { A: 0, B: 0 }; fbQbSubs().forEach(function (c) { c.inn.forEach(function (sid) { (c.side === 'A' ? A : B).ids[sid] = 1; (TL.ev || []).forEach(function (e) { if (e[1] === sid) qadd[c.side] += e[2]; }); }); });
+      [['A', A], ['B', B]].forEach(function (z) { if (z[1].final0 != null && !z[1].cust) z[1].final = Math.round((z[1].final0 + qadd[z[0]]) * 100) / 100; });
+    }
     var ev = (TL.ev || []).filter(function (e) { return A.ids[e[1]] || B.ids[e[1]]; }).slice().sort(function (x, y) { return x[0] - y[0]; });
     var run = { A: 0, B: 0 }, moments = [], pend = { A: 0, B: 0, n: 0, ev: [] }, cum = {};
     A.line = [[0, 0]];
