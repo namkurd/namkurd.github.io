@@ -52,6 +52,23 @@ Only **public** channels are read. This repo and site are public, so what ends u
 
 DTF Club is the default league. **League menu > League: ...** (or the league button beside the recap pill on Home) adds a Sleeper league by its league ID and switches between saved leagues. They are stored on the phone as `dtf.leagues` (`[{id, name, season, avatar}]`) and `dtf.league` (the active id; empty = DTF Club); `DTF.league()`, `DTF.leagues()`, `DTF.setLeague(id)`, `DTF.addLeague(id)`, `DTF.removeLeague(id)` and a `dtf:league` event expose them. Tools load their league when they open, so switching reloads the page. Only tools marked `"leagues": true` in `tools.json` (Rumble Central) appear for another league; the rest are DTF Club's own history. Rumble Central builds a saved league's standings from Sleeper, uses that league's own scoring, and has none of the DTF Club house rules (no QB-injury replacement anywhere).
 
+## Shared core (`shell/core.js`)
+
+Every hub page loads `shell/core.js` first. It holds what pages used to copy: HTML escaping, `DTFCore.json` (timeout, one retry,
+one request per URL, optional tab cache), `DTFCore.posQ` (asks Sleeper's bulk stats/projections feeds only for the positions a
+league can start, about a third of the download), `DTFCore.players` (the hourly slim list, the full Sleeper list only when an id
+is missing), and the tap-a-name rule: anything with `data-news="<sleeper id>"` (or `data-pname`) opens the player card
+(`shell/player-news.js`). `DTF.pAttr(id, name, pos, team)` gives a renderer those attributes. `shell/nav.js` keeps the same rule
+for tools that load it alone, and its desktop bar uses the same five groups as the phone tabs.
+
+## Rumble Replay (`/replay/`)
+
+The launcher for every pixel replay, opened from the Rumble Replay button on Home's IR check line (its mascot is a pixel Jahmyr
+Gibbs, `shell/icons/rumble-replay.png`, drawn by the engine). Pick a fantasy matchup, an NFL game or a player, then a week, with
+the speed and overlay switches the replays share (`localStorage dtf.rp`). It opens the matchup reel or the game viewer with
+`rr=1`: a pixel title card first (no score shown) and a summary screen at the end, both from `recap/matchup/rr.js`. The game
+viewer with no game chosen lists every game with a replay, by week.
+
 ## Matchup recap (`/recap/matchup/`)
 
 One head-to-head, play by play: every scoring play of both starting lineups in the order it happened, with the running score, the game and game clock, and a margin chart (tap it to jump). **Big plays** (4+ points, touchdowns, turnovers) or **Every scoring play** (2+). Smaller plays are not shown but still count toward the score, so the score is always right, and it lands on Sleeper's official final (stat corrections and commissioner overrides included).
