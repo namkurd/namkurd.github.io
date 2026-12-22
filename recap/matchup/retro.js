@@ -1225,6 +1225,9 @@
       }
       var defs = S.actors.filter(function (a) { return !a.o && /^(dl|lb|db|sf)$/.test(a.pos || ''); });
       if (RL && RL.tk) defs.filter(function (a) { return a.role === 'tk'; }).forEach(function (a, i) { var q = named(RL.tk[i] && RL.tk[i][1]); if (q) a.who = q; });
+      if (RL && RL.mt) RL.mt.forEach(function (nm) {   // the men PFR charted missing a tackle on this play are out there, and they are the ones who get beaten
+        var q = named(nm) || { name: nm, short: nm, g: 'lb' }, ok = function (z) { return !z.who && z.role !== 'tk' && z.role !== 'main' && !z.tkl; }, a = defs.filter(function (z) { return ok(z) && z.pos === q.g; })[0] || defs.filter(ok)[0];
+        if (a) { a.who = q; a.mtk = 1; } });
       if (RL && RL.ip && S.pick) defs.filter(function (a) { return a.role === 'main' || a.role === 'pick'; }).slice(0, 1).forEach(function (a) { var q = named(RL.ip[1]); if (q) a.who = q; });
       defs.forEach(function (a) { if (!a.who) { var q = take(a.pos); if (q) a.who = q; } });
       defs.forEach(function (a) { var q = a.who; if (!q || !a.chase) return;
@@ -1296,6 +1299,7 @@
     // dynamic evasion: wherever the carrier really meets a pursuer he beats him, a different way each time; a long run or catch-and-run can beat two men. Start and end of the play stay put
     if (S.evade) (function (ev) {
       var rb = ev.a, sg = rb.o ? 1 : -1, tEnd = Math.min(S.keyEnd || 99, rb.p[rb.p.length - 1][0]), tFrom = (ev.t0 || 0.5) + 0.36, used = [], nMax = ev.t1 - tFrom > 1.3 ? 2 : 1;
+      var ct = contactOf(S, rb, RL); if (ct) nMax = Math.min(nMax, Math.max(ct.budget, ct.yac >= 8 ? 1 : 0));   // charted: he beats as many men as PFR says, no more
       if (tEnd < 0.9) return;
       var reroute = function (pts) {   // his path through pts ([t, lag in s behind where he was, lateral yards]); the last offset then bleeds away over the rest of the run, so where he is tackled never moves
         var nw = pts.map(function (q) { var o = at(rb.p, q[0] - q[1]); return [q[0], o.x, o.y + q[2]]; }), t0 = pts[0][0], t1 = pts[pts.length - 1][0], off = pts[pts.length - 1][2], tm2 = (t1 + tEnd) / 2, om = at(rb.p, tm2);
@@ -1316,12 +1320,13 @@
         var best = null, agF, spF, bkF, tkF, forced, tLo = n ? used[n - 1].t + 0.95 : tFrom, tHi = Math.min(ev.t1, tEnd - (RL && RL.bt && !n ? 0.45 : 0.78));
         S.actors.forEach(function (d) {
           if (d.o === rb.o || d.tkl || d.whiff || d.pos === 'ol' || d.pos === 'qb' || d.p.length < 2) return;
-          for (var t = tLo; t <= tHi; t += 0.05) { var u = at(rb.p, t), w = at(d.p, t), dd = Math.hypot(u.x - w.x, (u.y - w.y) * 1.3); if (dd < (RL && RL.bt && !n ? 5.8 : 4.4) && (!best || dd < best.dd)) best = { d: d, t: t, dd: dd }; }
+          for (var t = tLo; t <= tHi; t += 0.05) { var u = at(rb.p, t), w = at(d.p, t), dd = Math.hypot(u.x - w.x, (u.y - w.y) * 1.3), ddk = dd - (d.mtk ? 1.6 : 0); if (dd < (RL && RL.bt && !n ? 5.8 : 4.4) && (!best || ddk < best.k)) best = { d: d, t: t, dd: dd, k: ddk }; }
         });
         if (best) { var bd0 = best.d, arr = Math.max(best.dd + 0.25, 2.6); for (var t5 = tLo; t5 < best.t; t5 += 0.05) { var u5 = at(rb.p, t5), w5 = at(bd0.p, t5); if (Math.hypot(u5.x - w5.x, (u5.y - w5.y) * 1.3) < arr) { best.t = Math.max(t5, tLo); break; } } }   // the move comes as he arrives, not after he has stood in front of him
         if (false) S.actors.forEach(function () {
         });
         if (!best) break;
+        if (ct && !best.d.mtk) { var mk3 = S.actors.filter(function (z) { return z.mtk && !z.whiff && z !== best.d; })[0]; if (mk3) { var ws3 = mk3.who; mk3.who = best.d.who; best.d.who = ws3; mk3.mtk = 0; best.d.mtk = 1; } }   // the man he beats is the one PFR charted missing
         var d = best.d, tm = best.t, prev = n ? used[n - 1].mv : '', agF = RTG ? clamp(.55 + .9 * ((RTG.juk != null ? (RTG.juk + RTG.agi) / 2 : RTG.agi) - 50) / 50, .4, 1.5) * (abJuke ? 1.4 : 1) : 1, spF = RTG && RTG.spn != null ? clamp(.55 + .9 * (RTG.spn - 50) / 50, .4, 1.5) * (abJuke ? 1.3 : 1) : agF, bkF = RTG ? clamp(.6 + 1.2 * ((RTG.stf != null ? (RTG.stf + RTG.btk) / 2 : RTG.btk) - 50) / 50, .4, 1.8) * (abPower ? 1.35 : 1) : 1, tkF = RTG && RTG.trk != null ? clamp(.6 + 1.2 * (RTG.trk - 50) / 50, .4, 1.8) * (abPower ? 1.35 : 1) : bkF, forced = !!(RL && RL.bt && !n),   // agility sets the jukes and spins, break-tackle the stiff arms and trucks; a tackle the box score says he really broke is always one of the second kind
           mv = br('move' + (n || ''), [['juke', (prev === 'juke' ? .8 : 3) * (1.35 - hv) * agF * (forced ? .4 : 1)], ['spin', (prev === 'spin' ? .6 : 2.2) * (1.35 - hv) * spF * (forced ? .6 : 1)], ['stiff', 1.3 * (0.7 + hv) * bkF * (forced ? 2.5 : 1)], ['hurdle', .9 * (1.2 - hv)], ['truck', canTruck ? 1.2 * (0.5 + 1.5 * hv) * tkF * (forced ? 3 : 1) : 0]]);
         if (forced) S.texts.push({ t: tm + 0.3, s: 'BROKEN TACKLE!', big: true });
@@ -1339,7 +1344,7 @@
            whiff(d, tm - 0.3, [sq.x + 1.3 * sg, sq.y - side * 0.5], tm + 0.04, 0.7, 'back'); (S.shake = S.shake || []).push({ t: tm, a: 1.2 }); }   // lowers the shoulder and runs straight over him
         else { P(rb, tm - 0.22, tm + 0.28, 'leap'); sq = at(rb.p, tm); whiff(d, tm - 0.4, [sq.x + 0.3 * sg, sq.y], tm + 0.02, 0.55); }   // the tackler goes low and he hurdles him
         S.texts.push({ t: tm + 0.05, s: { juke: 'JUKED!', spin: 'SPIN MOVE!', stiff: 'STIFF ARM!', truck: 'TRUCKED!', hurdle: 'HURDLED HIM!' }[mv], until: tm + 0.7 });
-        used.push({ t: tm, mv: mv });
+        used.push({ t: tm, mv: mv, d: d });
       }
       if (used.length) { S.move = used[0].mv; S.moves = used; }
     })(S.evade);
@@ -1353,20 +1358,54 @@
       var misses = 0, rq = S.hud && S.hud.ppl && S.hud.ppl.main && S.hud.ppl.main.rt || {}, elus = clamp(((rq.agi || 80) + (rq.btk || rq.juk || 80)) / 2, 60, 99);
       // contact that is not the tackle: he gets there and it has to resolve. An arm tackle that slides off, a dive at the ankles that comes up empty,
       // or he is run through (a broken tackle when the play charted one); the defender goes down or stumbles and trails the play.
-      S.actors.forEach(function (d) {
-        if (d.o || d.pos === 'ol' || d.tkl || d.whiff || d.p.length < 2 || misses >= 3) return;
-        for (var t = tA + 0.2; t <= Math.min(tB, tk - 0.6); t += 0.05) {
+      // with PFR's charting he runs clean to the spot of first contact (the blocking holds), and from there the contacts are the play's own: its
+      // broken tackles, and the men charted missing him. Uncharted, the contacts come as the defenders close, the mix spread by how elusive he is.
+      var ct = contactOf(S, car, RL), btL = ct ? ct.bt : (RL && RL.bt ? 1 : 0), cap = ct ? Math.max(0, ct.budget - (S.moves || []).length) : 3, tC = -1, dir = car.o ? 1 : -1;
+      if (ct && ct.ybc != null && S.los != null) { tC = tA; for (var tq = tA; tq <= tB; tq += 0.05) { if ((at(car.p, tq).x - S.los) * dir >= ct.ybc - 0.2) { tC = tq; break; } tC = tq; } }
+      var resolve = function (d, t, kind, w) {
+        var c = at(car.p, t), c2 = at(car.p, t + 0.25), sg = c2.x >= c.x ? 1 : -1, side = w.y > c.y ? 1 : -1, tL = t + (kind === 'dive' ? 0.32 : 0.22), lie = kind === 'arm' || kind === 'shed' ? 0.25 : 0.55;
+        var spot = kind === 'dive' ? [c.x + 0.6 * sg, c.y + side * 0.7] : kind === 'arm' || kind === 'shed' ? [c.x - 0.4 * sg, c.y + side * 1.1] : [c.x - 0.6 * sg, c.y + side * 1.0];
+        var gq = at(car.p, Math.min(tB + 0.2, tL + lie + 1.3)), tz = tL + lie + 1.4;
+        d.p = d.p.filter(function (z) { return z[0] < t - 0.12 && !(w.t0 && z[0] >= w.t0); }).concat(w.t0 ? [[w.t0, w.x0, w.y0]] : [], [[t - 0.12, w.x, w.y], [tL, spot[0], spot[1]], [tL + lie + 0.25, spot[0], spot[1]], [tz, spot[0] + (gq.x - spot[0]) * 0.45, spot[1] + (gq.y - spot[1]) * 0.45]]); d.taken = true; d.whiff = true;
+        var fd = sg;
+        if (kind === 'dive') { P(d, t - 0.1, tL - 0.12, 'lunge', fd); P(d, tL - 0.12, tL, 'dive', fd); P(d, tL, tL + lie, 'pile', fd); P(d, tL + lie, tL + lie + 0.3, 'rise', fd); }
+        else if (kind === 'arm' || kind === 'shed') { P(d, t - 0.1, tL, 'lunge', fd); P(d, tL, tL + 0.4, 'stagger', fd); if (kind === 'shed') P(car, t - 0.05, t + 0.2, 'stiff'); }
+        else { P(d, t - 0.1, tL, 'hit', fd); P(d, tL, tL + lie, 'down', fd); P(d, tL + lie, tL + lie + 0.3, 'riseb', fd); P(car, t - 0.05, t + 0.25, 'stiff'); imp('stiff', t + 0.02, c.x + 0.5 * sg, c.y, [d]); }
+        S.texts.push({ t: t + 0.05, s: kind === 'broke' ? 'BROKEN TACKLE!' : kind === 'shed' ? 'THROUGH THE CONTACT!' : 'MISSED TACKLE!', until: t + 0.6 }); (S.misses = S.misses || []).push({ t: t, k: kind, d: d });
+        misses++;
+      };
+      var kindOf = function () { if (btL > 0) { btL--; return 'broke'; } return R() * 100 < elus - 30 ? 'dive' : 'arm'; };
+      // the first contact, where PFR puts it: the nearest man (a charted misser first) gets there as he does
+      if (ct && tC > 0 && ct.yac >= 1.5 && tC < tk - 0.5 && !(S.moves || []).some(function (m) { return Math.abs(m.t - tC) < 0.5; })) {
+        var cand = null; S.actors.forEach(function (d) {
+          if (d.o || d.pos === 'ol' || d.tkl || d.whiff || d.p.length < 2 || busy(d, tC)) return;
+          var c = at(car.p, tC), w = at(d.p, tC), dd = Math.hypot(c.x - w.x, c.y - w.y) - (d.mtk ? 2.5 : 0); if (dd < 7.5 && (!cand || dd < cand.dd)) cand = { d: d, dd: dd }; });
+        if (cand) {
+          var c0 = at(car.p, tC), w0 = at(cand.d.p, Math.max(tA, tC - 0.55)), sd = w0.y >= c0.y ? 1 : -1, kd = cap > 0 ? kindOf() : ct.yac >= 4 ? 'shed' : '';
+          if (kd) { resolve(cand.d, tC, kd, { x: c0.x + 0.5 * dir, y: c0.y + sd * 0.8, t0: Math.max(tA, tC - 0.55), x0: w0.x, y0: w0.y }); if (kd !== 'shed') cap--; }
+        }
+      }
+      // the rest of the charted contacts: each named misser (then the nearest man) takes his best angle in, at his closest approach, spaced from the other moves
+      var evT = (S.moves || []).map(function (m) { return m.t; }).concat((S.misses || []).map(function (m) { return m.t; }));
+      while (ct && cap > 0 && misses < 4) {
+        var bst = null; S.actors.forEach(function (d) {
+          if (d.o || d.pos === 'ol' || d.pos === 'qb' || d.tkl || d.whiff || d.p.length < 2) return;
+          for (var t = Math.max(tA + 0.3, tC + 0.3); t <= Math.min(tB, tk - 0.6); t += 0.05) {
+            if (evT.some(function (e) { return Math.abs(e - t) < 0.65; }) || busy(d, t)) continue;
+            var c = at(car.p, t), w = at(d.p, t), dd = Math.hypot(c.x - w.x, c.y - w.y), L = -1;
+            if (dd < 1.6) L = 0; else for (var l = 0.4; l <= 1.21; l += 0.2) { var w1 = at(d.p, t - l); if (t - l >= tA && Math.hypot(c.x - w1.x, c.y - w1.y) <= 8.5 * l) { L = l; break; } }   // can he get there at a burst?
+            if (L < 0) continue; var sc = L + dd * 0.05 - (d.mtk ? 1 : 0); if (!bst || sc < bst.sc) bst = { d: d, t: t, sc: sc, dd: dd, L: L }; }
+        });
+        if (!bst) break;
+        if (!bst.d.mtk) { var mk2 = S.actors.filter(function (z) { return z.mtk && !z.whiff && z !== bst.d; })[0]; if (mk2) { var wsw = mk2.who; mk2.who = bst.d.who; bst.d.who = wsw; mk2.mtk = 0; bst.d.mtk = 1; } }   // the charted man is the one who gets there
+        var t0q = Math.max(tA, bst.t - Math.max(0.4, bst.L)), cq = at(car.p, bst.t), wq = at(bst.d.p, t0q), sq2 = wq.y >= cq.y ? 1 : -1;
+        resolve(bst.d, bst.t, kindOf(), bst.L === 0 ? at(bst.d.p, bst.t) : { x: cq.x + 0.5 * dir, y: cq.y + sq2 * 0.8, t0: t0q, x0: wq.x, y0: wq.y }); evT.push(bst.t); cap--;
+      }
+      S.actors.slice().sort(function (a, b) { return (b.mtk || 0) - (a.mtk || 0); }).forEach(function (d) {
+        if (ct || d.o || d.pos === 'ol' || d.tkl || d.whiff || d.p.length < 2 || misses >= 4 || cap <= 0) return;
+        for (var t = Math.max(tA + 0.2, tC - 0.3); t <= Math.min(tB, tk - 0.6); t += 0.05) {
           var c = at(car.p, t), w = at(d.p, t); if (Math.hypot(c.x - w.x, (c.y - w.y) * 1.2) > 1.6 || busy(d, t)) continue;
-          var c2 = at(car.p, t + 0.25), sg = c2.x >= c.x ? 1 : -1, side = w.y > c.y ? 1 : -1, kind = RL && RL.bt && !misses ? 'broke' : (R() * 100 < elus - 30 ? 'dive' : 'arm'), tL = t + (kind === 'dive' ? 0.32 : 0.22), lie = kind === 'arm' ? 0.25 : 0.55;
-          var spot = kind === 'dive' ? [c.x + 0.6 * sg, c.y + side * 0.7] : kind === 'arm' ? [c.x - 0.4 * sg, c.y + side * 1.1] : [c.x - 0.6 * sg, c.y + side * 1.0];
-          var gq = at(car.p, Math.min(tB + 0.2, tL + lie + 1.3)), tz = tL + lie + 1.4;
-          d.p = d.p.filter(function (z) { return z[0] < t - 0.12; }).concat([[t - 0.12, w.x, w.y], [tL, spot[0], spot[1]], [tL + lie + 0.25, spot[0], spot[1]], [tz, spot[0] + (gq.x - spot[0]) * 0.45, spot[1] + (gq.y - spot[1]) * 0.45]]); d.taken = true; d.whiff = true;
-          var fd = sg;
-          if (kind === 'dive') { P(d, t - 0.1, tL - 0.12, 'lunge', fd); P(d, tL - 0.12, tL, 'dive', fd); P(d, tL, tL + lie, 'pile', fd); P(d, tL + lie, tL + lie + 0.3, 'rise', fd); }
-          else if (kind === 'arm') { P(d, t - 0.1, tL, 'lunge', fd); P(d, tL, tL + 0.4, 'stagger', fd); }
-          else { P(d, t - 0.1, tL, 'hit', fd); P(d, tL, tL + lie, 'down', fd); P(d, tL + lie, tL + lie + 0.3, 'riseb', fd); P(car, t - 0.05, t + 0.25, 'stiff'); imp('stiff', t + 0.02, c.x + 0.5 * sg, c.y, [d]); }
-          S.texts.push({ t: t + 0.05, s: kind === 'broke' ? 'BROKEN TACKLE!' : 'MISSED TACKLE!', until: t + 0.6 }); (S.misses = S.misses || []).push({ t: t, k: kind, d: d });
-          misses++; break;
+          resolve(d, t, kindOf(), w); cap--; break;
         }
       });
       S.actors.forEach(function (d) {
@@ -1554,7 +1593,7 @@
     S.texts.forEach(function (x) { x.t = tf(x.t); if (x.until) x.until = tf(x.until); });
     S.fx.forEach(function (e) { e.t = tf(e.t); }); (S.hits || []).forEach(function (e) { e.t = tf(e.t); }); (S.shake || []).forEach(function (e) { e.t = tf(e.t); });
     if (S.slow) { S.slow.a = tf(S.slow.a); S.slow.b = tf(S.slow.b); }
-    if (S.fgX) S.fgX.t = tf(S.fgX.t); if (S.fum) { S.fum.t = tf(S.fum.t); S.fum.rec = tf(S.fum.rec); }
+    if (S.fgX) S.fgX.t = tf(S.fgX.t); if (S.fum) { S.fum.t = tf(S.fum.t); S.fum.rec = tf(S.fum.rec); } (S.misses || []).forEach(function (m) { m.t = tf(m.t); });
     (S.imp || []).forEach(function (e) { e.t = tf(e.t); }); if (S.cue && S.cue.yac != null) S.cue.yac = tf(S.cue.yac);
     if (S.pv) { S.pv.reads.forEach(function (r) { r.t0 = tf(r.t0); r.t1 = tf(r.t1); }); S.pv.rel = tf(S.pv.rel); }
     if (S.down) { S.down.t = tf(S.down.t); if (S.down.up) S.down.up = tf(S.down.up); } ['tdT', 'tkT', 'keyEnd', 'end'].forEach(function (k2) { if (S[k2] != null) S[k2] = tf(S[k2]); });
@@ -1582,6 +1621,14 @@
 
   // ---- drawing
   var HELD = 3.0;   // a carried ball sits this high (yards of lift), so a throw leaves the hand where the carry left off
+  // PFR's contact charting on this play (laid on the plays by tools/pfr_contact.py), for the man with the ball: where he was first hit (runs),
+  // how far he went after, how many tackles he broke and who missed him. null when the play was not charted.
+  function contactOf(S, car, RL) {
+    if (!RL || !car || !car.o || S.swap || S.pick || (car.role !== 'main' && car !== S.key)) return null;
+    var mt = RL.mt || [], bt = RL.bt === true ? 1 : (RL.bt | 0); if (RL.ybc == null && !bt && !mt.length) return null;
+    var y = RL.y != null ? RL.y : 0, ybc = RL.ybc != null ? Math.min(RL.ybc, y) : null;
+    return { ybc: ybc, yac: ybc != null ? y - ybc : (RL.yac || 0), bt: bt, mt: mt, budget: Math.min(4, bt + mt.length) };
+  }
   function ballAt(S, t) {
     var B = S.ball, i;
     if (B.pre && t < B.fly[0][0]) return { x: B.from[0], y: B.from[1], h: B.fly[0][5] != null ? B.fly[0][5] : HELD };
@@ -2730,7 +2777,11 @@
     } else say((S.tkT || snap + 2) - 0.2, 'p', pk('sack', ['SACKED!', 'Down he goes!']), 3);
     // the moves after the catch or the handoff
     var MV = { juke: ['Juke! He left him grasping at air!', 'A little shake and he\u2019s gone!', 'Oh, the ankles!'], spin: ['Spin move! Pirouette in traffic!', 'Spins out of it!'], stiff: ['STIFF ARM! Get off me!', 'Plants a hand in his facemask!'], truck: ['He runs RIGHT THROUGH him!', 'Bowling ball! Somebody get the license plate!'], leap: ['HURDLES the defender!', 'Up and over!'], cut: ['Cuts it back...', 'Sticks the foot in the ground...'] }, mvn = 0;
-    if (!sack && !pick && !inc) imps.forEach(function (e) { if (mvn >= 2 || !MV[e.k] || e.t <= snap + 0.4 || (e.a && e.a[0] && e.a[0] !== key && e.k !== 'truck')) return; if (e.k === 'cut' && pass) return; mvn++; say(e.t, mvn === 1 ? 'p' : 'c', pk('mv_' + e.k, MV[e.k]), 2); });
+    if (!sack && !pick && !inc) imps.forEach(function (e) { if (mvn >= 2 || !MV[e.k] || (S.misses || []).some(function (m) { return Math.abs(m.t - e.t) < 0.2; }) || e.t <= snap + 0.4 || (e.a && e.a[0] && e.a[0] !== key && e.k !== 'truck')) return; if (e.k === 'cut' && pass) return; mvn++; say(e.t, mvn === 1 ? 'p' : 'c', pk('mv_' + e.k, MV[e.k]), 2); });
+    // the men who missed him, by name (the ones PFR charted, where it charted them)
+    var lastN = function (d) { var n = d && d.who && (d.who.short || d.who.name) || ''; return n.replace(/^[A-Z]\.\s*/, '').split(' ').slice(-1)[0] === 'Jr' ? n : n.replace(/^[A-Z]\.\s*/, ''); }, mn = mvn;
+    if (!sack && !inc && !pick && !fumb) (S.misses || []).forEach(function (m) { var nm = lastN(m.d); if (mn >= 2 || m.k === 'shed') return; mn++;
+      say(m.t, mn === 1 || m.k === 'broke' ? 'p' : 'c', m.k === 'broke' ? pk('brk', [nm ? 'Breaks the tackle of ' + nm + '!' : 'Breaks a tackle!', nm ? nm + ' bounces right off him!' : 'Bounces off the hit!', 'Shakes ' + (nm || 'him') + ' off!']) : pk('mis', [nm ? nm + ' whiffs!' : 'Missed tackle!', nm ? nm + ' had him \u2014 and didn\u2019t!' : 'He slips the tackle!', nm ? 'Right past ' + nm + '!' : 'Grabbed nothing but air!']), 2); });
     if (!sack && !inc && !pick && !fumb && y >= 15 && !td) say((cat || snap + 1.2) + 1.0, 'p', pk('open', [carrier + ' has room! ' + (y >= 30 ? 'Still going!' : ''), 'He\u2019s loose! Twenty, fifteen...', 'Daylight for ' + carrier + '!']), 2);
     if (fumb && fumb.t != null) {
       say(fumb.t, 'p', pk('fum', fumb.v === 'punch' ? ['PUNCHED OUT! The ball is LOOSE!', 'He rips at it \u2014 FUMBLE!'] : fumb.v === 'gang' ? ['They gang up on him \u2014 and it\u2019s OUT!', 'Two of them on him... FUMBLE!'] : ['FUMBLE! It\u2019s on the ground!', 'STRIPPED! The ball is out!', 'He coughs it up!']), 4);
