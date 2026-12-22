@@ -1972,6 +1972,9 @@
     else if (S.hud && S.hud.fb && S.hud.chg) { S.intro = S.hud.chg.third ? 3.0 : 2.6; S.pcard = 1; }   // the ball changes hands: the possession screen over the field
     else if (S.hud && S.hud.fb && S.hud.fbx && S.hud.fbx.two) { S.intro = 2.2; S.twocard = 1; }   // the two-minute warning
     else if (S.hud && S.hud.wh && S.hud.wh.first && S.hud.fb) { S.intro = 2.9; S.whcard = 1; }
+    if (S.hud && S.hud.reel && S.hud.reel.list && S.hud.reel.list.length) {   // the catch-up reel, after any card and before the snap
+      var RLs = S.hud.reel.list, rt0 = 0.15; RLs.forEach(function (r) { r.t0 = rt0; r.d = r.lock ? 0.75 : 0.85; rt0 += r.d; }); S.reelT = rt0 + 0.15; S.intro += S.reelT;
+    }
     if (S.hud && S.hud.fb && (S.tdT != null || S.fgX) && S.hud.fb.s1 && S.hud.fb.s0 && Math.max(Math.abs(S.hud.fb.s1[0] - S.hud.fb.s0[0]), Math.abs(S.hud.fb.s1[1] - S.hud.fb.s0[1])) >= 2.5) { S.sting = S.end; S.end += 1.5; }   // a score: the scoreboard gets a beat of its own before the next snap   // the two-minute warning, and the Witching Hour begins   // a new Fantasy Bowl quarter: the break card first (the score after the last one, then the window of games ahead)
     // getting up: a man who went down on a play that wasn't a score doesn't lie there until it fades: tacklers push themselves up off the pile one after
     // another (the top of the pile first), then the carrier, all before the play ends
@@ -2019,6 +2022,7 @@
         S.tents.push({ x: AX(60), y: BY0, n: Math.max(1, slots.length), bunks: bunks, bcol: bcol, inw: inw });
       }
     }
+    if (S.reelT && hud.reel) { S.bench = S.bench || []; S.reelA = hud.reel.list.map(function (r) { if (r.lock) return null; var a = { o: true, bench: true, reel: 1, pos: r.k === 'qb' ? 'qb' : r.k === 'k' ? 'k' : r.k === 'def' ? 'lb' : r.k === 'run' ? 'rb' : 'wr', who: r.who || {}, fbCode: r.code, p: [[0, -80, -80]], fixed: 1 }; S.bench.push(a); return a; }); }   // the reel's men (kitted in their NFL uniforms like the sideline)
     if (hud && hud.fbEnd && !S.vf && S.actors.length) {   // the end of the game: nobody just stops. Safely ahead, the winners take a knee in victory formation and the clock runs out; in a close one the clock hits zero on the last play and they celebrate
       var FE = hud.fbEnd, winO = !hud.fk || hud.fk.o === FE.w, cel = ['cheer', 'dance', 'flex', 'point', 'cheer', 'clap'], sad = ['hips', 'stand', 'hips', 'kneel'];
       if (FE.mg >= 3) {
@@ -2037,12 +2041,12 @@
         defV.forEach(function (a, i) { P(a, SN, SN + 0.5, i < 4 ? 'set' : 'ready', -1); P(a, SN + 0.5, ZT, 'stand', -1); });
         offV.forEach(function (a, i) { var z = ZT + 0.12 + (i % 4) * 0.07; P(a, a === qbV ? ZT + 0.4 : z, ZT + 3, cel[(i * 3 + 1) % cel.length], i % 2 ? 1 : -1); });   // the clock hits zero: helmets up, hugs, a dance
         defV.forEach(function (a, i) { P(a, ZT + 0.2 + (i % 3) * 0.1, ZT + 3, sad[i % sad.length], -1); });
-        S.texts.push({ t: E0 + 0.7, s: 'VICTORY FORMATION', until: SN + 0.9 }); S.texts.push({ t: ZT, s: 'FINAL', big: true, noNm: 1, until: ZT + 0.9 }); S.texts.push({ t: ZT + 0.9, s: FE.n + ' WINS!', big: true, noNm: 1, flash: true, col: FE.c });
+        S.texts.push({ t: E0 + 0.7, s: 'VICTORY FORMATION', until: SN + 0.9 }); S.texts.push({ t: ZT, s: 'FINAL', big: true, noNm: 1, until: ZT + 0.9 }); S.texts.push({ t: ZT + 0.9, s: FE.n + ' WINS!', big: true, noNm: 1, flash: true, col: lum(FE.c || '#ffd23f') > .3 ? FE.c : '#ffd23f' });
         S.vf = { t0: E0 + 0.5, t1: ZT, from: 38, wipe: E0, cut: IN }; S.down = null; S.end = ZT + 3;
       } else {   // too close to kneel: the last snap runs the clock out, and the winners celebrate where they are
         var T0 = S.end - 0.3;
         S.actors.forEach(function (a, i) { var mine = a.o === winO; P(a, T0 + 0.25 + (i % 4) * 0.08, T0 + 3, mine ? cel[(i * 5 + 2) % cel.length] : sad[i % sad.length], mine ? (i % 2 ? 1 : -1) : -1); });
-        S.texts.push({ t: T0 + 0.3, s: 'FINAL', big: true, noNm: 1, until: T0 + 1.1 }); S.texts.push({ t: T0 + 1.1, s: FE.n + ' WINS!', big: true, noNm: 1, flash: true, col: FE.c });
+        S.texts.push({ t: T0 + 0.3, s: 'FINAL', big: true, noNm: 1, until: T0 + 1.1 }); S.texts.push({ t: T0 + 1.1, s: FE.n + ' WINS!', big: true, noNm: 1, flash: true, col: lum(FE.c || '#ffd23f') > .3 ? FE.c : '#ffd23f' });
         S.vf = { t0: S.end - 1.6, t1: T0 + 0.25, from: 6, cut: T0 + 0.9 }; S.end = T0 + 3;
       }
     }
@@ -3157,8 +3161,6 @@
       var det = c.k === 'punt' ? [String(c.pu || '').toUpperCase(), c.y ? c.y + ' YDS' : '', c.res || ''].filter(Boolean).join(' \u00b7 ') : c.k === 'fgx' ? [String(c.kk || '').toUpperCase(), c.y ? c.y + ' YDS' : '', c.res || ''].filter(Boolean).join(' \u00b7 ') :
         c.k === 'int' ? (c.by ? (c.thr ? String(c.thr).toUpperCase() + ' PICKED OFF BY ' : 'PICKED OFF BY ') + String(c.by).toUpperCase() : '') : c.k === 'fum' ? [c.fbn ? String(c.fbn).toUpperCase() + ' COUGHS IT UP' : '', c.ff ? 'FORCED BY ' + String(c.ff).toUpperCase() : '', !c.ff && c.by ? 'RECOVERED BY ' + String(c.by).toUpperCase() : ''].filter(Boolean).join(' \u00b7 ') : c.k === 'downs' ? '4TH & ' + (c.tg || '?') + ' \u00b7 STOPPED' : c.n + ' GOES NOWHERE';
       if (det && u > lead + .25) text(g, det.slice(0, 44), W / 2, ty + (T0.length > 12 ? 20 : 26), 1, '#ffd23f', true);
-      var tk2 = c.tkn ? (c.gv ? 'A GIVEAWAY BY ' + String(c.gv).toUpperCase() + ' \u00b7 HE WAS STARTED' : c.tgt ? 'INTENDED FOR ' + String(c.tgt).toUpperCase() + (c.dst ? ' \u00b7 ' + c.dst + ' D/ST GETS IT' : '') : c.dst ? String(c.dst) + ' D/ST TAKEAWAY \u00b7 POINTS FOR ' + String(c.to || '').toUpperCase() : '') : '';   // whose fantasy day it touches: a starter's giveaway, or the takeaway his D/ST gets paid for
-      if (tk2 && u > lead + .6) text(g, tk2.slice(0, 48), W / 2, ty + (T0.length > 12 ? 30 : 36), 1, c.gv ? '#ff8a80' : '#9fd0ff', true);
       if (c.k === 'punt' && u > lead + .1 && u < lead + 1.5) {   // the ball turning over in the air, toward the other end
         var pk = clamp((u - lead - .1) / 1.2, 0, 1), dir = S.flip ? 1 : -1, bx = W / 2 - dir * 150 + dir * 300 * pk, by = ty - 2 - Math.sin(pk * Math.PI) * 26, sp = Math.floor(u * 14) % 4;
         g.fillStyle = '#6b3a1e'; g.fillRect(Math.round(bx) - (sp % 2 ? 1 : 3), Math.round(by) - (sp % 2 ? 2 : 1), sp % 2 ? 3 : 7, sp % 2 ? 5 : 3); g.fillStyle = '#ffffff'; g.fillRect(Math.round(bx) - (sp % 2 ? 0 : 1), Math.round(by) - (sp % 2 ? 1 : 0), sp % 2 ? 1 : 3, 1);
@@ -3168,6 +3170,7 @@
       var k2 = Math.min(1, (u - lead - 1.0) / 0.2), lab = c.to + ' BALL', lw = lab.length * 12 + 20, lx = W / 2 - lw / 2, ly = y0 + bh - 22;
       g.fillStyle = c.tc || '#ffd23f'; g.fillRect(lx, ly, Math.round(lw * k2), 16); g.fillStyle = '#060814'; g.fillRect(lx + 2, ly + 2, Math.max(0, Math.round(lw * k2) - 4), 12);
       if (k2 >= 1) text(g, lab, W / 2, ly + 3, 2, '#ffffff', true);
+      if (k2 >= 1 && c.st != null) { var sp9 = c.st > 50 ? 'OWN ' + (100 - c.st) : c.st === 50 ? 'MIDFIELD' : 'OPP ' + c.st; text(g, 'BALL ON THE ' + sp9, W / 2, ly + 20, 1, '#ffd23f', true); }   // where the drive starts
       g.fillStyle = c.tc || '#ffd23f'; g.fillRect(W - 6, y0, 6, bh);
     }
     if (fx.two) text(g, 'TWO-MINUTE WARNING', W / 2, y0 - 10, 1, '#ffd23f', true);
@@ -3181,10 +3184,11 @@
     if (S.hud.poT) { var pl0 = (S.hud.poT.yr ? S.hud.poT.yr + ' ' : '') + 'DTF CLUB ' + S.hud.poT.label; g.fillStyle = S.hud.poT.k === 'champ' ? '#e8c14a' : '#c8d0f0'; g.fillRect(0, top + 3, W, 1); g.fillRect(0, top + 15, W, 1); text(g, pl0, W / 2, top + 6, 1, S.hud.poT.k === 'champ' ? '#ffe27a' : '#ffffff', true); }   // the playoffs: the round across the top of every break
     if (u < 1.35) {   // the quarter that just ended, and the score
       var a = fb.a, b = fb.b, sa = (fb.s0 || [0, 0])[0], sb = (fb.s0 || [0, 0])[1], f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, k = Math.min(1, u / .3);
-      text(g, 'END OF THE ' + (QN[q.pq] || '') + ' QUARTER', W / 2, top + 30, 2, '#9fd0ff', true);
+      text(g, q.pq === 2 ? 'HALFTIME' : 'END OF THE ' + (QN[q.pq] || '') + ' QUARTER', W / 2, top + 30, 2, '#9fd0ff', true);
       [[a, sa, -1], [b, sb, 1]].forEach(function (r) { var x = W / 2 + r[2] * Math.round(120 * k); g.fillStyle = r[0][1] || '#ffd23f'; g.fillRect(x - 60, top + 70, 120, 3);
         text(g, String(r[0][0] || ''), x, top + 82, 2, '#ffffff', true); text(g, f1(r[1]), x, top + 106, 3, (r[1] > (r === a ? sb : sa) ? '#ffd23f' : '#c8d0f0'), true); });
       if (u > .5) { var ld = Math.abs(sa - sb) < .05 ? 'ALL SQUARE' : (sa > sb ? a[0] : b[0]) + ' BY ' + f1(Math.abs(sa - sb)); text(g, String(ld).toUpperCase(), W / 2, top + 150, 1, '#ffffff', true); }
+      if (q.pq === 2 && u > .8) { g.fillStyle = '#ffd23f'; g.fillRect(W / 2 - 96, top + 166, 192, 13); text(g, 'MANAGERS SWITCH ENDS', W / 2, top + 170, 1, '#0a0a12', true); }   // one change of ends, at the half
     } else {   // the next window
       var v = u - 1.35, dr = Math.min(1, v / .25);
       text(g, 'THE ' + (QN[q.q] || '') + ' QUARTER', W / 2, Math.round(top + 20 - 20 * (1 - dr)), 3, '#ffffff', true);
@@ -3196,6 +3200,25 @@
       });
     }
   }
+  function drawReel(g, S, u) {   // the catch-up reel: his men stream through the middle of the screen one at a time, each his own big pixel self doing his thing with his line, then his manager's score locks in
+    var L = S.hud.reel.list, HH = S.hud && S.hud.sc ? 22 : 12, cy = Math.round((HH + H - 12) / 2), i = -1;
+    for (var j = 0; j < L.length; j++) if (u >= L[j].t0) i = j;
+    var dk = Math.min(1, u / 0.15, (S.reelT - u) / 0.2); g.globalAlpha = dk * 0.8; g.fillStyle = '#04050c'; g.fillRect(0, HH, W, H - HH - 12); g.globalAlpha = 1;
+    if (i < 0) return; var r = L[i], lu = u - r.t0, mc = r.mc || '#ffd23f', sl = Math.min(1, lu / 0.14), out = lu > r.d - 0.12 ? (lu - (r.d - 0.12)) / 0.12 : 0, xo = Math.round((1 - sl) * 60 - out * 60);
+    g.fillStyle = '#0a0a12e6'; g.fillRect(0, cy - 34, W, 68); g.fillStyle = mc; g.fillRect(0, cy - 34, W, 2); g.fillRect(0, cy + 32, W, 2);
+    text(g, r.mg + ' \u00b7 THE DAY SO FAR', 150, cy - 29, 1, lum(mc) > .25 ? mc : '#ffd23f', false, true);
+    if (r.lock) { var tt = (Math.round((r.tot || 0) * 10) / 10).toFixed(1), k = Math.min(1, lu / 0.2); text(g, r.mg, W / 2, cy - 16, 2, '#ffffff', true); text(g, tt, W / 2, cy + 2 + Math.round((1 - k) * 6), 3, '#ffd23f', true); return; }
+    var a = S.reelA && S.reelA[i];
+    if (a && a.kit) {   // his sprite at twice the size, doing what he did all day
+      var pz = r.k === 'qb' ? 'throw' : r.k === 'k' ? 'kick' : r.k === 'def' ? pick0(['flex', 'cheer'], i) : r.k === 'run' ? 'run' : (lu < .4 ? 'catch' : 'run'), cv = REELC || (REELC = document.createElement('canvas')); cv.width = 48; cv.height = 40;
+      var g2 = cv.getContext('2d'); g2.clearRect(0, 0, 48, 40); var ph = clamp(lu / (r.d * .8), 0, 1); player(g2, 24, 36, a.kit, 1, pz, u * 1.2 + i, false, 0, ph, r.k === 'run' || r.k === 'rec' && lu >= .4);
+      g.imageSmoothingEnabled = false; g.drawImage(cv, 40 + xo, cy - 50, 96, 80);
+    }
+    text(g, r.n, 150 + xo, cy - 12, 2, '#ffffff', false, true);
+    text(g, String(r.line || '').slice(0, 52), 150 + xo, cy + 6, 1, '#9fd0ff', false, true);
+    var ps = (Math.round(r.pts * 10) / 10).toFixed(1) + ' PTS'; text(g, ps, W - 12 - ps.length * 12 + xo, cy - 12, 2, '#ffd23f', false, true);
+  }
+  var REELC = null; function pick0(a, i) { return a[i % a.length]; }
   function drawBoard(g, S, t) {   // the play-call board, Tecmo Bowl style: the formation in Xs and Os and the route chalked in as the play is called
     var HH = S.hud && S.hud.sc ? 22 : 12, bx = 6, by = HH + 24, bw = W - 12, bh = H - 11 - by - 14;
     g.fillStyle = '#0b2f1d'; g.fillRect(0, HH, W, H - HH - 11); g.fillStyle = '#12432a'; for (var i = 0; i < W; i += 16) g.fillRect(i, HH, 8, H - HH - 11);
@@ -3795,7 +3818,8 @@
   function draw(g, S, t) {
     FID++;
     var HH = S.hud && S.hud.sc ? 22 : 12, F, b, X, Y;
-    if (t < 0) { if (S.qcard) drawQCard(g, S, t); else if (S.whcard) drawWHCard(g, S, t); else if (S.pcard || S.twocard) { draw(g, S, 0); drawPCard(g, S, t); } else drawBoard(g, S, t); }
+    if (t < 0 && S.reelT && t >= -S.reelT) { draw(g, S, 0); drawReel(g, S, t + S.reelT); }
+    else if (t < 0) { var I0 = S.intro, RT = S.reelT || 0; S.intro = I0 - RT; t += RT; if (S.qcard) drawQCard(g, S, t); else if (S.whcard) drawWHCard(g, S, t); else if (S.pcard || S.twocard) { draw(g, S, 0); drawPCard(g, S, t); } else drawBoard(g, S, t); t -= RT; S.intro = I0; }
     else {
     if (!S.fieldImg) S.fieldImg = field(S);
     F = S.fieldImg; b = ballAt(S, t);
@@ -3924,6 +3948,7 @@
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv, d: p.d || 0, v: p.v || 0 };
     });
+    list = list.filter(function (q) { return !q.a.reel; });   // (the catch-up reel's men get their kits here, and are drawn by the reel, not on the field)
     var hq0 = holdAt(S.ball, t);
     // y-sorting: back to front by where the feet meet the grass on screen (whichever way the camera faces), ties kept in a fixed order so two men side by side never flicker over each other
     list.forEach(function (q, i) { q.i = i; q.sy = Y(q.y); });
@@ -4151,6 +4176,13 @@
           text(g, pc, 8 + nmW * 6 + 6 + 36 + 5 + (4 - pc.length) * 6, y0, 1, wgain > 0 ? '#6fe39a' : wgain < 0 ? '#ff7a6a' : '#9fd0ff', false, true);
         });
       }
+    }
+    if (S.fkz && S.hud && S.hud.fb && t >= 0 && !(S.vf && t > S.vf.cut) && !(S.pres != null && S.hud.poEnd && t > S.pres)) {   // who has the ball, always: his helmet, his name, and an arrow the way he is going (it only changes at halftime)
+      var pn9 = String(S.fkn && S.fkn[0] || '').toUpperCase().slice(0, 8) + ' BALL', hI = helmetIcon(S.fkz[0]), hw9 = hI && hI.width ? Math.round(hI.width * .5) : 0, hh9 = hI && hI.height ? Math.round(hI.height * .5) : 0, aw = 14, bw9 = hw9 + 6 + pn9.length * 6 + 6 + aw + 6, bx9 = W - 4 - bw9, by9 = HH + 3, oc9 = (colors(S.fkz[0]) || ['#ffd23f'])[0], dr9 = S.flip ? -1 : 1;
+      g.fillStyle = '#0a0a12d0'; g.fillRect(bx9, by9, bw9, 14); g.fillStyle = oc9; g.fillRect(bx9, by9, 2, 14); g.fillRect(bx9, by9 + 13, bw9, 1);
+      if (hw9) { g.imageSmoothingEnabled = false; g.save(); if (dr9 < 0) { g.translate(bx9 + 4 + hw9, 0); g.scale(-1, 1); g.drawImage(hI, 0, by9 + 7 - hh9 / 2, hw9, hh9); } else g.drawImage(hI, bx9 + 4, by9 + 7 - hh9 / 2, hw9, hh9); g.restore(); }
+      text(g, pn9, bx9 + hw9 + 8, by9 + 5, 1, '#ffffff', false, true);
+      var ax = bx9 + bw9 - aw - 4, ay = by9 + 7; g.fillStyle = '#ffd23f'; g.fillRect(ax, ay - 1, aw - 4, 3); for (var ai = 0; ai < 4; ai++) g.fillRect(dr9 > 0 ? ax + aw - 5 + ai : ax - 4 + 3 - ai + 4 - 4, ay - 3 + ai, 1, 7 - ai * 2);   // the arrow
     }
     if (S.hud && S.hud.otf && S.hud.cap !== false && t >= 0) {   // the ON FIELD boards are for between snaps: up while they line up, out of the way once the ball is live, back when the points land (never over a card)
       var sn0 = S.snap || 0, back0 = S.sting != null ? S.sting - 0.2 : S.scoreT != null ? S.scoreT : S.end - 1, oa = t < sn0 + 0.4 ? clamp((sn0 + 0.4 - t) / 0.3, 0, 1) : clamp((t - back0) / 0.3, 0, 1);
