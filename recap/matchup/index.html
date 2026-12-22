@@ -466,13 +466,16 @@
     ADV = {}; fetch('/data/advw/' + (league && league.season || new Date().getFullYear()) + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { ADV = (d && d.p) || {}; }).catch(function () {});   // Next Gen, per player per week
     RP = {}; if (!YR) fetch('/data/realplays/w' + w + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { RP = d || {}; }).catch(function () {});
     week = w; $('cwk').textContent = (YR ? YR + ' \u00b7 ' : '') + 'Week ' + w; $('cst').textContent = 'Loading week ' + w + '\u2026'; $('go').disabled = true;
-    return Promise.all([get(SB + 'wp_timeline/week_' + w + '.json'), get(SB + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w), YR ? get(SB + 'playoffs.json').catch(function () { return {}; }) : {}, window.DTFRetro && DTFRetro.ready, get(API + '/league/' + league.league_id).catch(function () { return {}; }), get(API + '/league/' + league.league_id + '/winners_bracket').catch(function () { return []; })]).then(function (r) {
+    return Promise.all([get(SB + 'wp_timeline/week_' + w + '.json'), get(SB + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w), YR ? get(SB + 'playoffs.json').catch(function () { return {}; }) : {}, window.DTFRetro && DTFRetro.ready, get(API + '/league/' + league.league_id).catch(function () { return {}; }), get(API + '/league/' + league.league_id + '/winners_bracket').catch(function () { return []; }), get(SB + 'rumbles_history.json').catch(function () { return {}; })]).then(function (r) {
       POW = ((r[3] || {}).weeks || {})[w] || null; POB = { start: +(((r[5] || {}).settings || {}).playoff_week_start || 0), br: r[6] || [] };   // the playoffs: this week's round, from the season's own record or Sleeper's bracket   // (the replay engine's ratings in before any play is built)
+      QBA = ((r[r.length - 1] || {}).qb_adjustments || []);   // the league's own QB-rule adjustments for the season (the Rumbles standings use these)
       TL = r[0]; CL = RRM ? {} : r[1].clips || {};   // Rum Bowl Replay is the pixel game only: no clips
       if (RRM) gmLoad(w);   // every snap of the week's games: the Fantasy Bowl's possessions, downs and weather
       Object.keys(TL.g || {}).forEach(wxLoad);
       var by = {};
       r[2].forEach(function (x) { if (x.matchup_id == null) return; (by[x.matchup_id] = by[x.matchup_id] || []).push(x); });
+      (r[2] || []).forEach(function (x) { if (x._qb || x.custom_points != null) return; var ad = QBA.filter(function (c) { return +c.week === +w && +c.roster_id === +x.roster_id; }); if (!ad.length) return;   // the league's QB rule: the backup's points count (the Rumbles standings use these), so every score on the page has them
+        x.points = Math.round(((x.points || 0) + ad.reduce(function (a, c) { return a + (+c.backup_points_total || 0); }, 0)) * 100) / 100; x._qb = 1; });
       matchups = Object.keys(by).map(function (k) { var p = by[k].sort(function (a, b) { return a.roster_id - b.roster_id; }); return { id: +k, a: p[0], b: p[1] }; }).filter(function (m) { return m.a && m.b; });
       matchups.sort(function (x, y) { return x.id - y.id; });
       if (window.DTFRR) matchups = DTFRR.finals(((r[3] || {}).weeks || {})[w], matchups, r[2], function (rid) { return teamOf(rid).name; });   // a three-team final: every pair of finalists
@@ -518,7 +521,7 @@
     A.pl = m.a.players || []; B.pl = m.b.players || [];
     A.st = (m.a.starters || []).filter(function (p) { return p && p !== '0'; }); B.st = (m.b.starters || []).filter(function (p) { return p && p !== '0'; }); A.pp = m.a.players_points || {}; B.pp = m.b.players_points || {};
     A.ids = {}; B.ids = {}; (m.a.starters || []).forEach(function (p) { A.ids[p] = 1; }); (m.b.starters || []).forEach(function (p) { B.ids[p] = 1; });
-    A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points; A.final0 = A.final; B.final0 = B.final; A.cust = m.a.custom_points != null; B.cust = m.b.custom_points != null;
+    A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points; A.final0 = A.final; B.final0 = B.final; A.cust = m.a.custom_points != null || !!m.a._qb; B.cust = m.b.custom_points != null || !!m.b._qb;   // (_qb: the QB rule is in the score already)
     build();
     if (REEL && q('est') === '1') {   // the recap's chooser asks how long each way of watching would take, before anything plays
       var est = {}; TIERS.forEach(function (t) { buildReel(id, t); est[t] = reelSecs(); }); tell({ dtfMatchup: 'est', tiers: est }); return;
@@ -715,6 +718,7 @@
   // ---- the real games behind the Fantasy Bowl (data/games: every snap of every game, with the downs, the punts and the weather at kickoff). Loaded for the
   // Rum Bowl only, before the first play is built: how a real series ended is what hands the ball to the other manager.
   var GAMES = {}, GMP = null, GMR = 0;
+  var FBFIT = {}, FBTRY = 0;   // the Fantasy Bowl's fit: how much of each cut's length the picked plays may take, so the finished cut (drives, punts, kickoffs and cards added) lands on the length it says
   var FBLOSE = null;   // the Fantasy Bowl's balance: who won, and the share of the screen the loser earned
   function gmLoad(w) {
     GAMES = {}; GMR = 0; var yr = YR || (league && league.season) || '';
@@ -943,11 +947,13 @@
       out.forEach(function (x) { var m = x.m; if (m.fb.off !== c.side || (first != null && m.sec >= first)) return; if (m.plays.some(function (p) { return p.sid !== c.out && (NM[p.sid] || [])[1] === 'QB'; })) return;   // (not a snap his other quarterback took)
         if (m.plays.some(function (p) { return p.sid === c.out; }) || !pick || !pick.plays.some(function (p) { return p.sid === c.out; })) pick = m; });
       if (pick && c.inn[0]) pick.fb.inj = { out: fbShort(c.out), outW: fbWho(c.out), inn: fbWho(c.inn[0]), innN: fbShort(c.inn[0]) };
+      else if (c.inn[0] && first != null) { var nx = out.filter(function (x) { return x.m.fb.off === c.side && x.m.sec >= first; })[0]; if (nx) nx.m.fb.inj = { pre: true, out: fbShort(c.out), inn: fbWho(c.inn[0]), innN: fbShort(c.inn[0]) }; }   // (none of his snaps before it made the cut: the news comes before the backup's first)
     });
     return 0;
   }
   var QBC = []; fetch(SLR + 'live_qb_captures.json').then(function (r) { return r.json(); }).then(function (d) { QBC = d.captures || []; }).catch(function () {});   // the league's QB-injury rule: every time a started QB went out and his team's backup's points counted
-  function fbQbSubs() { var yr = String(YR || (league && league.season) || ''); return QBC.filter(function (c) { return String(c.season) === yr && +c.week === +week && (+c.roster_id === +A.rid || +c.roster_id === +B.rid); }).map(function (c) { return { side: +c.roster_id === +A.rid ? 'A' : 'B', out: c.injured_qb.player_id, inn: (c.backup_qbs || []).map(function (b) { return b.player_id; }) }; }); }
+  var QBA = [];
+  function fbQbSubs() { var yr = String(YR || (league && league.season) || ''), mine = function (c) { return +c.week === +week && (+c.roster_id === +A.rid || +c.roster_id === +B.rid) && c.injured_qb; }, adj = QBA.filter(mine); return (adj.length ? adj : QBC.filter(function (c) { return String(c.season) === yr && mine(c); })).map(function (c) { return { side: +c.roster_id === +A.rid ? 'A' : 'B', out: c.injured_qb.player_id, inn: (c.backup_qbs || []).map(function (b) { return b.player_id; }) }; }); }
   function fbWho(sid) { var n = nameOf(sid) !== sid ? nameOf(sid) : PNM[sid] || sid; return { no: PXN[sid], skin: PXS[sid], ht: (PXB[sid] || [])[0], wt: (PXB[sid] || [])[1], name: n, look: LK[String(n).toLowerCase()], rt: RAT[sid], tm: (TL.tm || {})[sid] || PTM[sid], pos: String((NM[sid] || [])[1] || 'wr').toLowerCase(), own: true }; }
   // composite plays: his receiver's catch is thrown by HIS quarterback (whatever team each plays for). The catch's yards and touchdown come out of
   // the quarterback's real passing line, his points go on the board right then, and his own highlights that the composites have already paid for drop out
@@ -1004,6 +1010,9 @@
         var g = gameOf(sid).game; if (!g) return; var p1 = at(sid, m.sec);
         if (fbInQ(g, m.fb.q)) on.push({ n: fbShort(sid), p0: p1 - (mine[sid] || 0), p1: p1, hot: !!mine[sid] });
         else if (m.fb.pq && fbInQ(g, m.fb.pq) && m.fb.pq !== m.fb.q) out.push({ n: fbShort(sid), p0: p1, p1: p1 });
+        fbQbSubs().forEach(function (c) { if ((c.side === 'A' ? A : B) !== T || c.out !== sid) return; c.inn.forEach(function (bs) {   // the QB rule: once his backup has come on, the backup is on the board too (his points count)
+          var f0 = (TL.ev || []).filter(function (e) { return e[1] === bs; }).map(function (e) { return e[0]; }).sort(function (a, b) { return a - b; })[0]; if (f0 == null || m.sec < f0) return; var b1 = at(bs, m.sec), rw = { n: fbShort(bs), p0: b1 - (mine[bs] || 0), p1: b1, hot: !!mine[bs] };
+          if (fbInQ(g, m.fb.q)) on.push(rw); else if (m.fb.pq && fbInQ(g, m.fb.pq) && m.fb.pq !== m.fb.q) out.push(rw); }); });
       });
       return { on: on, out: out };
     };
@@ -1066,7 +1075,7 @@
   }
   function build() {
     // every event of either lineup, in order; plays at the same moment of the same game become one "moment" (a TD pass and its catch)
-    if (isFB()) {   // the QB rule: his backup's plays count for him, on the board and in the final (the league's own result; Sleeper's raw score leaves them out unless the commissioner keyed it in)
+    {   // the QB rule (every replay, not only the Rum Bowl): his backup's plays count for him, on the board and in the final (the league's own result; Sleeper's raw score leaves them out unless the commissioner keyed it in)
       var qadd = { A: 0, B: 0 }; fbQbSubs().forEach(function (c) { c.inn.forEach(function (sid) { (c.side === 'A' ? A : B).ids[sid] = 1; (TL.ev || []).forEach(function (e) { if (e[1] === sid) qadd[c.side] += e[2]; }); }); });
       [['A', A], ['B', B]].forEach(function (z) { if (z[1].final0 != null && !z[1].cust) z[1].final = Math.round((z[1].final0 + qadd[z[0]]) * 100) / 100; });
     }
@@ -1101,6 +1110,7 @@
     seq = merged.map(function (m) { m.group = m.n > 1; m.uid = 'm' + m.sec + ':' + m.who; return { m: m, dur: m.clips.length ? CLIPMAX : cardDur(m) }; });
     if (mode === 'quick' || mode === 'q3' || isFB()) {   // the 45-second cut (35 to 55) or the 3-minute cut (2:45 to 3:20): the plays that mattered most, in game order, until it runs that long
       var goal = mode === 'fba' ? [1e6, 1e6] : mode === 'fb' ? [330, 420] : mode === 'fb3' ? [170, 210] : mode === 'q3' ? [170, 200] : [40, 55];   // the Fantasy Bowl: 45 seconds, 3 minutes, the full game (about five) or every play
+      var goal0 = goal.slice(); if (isFB() && mode !== 'fba') goal = goal.map(function (v) { return Math.round(v * (FBFIT[mode] || 0.8)); });   // (room for what is added in between: stalled drives, quarter breaks, the catch-up reels, punts and kickoffs)
       var spd = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5, worth = function (m) { return m.plays.reduce(function (a, p) { return Math.max(a, Math.abs(p.pts) + (/\bTD\b|touchdown/i.test(p.label) ? 6 : 0) + (/interception|fumble|safety|blocked/i.test(p.label) ? 8 : 0)); }, 0); };
       var secsOf = function (x) { return rrSecs(x, spd); };
       var tot = 0, keepQ = [];
@@ -1132,7 +1142,9 @@
       } else
       seq.slice().sort(function (x, y) { return worth(y.m) - worth(x.m); }).forEach(function (x) { if (tot >= goal[0]) return; var d = secsOf(x); if (!d || tot + d > goal[1] && keepQ.length) return; keepQ.push(x); tot += d; });
       seq = seq.filter(function (x) { return keepQ.indexOf(x) >= 0; }); quickSecs = Math.round(tot);
-      if (isFB()) { fbLeadIns(); fbArrange(); }
+      if (isFB()) { fbLeadIns(); fbArrange(); quickSecs = Math.round(seq.reduce(function (t, s) { return t + rrSecs(s, spd); }, 0));   // (the label counts the cards too)
+        if (mode !== 'fba' && quickSecs > goal0[1] && FBTRY < 5 && keepQ.length > 1) { FBFIT[mode] = (FBFIT[mode] || 0.8) * Math.max(0.6, (goal0[0] + goal0[1]) / 2 / quickSecs); FBTRY++; var rb = build(); FBTRY = 0; return rb; }   // too long once it is all in: pick less and arrange again
+        FBTRY = 0; }
       mainN = seq.length; A.fin = fA; B.fin = fB; return;   // no league top 10 on this cut
     }
     mainN = seq.length;

@@ -220,7 +220,7 @@
   // At a change of quarter the men whose games are over drop away (FINAL) and the next window's rise in.
   function otfPanels(g, S, t) {
     var o = S.hud.otf; if (S._otfT0 == null || t < S._otfT0) S._otfT0 = t;
-    var el = t - S._otfT0, sw = o.pq && o.pq !== o.q, k = sw ? clamp((el - 0.3) / 1.4, 0, 1) : 1, done = t >= (S.scoreT != null ? S.scoreT : S.end * 0.6);
+    var el = t - S._otfT0, sw = o.pq && o.pq !== o.q && ((o.a && o.a.out.length) || (o.b && o.b.out.length)), k = sw ? clamp((el - 0.3) / 1.4, 0, 1) : 1, done = t >= (S.scoreT != null ? S.scoreT : S.end * 0.6);
     var gaO = g.globalAlpha, BX = S._barX || {};   // in the middle, sitting on the score bar: each manager's board right over his name and score
     var PW = 96, phaseOut = sw && k < .5, nMax = Math.max(1, ['a', 'b'].reduce(function (m0, sd) { var T0 = o[sd]; return T0 ? Math.max(m0, (phaseOut ? T0.out : T0.on).length) : m0; }, 0)), h = 10 + nMax * 8 + 2, yb = H - 12 - h;   // side by side, in the bottom-left corner: each manager's score on top, his men on the field and their subtotal below, where the booth's line was
     var ba = BX.a, bb = BX.b, lft = ba && bb && bb[0] < ba[0] ? 'b' : 'a', L0 = BX[lft], R0 = BX[lft === 'a' ? 'b' : 'a'], mid = L0 && R0 ? Math.round((L0[0] + L0[1] + R0[0]) / 2) : Math.round(W / 2);
@@ -2054,7 +2054,8 @@
       }
     }
     if (hud && hud.poEnd && !S.pres) { S.pres = S.end + 0.6; S.end += hud.poEnd.k === 'champ' ? 6 : 2.8; }   // the end of a playoff game: the trophy presentation (the final) or the winner moving on
-    if (hud && hud.inj) {   // the league's QB rule on the field: his quarterback goes down at the end of his last snap, and the backup runs on to take over
+    if (hud && hud.inj && hud.inj.pre) S.inj = { t: 0.15, u: Math.max(2.2, (S.snap || 2.4) - 0.1), out: hud.inj.out, inn: hud.inj.innN };   // (his last snap is not in this cut: the news comes before the backup's first one)
+    else if (hud && hud.inj) {   // the league's QB rule on the field: his quarterback goes down at the end of his last snap, and the backup runs on to take over
       var qb = S.actors.filter(function (a) { return a.o && a.pos === 'qb'; })[0];
       if (qb) {
         if (hud.inj.outW) { qb.who = hud.inj.outW; qb.noFant = true; qb.kit = null; }   // it is his quarterback under center for the snap he goes down on
@@ -3189,8 +3190,8 @@
       var a = fb.a, b = fb.b, sa = (fb.s0 || [0, 0])[0], sb = (fb.s0 || [0, 0])[1], f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, k = Math.min(1, u / .3);
       text(g, q.pq === 2 ? 'HALFTIME' : 'END OF THE ' + (QN[q.pq] || '') + ' QUARTER', W / 2, top + 30, 2, '#9fd0ff', true);
       [[a, sa, -1], [b, sb, 1]].forEach(function (r) { var x = W / 2 + r[2] * Math.round(120 * k); g.fillStyle = r[0][1] || '#ffd23f'; g.fillRect(x - 60, top + 70, 120, 3);
-        text(g, String(r[0][0] || ''), x, top + 82, 2, '#ffffff', true); text(g, f1(r[1]), x, top + 106, 3, (r[1] > (r === a ? sb : sa) ? '#ffd23f' : '#c8d0f0'), true); });
-      if (u > .5) { var ld = Math.abs(sa - sb) < .05 ? 'ALL SQUARE' : (sa > sb ? a[0] : b[0]) + ' BY ' + f1(Math.abs(sa - sb)); text(g, String(ld).toUpperCase(), W / 2, top + 150, 1, '#ffffff', true); }
+        text(g, String(r[0][0] || ''), x, top + 82, 2, '#ffffff', true); text(g, f1(r[1]), x, top + 106, 3, (r[1] > (r[2] < 0 ? sb : sa) + .05 ? '#ffd23f' : '#c8d0f0'), true); });
+      if (u > .5) { var ld = Math.abs(sa - sb) < .05 ? 'ALL SQUARE' : (sa > sb ? a[0] : b[0]) + ' BY ' + f1(Math.abs(sa - sb)); text(g, String(ld).toUpperCase(), W / 2, top + 146, 2, '#ffffff', true); }
       if (q.pq === 2 && u > .8) { g.fillStyle = '#ffd23f'; g.fillRect(W / 2 - 96, top + 166, 192, 13); text(g, 'MANAGERS SWITCH ENDS', W / 2, top + 170, 1, '#0a0a12', true); }   // one change of ends, at the half
     } else {   // the next window
       var v = u - 1.35, dr = Math.min(1, v / .25);
@@ -3199,6 +3200,11 @@
       var MN = q.men || { a: [], b: [] };   // whose men play this quarter: one column per manager, the NFL games only a line at the foot
       drawMen(g, W / 4 + 4, top + 64, 236, MN.a, fb.a[1], fb.a[0], v, 2); drawMen(g, W * 3 / 4 - 4, top + 64, 236, MN.b, fb.b[1], fb.b[0], v, 2);
       g.fillStyle = '#ffffff22'; g.fillRect(W / 2, top + 66, 1, 170); text(g, 'VS', W / 2, top + 70, 1, '#ffd23f', true);
+      if (v > .5 && fb.s0) {   // the score each carries in, at the foot of his column
+        var f1q = function (x) { return (Math.round(x * 10) / 10).toFixed(1); }, ka2 = Math.min(1, (v - .5) / .25), ga2 = g.globalAlpha; g.globalAlpha = ga2 * ka2;
+        [[W / 4 + 4, fb.s0[0], fb.s0[1], fb.a[1]], [W * 3 / 4 - 4, fb.s0[1], fb.s0[0], fb.b[1]]].forEach(function (c) { var yq = bot - 34; g.fillStyle = c[3] || '#ffd23f'; g.fillRect(c[0] - 40, yq - 4, 80, 1);
+          text(g, f1q(c[1]), c[0], yq + 2, 2, c[1] > c[2] + .05 ? '#ffd23f' : '#c8d0f0', true); text(g, c[1] > c[2] + .05 ? 'LEADS BY ' + f1q(c[1] - c[2]) : Math.abs(c[1] - c[2]) < .05 ? 'ALL SQUARE' : 'TRAILS', c[0], yq + 18, 1, '#8a90b0', true); });
+        g.globalAlpha = ga2; }
     }
   }
   function drawMen(g, cx, y0, w, L, col, name, u, z) {   // a manager's men in one window: his name over his colour, then each man with his team's helmet, his position and his name, by position
@@ -3909,27 +3915,6 @@
       var bw = 92, bx2 = W - bw - 6, by2 = H - 11 - 30; g.fillStyle = '#1a0630e6'; g.fillRect(bx2, by2, bw, 12); g.fillStyle = Math.floor(t * 4) % 2 ? '#7dff3a' : '#b07dff'; g.fillRect(bx2, by2, 2, 12); g.fillRect(bx2 + bw - 2, by2, 2, 12);
       text(g, 'WITCHING HOUR', bx2 + bw / 2, by2 + 3, 1, Math.floor(t * 4) % 2 ? '#c8ff6a' : '#e8dcff', true, true);
     }
-    if (S.sting != null && t > S.sting && !(S.pres != null && S.hud.poEnd && t > S.pres) && !(S.vf && t > S.vf.cut)) {   // the score sting: the points going up, the new score, and what it means (the lead, a tie, how far behind)
-      var fbS = S.hud.fb, u = t - S.sting, ka = Math.min(1, u / .18, (S.end - t) / .2), f1s = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
-      var dA = fbS.s1[0] - fbS.s0[0], dB = fbS.s1[1] - fbS.s0[1], who = Math.abs(dA) >= Math.abs(dB) ? 0 : 1, d = who ? dB : dA, nm = String((who ? fbS.b : fbS.a)[0]).toUpperCase(), col = (who ? fbS.b : fbS.a)[1];
-      var lead0 = fbS.s0[0] - fbS.s0[1], lead1 = fbS.s1[0] - fbS.s1[1], sgn = who ? -1 : 1;
-      var msg = Math.abs(lead1) < .05 ? 'ALL TIED UP' : sgn * lead1 > 0 && sgn * lead0 <= 0 ? nm + ' TAKES THE LEAD' : sgn * lead1 > 0 ? nm + ' LEADS BY ' + f1s(Math.abs(lead1)) : nm + ' WITHIN ' + f1s(Math.abs(lead1));
-      var sw = 300, sx = W / 2 - sw / 2, sy = (H >> 1) - 34, slide = Math.round((1 - Math.min(1, u / .18)) * 20);
-      g.globalAlpha = Math.max(0, ka); g.fillStyle = '#0a0a12ee'; g.fillRect(sx, sy + slide, sw, 62); g.fillStyle = col || '#ffd23f'; g.fillRect(sx, sy + slide, sw, 3); g.fillRect(sx, sy + slide + 59, sw, 3);
-      text(g, '+' + f1s(d) + ' ' + nm, W / 2, sy + slide + 8, 2, '#ffd23f', true);
-      text(g, String(fbS.a[0]).toUpperCase() + ' ' + f1s(fbS.s1[0]) + '   ' + String(fbS.b[0]).toUpperCase() + ' ' + f1s(fbS.s1[1]), W / 2, sy + slide + 28, 1, '#ffffff', true, true);
-      text(g, msg, W / 2, sy + slide + 44, 1, /LEAD|TIED/.test(msg) && !/LEADS BY/.test(msg) ? (Math.floor(u * 6) % 2 ? '#ffffff' : '#ffd23f') : '#9fd0ff', true, true);
-      g.globalAlpha = 1;
-    }
-    if (S.hud && S.hud.fbx && S.hud.fb && !S.pcard && !S.twocard && !S.qcard && S.hud.fbx.close && t > 0.05 && t < (S.snap || 2.5) - 0.15) {   // late and close: the banner says so before the snap
-      var fbc = S.hud.fb, mg = Math.abs(fbc.s0[0] - fbc.s0[1]), cl = (mg < .05 ? 'ALL SQUARE' : 'ONE-SCORE GAME') + (fbc.c ? ' \u00b7 ' + fbc.c + ' LEFT' : ''), cw = cl.length * 6 + 20, ca = Math.min(1, t / .2, ((S.snap || 2.5) - 0.15 - t) / .25), cyy = HH + 66, gac = g.globalAlpha;
-      g.globalAlpha = gac * ca; g.fillStyle = 'rgba(40,6,10,.9)'; g.fillRect(W / 2 - cw / 2, cyy, cw, 13); g.fillStyle = Math.floor(t * 4) % 2 ? '#ff3b30' : '#ff8a80'; g.fillRect(W / 2 - cw / 2, cyy, 3, 13); g.fillRect(W / 2 + cw / 2 - 3, cyy, 3, 13);
-      text(g, cl, W / 2, cyy + 4, 1, '#ffffff', true, true); g.globalAlpha = gac;
-    }
-    if (S.hud && S.hud.fbx && S.hud.fb && (S.hud.fbx.lch || S.hud.fbx.tie) && S.scoreT != null && t > S.scoreT + 0.15 && t < S.scoreT + 2.0) {   // the score that flips it
-      var fx2 = S.hud.fbx, ll = fx2.tie ? 'ALL SQUARE!' : fx2.win ? String(fx2.lead).toUpperCase() + ' GOES AHEAD!' : String(fx2.lead).toUpperCase() + ' TAKES THE LEAD!', la = Math.min(1, (t - S.scoreT - .15) / .15, (S.scoreT + 2.0 - t) / .3), gal = g.globalAlpha;
-      g.globalAlpha = gal * la; textOutlined(g, ll.slice(0, 30), W / 2, HH + 44, 2, fx2.tie ? '#ffffff' : '#ffd23f'); g.globalAlpha = gal;
-    }
     if (S.hud && S.hud.poT && !S.pcard) {   // the playoffs: light towers throwing beams down from the rim of the stadium
       var gb = g.globalAlpha, bs = S.hud.poT.k === 'champ' ? 0.07 : 0.045; g.globalAlpha = gb * bs;
       [[W * 0.12, 1], [W * 0.88, -1], [W * 0.5, 0]].forEach(function (b0, bi) { var sw0 = Math.sin(t * 0.6 + bi * 2) * 30; g.fillStyle = '#fff6d0'; g.beginPath(); g.moveTo(b0[0] - 6, HH + 2); g.lineTo(b0[0] + 6, HH + 2); g.lineTo(b0[0] + b0[1] * 90 + sw0 + 40, H - 14); g.lineTo(b0[0] + b0[1] * 90 + sw0 - 40, H - 14); g.closePath(); g.fill(); });
@@ -3946,7 +3931,7 @@
       g.globalAlpha = Math.max(0, qa); g.fillStyle = 'rgba(10,14,30,.88)'; g.fillRect(W / 2 - 104, qy, 208, 25); g.fillStyle = '#ffd23f'; g.fillRect(W / 2 - 104, qy, 208, 2); g.fillRect(W / 2 - 104, qy + 23, 208, 2);
       text(g, 'START OF THE ' + QN + ' QUARTER', W / 2, qy + 5, 1, '#ffffff', true); text(g, S.hud.fbq.name, W / 2, qy + 14, 1, '#ffd23f', true); g.globalAlpha = 1;
     }
-    if (S.inj && t >= S.inj.t) { if (typeof window !== 'undefined') window.__injT = (window.__injT || 0) + 1; var ib = Math.min(1, (t - S.inj.t) / 0.25); g.globalAlpha = ib; g.fillStyle = 'rgba(10,14,30,.85)'; var iy = HH + 62; g.fillRect(W / 2 - 120, iy, 240, 24); g.globalAlpha = 1;
+    if (S.inj && t >= S.inj.t && !(S.inj.u && t > S.inj.u)) { if (typeof window !== 'undefined') window.__injT = (window.__injT || 0) + 1; var ib = Math.min(1, (t - S.inj.t) / 0.25); g.globalAlpha = ib; g.fillStyle = 'rgba(10,14,30,.85)'; var iy = HH + 62; g.fillRect(W / 2 - 120, iy, 240, 24); g.globalAlpha = 1;
       text(g, S.inj.out + ' IS DOWN', W / 2, iy + 3, 1, '#ff5a5a', true); text(g, 'NEW QB IN TOWN: ' + S.inj.inn, W / 2, iy + 13, 1, '#ffd23f', true); }
     (S.tents || []).forEach(function (TT) {   // the Fantasy Bowl's medical tent: blue, open to the camera, so you see the cots inside
       var gy = Y(TT.y), cx = X(TT.x + BSH), w = Math.max(34, Math.round(Math.abs(X(3.4) - X(0)) * TT.n + 8)), x0 = Math.round(cx - w / 2), top = Math.min(gy - 25, Y(TT.y + TT.inw * 3.3) - 10);   /* low: no taller than the top bunk and the man on it */
@@ -4091,7 +4076,7 @@
       if (k2 > 0) px(sk, fx, fy - 2 - Math.round(3 * k2), 1, Math.round(3 * k2));   // the thumb, up
     });
     GAIT = null; NOSH = false;
-    if (hq0 && t > (S.snap || 0) + 0.05) {   // whoever has the ball wears his name: first initial and surname, in white, under his feet
+    if (hq0 && t > (S.snap || 0) + 0.05 && !(S.sting != null && t > S.sting && !(S.vf && t > S.vf.cut))) {   // (not while the score sting is up: it names him already, and the chip would sit on it) whoever has the ball wears his name: first initial and surname, in white, under his feet
       var hp0 = S.hud && S.hud.ppl, hw = hq0.noFant ? (hq0.who || null) : hp0 && (hq0.role && hp0[hq0.role] || (hq0.o && hq0.pos === 'qb' && hp0.qb)), hn = hw && initName(hw.name), hqq = list.filter(function (q) { return q.a === hq0; })[0];
       if (hn && hqq) {   // on a dark chip, two sizes up while he has it in the open; red if his points go to the other side
         var nk2 = hn.length <= 10 ? 2 : 1, lw = hn.length * 6 * nk2, lx0 = clamp(Math.round(X(hqq.x)), lw / 2 + 4, W - lw / 2 - 4), ly0 = Math.min(Math.round(Y(hqq.y)) + 6, H - 26 - 5 * nk2), ga0 = g.globalAlpha;
@@ -4134,7 +4119,9 @@
     if (RP.desc && t >= 0 && t <= oe && (!S.posts || S.real) && !(S.vf && t > S.vf.cut)) {   // the situation, as a broadcast would put it: down and distance, the spot, the look
       var RLo = S.real, dd = '';
       if (RLo && RLo.dn) { var ON = ['', '1ST', '2ND', '3RD', '4TH'][RLo.dn], sp = RLo.ydl > 50 ? 'OWN ' + (100 - RLo.ydl) : RLo.ydl === 50 ? 'MIDFIELD' : 'OPP ' + RLo.ydl; dd = ON + ' & ' + (RLo.ydl <= RLo.tg ? 'GOAL' : RLo.tg) + ' - ' + sp; }
-      var al = t > oe - 0.3 ? clamp((oe - t) / 0.3, 0, 1) : 1; g.globalAlpha = al;
+      var al = t > oe - 0.3 ? clamp((oe - t) / 0.3, 0, 1) : 1;
+      if (S.hud && S.hud.otf && S.hud.cap !== false && (S.snap || 0) > 0.4 && t > (S.snap || 0) + 0.5) { var bk9 = S.sting != null ? S.sting - 0.2 : S.scoreT != null ? S.scoreT : S.end - 1; al *= 1 - clamp((t - bk9) / 0.3, 0, 1); }   // (the call's bar steps aside when the ON FIELD boards come back up over it)
+      g.globalAlpha = al;
       var sm = false, nl = (dd ? 1 : 0) + (S.formation ? 1 : 0) + (S.shell ? 1 : 0), lh = sm ? 15 : 9;   // a small screen: the down and distance alone, twice the size (the play-call lines would be a smudge)
       var sh0 = nl ? 14 : 0, by0 = H - 12 - sh0;   // in play it is one slim line along the bottom (the call), small helmets at its ends: the field stays the picture   // tall enough for the helmets at each end to show whole   // along the bottom, just above the score bug, so the play itself has the screen
       // while the offense gets set the whole call sits big across the top of the field (over the far sideline, clear of the formation and its play art), so the eye starts in one place; at the snap it settles into the bar along the bottom
@@ -4142,7 +4129,7 @@
       // in the middle the panel hugs its words (narrower, helmets close in) and the words are big; as it drops to the bar they shrink and it spreads edge to edge
       var big = kk < 0.5, MX = 300, ln = [], hwA = S.offT && S.defT ? Math.round((helmetIcon(hT(S, 1)).width || 46) * 1.6) + 14 : 6, avail = W - 42 - 2 * hwA, fit = function (str, mx) { for (var z = mx; z > 1; z--) if (str.length * 6 * z <= avail) return z; return 1; };   // each line as big as fits between the helmets, never under them
       var MD = RLo && (RLo.dn === 3 || RLo.dn === 4) && S.snap && t < S.snap + 0.45 ? RLo.dn : 0;   // a money down: the call panel itself becomes the third-down plate (amber) or the fourth-down one (red, hazard stripes), one plate instead of two stacked
-      if (dd) ln.push([dd, MD === 4 ? (Math.floor(t * 7) % 2 ? '#ffffff' : '#ff6a5a') : MD === 3 ? '#ffb21e' : '#ffffff', fit(dd, 2)]); if (S.formation && !sm) { var fm = S.formation.slice(0, 42); ln.push([fm, '#9fd0ff', fit(fm, 3)]); } if (S.shell && !sm) ln.push([('D: ' + S.shell).slice(0, 42), '#ffd27a', 1]);
+      if (dd) ln.push([dd, MD === 4 ? (Math.floor(t * 7) % 2 ? '#ffffff' : '#ff6a5a') : MD === 3 ? '#ffb21e' : '#ffffff', fit(dd, 2)]); if (S.formation && !sm) { var fm = S.formation.slice(0, Math.max(42, Math.floor(avail / 6))); ln.push([fm, '#9fd0ff', 1]); /* (one size every play: down and distance is the headline) */ } if (S.shell && !sm) ln.push([('D: ' + S.shell).slice(0, 42), '#ffd27a', 1]);
       if (!big) ln = ln.filter(function (l) { return l[1] === '#9fd0ff'; }).concat(ln.length && !ln.some(function (l) { return l[1] === '#9fd0ff'; }) ? [ln[0]] : []).slice(0, 1);   // in the bar: the call alone (down and distance are in the score bug below it)   // the offence's call is the biggest line; down and distance next, the defence's look small
       var midH = ln.reduce(function (a, l) { return a + 7 * l[2] + 4; }, 0) + 6, tw = ln.reduce(function (a, l) { return Math.max(a, l[0].length * 6 * l[2]); }, 0), hs = 1.6 - 1.18 * kk;
       var hO0 = S.offT && S.defT && nl ? helmetIcon(hT(S, 1)) : null, hwM = hO0 ? Math.round(hO0.width * 1.6) : 0, wMid = Math.min(W - 40, Math.max(230, tw + 2 * (hwM + 12)));
@@ -4168,7 +4155,7 @@
       var clk = 'Q' + RB0.q + ' ' + String(RB0.c || '').replace(/^0/, ''), possT = RB0.o, FBG = S.hud && S.hud.fb;
       if (FBG) {   // the Fantasy Bowl: the two managers and their fantasy points, the Fantasy Bowl's own quarter and clock, the arrow on whoever has the ball
         var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, sA = after ? FBG.s1 : FBG.s0;
-        TMS = [[FBG.b[0], f1(sA[1]), f1(FBG.s0[1])], [FBG.a[0], f1(sA[0]), f1(FBG.s0[0])]];
+        TMS = [[FBG.a[0], f1(sA[0]), f1(FBG.s0[0])], [FBG.b[0], f1(sA[1]), f1(FBG.s0[1])]];   // (the same order as every card: the first manager on the left)
         tcol = function (nm) { return nm === FBG.a[0] ? FBG.a[1] : FBG.b[1]; }; clk = FBG.q + ' ' + FBG.c; possT = FBG.poss;
         if (S.vf && tg >= S.vf.t0) { var vs = Math.max(0, Math.ceil(S.vf.from * (1 - clamp((tg - S.vf.t0) / Math.max(.1, S.vf.t1 - S.vf.t0), 0, 1)))); clk = (vs ? 'Q4 ' : 'FINAL ') + Math.floor(vs / 60) + ':' + ('0' + vs % 60).slice(-2); dd2 = ''; }   // the clock running out
       }
@@ -4269,8 +4256,30 @@
       }
       var ax = bx9 + bw9 - aw - 4, ay = by9 + 7; g.fillStyle = '#ffd23f'; g.fillRect(ax, ay - 1, aw - 4, 3); for (var ai = 0; ai < 4; ai++) g.fillRect(dr9 > 0 ? ax + aw - 5 + ai : ax - 4 + 3 - ai + 4 - 4, ay - 3 + ai, 1, 7 - ai * 2);   // the arrow
     }
+    // (the score sting and the banners go over the players, not under them)
+    if (S.sting != null && t > S.sting && !(S.pres != null && S.hud.poEnd && t > S.pres) && !(S.vf && t > S.vf.cut)) {   // the score sting: the points going up, the new score, and what it means (the lead, a tie, how far behind)
+      var fbS = S.hud.fb, u = t - S.sting, ka = Math.min(1, u / .18, (S.end - t) / .2), f1s = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
+      var dA = fbS.s1[0] - fbS.s0[0], dB = fbS.s1[1] - fbS.s0[1], who = Math.abs(dA) >= Math.abs(dB) ? 0 : 1, d = who ? dB : dA, nm = String((who ? fbS.b : fbS.a)[0]).toUpperCase(), col = (who ? fbS.b : fbS.a)[1];
+      var lead0 = fbS.s0[0] - fbS.s0[1], lead1 = fbS.s1[0] - fbS.s1[1], sgn = who ? -1 : 1;
+      var msg = Math.abs(lead1) < .05 ? 'ALL TIED UP' : sgn * lead1 > 0 && sgn * lead0 <= 0 ? nm + ' TAKES THE LEAD' : sgn * lead1 > 0 ? nm + ' LEADS BY ' + f1s(Math.abs(lead1)) : nm + ' WITHIN ' + f1s(Math.abs(lead1));
+      var sw = 300, sx = W / 2 - sw / 2, sy = (H >> 1) - 34, slide = Math.round((1 - Math.min(1, u / .18)) * 20);
+      g.globalAlpha = Math.max(0, ka); g.fillStyle = '#0a0a12ee'; g.fillRect(sx, sy + slide, sw, 62); g.fillStyle = col || '#ffd23f'; g.fillRect(sx, sy + slide, sw, 3); g.fillRect(sx, sy + slide + 59, sw, 3);
+      text(g, '+' + f1s(d) + ' ' + nm, W / 2, sy + slide + 8, 2, '#ffd23f', true);
+      text(g, String(fbS.a[0]).toUpperCase() + ' ' + f1s(fbS.s1[0]) + '   ' + String(fbS.b[0]).toUpperCase() + ' ' + f1s(fbS.s1[1]), W / 2, sy + slide + 28, 1, '#ffffff', true, true);
+      text(g, msg, W / 2, sy + slide + 44, 1, /LEAD|TIED/.test(msg) && !/LEADS BY/.test(msg) ? (Math.floor(u * 6) % 2 ? '#ffffff' : '#ffd23f') : '#9fd0ff', true, true);
+      g.globalAlpha = 1;
+    }
+    if (S.hud && S.hud.fbx && S.hud.fb && !S.pcard && !S.twocard && !S.qcard && S.hud.fbx.close && t > 0.05 && t < (S.snap || 2.5) - 0.15) {   // late and close: the banner says so before the snap
+      var fbc = S.hud.fb, mg = Math.abs(fbc.s0[0] - fbc.s0[1]), cl = (mg < .05 ? 'ALL SQUARE' : 'ONE-SCORE GAME') + (fbc.c ? ' \u00b7 ' + fbc.c + ' LEFT' : ''), cw = cl.length * 6 + 20, ca = Math.min(1, t / .2, ((S.snap || 2.5) - 0.15 - t) / .25), cyy = HH + 66, gac = g.globalAlpha;
+      g.globalAlpha = gac * ca; g.fillStyle = 'rgba(40,6,10,.9)'; g.fillRect(W / 2 - cw / 2, cyy, cw, 13); g.fillStyle = Math.floor(t * 4) % 2 ? '#ff3b30' : '#ff8a80'; g.fillRect(W / 2 - cw / 2, cyy, 3, 13); g.fillRect(W / 2 + cw / 2 - 3, cyy, 3, 13);
+      text(g, cl, W / 2, cyy + 4, 1, '#ffffff', true, true); g.globalAlpha = gac;
+    }
+    if (S.hud && S.hud.fbx && S.hud.fb && (S.hud.fbx.lch || S.hud.fbx.tie) && S.scoreT != null && t > S.scoreT + 0.15 && t < S.scoreT + 2.0) {   // the score that flips it
+      var fx2 = S.hud.fbx, ll = fx2.tie ? 'ALL SQUARE!' : fx2.win ? String(fx2.lead).toUpperCase() + ' GOES AHEAD!' : String(fx2.lead).toUpperCase() + ' TAKES THE LEAD!', la = Math.min(1, (t - S.scoreT - .15) / .15, (S.scoreT + 2.0 - t) / .3), gal = g.globalAlpha;
+      g.globalAlpha = gal * la; textOutlined(g, ll.slice(0, 30), W / 2, HH + 44, 2, fx2.tie ? '#ffffff' : '#ffd23f'); g.globalAlpha = gal;
+    }
     if (S.hud && S.hud.otf && S.hud.cap !== false && t >= 0) {   // the ON FIELD boards are for between snaps: up while they line up, out of the way once the ball is live, back when the points land (never over a card)
-      var sn0 = S.snap || 0, back0 = S.sting != null ? S.sting - 0.2 : S.scoreT != null ? S.scoreT : S.end - 1, oa = t < sn0 + 0.4 ? clamp((sn0 + 0.4 - t) / 0.3, 0, 1) : clamp((t - back0) / 0.3, 0, 1);
+      var sn0 = S.snap || 0, back0 = S.sting != null ? S.sting - 0.2 : S.scoreT != null ? S.scoreT : S.end - 1, oa = t < sn0 + 0.4 ? clamp((sn0 + 0.05 - t) / 0.3, 0, 1) : clamp((t - back0) / 0.3, 0, 1);   // (gone by the snap, before the call drops into its bar)
       if (oa > 0.02 && !(S.pres != null && S.hud.poEnd && t > S.pres) && !(S.vf && t > S.vf.cut)) { g.globalAlpha = oa; otfPanels(g, S, t); g.globalAlpha = 1; }
     }
     if (S.vf && S.vf.wipe != null && t > S.vf.wipe && t < S.vf.wipe + 0.75) { var wk = 1 - Math.abs(t - S.vf.wipe - 0.375) / 0.375; g.fillStyle = 'rgba(6,8,16,' + clamp(wk * 1.6, 0, 1).toFixed(2) + ')'; g.fillRect(0, 0, W, H); }   // the cut to the last snap
