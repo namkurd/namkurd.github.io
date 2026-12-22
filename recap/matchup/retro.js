@@ -1974,15 +1974,15 @@
       S.bench = []; S.tents = []; S.benchX = []; var IRS = [], HURT = [];
       var FL = !S.flip, AX = function (sx) { return FL ? 120 - sx : sx; }, BY0 = FL ? 52.8 : 0.5, tR = S.scoreT != null ? S.scoreT : S.keyEnd != null ? S.keyEnd + 0.3 : S.end * .6, MD = hud.mood || {};
       // the whole sideline moves with the camera (a fixed place in the picture), but the team areas never come inside either 20-yard line
-      var SP = 1.9, nIR = ['a', 'b'].filter(function (k) { return hud.side[k] && (hud.side[k].ir || []).length; }).length, nH = ['a', 'b'].reduce(function (m0, k) { return m0 + ((hud.side[k] || {}).hurt || []).length; }, 0);
-      var TH = nIR || nH ? (Math.max(1, nIR) * 2.6 + 1.5) / 2 + (nH ? 2.6 : 0) : 0.6, NB = Math.max.apply(null, ['a', 'b'].map(function (k) { return Math.min(14, ((hud.side[k] || {}).bench || []).length); }));
+      var SP = 1.9, nIR = ['a', 'b'].reduce(function (m0, k) { return m0 + Math.ceil(Math.min(4, ((hud.side[k] || {}).ir || []).length) / 2); }, 0), nH = ['a', 'b'].reduce(function (m0, k) { return m0 + ((hud.side[k] || {}).hurt || []).length; }, 0);
+      var TH = nIR || nH ? (Math.max(1, nIR) * 3.4 + 5) / 2 + (nH ? 2.6 : 0) : 0.6, NB = Math.max.apply(null, ['a', 'b'].map(function (k) { return Math.min(14, ((hud.side[k] || {}).bench || []).length); }));
       var HS = TH + 1 + NB * SP; S.bspan = HS; var bcAt = function (x) { return HS >= 30 ? 60 : clamp(x, 30 + HS, 90 - HS); };
       [['a', 60 - TH - 1, -1], ['b', 60 + TH + 1, 1]].forEach(function (sd) {
         var T = hud.side[sd[0]]; if (!T) return; var n0 = Math.min(14, (T.bench || []).length);
-        S.benchX.push([AX(sd[1] - sd[2] * 1.2), AX(sd[1] + sd[2] * n0 * SP)]);
+        S.benchX.push([AX(sd[1] - sd[2] * 1.2), AX(sd[1] + sd[2] * n0 * SP)]); S.benchT = (S.benchT || []).concat([{ a: AX(sd[1] - sd[2] * 1.2), b: AX(sd[1] + sd[2] * Math.max(2, n0) * SP), code: T.code, ab: T.ab || '', col: T.col, y: BY0 }]);
         var react = MD.happy ? (MD.happy === sd[0] ? 'up' : MD.big ? 'down' : 'meh') : '';
         (T.bench || []).slice(0, n0).forEach(function (w, j) {
-          var bx = AX(sd[1] + sd[2] * j * SP), a = { o: true, bench: true, pos: w.pos || 'wr', who: w, fbCode: T.code, p: [[0, bx, BY0]] }; S.bench.push(a);
+          var bx = AX(sd[1] + sd[2] * j * SP), a = { o: true, bench: true, pos: w.pos || 'wr', who: w, fbCode: T.code, p: [[0, bx, BY0 + (BY0 < 26 ? 0.9 : -0.9)]] }; S.bench.push(a);   // (standing on the field side of the bench)
           var br = rng(hash((w.name || '') + j + (S.offT || '') + sd[0])), tt = -6;
           var face = function (ts) { var bb = ballAt(S, Math.max(0, Math.min(ts, S.end))), dx = bb.x - (bx + bcAt(bb.x + 5) - 60); return Math.abs(dx) < 12 ? (br() < .5 ? 1 : -1) : (br() < .9 ? (dx > 0 ? 1 : -1) : (dx > 0 ? -1 : 1)); };   // watching the ball: all one way when the play is down at one end, a mix when it is in front of them
           var pick = function (L) { return L[Math.floor(br() * L.length)]; };
@@ -1990,20 +1990,22 @@
           while (tt < 40) {
             var len = 0.7 + br() * 1.3, after = tt >= tR, pz = !after || !react ? pick(['stand', 'stand', 'ready', 'stand', 'clap', 'ready']) : react === 'up' ? pick(['cheer', 'cheer', 'clap', 'point', 'cheer']) : react === 'down' ? pick(['hips', 'helm', 'kneel', 'hips']) : pick(['hips', 'stand', 'stand']);
             if (!after && tt + len > tR && react) len = Math.max(0.2, tR - tt);   // the whole bench reacts together, when the play is decided
-            S.poses.push({ a: a, t0: tt, t1: tt + len, p: pz, d: face(tt + len / 2) }); tt += len;
+            S.poses.push({ a: a, t0: tt, t1: tt + len, p: pz, d: face(tt + len / 2), fc: pz !== 'kneel' && br() < (after ? .35 : .62) ? 'b' : null }); tt += len;   // mostly his back to us, watching the field; now and then turned side-on, following the ball
           }
           S.poses.push({ a: a, t0: tt, t1: 999, p: 'stand', d: face(tt) });
         });
-        (T.ir || []).slice(0, 2).forEach(function (w, j) { IRS.push([w, T.code, sd[2], j]); }); (T.hurt || []).forEach(function (w) { HURT.push([w, T.code, sd[2]]); });
+        (T.ir || []).slice(0, 4).forEach(function (w, j) { IRS.push([w, T.code, sd[2], j % 2, Math.floor(j / 2), T.col]); }); (T.hurt || []).forEach(function (w) { HURT.push([w, T.code, sd[2]]); });
       });
       if (IRS.length || HURT.length) {   // the medical tent, at midfield between the benches: a bunk bed for each side's injured reserve (his on the left, the other manager's on the right); a quarterback hurt today lies on the grass beside it
-        var inw = BY0 < 0 ? 1 : -1, bunks = [], sides = [-1, 1].filter(function (sg) { return IRS.some(function (z) { return z[2] === sg; }); });
-        sides.forEach(function (sg, bi) { var bx = AX(60 + (sides.length > 1 ? (bi ? 1.3 : -1.3) : 0)); bunks.push(bx);
-          IRS.filter(function (z) { return z[2] === sg; }).forEach(function (z) { var cy = BY0 + inw * (z[3] ? 2.7 : 0.9), a = { o: true, bench: true, pos: z[0].pos || 'wr', who: z[0], fbCode: z[1], p: [[0, bx, cy]] }; S.bench.push(a); S.poses.push({ a: a, t0: -99, t1: 999, p: 'laid', d: sg < 0 ? 1 : -1 }); }); });
-        HURT.forEach(function (z, k) { var hx = AX(60 + (z[2] < 0 ? -1 : 1) * (sides.length * 1.6 + 2.2 + k * 2)), a = { o: true, bench: true, pos: 'qb', who: z[0], fbCode: z[1], p: [[0, hx, BY0 + inw * 0.4]] }; S.bench.push(a); S.poses.push({ a: a, t0: -99, t1: 999, p: 'laid', d: z[2] < 0 ? -1 : 1 }); });
-        S.tents.push({ x: AX(60), y: BY0, n: Math.max(1, sides.length), bunks: bunks, inw: inw });
+        var inw = BY0 < 26 ? 1 : -1, bunks = [],   /* (toward the field, whichever sideline the benches are on) */ bcol = [], sides = [-1, 1].filter(function (sg) { return IRS.some(function (z) { return z[2] === sg; }); }), slots = [];
+        sides.forEach(function (sg) { var nb = 1 + IRS.filter(function (z) { return z[2] === sg; }).reduce(function (m0, z) { return Math.max(m0, z[4]); }, 0); for (var k = 0; k < nb; k++) slots.push([sg, sg < 0 ? nb - 1 - k : k]); });   // his bunks on the left, the other manager's on the right, each side's first nearest the middle
+        slots.forEach(function (sl, bi) { var bx = AX(60 + (bi - (slots.length - 1) / 2) * 3.4), z0 = IRS.filter(function (z) { return z[2] === sl[0]; })[0]; bunks.push(bx); bcol.push(z0 ? (z0[5] || '#ffffff') : '#ffffff');
+          IRS.filter(function (z) { return z[2] === sl[0] && z[4] === sl[1]; }).forEach(function (z) { var cy = BY0 + inw * (z[3] ? 3.3 : 0.6), a = { o: true, bench: true, ir: 1 + (z[3] || 0), pos: z[0].pos || 'wr', who: z[0], fbCode: z[1], p: [[0, bx, cy]] }; S.bench.push(a); S.poses.push({ a: a, t0: -99, t1: 999, p: 'laid', d: sl[0] < 0 ? 1 : -1 }); }); });
+        HURT.forEach(function (z, k) { var hx = AX(60 + (z[2] < 0 ? -1 : 1) * (slots.length * 1.25 + 2.2 + k * 2)), a = { o: true, bench: true, pos: 'qb', who: z[0], fbCode: z[1], p: [[0, hx, BY0 + inw * 0.4]] }; S.bench.push(a); S.poses.push({ a: a, t0: -99, t1: 999, p: 'laid', d: z[2] < 0 ? -1 : 1 }); });
+        S.tents.push({ x: AX(60), y: BY0, n: Math.max(1, slots.length), bunks: bunks, bcol: bcol, inw: inw });
       }
     }
+    if (hud && hud.poEnd && !S.pres) { S.pres = S.end + 0.6; S.end += hud.poEnd.k === 'champ' ? 6 : 2.8; }   // the end of a playoff game: the trophy presentation (the final) or the winner moving on
     if (hud && hud.inj) {   // the league's QB rule on the field: his quarterback goes down at the end of his last snap, and the backup runs on to take over
       var qb = S.actors.filter(function (a) { return a.o && a.pos === 'qb'; })[0];
       if (qb) {
@@ -2149,11 +2151,26 @@
     [[0, S.fkz && !S.home ? colors(S.fkz[S.flip ? 1 : 0]) : S.home ? colors(S.home) : S.flip ? S.def : S.off], [110, S.fkz && !S.home ? colors(S.fkz[S.flip ? 0 : 1]) : S.home ? colors(S.home) : S.flip ? S.off : S.def]].forEach(function (z) {   // end zones, with diagonal stripes: the home team's at both ends
       g.fillStyle = z[1][0]; g.fillRect(X(z[0]), Y(0), X(z[0] + 10) - X(z[0]), Y(53.3) - Y(0));
       var x0 = X(z[0]), w = X(z[0] + 10) - x0, h = Y(53.3) - Y(0);
-      g.fillStyle = '#ffffff1c'; for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) if (((xx + yy) % 14) < 4) g.fillRect(x0 + xx, Y(0) + yy, 1, 1);
+      var PT0 = S.hud && S.hud.poT;
+      if (PT0 && PT0.k === 'champ') {   // the final, dressed like a bowl game: an argyle of diamonds and a gold frame round the end zone
+        g.fillStyle = '#ffffff16'; for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { var dx = Math.abs(((xx + 8) % 16) - 8), dy = Math.abs(((yy + 12) % 24) - 12); if (dx / 8 + dy / 12 < 0.55) g.fillRect(x0 + xx, Y(0) + yy, 1, 1); }
+        g.fillStyle = '#00000022'; for (var yy2 = 0; yy2 < h; yy2 += 2) for (var xx2 = 0; xx2 < w; xx2++) if (((xx2 + yy2) % 32) === 0 || ((xx2 - yy2 + 3200) % 32) === 0) g.fillRect(x0 + xx2, Y(0) + yy2, 1, 2);
+        g.fillStyle = '#e8c14a'; g.fillRect(x0 + 2, Y(0) + 2, w - 4, 2); g.fillRect(x0 + 2, Y(53.3) - 4, w - 4, 2); g.fillRect(x0 + 2, Y(0) + 2, 2, h - 4); g.fillRect(x0 + w - 4, Y(0) + 2, 2, h - 4);
+        g.fillStyle = '#fff3b0'; g.fillRect(x0 + 2, Y(0) + 2, w - 4, 1);
+      } else if (PT0) {   // the other playoff rounds: a checkerboard, the old college end zone
+        g.fillStyle = '#ffffff22'; for (var cy0 = 0; cy0 < h; cy0 += 8) for (var cx0 = 0; cx0 < w; cx0 += 8) if (((cx0 + cy0) / 8) % 2 === 0) g.fillRect(x0 + cx0, Y(0) + cy0, Math.min(8, w - cx0), Math.min(8, h - cy0));
+        g.fillStyle = '#d0d4da'; g.fillRect(x0 + 2, Y(0) + 2, w - 4, 1); g.fillRect(x0 + 2, Y(53.3) - 3, w - 4, 1);
+      } else { g.fillStyle = '#ffffff1c'; for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) if (((xx + yy) % 14) < 4) g.fillRect(x0 + xx, Y(0) + yy, 1, 1); }
     });
     [[0, S.fkz ? S.homeN || S.fkn[S.flip ? 1 : 0] : S.home || (S.flip ? S.defT : S.offT), -Math.PI / 2], [110, S.fkz ? S.homeN || S.fkn[S.flip ? 0 : 1] : S.home || (S.flip ? S.offT : S.defT), Math.PI / 2]].forEach(function (z) {   // the team's name painted in its end zone, with its logo either side
       var nm = String(z[1] || ''), tw = nm.length * 6 + 2, tcv = document.createElement('canvas'); tcv.width = tw; tcv.height = 7; text(tcv.getContext('2d'), nm, tw / 2, 1, 1, '#ffffffe6', true, true);
       g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, (Y(0) + Y(53.3)) / 2); g.rotate(z[2]); g.imageSmoothingEnabled = false; g.scale(4.5, 4.5); g.drawImage(tcv, -tw / 2, -3.5); g.restore();
+      var PT1 = S.hud && S.hud.poT, TRz = PT1 && trophy(function () { S.fieldImg = null; });
+      if (PT1 && TRz && TRz.ok) {   // in the playoffs the end zone carries the round, and in the final the trophy either side of the name
+        var sub = PT1.k === 'champ' ? (PT1.yr ? PT1.yr + ' ' : '') + 'DTF CLUB CHAMPIONSHIP' : 'DTF CLUB ' + PT1.label, sw = sub.length * 6 + 2, scv = document.createElement('canvas'); scv.width = sw; scv.height = 7; text(scv.getContext('2d'), sub, sw / 2, 1, 1, PT1.k === 'champ' ? '#ffe27a' : '#ffffffd0', true, true);
+        g.save(); g.translate(X(z[0]) + (X(z[0] + 10) - X(z[0])) * (z[0] ? 0.82 : 0.18), (Y(0) + Y(53.3)) / 2); g.rotate(z[2]); g.imageSmoothingEnabled = false; g.scale(1.6, 1.6); g.drawImage(scv, -sw / 2, -3.5); g.restore();
+        if (PT1.k === 'champ') { var tc3 = document.createElement('canvas'); tc3.width = 7; tc3.height = 13; tc3.getContext('2d').drawImage(TRz.img, 0, 0, 7, 13); [8.5, 44.8].forEach(function (yy) { g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, Y(yy)); g.rotate(z[2]); g.imageSmoothingEnabled = false; g.globalAlpha = .9; g.drawImage(tc3, -10.5, -19.5, 21, 39); g.restore(); }); }
+      }
       var L = S.fkz ? null : LOGOS[z[1]]; if (L && L.ok) [7.5, 45.8].forEach(function (yy) { var im = chunky(L, 24, 2); g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, Y(yy)); g.rotate(z[2]); g.drawImage(im, -im.width / 2, -im.height / 2); g.restore(); });   // turned with the wordmark, like the paint
     });
     var HL = S.home && LOGOS[S.home]; if (HL && HL.ok) { var hm = chunky(HL, 44, 2); g.globalAlpha = S.fkz ? .4 : .7;   /* paint on the grass, under the play */ g.drawImage(hm, X(60) - hm.width / 2, Y(26.65) - hm.height / 2); if (S.fkz && TINI[S.home]) { var mi = String(TINI[S.home]).toUpperCase(), mic = (TEAMC[S.home] || ['#ffffff'])[0]; g.globalAlpha = .34; [-1, 1].forEach(function (sd) { text(g, mi, X(60) + sd * (hm.width / 2 + 10 + mi.length * 10), Y(26.65) - 10, 4, lum(mic) < .2 ? '#f4f4ee' : mic, true, true); }); } g.globalAlpha = 1; }   // the home logo at midfield (the Fantasy Bowl: his initials either side, college style)
@@ -2165,10 +2182,10 @@
     for (yd = 11; yd < 110; yd++) if (yd % 5) [[0.5, 2], [23.3, 3], [29.4, 3], [52.5, 2]].forEach(function (h) { g.fillRect(X(yd), Y(h[0]), 1, h[1]); });
     [35, 85].forEach(function (q) {   // the quarter-field logos sit on each side of the field at the 25s, between the numbers and the hash marks, not down the middle; in the playoffs the DTF club trophy is that logo
       var L = S.home && LOGOS[S.home], TR = S.hud && S.hud.po && trophy(function () { S.fieldImg = null; });
-      if (S.fkz) { fbTiles(S, q, X, Y, g); return; }   // the Fantasy Bowl: the hub's other tiles, a different few each game
+      if (S.fkz && !(S.hud && S.hud.poT)) { fbTiles(S, q, X, Y, g); return; }   // the Fantasy Bowl: the hub's other tiles, a different few each game (a playoff game: the trophy)
       if (S.hud && S.hud.po) { if (TR && TR.ok) {
         if (!TR.big) { var tc2 = document.createElement('canvas'); tc2.width = 9; tc2.height = 17; tc2.getContext('2d').drawImage(TR.img, 0, 0, 9, 17); var up = document.createElement('canvas'); up.width = 27; up.height = 51; var ug = up.getContext('2d'); ug.imageSmoothingEnabled = false; ug.drawImage(tc2, 0, 0, 27, 51); TR.big = up; }
-        g.globalAlpha = .8; [15.5, 37.8].forEach(function (yy) { g.drawImage(TR.big, X(q) - TR.big.width / 2, Y(yy) - TR.big.height / 2); }); g.globalAlpha = 1;
+        var CH = S.hud.poT && S.hud.poT.k === 'champ'; [15.5, 37.8].forEach(function (yy) { if (CH) { g.globalAlpha = .45; g.fillStyle = '#e8c14a'; for (var ra = 0; ra < 360; ra += 4) { var rr0 = ra * Math.PI / 180; g.fillRect(Math.round(X(q) + Math.cos(rr0) * 22), Math.round(Y(yy) + Math.sin(rr0) * 30), 2, 2); } } g.globalAlpha = .85; g.drawImage(TR.big, X(q) - TR.big.width / 2, Y(yy) - TR.big.height / 2); }); g.globalAlpha = 1;   // (in the final, a gold ring round it)
       } }
       else if (L && L.ok) { var im = chunky(L, 15, 2); g.globalAlpha = .42; [15.5, 37.8].forEach(function (yy) { g.drawImage(im, X(q) - im.width / 2, Y(yy) - im.height / 2); }); g.globalAlpha = 1; }
     });
@@ -3043,6 +3060,36 @@
   }
   // the possession screen: how the ball changed hands (the real end of a series: the punt, the miss, the pick, the fumble, the downs) laid over the field the
   // other side is lining up on, then whose ball it is. The two-minute warning uses the same band.
+  // confetti: n pieces falling from the top of the picture, each its own colour, size, flutter and speed (the same every replay: hashed, not random)
+  function confetti(g, u, cols, n, top) {
+    var ga = g.globalAlpha;
+    for (var i = 0; i < n; i++) {
+      var h1 = ((i * 2654435761) >>> 0) / 4294967296, h2 = ((i * 40503 + 7) % 1000) / 1000, h3 = ((i * 9301 + 49297) % 233280) / 233280, d0 = h3 * 0.8;
+      if (u < d0) continue; var k = u - d0, sp = 28 + h2 * 40, x = h1 * W + Math.sin(k * (2 + h3 * 3) + i) * 8, y = top - 6 + k * sp; if (y > H) continue;
+      var fl = Math.floor((k * 8 + i) % 4); g.globalAlpha = ga * Math.min(1, (H - y) / 40); g.fillStyle = cols[i % cols.length]; g.fillRect(Math.round(x), Math.round(y), fl % 2 ? 1 : 3, fl % 2 ? 3 : 2);
+    }
+    g.globalAlpha = ga;
+  }
+  // the end of a playoff game. The final: the field darkens, confetti in the champion's colours and gold, the trophy rises, "CHAMPIONS". Another round: the winner moves on.
+  function drawPres(g, S, u, HH) {
+    var P = S.hud.poEnd, cc = colors(P.code || 'X'), c1 = P.c || cc[0], c2 = cc[1] || '#ffffff', ga = g.globalAlpha, f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
+    if (P.k !== 'champ') {
+      var a0 = Math.min(1, u / 0.3), lab = P.n + (P.k === 'semi' ? ' IS GOING TO THE FINAL' : P.k === 'third' ? ' TAKES THIRD' : ' ADVANCES'), bw = Math.min(W - 20, lab.length * 12 + 30), by = Math.round(H / 2) - 18;
+      g.globalAlpha = ga * a0 * 0.85; g.fillStyle = '#060814'; g.fillRect(W / 2 - bw / 2, by, bw, 36); g.globalAlpha = ga * a0; g.fillStyle = c1; g.fillRect(W / 2 - bw / 2, by, bw, 3); g.fillRect(W / 2 - bw / 2, by + 33, bw, 3);
+      text(g, lab.slice(0, 34), W / 2, by + 8, lab.length > 24 ? 1 : 2, '#ffffff', true); text(g, String(P.a).toUpperCase() + ' ' + f1(P.s[0]) + '  ' + String(P.b).toUpperCase() + ' ' + f1(P.s[1]), W / 2, by + 24, 1, '#ffd23f', true);
+      g.globalAlpha = ga; return;
+    }
+    var dk = Math.min(1, u / 0.8); g.globalAlpha = ga * dk * 0.72; g.fillStyle = '#04050c'; g.fillRect(0, HH, W, H - HH - 11); g.globalAlpha = ga;
+    var sp = g.createRadialGradient ? g.createRadialGradient(W / 2, H / 2 + 10, 4, W / 2, H / 2 + 10, 120) : null; if (sp) { sp.addColorStop(0, 'rgba(255,240,190,' + (0.35 * dk) + ')'); sp.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = sp; g.fillRect(0, HH, W, H - HH - 11); }   // a spotlight on the stage
+    var TR = trophy(); if (TR && TR.ok) { var rise = Math.min(1, Math.max(0, (u - 0.4) / 0.9)), th = 92, tw = Math.round(th * TR.img.width / Math.max(1, TR.img.height)), ty = Math.round(H / 2 + 6 - th / 2 + (1 - rise) * 30); g.imageSmoothingEnabled = false; g.globalAlpha = ga * rise;
+      g.fillStyle = 'rgba(255,226,122,.25)'; g.fillRect(W / 2 - tw / 2 - 6, ty + th - 4, tw + 12, 5); g.drawImage(TR.img, Math.round(W / 2 - tw / 2), ty, tw, th);
+      if (Math.floor(u * 3) % 2 === 0) { g.fillStyle = '#ffffff'; g.fillRect(Math.round(W / 2 + tw / 4), ty + 10, 1, 5); g.fillRect(Math.round(W / 2 + tw / 4) - 2, ty + 12, 5, 1); }   // a glint
+      g.globalAlpha = ga; }
+    if (u > 0.9) { var k1 = Math.min(1, (u - 0.9) / 0.3); g.globalAlpha = ga * k1;
+      textOutlined(g, (P.yr ? P.yr + ' ' : '') + 'DTF CLUB CHAMPIONS', W / 2, HH + 26, 2, '#ffe27a'); textOutlined(g, P.n.slice(0, 12), W / 2, HH + 44, 4, '#ffffff');
+      text(g, String(P.a).toUpperCase() + ' ' + f1(P.s[0]) + '   ' + String(P.b).toUpperCase() + ' ' + f1(P.s[1]), W / 2, H - 34, 2, '#ffffff', true, true); g.globalAlpha = ga; }
+    confetti(g, u, [c1, c2, '#e8c14a', '#ffffff', c1, '#e8c14a'], 140, HH);
+  }
   function drawPCard(g, S, t) {
     var HH = S.hud && S.hud.sc ? 22 : 12, u = t + S.intro, D = S.intro, c = S.hud.chg, fb = S.hud.fb, fx = S.hud.fbx || {}, a = Math.min(1, u / 0.2, (D - u) / 0.3), cy = Math.round((HH + H - 11) / 2) + 4, bh = 92, y0 = cy - bh / 2;
     var ga = g.globalAlpha; g.globalAlpha = ga * a * 0.9; g.fillStyle = '#060814'; g.fillRect(0, y0, W, bh); g.globalAlpha = ga * a;
@@ -3086,6 +3133,7 @@
     var gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, '#0b0f2a'); gr.addColorStop(1, '#1a1240'); g.fillStyle = gr; g.fillRect(0, top, W, bot - top);
     g.fillStyle = '#ffffff10'; for (var sl = top + 1; sl < bot; sl += 2) g.fillRect(0, sl, W, 1);
     var wipe = u < 0.18 ? 1 - u / 0.18 : 0; if (wipe) { g.fillStyle = '#ffd23f'; g.fillRect(0, top, Math.round(W * wipe), bot - top); }
+    if (S.hud.poT) { var pl0 = (S.hud.poT.yr ? S.hud.poT.yr + ' ' : '') + 'DTF CLUB ' + S.hud.poT.label; g.fillStyle = S.hud.poT.k === 'champ' ? '#e8c14a' : '#c8d0f0'; g.fillRect(0, top + 3, W, 1); g.fillRect(0, top + 15, W, 1); text(g, pl0, W / 2, top + 6, 1, S.hud.poT.k === 'champ' ? '#ffe27a' : '#ffffff', true); }   // the playoffs: the round across the top of every break
     if (u < 1.35) {   // the quarter that just ended, and the score
       var a = fb.a, b = fb.b, sa = (fb.s0 || [0, 0])[0], sb = (fb.s0 || [0, 0])[1], f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, k = Math.min(1, u / .3);
       text(g, 'END OF THE ' + (QN[q.pq] || '') + ' QUARTER', W / 2, top + 30, 2, '#9fd0ff', true);
@@ -3261,7 +3309,7 @@
   var CARDSPR = null;
   function cardT(S) { return S.cardT != null ? S.cardT : S.scoreT != null ? S.scoreT + 0.5 : S.end * .75; }   // when the end-of-play card comes up (after an injury, once the backup is on)
   function endCard(g, S, t) {
-    var E = S.hud && S.hud.endc, t0 = cardT(S); if (!E || !S.endCard || t < t0) return false;
+    var E = S.hud && S.hud.endc, t0 = cardT(S); if (!E || !S.endCard || t < t0) return false; if (S.pres != null && S.hud.poEnd && t > S.pres - 0.1) return false;   // (the playoff ending has the stage)
     var HHc = S.hud && S.hud.sc ? 22 : 12, k = clamp((t - t0) / 0.22 + (S.postT || 0) * 5, 0, 1), ph = 86, pw = W - 24, py = Math.round(HHc + (H - 11 - HHc - ph) / 2) + 6, px = Math.round(12 - W * (1 - k) * (1 - k)), at = t + (S.postT || 0);
     g.fillStyle = '#000000aa'; g.fillRect(px + 3, py + 3, pw, ph);
     g.fillStyle = '#0c1a3ef2'; g.fillRect(px, py, pw, ph); g.fillStyle = '#ffffff'; g.fillRect(px, py, pw, 2); g.fillRect(px, py + ph - 2, pw, 2); g.fillRect(px, py, 2, ph); g.fillRect(px + pw - 2, py, 2, ph);
@@ -3656,7 +3704,8 @@
     var y1 = Math.round(F.Y(-1.4)) - oy; if (y1 <= 2) return;
     var hot = 0, moments = (S.imp || []).filter(function (e) { return /pick|fum|truck|block/.test(e.k); }).map(function (e) { return e.t; });
     if (S.tdT != null) moments.push(S.tdT);
-    if (S.hud && S.hud.fbx && (S.hud.fbx.close || S.hud.fbx.drill)) hot = 0.35 + 0.15 * Math.abs(Math.sin(t * 3));   // a close one late: the stands never sit down
+    if (S.hud && S.hud.fbx && (S.hud.fbx.close || S.hud.fbx.drill)) hot = 0.35 + 0.15 * Math.abs(Math.sin(t * 3));
+    if (S.hud && S.hud.poT) hot = Math.max(hot, (S.hud.poT.k === 'champ' ? 0.3 : 0.18) + 0.08 * Math.abs(Math.sin(t * 2.3)));   // a playoff crowd: the cameras never stop   // a close one late: the stands never sit down
     moments.forEach(function (m) { var d = t - m; if (d >= 0 && d < 3.2) hot = Math.max(hot, d < 0.4 ? 1 : 1 - (d - 0.4) / 2.8); });
     if (hot > 0) {
       var sw = 12, h0 = Math.min(y1, Math.round(F.Y(-1.4)) - 2) - Math.max(0, -oy);
@@ -3724,7 +3773,7 @@
       var bw = 92, bx2 = W - bw - 6, by2 = H - 11 - 30; g.fillStyle = '#1a0630e6'; g.fillRect(bx2, by2, bw, 12); g.fillStyle = Math.floor(t * 4) % 2 ? '#7dff3a' : '#b07dff'; g.fillRect(bx2, by2, 2, 12); g.fillRect(bx2 + bw - 2, by2, 2, 12);
       text(g, 'WITCHING HOUR', bx2 + bw / 2, by2 + 3, 1, Math.floor(t * 4) % 2 ? '#c8ff6a' : '#e8dcff', true, true);
     }
-    if (S.sting != null && t > S.sting) {   // the score sting: the points going up, the new score, and what it means (the lead, a tie, how far behind)
+    if (S.sting != null && t > S.sting && !(S.pres != null && S.hud.poEnd && t > S.pres)) {   // the score sting: the points going up, the new score, and what it means (the lead, a tie, how far behind)
       var fbS = S.hud.fb, u = t - S.sting, ka = Math.min(1, u / .18, (S.end - t) / .2), f1s = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
       var dA = fbS.s1[0] - fbS.s0[0], dB = fbS.s1[1] - fbS.s0[1], who = Math.abs(dA) >= Math.abs(dB) ? 0 : 1, d = who ? dB : dA, nm = String((who ? fbS.b : fbS.a)[0]).toUpperCase(), col = (who ? fbS.b : fbS.a)[1];
       var lead0 = fbS.s0[0] - fbS.s0[1], lead1 = fbS.s1[0] - fbS.s1[1], sgn = who ? -1 : 1;
@@ -3745,6 +3794,12 @@
       var fx2 = S.hud.fbx, ll = fx2.tie ? 'ALL SQUARE!' : fx2.win ? String(fx2.lead).toUpperCase() + ' GOES AHEAD!' : String(fx2.lead).toUpperCase() + ' TAKES THE LEAD!', la = Math.min(1, (t - S.scoreT - .15) / .15, (S.scoreT + 2.0 - t) / .3), gal = g.globalAlpha;
       g.globalAlpha = gal * la; textOutlined(g, ll.slice(0, 30), W / 2, HH + 44, 2, fx2.tie ? '#ffffff' : '#ffd23f'); g.globalAlpha = gal;
     }
+    if (S.hud && S.hud.poT && !S.pcard) {   // the playoffs: light towers throwing beams down from the rim of the stadium
+      var gb = g.globalAlpha, bs = S.hud.poT.k === 'champ' ? 0.07 : 0.045; g.globalAlpha = gb * bs;
+      [[W * 0.12, 1], [W * 0.88, -1], [W * 0.5, 0]].forEach(function (b0, bi) { var sw0 = Math.sin(t * 0.6 + bi * 2) * 30; g.fillStyle = '#fff6d0'; g.beginPath(); g.moveTo(b0[0] - 6, HH + 2); g.lineTo(b0[0] + 6, HH + 2); g.lineTo(b0[0] + b0[1] * 90 + sw0 + 40, H - 14); g.lineTo(b0[0] + b0[1] * 90 + sw0 - 40, H - 14); g.closePath(); g.fill(); });
+      g.globalAlpha = gb;
+      if (S.hud.poT.k === 'champ' && S.tdT != null && t > S.tdT && t < S.tdT + 3.5) confetti(g, t - S.tdT, [S.hud.fb ? (S.hud.fbx && S.hud.fbx.lead ? '#e8c14a' : '#ffffff') : '#ffffff', '#e8c14a', '#ffffff', '#ff3b30', '#3b82f6'], 50, HH);   // a touchdown in the final: streamers from the stands
+    }
     if (S.hud && S.hud.fbPoss && t > 0.05 && t < 1.9) {   // the ball changed hands since the last play: whose it is now
       var pls = (S.hud.fbPoss.k ? S.hud.fbPoss.k + ' - ' : '') + S.hud.fbPoss.n + ' BALL', pa = Math.min(1, t / .2, (1.9 - t) / .3), pw = pls.length * 6 + 26, py = HH + 66; g.globalAlpha = Math.max(0, pa);
       g.fillStyle = 'rgba(10,14,30,.88)'; g.fillRect(W / 2 - pw / 2, py, pw, 13); g.fillStyle = S.hud.fbPoss.c || '#ffd23f'; g.fillRect(W / 2 - pw / 2, py, 4, 13); g.fillRect(W / 2 + pw / 2 - 4, py, 4, 13);
@@ -3758,16 +3813,24 @@
     if (S.inj && t >= S.inj.t) { if (typeof window !== 'undefined') window.__injT = (window.__injT || 0) + 1; var ib = Math.min(1, (t - S.inj.t) / 0.25); g.globalAlpha = ib; g.fillStyle = 'rgba(10,14,30,.85)'; var iy = HH + 62; g.fillRect(W / 2 - 120, iy, 240, 24); g.globalAlpha = 1;
       text(g, S.inj.out + ' IS DOWN', W / 2, iy + 3, 1, '#ff5a5a', true); text(g, 'NEW QB IN TOWN: ' + S.inj.inn, W / 2, iy + 13, 1, '#ffd23f', true); }
     (S.tents || []).forEach(function (TT) {   // the Fantasy Bowl's medical tent: blue, open to the camera, so you see the cots inside
-      var gy = Y(TT.y), cx = X(TT.x + BSH), w = TT.n * 22 + 8, x0 = Math.round(cx - w / 2), top = Math.min(gy - 30, Y(TT.y + TT.inw * 2.7) - 14);
+      var gy = Y(TT.y), cx = X(TT.x + BSH), w = Math.max(34, Math.round(Math.abs(X(3.4) - X(0)) * TT.n + 8)), x0 = Math.round(cx - w / 2), top = Math.min(gy - 25, Y(TT.y + TT.inw * 3.3) - 10);   /* low: no taller than the top bunk and the man on it */
       g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x0 + 2, gy - 1, w, 3);
       g.fillStyle = '#16305e'; g.fillRect(x0 + 2, top + 6, w - 4, gy - top - 6);   // the shade inside
       g.fillStyle = '#1d3f7a'; g.fillRect(x0 + 2, top + 6, w - 4, 3);
       g.fillStyle = '#2f6fd6'; g.fillRect(x0, top + 4, 3, gy - top - 4); g.fillRect(x0 + w - 3, top + 4, 3, gy - top - 4);   // the side walls, rolled back
       g.fillStyle = '#4a8ef0'; g.fillRect(x0 - 2, top + 1, w + 4, 4); g.fillRect(x0 + 2, top - 1, w - 4, 2); g.fillStyle = '#2a5fb8'; g.fillRect(x0 - 2, top + 5, w + 4, 1);   // the roof
       g.fillStyle = '#ffffff'; g.fillRect(cx - 4, top - 1, 8, 6); g.fillStyle = '#d7263d'; g.fillRect(cx - 1, top, 2, 4); g.fillRect(cx - 3, top + 1, 6, 2);   // a red cross on white
-      TT.bunks.forEach(function (bx) { var px = X(bx + BSH), lo = Y(TT.y + TT.inw * 0.9), hi = Y(TT.y + TT.inw * 2.7);   // a bunk bed: two cots on one frame
-        g.fillStyle = '#5c604e'; g.fillRect(px - 8, hi - 4, 1, gy - hi + 4); g.fillRect(px + 8, hi - 4, 1, gy - hi + 4);
-        g.fillStyle = '#8b9078'; g.fillRect(px - 8, lo - 3, 17, 2); g.fillRect(px - 8, hi - 3, 17, 2); g.fillStyle = '#e8e8e0'; g.fillRect(px - 7, lo - 4, 3, 1); g.fillRect(px - 7, hi - 4, 3, 1); });
+      TT.bunks.forEach(function (bx, bi) { var px = X(bx + BSH); if (TT.bcol && TT.bcol[bi]) { g.fillStyle = TT.bcol[bi]; g.fillRect(px - 12, gy - 2, 25, 2); }   // a strip of his team's colour along the frame: whose men these are
+        var lo = Y(TT.y + TT.inw * 0.6), hi = Y(TT.y + TT.inw * 3.3);   // a bunk bed: two cots on one frame
+        g.fillStyle = '#5c604e'; g.fillRect(px - 12, hi - 4, 1, gy - hi + 4); g.fillRect(px + 12, hi - 4, 1, gy - hi + 4);
+        g.fillStyle = '#8b9078'; g.fillRect(px - 12, lo - 3, 25, 2); g.fillRect(px - 12, hi - 3, 25, 2); g.fillStyle = '#e8e8e0'; g.fillRect(px - 11, lo - 4, 4, 1); g.fillRect(px - 11, hi - 4, 4, 1); });
+    });
+    (S.benchT || []).forEach(function (B0) {   // whose bench is whose: a banner in his colours along the back of his team area, with his name on it
+      var xa = Math.min(X(B0.a + BSH), X(B0.b + BSH)), xb = Math.max(X(B0.a + BSH), X(B0.b + BSH)),   /* (in the picture: the camera can be turned round) */ near = B0.y > 26, by = Math.round(Y(B0.y)) + 3,   /* just under the bench's feet (the benches are always on the near sideline) */ bw = Math.round(xb - xa), c0 = colors(B0.code), cc = B0.col || c0[0];
+      if (bw < 20) return; B0.sx = [Math.round(xa), bw, Math.round(Y(B0.y)), cc, c0[1] || '#ffffff'];   // (the bench itself is drawn over his men's legs, after them)
+      var lab = String(B0.ab || '').toUpperCase().slice(0, 10), tc = lum(cc) > .55 ? '#111111' : '#ffffff', ox0 = X(B0.b + BSH), sw1 = lab.length * 6 + 8, sx0 = clamp(Math.round(ox0 - sw1 / 2), 2, W - sw1 - 2), sy0 = Math.round(Y(B0.y)) - 34;   // a sign on a post at the outer end of his bench: whose sideline this is
+      g.fillStyle = '#1a1a22'; g.fillRect(sx0 + Math.round(sw1 / 2), sy0 + 10, 1, 14); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(sx0 + 1, sy0 + 1, sw1, 11); g.fillStyle = cc; g.fillRect(sx0, sy0, sw1, 11); g.fillStyle = c0[1] || '#ffffff'; g.fillRect(sx0, sy0, sw1, 1); g.fillRect(sx0, sy0 + 10, sw1, 1);
+      text(g, lab, sx0 + sw1 / 2, sy0 + 3, 1, tc, true);
     });
     // the line of scrimmage (blue) and the line to gain (yellow)
     if (S.los != null && !S.posts) { g.fillStyle = '#2f5bff'; g.fillRect(X(S.los), Y(0), 2, Y(53.3) - Y(0)); var RLd = S.real, tgl = RLd ? RLd.tg : 10; if ((!S.td || RLd) && tgl && S.los + tgl < 110) { g.fillStyle = '#ffe14d'; g.fillRect(X(S.los + tgl), Y(0), 2, Y(53.3) - Y(0)); } }
@@ -3797,8 +3860,9 @@
           if (fx >= 0) { who = S._fq.splice(fx, 1)[0]; a.who = who; }
         }
         if (FK && who.opp) a.opp = 1;   // the other side's man: drawn with a red aura
-        if (FK && !a.opp && S.hud.oppSide && (a.o ? 'o' : 'd') === S.hud.oppSide) { a.opp = 1; if (!who.name) a.oppD = 1; }   // everyone in the other manager's colours glows red (his named men brighter)
-        if (FK && who.own && who.tm && TEAMC[who.tm]) { tm = who.tm; pc = colors(tm); home = HELM[tm] || pc[0]; pants = lum(pc[1]) > .5 ? pc[1] : a.o ? '#e6e6e6' : pc[0]; }   // a real player wears his own team's uniform; the men filling out the roster wear the manager's
+        if (FK && a.bench) { if (a.fbCode && S.hud.oppCode) a.opp = a.fbCode === S.hud.oppCode ? 1 : 0; if (a.opp) a.oppD = 1; }   // the sidelines: the other manager's bench (and his men in the tent) glow faintly
+        else if (FK && !a.opp && S.hud.oppSide && (a.o ? 'o' : 'd') === S.hud.oppSide) { a.opp = 1; if (!who.name) a.oppD = 1; }   // everyone in the other manager's colours glows red (his named men brighter)
+        if (FK && (who.own || a.bench) && who.tm && TEAMC[who.tm]) { tm = who.tm; pc = colors(tm); home = HELM[tm] || pc[0]; pants = lum(pc[1]) > .5 ? pc[1] : a.o ? '#e6e6e6' : pc[0]; }   // a real player wears his own team's uniform; the men filling out the roster wear the manager's
         var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
         var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
         if (who.no != null) S.used[a.o ? 't' : 'f'][who.no] = 1;
@@ -3827,7 +3891,7 @@
     list.forEach(function (q) {
       var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, turned = !q.a.o && vx > 0.6, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? (/^(ol|dl|te)$/.test(q.a.pos || '') ? (t < S.snap * .72 ? 'ready' : q.a.pos === 'dl' ? (edgeOf(S, q.a) ? 'edgeset' : 'four') : 'crouch') : q.a.pos === 'qb' && q.a.o ? 'stand' : q.a.o && q.a.pos === 'wr' && t >= S.snap * .72 ? 'wrset' : 'ready') : q.mv ? (turned ? 'run' : vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
       var lift = 0, ph = 0;
-      var pd = 0, toeF = false; S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { toeF = !!e.toe; pose = e.p; pd = e.d; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); if (pose === 'down') ph = Math.max(.001, (t - e.t0) / 0.3); } });
+      var pd = 0, toeF = false, pfc = null; S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { toeF = !!e.toe; pfc = e.fc || null; pose = e.p; pd = e.d; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6); if (pose === 'down') ph = Math.max(.001, (t - e.t0) / 0.3); } });
       if (q.a.pos === 'qb' && q.a.o && !S.posts && S.los != null && t > (S.snap || 0) + 0.1 && q.x < S.los - 0.5 && holdAt(S.ball, t) === q.a) { if (pose === 'back') pose = 'drop'; else if (pose === 'stand') pose = 'qbset'; }   // his drop and his set, not a backpedal and a stand
       if (S.down && S.down.a === q.a && t >= S.down.t && !(S.down.up && t >= S.down.up)) { pose = 'down'; ph = (S.down.fwd ? -1 : 1) * Math.max(.001, (t - S.down.t) / (S.down.dur || 0.3)); }
       var fd = q.a.o || turned ? 1 : -1, hq = holdAt(S.ball, t);
@@ -3845,7 +3909,7 @@
       if (pd && !(S.down && S.down.a === q.a && t >= S.down.t)) fd = pd;   // a pose that fixes which way he faces (a defensive back opening his hips, a man diving onto the pile)
       var vy0 = (Y(w1.y) - Y(w0.y)) / 6, vx0 = (X(w1.x) - X(w0.x)) / 6, fc = q.a._face || null, ay = Math.abs(vy0), ax0 = Math.abs(vx0);   // which way he shows: front coming down the screen, back going up it, else his profile (with a margin so he does not flicker)
       if (!q.mv || ay < 0.22 || ay < ax0 * (fc ? 1.1 : 1.8)) fc = null; else fc = (vy0 > 0) !== (pose === 'back') ? 'f' : 'b';   // a backpedal shows his front while he drifts away up the screen
-      if (pd || /^(throw|catch|hand|drop|qbset|stiff)$/.test(pose)) fc = null; q.a._face = fc; FACE = FACING ? fc : null;
+      if (pd || /^(throw|catch|hand|drop|qbset|stiff)$/.test(pose)) fc = null; if (q.a.bench && pfc && !q.mv) fc = pfc; q.a._face = fc; FACE = FACING ? fc : null;   // (the bench: his back to us while he watches the field)
       var gh = ghostOf(S, q, t, pose, hq0);   // afterimages: the carrier through a juke, a spin or a truck, and anyone flat out on a breakaway
       if (gh) for (var gk = gh; gk >= 1; gk--) { var gt = t - gk * 0.07, gp = where(S, q.a, gt), ga0 = g.globalAlpha; g.globalAlpha = gk === 1 ? .32 : .15; player(g, X(gp.x), Y(gp.y), q.a.kit, FX ? -fd : fd, pose, gt / (S.tempo || 1), false, lift, ph, hq0 === q.a); g.globalAlpha = ga0; }
       if (q.a.blz && !S.posts && t > (S.snap || 0) - 0.9 && t < relB + 0.15) blitzGlow(g, X(q.x), Y(q.y), t, t < (S.snap || 0));   // a blitzer glows red from just before the snap until the ball is gone
@@ -3856,8 +3920,22 @@
       var spA = hq0 && !S.posts && t > (S.snap || 0) + 0.3 && !(hq0.pos === 'qb' && S.los != null && where(S, hq0, t).x < S.los + 0.5) ? hq0 : null, dimA = 0;
       if (spA === q.a) { var hx = X(q.x), hy = Y(q.y), pul = .42 + .1 * Math.sin(t * 8); g.fillStyle = 'rgba(255,236,140,' + pul.toFixed(2) + ')'; for (var hr = -4; hr <= 4; hr++) { var hw = Math.round(11 * Math.sqrt(1 - (hr * hr) / 20.25)); g.fillRect(hx - hw, hy + hr, hw * 2, 1); } }
       else if (spA) { var sp0 = where(S, spA, t); if (Math.hypot(q.x - sp0.x, (q.y - sp0.y) * 1.2) > 7) { dimA = g.globalAlpha; g.globalAlpha = dimA * .7; } }
-      CURA = SPRC ? q.a : null; player(g, X(q.x), Y(q.y), q.a.kit, FX ? -fd : fd, pose, t / (S.tempo || 1), q.a.hl && t >= hlFrom(S, q.a), lift, ph, hq0 === q.a); CURA = null; GLOW = null; if (dimA) g.globalAlpha = dimA; q.a._hand = LASTHAND ? { t: t, x: LASTHAND[0], y: LASTHAND[1] } : null; FACE = null;
+      CURA = SPRC ? q.a : null; player(g, X(q.x) + (q.a.ir ? (FX ? -fd : fd) * 9 : 0), Y(q.y), q.a.kit, FX ? -fd : fd, pose, t / (S.tempo || 1), q.a.hl && t >= hlFrom(S, q.a), lift, ph, hq0 === q.a); CURA = null; GLOW = null; if (dimA) g.globalAlpha = dimA; q.a._hand = LASTHAND ? { t: t, x: LASTHAND[0], y: LASTHAND[1] } : null; FACE = null;
       FLASH = 0;
+    });
+    (S.benchT || []).forEach(function (B0) {   // the benches: a long seat in his colours between his men and the camera, so they stand behind it, nearer the field
+      var b = B0.sx; if (!b) return; var x0 = b[0], w = b[1], gy = b[2], sy = gy - 3;
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x0 + 1, sy + 5, w, 2);
+      g.fillStyle = '#2a2a30'; for (var lx = x0 + 3; lx < x0 + w - 2; lx += 18) { g.fillRect(lx, sy + 2, 1, 4); }   // legs
+      g.fillStyle = b[3]; g.fillRect(x0, sy - 2, w, 3); g.fillStyle = shade(b[3], 1.25); g.fillRect(x0, sy - 2, w, 1);   // the seat, lit along its top
+      g.fillStyle = shade(b[3], .7); g.fillRect(x0, sy + 1, w, 2); g.fillStyle = b[4]; g.fillRect(x0, sy + 1, w, 1);   // its front, with a stripe of his second colour
+    });
+    (S.tents || []).forEach(function (TT) { var gy = Y(TT.y), hi = Y(TT.y + TT.inw * 3.3); TT.bunks.forEach(function (bx) { var px = X(bx + BSH); g.fillStyle = '#6e7360'; g.fillRect(px - 12, hi - 4, 1, gy - hi + 4); g.fillRect(px + 12, hi - 4, 1, gy - hi + 4); g.fillStyle = '#9aa088'; g.fillRect(px - 12, hi - 4, 1, 1); g.fillRect(px + 12, hi - 4, 1, 1); }); });   // the bunk beds' front posts, in front of the men lying on them
+    list.forEach(function (q) {   // the injured, on their bunks: every so often one of them gives a thumbs-up
+      if (!q.a.ir) return; var hh = hash((q.a.who && q.a.who.name || '') + 'th') % 1000 / 1000, ph = (t * 0.35 + hh * 3) % 3; if (ph > 0.9) return;
+      var px = Math.round(X(q.x)), py = Math.round(Y(q.y)) - 6, up = ph < 0.15 ? Math.round(ph / 0.15 * 3) : ph > 0.75 ? Math.round((0.9 - ph) / 0.15 * 3) : 3, sk = (q.a.kit && q.a.kit.skin) || '#c68642';
+      g.fillStyle = q.a.kit ? q.a.kit.shirt : '#888888'; g.fillRect(px, py - up, 1, up + 1);   // the arm up from his chest
+      g.fillStyle = '#0a0a12'; g.fillRect(px - 2, py - up - 4, 4, 4); g.fillStyle = sk; g.fillRect(px - 1, py - up - 3, 2, 2); g.fillRect(px - 1, py - up - 6, 1, 3);   // the fist, and the thumb
     });
     GAIT = null; NOSH = false;
     if (hq0 && t > (S.snap || 0) + 0.05) {   // whoever has the ball wears his name: first initial and surname, in white, under his feet
@@ -3984,7 +4062,7 @@
       if (ct < 0.15) { g.fillStyle = 'rgba(255,255,255,' + (0.6 * (1 - ct / 0.15)).toFixed(2) + ')'; g.fillRect(0, 0, W, H); }
     }
     downPop(g, S, t, W, HH);
-    var tx0 = null; if (RP.desc) S.texts.forEach(function (x) { if (t >= x.t && t <= (x.until || 99) && (!tx0 || x.t >= tx0.t)) tx0 = x; });   // one call at a time: the newest replaces the last
+    var tx0 = null, PRS = S.pres != null && S.hud && S.hud.poEnd && t > S.pres; if (RP.desc && !PRS) S.texts.forEach(function (x) { if (t >= x.t && t <= (x.until || 99) && (!tx0 || x.t >= tx0.t)) tx0 = x; });   // one call at a time: the newest replaces the last
     if (tx0) {
       var col = tx0.flash && Math.floor(t * 6) % 2 ? '#ffffff' : tx0.col || '#ffd23f', kx = Math.max(1, Math.min(2, Math.floor((W - 10) / (tx0.s.length * 6)))), age = t - tx0.t;
       if (age < 0.08 && kx > 1) kx--;   // it pops in
@@ -4022,9 +4100,10 @@
     }
     if (S.hud && S.hud.otf && S.hud.cap !== false && t >= 0) {   // the ON FIELD boards are for between snaps: up while they line up, out of the way once the ball is live, back when the points land (never over a card)
       var sn0 = S.snap || 0, back0 = S.sting != null ? S.sting - 0.2 : S.scoreT != null ? S.scoreT : S.end - 1, oa = t < sn0 + 0.4 ? clamp((sn0 + 0.4 - t) / 0.3, 0, 1) : clamp((t - back0) / 0.3, 0, 1);
-      if (oa > 0.02) { g.globalAlpha = oa; otfPanels(g, S, t); g.globalAlpha = 1; }
+      if (oa > 0.02 && !(S.pres != null && S.hud.poEnd && t > S.pres)) { g.globalAlpha = oa; otfPanels(g, S, t); g.globalAlpha = 1; }
     }
     if (t >= 0) endCard(g, S, t);
+    if (S.hud && S.hud.poEnd && S.pres != null && t > S.pres) drawPres(g, S, t - S.pres, S.hud && S.hud.sc ? 22 : 12);   // the playoff ending, over everything
     // scanlines and a vignette: the old arcade look
     g.fillStyle = '#00000012'; for (var sl = 1; sl < H; sl += 2) g.fillRect(0, sl, W, 1);   // light scanlines: the look without the murk
     if (!S.vig) { var vc = document.createElement('canvas'); vc.width = W; vc.height = H; var vg = vc.getContext('2d'), gr = vg.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.38)'); vg.fillStyle = gr; vg.fillRect(0, 0, W, H); S.vig = vc; }

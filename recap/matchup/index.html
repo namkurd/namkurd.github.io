@@ -466,7 +466,8 @@
     ADV = {}; fetch('/data/advw/' + (league && league.season || new Date().getFullYear()) + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { ADV = (d && d.p) || {}; }).catch(function () {});   // Next Gen, per player per week
     RP = {}; if (!YR) fetch('/data/realplays/w' + w + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { RP = d || {}; }).catch(function () {});
     week = w; $('cwk').textContent = (YR ? YR + ' \u00b7 ' : '') + 'Week ' + w; $('cst').textContent = 'Loading week ' + w + '\u2026'; $('go').disabled = true;
-    return Promise.all([get(SB + 'wp_timeline/week_' + w + '.json'), get(SB + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w), YR ? get(SB + 'playoffs.json').catch(function () { return {}; }) : {}, window.DTFRetro && DTFRetro.ready]).then(function (r) {   // (the replay engine's ratings in before any play is built)
+    return Promise.all([get(SB + 'wp_timeline/week_' + w + '.json'), get(SB + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w), YR ? get(SB + 'playoffs.json').catch(function () { return {}; }) : {}, window.DTFRetro && DTFRetro.ready, get(API + '/league/' + league.league_id).catch(function () { return {}; }), get(API + '/league/' + league.league_id + '/winners_bracket').catch(function () { return []; })]).then(function (r) {
+      POW = ((r[3] || {}).weeks || {})[w] || null; POB = { start: +(((r[5] || {}).settings || {}).playoff_week_start || 0), br: r[6] || [] };   // the playoffs: this week's round, from the season's own record or Sleeper's bracket   // (the replay engine's ratings in before any play is built)
       TL = r[0]; CL = RRM ? {} : r[1].clips || {};   // Rum Bowl Replay is the pixel game only: no clips
       if (RRM) gmLoad(w);   // every snap of the week's games: the Fantasy Bowl's possessions, downs and weather
       Object.keys(TL.g || {}).forEach(wxLoad);
@@ -530,7 +531,22 @@
   // Both lineups' plays become one game between the two managers, in their own uniforms (from their team logos, data/fbkits.json).
   // The left-hand team (A) is the home side: the field, the end zones and midfield are his. The quarters follow the week's kickoff windows: Thursday to early Sunday is the 1st, the Sunday 1 o'clock games the 2nd, the 4 o'clock games the 3rd,
   // Sunday and Monday night the 4th. The score is the fantasy score, so it ends exactly as the matchup did. Whoever's player made the play has the ball.
-  var FBK = null; fetch('/data/fbkits.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { FBK = d || {}; }).catch(function () { FBK = {}; });
+  var POW = null, POB = null;
+  function poTier() {   // -> { k: 'champ' | 'semi' | 'quarter' | 'third', label, yr } when this matchup is a playoff game (the winners' bracket only)
+    if (!A || !B) return null; var yr = String(YR || (league && league.season) || ''), nA = String(A.name || ''), nB = String(B.name || '');
+    if (POW && POW.games) {
+      var g = POW.games.filter(function (x) { return (x.w === nA && x.l === nB) || (x.w === nB && x.l === nA); })[0]; if (!g) return null;
+      var lab = String(POW.label || ''), k = /final/i.test(lab) && !/semi|quarter/i.test(lab) ? 'champ' : /semi/i.test(lab) ? 'semi' : /third|3rd/i.test(lab) ? 'third' : 'quarter';
+      return { k: k, label: k === 'champ' ? 'CHAMPIONSHIP' : lab.toUpperCase().replace(/S$/, ''), yr: yr };
+    }
+    if (!POB || !POB.start || week < POB.start) return null;
+    var rd = week - POB.start + 1, mx = POB.br.reduce(function (a, x) { return Math.max(a, x.r || 0); }, 0), ra = +A.rid, rb = +B.rid;
+    var bg = POB.br.filter(function (x) { return x.r === rd && ((x.t1 === ra && x.t2 === rb) || (x.t1 === rb && x.t2 === ra)); })[0]; if (!bg) return null;
+    var k2 = bg.p === 1 ? 'champ' : bg.p === 3 ? 'third' : bg.p ? null : rd === mx - 1 ? 'semi' : 'quarter'; if (!k2) return null;
+    return { k: k2, label: { champ: 'CHAMPIONSHIP', semi: 'SEMIFINAL', third: '3RD PLACE GAME', quarter: 'QUARTERFINAL' }[k2], yr: yr };
+  }
+  var IRW = {}; fetch('/data/ir_weeks.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { IRW = d || {}; }).catch(function () {});   // who sat on injured reserve each week (recorded since this season's week 14)
+  var FBK = null; (YR ? fetch('/data/fbkits_' + YR + '.json').then(function (r) { if (!r.ok) throw 0; return r; }) : Promise.reject(0)).catch(function () { return fetch('/data/fbkits.json'); }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { FBK = d || {}; }).catch(function () { FBK = {}; });   // a past season: the logos the managers had that year
   function fbAbbr(t) { var w = String(t && t.name || '').replace(/'/g, '').replace(/[^A-Za-z0-9 ]+/g, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? 'TEAM' : w.length === 1 ? w[0].slice(0, 5).toUpperCase() : w.slice(0, 4).map(function (x) { return x[0]; }).join('').toUpperCase(); }
   var FBALT = [['#1d3f8f', '#f2c230'], ['#0f5c3a', '#f2f2f2'], ['#0b6e78', '#f2f2f2'], ['#4b2a7a', '#f0c419'], ['#16324f', '#ff7a1a'], ['#e8e8e8', '#1c2a48'], ['#2b2b2b', '#d4af37']];
   function fbDist(a, b) { var p = function (h) { var n = parseInt(String(h).slice(1, 7), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, x = p(a), y = p(b); return Math.sqrt((x[0] - y[0]) * (x[0] - y[0]) * .3 + (x[1] - y[1]) * (x[1] - y[1]) * .59 + (x[2] - y[2]) * (x[2] - y[2]) * .11); }
@@ -785,7 +801,7 @@
     seq.forEach(function (x) {
       var m = x.m;
       if (prev && !(prev.m.fb.q === 2 && m.fb.q === 3)) {   // (the second half starts with a kickoff of its own)
-        var pm = prev.m, pl = pm.plays.map(function (q) { return q.label; }).join(' '), scored = SC.test(pl) && !/missed|no good/i.test(pl), to = TOv.test(pl) && pm.plays.some(function (q) { return isDef(q.sid); });
+        var pm = prev.m, pl = pm.plays.map(function (q) { return q.label; }).join(' '), scored = SC.test(pl) && !/missed|no good/i.test(pl), to = TOv.test(pl) && pm.plays.some(function (q) { return isDef(q.sid) || q.pts < 0; });   // (a takeaway by his defense, or a pick or fumble his own man gave away)
         var hold = scored || to ? oth(pm.fb.off) : pm.fb.off;
         if (pm.fail) hold = oth(pm.fb.off);
         if (hold !== m.fb.off) {
@@ -932,6 +948,7 @@
       var used = {}; [hud.ids && hud.ids.main, hud.ids && hud.ids.mate, hud.real && hud.real.qb, hud.real && hud.real.rc && hud.real.rc[0]].forEach(function (x) { if (x) used[x] = 1; });
       var who2 = fbWho; if (m.fb.inj) hud.inj = m.fb.inj; if (m.fb.q !== m.fb.pq && !(!m.fb.pq && fbIntroQ === m.fb.q)) { var gq = fbIntroGames(m.fb.q); hud.fbq = { q: m.fb.q, name: fbWindow(m.fb.q), pq: m.fb.pq, games: m.fb.pq ? gq.games : null }; }
       else if (m.fb.poff && (m.fb.poff !== m.fb.off || m.fb.pk === 'score')) hud.fbPoss = { n: String(o.ab || '').toUpperCase().slice(0, 10), c: o.col, k: m.fb.pk === 'score' ? (m.fb.poff === m.fb.off ? 'BALL BACK' : 'KICKOFF') : m.fb.pk === 'to' ? 'TURNOVER' : '' };   // the ball changed hands: after a score it is the kickoff (or, when the scorers get it straight back, the ball back)   // the ball changed hands   // the first play of a quarter says so
+      if (hud.fbPoss && hud.real && hud.real.dn > 1 && !/^D:/.test(hud.real.k || '')) hud.real = Object.assign({}, hud.real, { dn: 1, tg: Math.min(10, hud.real.ydl || 10) });   // a new possession starts on first down
       if (m.fbChg && !hud.fbq) {   // the ball changes hands: the card says how (all of it from the real snaps)
         var cg = m.fbChg, gv = cg.team === 'A' ? ta : tb; delete hud.fbPoss;
         hud.chg = { k: cg.k, n: String(gv.ab || '').toUpperCase().slice(0, 10), c: gv.col, to: String(o.ab || '').toUpperCase().slice(0, 10), tc: o.col, pu: cg.pu, y: cg.y, res: cg.res, kk: cg.kk, by: cg.by, qn: cg.qn, tg: cg.tg,
@@ -940,11 +957,20 @@
       var vw = fbViewer(), FX = m.fb;   // the score and the clock, read together: a close game late is a close game
       hud.fbx = { close: !!FX.close, lch: !!FX.lch, tie: !!FX.tie, two: !!FX.two, win: !!FX.winner, drill: !!FX.drill, lead: FX.s1[0] > FX.s1[1] ? ta.ab : FX.s1[1] > FX.s1[0] ? tb.ab : '', fail: !!m.fail };
       if (m.fb.off !== vw) ['main', 'mate', 'qb'].forEach(function (k) { if (hud.ppl && hud.ppl[k]) hud.ppl[k].opp = true; });   // the other manager's men: always red
-      hud.oppSide = m.fb.off !== vw ? 'o' : 'd';   // which side of the ball is the other manager's: they all glow red
+      var PT = poTier(); hud.po = !!PT; if (PT) hud.poT = PT;   // a playoff game: the stadium dresses for it
+      if (PT && m === (seq[seq.length - 1] || {}).m && (A.fin != null || B.fin != null)) {   // the last play of a playoff game: the winner moves on (the final: the trophy is handed over)
+        var wA = (A.fin || 0) >= (B.fin || 0), wt = wA ? ta : tb; hud.poEnd = { k: PT.k, n: String(wt.ab || '').toUpperCase(), c: wt.col, code: wt.code, s: [A.fin || 0, B.fin || 0], a: ta.ab, b: tb.ab, yr: PT.yr };
+      }
+      hud.oppSide = m.fb.off !== vw ? 'o' : 'd'; hud.oppCode = (vw === 'A' ? tb : ta).code;   // which side of the ball is the other manager's: they all glow red
       hud.season = fbSeason(m.game);
       var pm = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
       if (pm) hud.mood = { happy: (pm.pts >= 0 ? pm.side : pm.side === 'A' ? 'B' : 'A').toLowerCase(), big: /TD|touchdown|interception|fumble|safety|sack/i.test(pm.label || '') || Math.abs(pm.pts) >= 4 };   // which bench cheers, and whether the other one hangs its head
-      var sideOf = function (T, tt) { var st = {}, ir = ((rosters[T.rid] || {}).reserve || []); (T.st || []).forEach(function (x) { st[x] = 1; }); return { code: tt.code,
+      var irOf = function (T) {   // his injured reserve that week: the weekly record where there is one; otherwise his end-of-season IR, still on the roster that week, who did not play
+        var irw = ((IRW[String(YR || (league && league.season) || '')] || {})[String(week)]), pl = T.pl || [], ro = rosters[T.rid] || {};
+        if (irw) return pl.concat(ro.reserve || []).filter(function (x, i, a) { return a.indexOf(x) === i && irw.indexOf(x) >= 0; });
+        return (ro.reserve || []).filter(function (x) { return pl.indexOf(x) >= 0 && !(T.pp && T.pp[x]) && !(TL.ev || []).some(function (e) { return e[1] === x; }); });
+      };
+      var sideOf = function (T, tt) { var st = {}, ir = irOf(T); (T.st || []).forEach(function (x) { st[x] = 1; }); return { code: tt.code, ab: tt.ab, col: tt.col,
         bench: (T.st || []).filter(function (x) { var g = gameOf(x).game; return !isDef(x) && !(g && fbInQ(g, m.fb.q)); }).concat((T.pl || []).filter(function (x) { return !st[x] && ir.indexOf(x) < 0 && !isDef(x); })).map(who2),   // his starters not on in this window, then his real bench
         ir: ir.filter(function (x) { return !st[x] && !isDef(x); }).map(who2), hurt: fbQbSubs().filter(function (c) { var t1 = (TL.ev || []).filter(function (e) { return c.inn.indexOf(e[1]) >= 0; }).map(function (e) { return e[0]; }).sort(function (a, b) { return a - b; })[0]; return (c.side === 'A' ? A : B) === T && t1 != null && m.sec >= t1 && !(m.fb.inj); }).map(function (c) { return who2(c.out); }) }; };
       hud.side = { a: sideOf(A, ta), b: sideOf(B, tb) };   // the benches and the injured reserve, on the sideline

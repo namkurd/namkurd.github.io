@@ -122,8 +122,9 @@ def field_logo(img, path, how):
     return how
 
 
-def main():
-    lid = json.load(open(os.path.join(ROOT, 'league.json')))['league_id']
+def build(lid, sub):
+    """One season's kits: data/fbkits.json for the current league, data/fbkits_YYYY.json (logos in data/fbkits/YYYY/) for a past one,
+    from the logos the managers had that season."""
     out = {}
     for u in json.loads(get('%s/league/%s/users' % (API, lid))):
         url = (u.get('metadata') or {}).get('avatar') or (u.get('avatar') and 'https://sleepercdn.com/avatars/' + u['avatar'])
@@ -132,12 +133,28 @@ def main():
         m = re.search(r'uploads/([0-9a-f]+)', url); local = m and os.path.join(ROOT, 'data', 'avatars', m.group(1) + '.webp')
         try:
             img = Image.open(local) if local and os.path.exists(local) else Image.open(io.BytesIO(get(url)))
-            fp = 'data/fbkits/%s.png' % u['user_id']; os.makedirs(os.path.join(ROOT, 'data', 'fbkits'), exist_ok=True); how = field_logo(img, os.path.join(ROOT, fp), FIELD.get(m.group(1) if m else '', 'badge'))
+            d = 'data/fbkits' + ('/' + sub if sub else ''); fp = '%s/%s.png' % (d, u['user_id']); os.makedirs(os.path.join(ROOT, d), exist_ok=True)
+            how = field_logo(img, os.path.join(ROOT, fp), FIELD.get(m.group(1) if m else '', 'badge'))
             out[u['user_id']] = dict(kit(img, int(u['user_id']) % 9973), field=fp, fieldHow=how, name=(u.get('metadata') or {}).get('team_name') or u.get('display_name') or '')
         except Exception as e:
-            print('no kit', u.get('display_name'), e, file=sys.stderr)
-    json.dump(out, open(os.path.join(ROOT, 'data', 'fbkits.json'), 'w'), separators=(',', ':'))
-    print('kits', len(out))
+            print('no kit', sub, u.get('display_name'), e, file=sys.stderr)
+    json.dump(out, open(os.path.join(ROOT, 'data', 'fbkits%s.json' % ('_' + sub if sub else '')), 'w'), separators=(',', ':'))
+    print('kits', sub or 'current', len(out))
+
+
+def main():
+    lg = json.load(open(os.path.join(ROOT, 'league.json')))
+    build(lg['league_id'], '')
+    if '--past' in sys.argv:   # past seasons too: python3 tools/build_fbkits.py --past [path/to/sleeperliverumbles/seasons/index.json]
+        seen, lid = {}, lg['league_id']
+        while lid and lid not in seen:   # back through the league's own history
+            seen[lid] = 1; info = json.loads(get('%s/league/%s' % (API, lid)))
+            if str(info.get('season')) != str(lg.get('season')): build(lid, str(info['season']))
+            lid = info.get('previous_league_id')
+        ix = [a for a in sys.argv[1:] if a.endswith('.json')]
+        for s in (json.load(open(ix[0])).get('seasons', []) if ix else []):   # (seasons the chain does not reach)
+            if s.get('league_id') and s['league_id'] not in seen and str(s.get('season')) != str(lg.get('season')):
+                build(s['league_id'], str(s['season']))
 
 
 if __name__ == '__main__':
