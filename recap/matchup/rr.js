@@ -17,6 +17,7 @@
     '.rr-ch{display:flex;flex-direction:column;gap:8px;width:min(96vw,520px)}.rr-ch .rr-b{justify-content:space-between;gap:12px;width:100%}.rr-ch .rr-b.sk{border-color:#ffffff44;min-height:36px}' +
     '.rr-b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;background:#11152b;border:3px solid #ffd23f;box-shadow:inset -3px -3px 0 #0006,0 0 0 2px #000;color:#fff;cursor:pointer;text-decoration:none}' +
     '.rr-b:hover,.rr-b:focus-visible{background:#1d2450;outline:none}.rr-b canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;max-width:100%;height:auto;min-width:0}.rr-b{min-width:0;max-width:100%;box-sizing:border-box}';
+  CSS += '.rr-x{position:fixed;z-index:2147483400;top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 8px);min-height:40px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;background:#0b0f2ae6;color:#e8ecff;border:2px solid #000;box-shadow:inset 2px 2px 0 #ffffff1f,3px 3px 0 #000;font:800 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.08em;cursor:pointer}.rr-x:hover,.rr-x:focus-visible{background:#ffd23f;color:#0b0f2a;outline:none}';
   CSS += '.rr-scr{position:relative;line-height:0}.rr-ov .rr-ch.rr-on{position:absolute;left:3px;right:3px;bottom:3px;width:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;background:linear-gradient(#05060c00,#05060cd9 30%);line-height:1.15}' +
     '.rr-ov .rr-ch.rr-on .rr-b{min-height:0;padding:7px 10px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;background:#0b0f2ae6;border:2px solid #ffd23f;border-radius:4px;font:800 clamp(11px,1.7vw,17px)/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#ffd23f;letter-spacing:.04em;text-transform:uppercase;text-align:left;cursor:pointer}' +
     '.rr-ov .rr-ch.rr-on .rr-b small{font:600 clamp(9px,1.2vw,13px)/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#9fd0ff;letter-spacing:.03em}' +
@@ -118,6 +119,16 @@
     return { ov: ov, cv: cv, g: cv.getContext('2d') };
   }
   function fit(s, n) { s = String(s || '').toUpperCase().replace(/[^A-Z0-9!'\-+.:@&#/ ]+/g, ' ').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '.' : s; }
+  // the way out, on every Rum Bowl screen: out of full screen, then back to where the replay was picked (the launcher), or the launcher itself
+  function exitRR() {
+    try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) { /* none */ }
+    var ref = ''; try { ref = document.referrer && new URL(document.referrer).origin === location.origin ? new URL(document.referrer).pathname : ''; } catch (e) { /* none */ }
+    if (/^\/replay\/?$/.test(ref) && history.length > 1) history.back(); else location.href = '/replay/';
+  }
+  function exitBtn(fn) {
+    css(); var b = document.createElement('button'); b.type = 'button'; b.className = 'rr-x'; b.setAttribute('aria-label', 'Exit Rum Bowl Replay'); b.innerHTML = '<span aria-hidden="true">\u2715</span> EXIT';
+    b.addEventListener('click', function (e) { e.stopPropagation(); (fn || exitRR)(); }); return b;
+  }
   function close(o, then) { o.ov.classList.remove('on'); setTimeout(function () { o.ov.remove(); if (then) then(); }, 260); }
 
   function title(opt) {
@@ -155,7 +166,7 @@
         if (!ch && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); done(true); return; }
         if (ch && /^Arrow(Down|Up|Left|Right)$/.test(e.key)) { var all = [].slice.call(o.ov.querySelectorAll('.rr-b')), i = all.indexOf(document.activeElement), st = opt.onScreen && /Down|Up/.test(e.key) ? 2 : 1; e.preventDefault(); all[(i + (/Down|Right/.test(e.key) ? st : -st) + all.length * 2) % all.length].focus(); }
       };
-      document.addEventListener('keydown', kd);
+      document.addEventListener('keydown', kd); o.ov.appendChild(exitBtn(function () { done(null); }));
       if (!ch) { o.ov.addEventListener('click', function () { done(true); }); setTimeout(function () { done(true); }, opt.hold || 5200); return; }
       // the choices sit under the card: what to watch is the last thing asked before the kickoff
       var box = document.createElement('div'); box.className = 'rr-ch';
@@ -216,7 +227,7 @@
         }
         raf = requestAnimationFrame(draw);
       }
-      raf = requestAnimationFrame(draw); document.addEventListener('keydown', kd); o.ov.addEventListener('click', done);
+      raf = requestAnimationFrame(draw); document.addEventListener('keydown', kd); o.ov.addEventListener('click', done); o.ov.appendChild(exitBtn(function () { live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); exitRR(); }));
     });
   }
   function summary(opt) {
@@ -246,7 +257,7 @@
       var b2 = Object.assign({}, b); if (b.fn) b2.fn = function () { live = false; cancelAnimationFrame(raf); close(o); b.fn(); };
       bt.appendChild(btn(b2));
     });
-    o.ov.appendChild(bt);
+    o.ov.appendChild(bt); o.ov.appendChild(exitBtn());
     var first = bt.querySelector('.rr-b'); if (first) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }, 300);
     return { close: function () { live = false; cancelAnimationFrame(raf); close(o); } };
   }
@@ -266,5 +277,5 @@
     out.sort(function (x, y) { return (y.final ? 1 : 0) - (x.final ? 1 : 0) || x.id - y.id; });
     return out;
   }
-  window.DTFRR = { finals: finals, parade: parade, cast: cast, real: real, title: title, intro: intro, summary: summary, label: label, button: btn, stage: stage, kit: kitOf, hero: GIBBS, W: W, H: H, fit: fit };
+  window.DTFRR = { finals: finals, parade: parade, cast: cast, real: real, title: title, intro: intro, summary: summary, exit: exitRR, exitBtn: exitBtn, label: label, button: btn, stage: stage, kit: kitOf, hero: GIBBS, W: W, H: H, fit: fit };
 })();

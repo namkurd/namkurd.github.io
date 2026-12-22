@@ -1819,7 +1819,8 @@
     if (S.presnap) S.presnap(SNAP);
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? Math.max(S.keyEnd || 0, S.texts.reduce(function (m, x) { return Math.max(m, x.t); }, 0)) : S.end * 0.6;   // when the fantasy score ticks up: the end of the play, never a mid-run call like TRUCKED!
     S.intro = 0;   // straight to the snap (no play-call board)
-    if (S.hud && S.hud.fbq && S.hud.fbq.games && S.hud.fb) { S.intro = 3.2; S.qcard = 1; }   // a new Fantasy Bowl quarter: the break card first (the score after the last one, then the window of games ahead)
+    if (S.hud && S.hud.fbq && S.hud.fbq.games && S.hud.fb) { S.intro = 3.2; S.qcard = 1; }
+    else if (S.hud && S.hud.wh && S.hud.wh.first && S.hud.fb) { S.intro = 2.9; S.whcard = 1; }   // the two-minute warning, and the Witching Hour begins   // a new Fantasy Bowl quarter: the break card first (the score after the last one, then the window of games ahead)
     // getting up: a man who went down on a play that wasn't a score doesn't lie there until it fades: tacklers push themselves up off the pile one after
     // another (the top of the pile first), then the carrier, all before the play ends
     if (S.down && S.down.dur && !S.down.up) S.end = Math.max(S.end, S.down.t + S.down.dur + 0.9);   // a long fall is seen all the way to the turf
@@ -2850,6 +2851,25 @@
     }
     g.globalAlpha = ga;
   }
+  // THE WITCHING HOUR: the two-minute warning of the 2nd or the 4th quarter, when the scoring comes all at once. Night falls on the card: a moon, bats, green fire on the letters
+  function drawWHCard(g, S, t) {
+    var HH = S.hud && S.hud.sc ? 22 : 12, u = t + S.intro, top = HH, bot = H - 11, fb = S.hud.fb, f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
+    var gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, '#12062a'); gr.addColorStop(1, '#2a0d3d'); g.fillStyle = gr; g.fillRect(0, top, W, bot - top);
+    for (var i = 0; i < 40; i++) { g.fillStyle = (Math.floor(u * 3 + i) % 4) ? '#ffffff40' : '#ffffffb0'; g.fillRect((i * 53 + 17) % W, top + (i * 29 + 7) % (bot - top - 40), 1, 1); }
+    var mx = W - 70, my = top + 40; g.fillStyle = '#f4f0c8'; for (var yy = -16; yy <= 16; yy++) { var hw = Math.round(Math.sqrt(256 - yy * yy)); g.fillRect(mx - hw, my + yy, hw * 2, 1); } g.fillStyle = '#12062a'; for (yy = -16; yy <= 16; yy++) { var hw2 = Math.round(Math.sqrt(256 - yy * yy)); g.fillRect(mx - hw2 + 9, my + yy - 3, hw2 * 2, 1); }   // a crescent
+    for (var bt = 0; bt < 5; bt++) { var bx = Math.round(((u * 70 + bt * 97) % (W + 40)) - 20), by = top + 26 + bt * 13 + Math.round(Math.sin(u * 6 + bt) * 4), fl = Math.floor(u * 10 + bt) % 2; g.fillStyle = '#05010c'; g.fillRect(bx - 1, by, 3, 2); g.fillRect(bx - 4, by - (fl ? 1 : -1), 3, 1); g.fillRect(bx + 2, by - (fl ? 1 : -1), 3, 1); }   // bats
+    if (u < 1.2) {
+      var k = Math.min(1, u / .25); text(g, 'TWO-MINUTE', W / 2, top + Math.round(60 - 20 * (1 - k)), 3, '#ffffff', true); text(g, 'WARNING', W / 2, top + 86, 3, '#ffd23f', true);
+      text(g, (S.hud.wh && S.hud.wh.half ? 'BEFORE THE HALF' : 'IN THE GAME') + ' - ' + String(fb.a[0]).toUpperCase() + ' ' + f1(fb.s0[0]) + '  ' + String(fb.b[0]).toUpperCase() + ' ' + f1(fb.s0[1]), W / 2, top + 120, 1, '#c8b6ff', true);
+    } else {
+      var v = u - 1.2, fl2 = Math.sin(v * 30) > .6 ? 1 : 0, col = fl2 ? '#c8ff6a' : '#7dff3a';
+      [[-2, 0], [2, 0], [0, -2], [0, 2]].forEach(function (d) { text(g, 'THE WITCHING', W / 2 + d[0], top + 50 + d[1], 3, '#3b0a5e', true); text(g, 'HOUR', W / 2 + d[0], top + 78 + d[1], 4, '#3b0a5e', true); });
+      text(g, 'THE WITCHING', W / 2, top + 50, 3, col, true); text(g, 'HOUR', W / 2, top + 78, 4, col, true);
+      if (v > .4) text(g, 'THE SCORING COMES ALL AT ONCE', W / 2, top + 122, 1, '#e8dcff', true);
+      if (v > .7) text(g, 'EVERY POINT IN THE LAST TWO MINUTES', W / 2, top + 134, 1, '#9fd0ff', true);
+    }
+    if (u < .15) { g.fillStyle = '#c8ff6a'; g.globalAlpha = 1 - u / .15; g.fillRect(0, top, W, bot - top); g.globalAlpha = 1; }   // lightning on the cut in
+  }
   function drawQCard(g, S, t) {   // the break between Fantasy Bowl quarters: where it stands, then the next window and whose men play in it
     var HH = S.hud && S.hud.sc ? 22 : 12, u = t + S.intro, q = S.hud.fbq, fb = S.hud.fb, QN = ['', '1ST', '2ND', '3RD', '4TH'], top = HH, bot = H - 11;
     var gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, '#0b0f2a'); gr.addColorStop(1, '#1a1240'); g.fillStyle = gr; g.fillRect(0, top, W, bot - top);
@@ -3452,7 +3472,7 @@
   function draw(g, S, t) {
     FID++;
     var HH = S.hud && S.hud.sc ? 22 : 12, F, b, X, Y;
-    if (t < 0) { if (S.qcard) drawQCard(g, S, t); else drawBoard(g, S, t); }
+    if (t < 0) { if (S.qcard) drawQCard(g, S, t); else if (S.whcard) drawWHCard(g, S, t); else drawBoard(g, S, t); }
     else {
     if (!S.fieldImg) S.fieldImg = field(S);
     F = S.fieldImg; b = ballAt(S, t);
@@ -3469,6 +3489,13 @@
       var xa = Math.min(X(bx[0] + BSH), X(bx[1] + BSH)), xb = Math.max(X(bx[0] + BSH), X(bx[1] + BSH)), yy = Y(-0.3), up = Y(1) < yy ? -1 : 1;
       g.fillStyle = '#5b4a3a'; g.fillRect(xa, yy - (up < 0 ? 6 : -1), xb - xa, 2); g.fillStyle = '#3b2f25'; g.fillRect(xa, yy - (up < 0 ? 4 : -3), xb - xa, 1);
     });
+    if (S.hud && S.hud.wh && t >= 0) {   // inside the Witching Hour: night creeps in at the edges, a green flicker on the big moments, the badge by the clock
+      var HHw = S.hud && S.hud.sc ? 22 : 12, pul = .5 + .5 * Math.sin(t * 3.2), ew = 26;
+      for (var vi = 0; vi < ew; vi += 2) { g.fillStyle = 'rgba(40,6,70,' + ((1 - vi / ew) * (.30 + .1 * pul)).toFixed(3) + ')'; g.fillRect(vi, HHw, 2, H - 11 - HHw); g.fillRect(W - vi - 2, HHw, 2, H - 11 - HHw); }
+      if (S.tdT != null && t > S.tdT && t < S.tdT + 0.5 && Math.floor(t * 20) % 3 === 0) { g.fillStyle = 'rgba(160,255,90,.16)'; g.fillRect(0, HHw, W, H - 11 - HHw); }
+      var bw = 92, bx2 = W - bw - 6, by2 = H - 11 - 30; g.fillStyle = '#1a0630e6'; g.fillRect(bx2, by2, bw, 12); g.fillStyle = Math.floor(t * 4) % 2 ? '#7dff3a' : '#b07dff'; g.fillRect(bx2, by2, 2, 12); g.fillRect(bx2 + bw - 2, by2, 2, 12);
+      text(g, 'WITCHING HOUR', bx2 + bw / 2, by2 + 3, 1, Math.floor(t * 4) % 2 ? '#c8ff6a' : '#e8dcff', true, true);
+    }
     if (S.hud && S.hud.fbPoss && t > 0.05 && t < 1.9) {   // the ball changed hands since the last play: whose it is now
       var pa = Math.min(1, t / .2, (1.9 - t) / .3), pw = S.hud.fbPoss.n.length * 12 + 40, py = HH + 70; g.globalAlpha = Math.max(0, pa);
       g.fillStyle = 'rgba(10,14,30,.88)'; g.fillRect(W / 2 - pw / 2, py, pw, 20); g.fillStyle = S.hud.fbPoss.c || '#ffd23f'; g.fillRect(W / 2 - pw / 2, py, 4, 20); g.fillRect(W / 2 + pw / 2 - 4, py, 4, 20);

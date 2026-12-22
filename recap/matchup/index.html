@@ -220,7 +220,15 @@
   html.rrm .pbar .pd { border-radius: 0; height: 8px; box-shadow: 1px 1px 0 #000; } html.rrm .pbar .pd.on { box-shadow: 0 0 0 2px #000, 0 0 10px #ffd23f; }
   html.rrm .ptip { border-radius: 0; background: #0b0f2af2; border: 2px solid #000; box-shadow: inset 2px 2px 0 #ffffff1f, 3px 3px 0 #000; padding: 7px 9px; white-space: normal; }
   html.rrm .ptip canvas { margin: 1px 0; } html.rrm .ptip { max-width: min(480px, 94vw); }
-  html.rrm.idle .ctl, html.rrm.idle .top { opacity: 0; pointer-events: none; } html.rrm.idle { cursor: none; }   /* opened from Rum Bowl Replay: the title card asks instead */
+  html.rrm.idle .ctl, html.rrm.idle .top { opacity: 0; pointer-events: none; } html.rrm.idle { cursor: none; }
+  html.rrm .top #back { display: none; }   /* the way out is the Exit button, always on screen */
+  html.rrm.idle .rr-x { opacity: .45; } .rr-x { transition: opacity .25s; }
+  html.rrgo .rr-x { font-size: 0; gap: 0; min-height: 34px; min-width: 34px; padding: 0; justify-content: center; } html.rrgo .rr-x span { font-size: 16px; }   /* in the game: just the cross, off the scoreboard */
+  /* Rum Bowl Replay is a landscape game: a phone held upright is asked to turn (and the replay waits) */
+  #rot { display: none; }
+  @media (orientation: portrait) and (pointer: coarse) { html.rrm.rrgo #rot { display: flex; position: fixed; inset: 0; z-index: 2147483350; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #05060cf2; color: #e8ecff; text-align: center; font: 800 15px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+    #rot .ph { width: 54px; height: 92px; border: 4px solid #ffd23f; border-radius: 9px; box-shadow: 4px 4px 0 #000; animation: rrturn 1.8s ease-in-out infinite; } #rot small { color: #9fd0ff; font-size: 12px; } }
+  @keyframes rrturn { 0%, 25% { transform: rotate(0deg); } 55%, 100% { transform: rotate(-90deg); } }   /* opened from Rum Bowl Replay: the title card asks instead */
   .modes { display: flex; justify-content: center; gap: 0; }
   .modes button { background: var(--ink); color: var(--cream); border: 2px solid var(--gold); padding: 6px 14px; font-size: 1rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
   .modes button + button { border-left: 0; } .modes button.on { background: var(--gold); color: var(--ink); }
@@ -408,6 +416,12 @@
   if (REEL) document.documentElement.classList.add('reel');
   if (RRM) { document.documentElement.classList.add('rrm'); var rrIdle = 0, rrWake = function () { document.documentElement.classList.remove('idle'); clearTimeout(rrIdle); rrIdle = setTimeout(function () { document.documentElement.classList.add('idle'); }, 2600); }; ['mousemove', 'touchstart', 'keydown'].forEach(function (k) { addEventListener(k, rrWake, { passive: true }); }); rrWake(); }
   if (RRM) Array.prototype.forEach.call(document.querySelectorAll('#back, .cover .hd a'), function (a) { a.href = '/replay/'; a.textContent = '\u2190 Rum Bowl Replay'; });
+  if (RRM) {   // the page's own Exit (the title cards carry theirs) and the turn-your-phone screen
+    var rrX = function () { if (window.DTFRR && DTFRR.exitBtn) { document.body.appendChild(DTFRR.exitBtn()); } else setTimeout(rrX, 200); }; rrX();
+    var rot = document.createElement('div'); rot.id = 'rot'; rot.setAttribute('role', 'alert'); rot.innerHTML = '<div class="ph" aria-hidden="true"></div><div>Turn your phone sideways</div><small>Rum Bowl Replay plays in landscape</small>'; document.body.appendChild(rot);
+    var rotQ = matchMedia('(orientation: portrait) and (pointer: coarse)'), rotHeld = false, rotChk = function () { if (!started) return; if (rotQ.matches && !paused) { rotHeld = true; toggle(); } else if (!rotQ.matches && rotHeld) { rotHeld = false; if (paused) toggle(); } };
+    try { rotQ.addEventListener('change', rotChk); } catch (e) { rotQ.addListener(rotChk); } window.__rotChk = rotChk;
+  }
   function tell(o) { if (INREC && window.parent !== window) { o.dtfMatchup = o.dtfMatchup || 1; try { window.parent.postMessage(o, location.origin); } catch (e) { /* not embedded */ } } }
   var WKL = '', league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = /^(all|fb|fbq|fb3|fba|q3|quick)$/.test(q('mode') || '') ? q('mode') : 'big';
   var TL = null, CL = {}, NM = {}, users = {}, rosters = {};
@@ -522,7 +536,30 @@
     if (window.DTFRetro && DTFRetro.fbTeam) DTFRetro.fbTeam(code, { colors: e.colors, pal: e.pal, decal: e.decal, logo: e.field ? '/' + e.field : t.av || '', ini: ini });
     return { code: code, col: e.colors[0], ab: fbAbbr(t) };
   }
-  function fbQuarter(game) {
+  // the quarters follow the matchup, not the calendar: the windows of real games that have plays in the cut, in order, with the busiest split until there are four
+  // (no empty Thursday quarter; the 1 PM games can be the 1st and the 2nd). Without a plan (the weekly recap) a quarter is simply its window.
+  var FBQ = { on: 0, segs: [] }, clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  function fbPlan(list) {   // list: [{ w, sec }] of the plays in the cut
+    var byW = {}; list.forEach(function (x) { (byW[x.w] = byW[x.w] || []).push(x.sec); });
+    var segs = Object.keys(byW).map(Number).sort(function (a, b) { return a - b; }).map(function (w) { return { w: w, secs: byW[w].sort(function (a, b) { return a - b; }) }; });
+    while (segs.length && segs.length < 4) {
+      var bi = -1; segs.forEach(function (sg, i) { if (sg.secs.length >= 2 && (bi < 0 || sg.secs.length > segs[bi].secs.length)) bi = i; }); if (bi < 0) break;
+      var sg = segs[bi], h = Math.ceil(sg.secs.length / 2); segs.splice(bi, 1, { w: sg.w, secs: sg.secs.slice(0, h) }, { w: sg.w, secs: sg.secs.slice(h) });
+    }
+    segs.forEach(function (sg, i) { sg.q = i + 1; sg.lo = sg.secs[0]; sg.hi = sg.secs[sg.secs.length - 1]; var same = segs.filter(function (x) { return x.w === sg.w; }); sg.parts = same.length; sg.part = same.indexOf(sg); });
+    FBQ = { on: segs.length ? 1 : 0, segs: segs };
+  }
+  function fbQuarter(game, sec) {
+    var w = fbWin(game); if (!FBQ.on) return w;
+    var L = FBQ.segs.filter(function (sg) { return sg.w === w; });
+    if (!L.length) { var lo = FBQ.segs.filter(function (sg) { return sg.w < w; }); return (lo.length ? lo[lo.length - 1] : FBQ.segs[0]).q; }   // a window with no plays: the quarter nearest it
+    if (sec == null) return L[0].q; var q = L[0].q; L.forEach(function (sg) { if (sec >= sg.lo) q = sg.q; }); return q;
+  }
+  function fbInQ(game, q) {   // is this game being played in that quarter (a split window's games are in both of its quarters)
+    if (!FBQ.on) return fbWin(game) === q; var sg = FBQ.segs[q - 1]; if (!sg) return false; var w = fbWin(game);
+    return sg.w === w || !FBQ.segs.some(function (x) { return x.w === w; }) && fbQuarter(game) === q;
+  }
+  function fbWin(game) {   // the window of real games: 1 Thursday and the early games, 2 the 1 PM games, 3 the 4 PM games, 4 the night games
     var g = TL && TL.g && TL.g[game]; if (!g || !TL.t0) return 2;
     var o = {}; try { new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(TL.t0 + g.ko * 1000)).forEach(function (x) { o[x.type] = x.value; }); } catch (e) { return 2; }
     var h = +o.hour % 24; if (o.weekday === 'Sun') return h < 12 ? 1 : h < 15 ? 2 : h < 19 ? 3 : 4;
@@ -531,13 +568,17 @@
   var fbIntroQ = 0;   // the quarter the opening already announced: its first play does not announce it again
   function fbIntroGames(q) {   // the real games that make up a quarter: those with either manager's starters first, with their men
     var men = function (T, gm) { return (T.st || []).filter(function (sid) { return gameOf(sid).game === gm; }).map(function (sid) { return isDef(sid) ? sid + ' D' : fbShort0(sid).replace(/\s+(JR\.?|SR\.?|II|III|IV)$/, ''); }); };
-    var L = Object.keys((TL && TL.g) || {}).filter(function (gm) { return fbQuarter(gm) === q; }).map(function (gm) { return { g: gm.replace('@', ' @ '), a: men(A, gm), b: men(B, gm), ko: TL.g[gm].ko || 0 }; })
+    var L = Object.keys((TL && TL.g) || {}).filter(function (gm) { return fbInQ(gm, q); }).map(function (gm) { return { g: gm.replace('@', ' @ '), a: men(A, gm), b: men(B, gm), ko: TL.g[gm].ko || 0 }; })
       .sort(function (x, y) { return (y.a.length + y.b.length > 0) - (x.a.length + x.b.length > 0) || x.ko - y.ko; });
     var withMen = L.filter(function (x) { return x.a.length || x.b.length; }), shown = (withMen.length ? withMen : L).slice(0, 6);
     return { n: ['', '1ST', '2ND', '3RD', '4TH'][q] || '1ST', name: fbWindow(q), games: shown, more: L.length - shown.length };
   }
-  function fbWindow(q) {   // what a quarter of the Fantasy Bowl is in real life: the window of games it covers
-    var days = {}; Object.keys((TL && TL.g) || {}).forEach(function (gm) { if (fbQuarter(gm) !== q) return; var o = {}; try { new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).formatToParts(new Date(TL.t0 + TL.g[gm].ko * 1000)).forEach(function (x) { o[x.type] = x.value; }); } catch (e) { /* none */ } if (o.weekday) days[o.weekday] = 1; });
+  function fbWindow(q) {   // what a quarter of the Fantasy Bowl is in real life: the window of games it covers (a split window says which half)
+    var sg = FBQ.on && FBQ.segs[q - 1]; if (!sg) return fbWinName(q);
+    return fbWinName(sg.w) + (sg.parts > 1 ? ' - ' + (sg.parts === 2 ? ['EARLY', 'LATE'] : sg.parts === 3 ? ['EARLY', 'MIDDLE', 'LATE'] : ['FIRST', 'SECOND', 'THIRD', 'LAST'])[sg.part] : '');
+  }
+  function fbWinName(q) {
+    var days = {}; Object.keys((TL && TL.g) || {}).forEach(function (gm) { if (fbWin(gm) !== q) return; var o = {}; try { new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).formatToParts(new Date(TL.t0 + TL.g[gm].ko * 1000)).forEach(function (x) { o[x.type] = x.value; }); } catch (e) { /* none */ } if (o.weekday) days[o.weekday] = 1; });
     if (q === 2) return 'THE 1 PM WINDOW'; if (q === 3) return 'THE 4 PM WINDOW';
     if (q === 4) return days.Mon && days.Sun ? 'SUNDAY + MONDAY NIGHT' : days.Mon ? 'MONDAY NIGHT' : days.Tue ? 'MONDAY + TUESDAY' : 'SUNDAY NIGHT';
     return days.Thu && (days.Sun || days.Sat || days.Fri) ? 'THURSDAY + EARLY GAMES' : days.Thu ? 'THURSDAY NIGHT' : days.Sat ? 'SATURDAY' : 'THE EARLY GAMES';
@@ -545,17 +586,64 @@
   function fbViewer() { var r = meRoster(); return r && B && +r === +B.rid ? 'B' : 'A'; }   // whose side the watcher is on (the hub's "me"), else the home side
   function fbMates(m) {   // the other manager's receivers and backs on this quarter's field who really play for the team with the ball (they share its quarterback)
     var oT = m.fb.off === 'A' ? B : A, on = {}; m.plays.forEach(function (q) { on[q.sid] = 1; });
-    return (oT.st || []).filter(function (sid) { var g = gameOf(sid); return !on[sid] && !isDef(sid) && g.game && g.team === m.fb.nfl && fbQuarter(g.game) === m.fb.q && /^(WR|TE|RB)$/.test((NM[sid] || [])[1] || ''); });
+    return (oT.st || []).filter(function (sid) { var g = gameOf(sid); return !on[sid] && !isDef(sid) && g.game && g.team === m.fb.nfl && fbInQ(g.game, m.fb.q) && /^(WR|TE|RB)$/.test((NM[sid] || [])[1] || ''); });
   }
   function fbMixed(m) { var sides = {}; m.plays.forEach(function (q) { if (!isDef(q.sid)) sides[q.side] = 1; }); return !!(m.fb.shared || sides.A && sides.B || fbMates(m).length); }   // both managers have men in this huddle
   function fbOwner(sid) { return sid && A && A.ids && A.ids[sid] ? 'A' : sid && B && B.ids && B.ids[sid] ? 'B' : null; }
+  // the game clock: each quarter's plays run down from 15:00 in step with when they really happened in its window. In the 2nd and the 4th, the plays bunched
+  // at the end of the window are the two-minute drill: THE WITCHING HOUR, when the scoring comes in a rush; they share the last two minutes
+  function fbClock(byQ) {
+    var mmss = function (s) { s = Math.max(1, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); };
+    Object.keys(byQ).forEach(function (qk) {
+      var q = +qk, L = byQ[qk], n = L.length, lo = L[0].sec, hi = L[n - 1].sec, span = Math.max(1, hi - lo), wN = 0;
+      if ((q === 2 || q === 4) && n >= 2) { L.forEach(function (m) { if ((m.sec - lo) / span >= 0.7) wN++; }); wN = clamp(wN, 1, Math.max(1, Math.min(n - 1, Math.ceil(n * 0.6)))); }
+      var nP = n - wN, last = 901;
+      L.forEach(function (m, i) {
+        var s;
+        if (i < nP) { var f = nP > 1 ? (m.sec - lo) / Math.max(1, (L[nP - 1].sec - lo)) : 0.5; s = 900 - (0.06 + 0.88 * f) * 770 - (m.sec * 7 % 41); s = Math.min(s, last - 25); s = Math.max(s, 130 + (nP - 1 - i) * 10); }
+        else { var j = i - nP; s = 118 - (j + 0.5) / wN * 112; m.fb.wh = 1; if (!j) m.fb.whFirst = 1; }
+        last = s; m.fb.c = mmss(s); m.fb.cs = s;
+      });
+    });
+  }
+  // the field: a manager's run of plays is a drive. One that ends in a touchdown is worked back from the real score (a 9-yard touchdown starts at their 9, the
+  // play before it from where that one gained its yards...), so the ball really goes down the field to the end zone; one that doesn't is carried forward
+  // from where it started. The downs follow the yards: chains moved on a first down, 3rd and long when the drive stalls.
+  function fbDrives(out) {
+    var TOx = /interception|fumble|sack|safety|pick|blocked/i, ydsOf = function (m) { var p = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0], k = /(-?\d+) yd/.exec(p.label || ''); return { p: p, y: k ? +k[1] : null, td: /\bTD\b|touchdown/i.test(p.label || '') }; };
+    var drives = [], cur = null;
+    out.forEach(function (x) {
+      var m = x.m, r = ydsOf(m), def = isDef(r.p.sid) || TOx.test(r.p.label || '') || r.y == null;
+      if (def) { cur = null; return; }
+      if (!cur || cur.off !== m.fb.off || cur.half !== (m.fb.q > 2) || cur.done) { cur = { off: m.fb.off, half: m.fb.q > 2, list: [] }; drives.push(cur); }
+      cur.list.push({ m: m, y: r.y, td: r.td }); if (r.td) cur.done = 1;
+    });
+    drives.forEach(function (d) {
+      var L = d.list, st = new Array(L.length), i;
+      if (L[L.length - 1].td) {   // worked back from the end zone
+        st[L.length - 1] = clamp(L[L.length - 1].y, 1, 99);
+        for (i = L.length - 2; i >= 0; i--) { var b = st[i + 1] + L[i].y; if (b > 95 || b < 1) break; st[i] = b; }
+        for (i = i; i >= 0; i--) { var rl = realOf(L[i].m.plays[0], L[i].m.game); st[i] = clamp(rl && rl.ydl || 75 - (i * 7) % 20, Math.max(2, L[i].y + 1), 95); }   // the start of the drive, before the run of plays the score can be traced back through
+      } else {   // carried forward
+        var r0 = realOf(L[0].m.plays[0], L[0].m.game); st[0] = clamp(r0 && r0.ydl || 72, 2, 95);
+        for (i = 1; i < L.length; i++) { var a = st[i - 1] - L[i - 1].y; st[i] = a >= 2 && a <= 98 ? a : clamp((realOf(L[i].m.plays[0], L[i].m.game) || {}).ydl || 70, 2, 95); }
+      }
+      var dn = 1, tg = Math.min(10, st[0]);
+      L.forEach(function (z, j) {
+        if (j) { var g = L[j - 1].y, moved = st[j - 1] - st[j]; if (moved !== g) { dn = 1; tg = Math.min(10, st[j]); } else if (g >= tg) { dn = 1; tg = Math.min(10, st[j]); } else { dn = Math.min(4, dn + 1); tg = Math.max(1, tg - g); if (dn === 4 && tg > 5) { dn = 3; } } }
+        if (tg > st[j]) tg = st[j];
+        z.m.fb.drv = { ydl: st[j], dn: dn, tg: tg }; z.m.fb.dpos = j; z.m.fb.dlen = L.length;
+      });
+    });
+  }
   function fbArrange() {   // orders the cut into four quarters and gives each play its clock and possession
     var mainOf = function (m) { return m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0]; };
     var TO = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i, other = function (sd) { return sd === 'A' ? 'B' : 'A'; };
+    fbPlan(seq.map(function (x) { return { w: fbWin(x.m.game), sec: x.m.sec }; }));
     seq.forEach(function (x) {
       var m = x.m, p = mainOf(m), own = { A: 0, B: 0 }; m.plays.forEach(function (q) { if (own[q.side] != null) own[q.side] += q.pts; });
       var sc1 = m.score || { A: 0, B: 0 };
-      m.fb = { q: fbQuarter(m.game), off: isDef(p.sid) && TO.test(p.label) ? other(p.side) : p.side, s1: [sc1.A, sc1.B], s0: [sc1.A - own.A, sc1.B - own.B], nfl: gameOf(p.sid).team };
+      m.fb = { q: fbQuarter(m.game, m.sec), off: isDef(p.sid) && TO.test(p.label) ? other(p.side) : p.side, s1: [sc1.A, sc1.B], s0: [sc1.A - own.A, sc1.B - own.B], nfl: gameOf(p.sid).team };
       var offS = {}; m.plays.forEach(function (q) { if (!isDef(q.sid)) offS[q.side] = 1; });
       if (offS.A && offS.B) { m.fb.off = fbViewer(); m.fb.shared = 1; }   // one real snap scored for both managers (his quarterback, their receiver): it is played in the watcher's colours, the points split as they fell
     });
@@ -563,7 +651,7 @@
     fbComposite();
     var out = seq; out.forEach(function (x, i) { x.m.fb.pq = i ? out[i - 1].m.fb.q : 0; x.m.fb.poff = i ? out[i - 1].m.fb.off : null; });   // the quarter before: when it changes, the men whose games are over go off and the next window's come on
     var byQ = {}; out.forEach(function (x) { (byQ[x.m.fb.q] = byQ[x.m.fb.q] || []).push(x.m); });
-    Object.keys(byQ).forEach(function (q) { var L = byQ[q]; L.forEach(function (m, i) { var s = Math.round(900 * (1 - (i + 1) / (L.length + 1))); m.fb.c = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }); });
+    fbClock(byQ); fbDrives(out);
     fbQbSubs().forEach(function (c) {   // his QB goes down on his last snap in the cut, and the backup runs on (before the backup's first play)
       var first = (TL.ev || []).filter(function (e) { return c.inn.indexOf(e[1]) >= 0; }).map(function (e) { return e[0]; }).sort(function (a, b) { return a - b; })[0], pick = null;
       out.forEach(function (x) { var m = x.m; if (m.fb.off !== c.side || (first != null && m.sec >= first)) return; if (m.plays.some(function (p) { return p.sid !== c.out && (NM[p.sid] || [])[1] === 'QB'; })) return;   // (not a snap his other quarterback took)
@@ -587,7 +675,7 @@
     var subs = fbQbSubs();   // a backup who came in under the league's QB rule throws for him too
     ['A', 'B'].forEach(function (sd) { ((sd === 'A' ? A : B).st || []).concat([].concat.apply([], subs.filter(function (c) { return c.side === sd; }).map(function (c) { return c.inn; }))).forEach(function (sid) { if ((NM[sid] || [])[1] !== 'QB' && !subs.some(function (c) { return c.inn.indexOf(sid) >= 0; })) return;
       var ev = (TL.ev || []).filter(function (e) { return e[1] === sid && PASS.test(e[3] || ''); });
-      QB[sid] = { side: sd, sid: sid, yd: ev.reduce(function (a, e) { return a + +PASS.exec(e[3])[1]; }, 0), td: ev.filter(function (e) { return PASS.exec(e[3])[2]; }).length, ev: ev, used: 0, team: gameOf(sid).team, q: gameOf(sid).game ? fbQuarter(gameOf(sid).game) : 0 }; }); });
+      QB[sid] = { side: sd, sid: sid, yd: ev.reduce(function (a, e) { return a + +PASS.exec(e[3])[1]; }, 0), td: ev.filter(function (e) { return PASS.exec(e[3])[2]; }).length, ev: ev, used: 0, team: gameOf(sid).team, game: gameOf(sid).game }; }); });
     subs.forEach(function (c) { var t1 = (TL.ev || []).filter(function (e) { return c.inn.indexOf(e[1]) >= 0; }).map(function (e) { return e[0]; }).sort(function (a, b) { return a - b; })[0]; if (t1 == null) return;
       c.inn.forEach(function (id) { if (QB[id]) QB[id].from = t1; }); if (QB[c.out]) QB[c.out].until = t1; });   // the backup throws only once he is in; the starter only before he went down
     var paidBy = function (q, sec) { return q.ev.reduce(function (a, e) { return e[0] <= sec ? a + e[2] : a; }, 0); };   // his real passing points so far, at a moment
@@ -596,8 +684,8 @@
       var m = x.m, p = main(m), k = CATCH.exec(p.label || ''); if (!k || m.fb.off !== p.side) return;
       var n = +k[1], td = !!k[2], tm = gameOf(p.sid).team;
       if (m.plays.some(function (q) { return QB[q.sid]; })) return;   // his own quarterback really threw it: it is already real
-      var best = Object.keys(QB).map(function (id) { return QB[id]; }).filter(function (q) { return q.side === p.side && q.team !== tm && q.q === m.fb.q && q.yd >= n && (!td || q.td > 0) && !(q.from != null && m.sec < q.from) && !(q.until != null && m.sec >= q.until); })
-        .sort(function (a, b) { return (b.q === m.fb.q) - (a.q === m.fb.q) || b.yd - a.yd; })[0];
+      var best = Object.keys(QB).map(function (id) { return QB[id]; }).filter(function (q) { return q.side === p.side && q.team !== tm && !!q.game && fbInQ(q.game, m.fb.q) && q.yd >= n && (!td || q.td > 0) && !(q.from != null && m.sec < q.from) && !(q.until != null && m.sec >= q.until); })
+        .sort(function (a, b) { return b.yd - a.yd; })[0];
       if (!best) return;
       best.yd -= n; if (td) best.td--; var pts = Math.round((n * r + (td ? tv : 0)) * 100) / 100; best.used += pts;
       m.fb.comp = { qb: best.sid, pts: pts, yd: n, td: td };
@@ -623,9 +711,9 @@
     var side = function (T) {
       var on = [], out = [];
       (T.st || []).forEach(function (sid) {
-        var g = gameOf(sid).game; if (!g) return; var q = fbQuarter(g), p1 = at(sid, m.sec);
-        if (q === m.fb.q) on.push({ n: fbShort(sid), p0: p1 - (mine[sid] || 0), p1: p1, hot: !!mine[sid] });
-        else if (m.fb.pq && q === m.fb.pq && m.fb.pq !== m.fb.q) out.push({ n: fbShort(sid), p0: p1, p1: p1 });
+        var g = gameOf(sid).game; if (!g) return; var p1 = at(sid, m.sec);
+        if (fbInQ(g, m.fb.q)) on.push({ n: fbShort(sid), p0: p1 - (mine[sid] || 0), p1: p1, hot: !!mine[sid] });
+        else if (m.fb.pq && fbInQ(g, m.fb.pq) && m.fb.pq !== m.fb.q) out.push({ n: fbShort(sid), p0: p1, p1: p1 });
       });
       return { on: on, out: out };
     };
@@ -637,16 +725,18 @@
       var ta = fbTeam('A'), tb = fbTeam('B'), o = m.fb.off === 'A' ? ta : tb, d = m.fb.off === 'A' ? tb : ta;
       hud.fk = { o: o.code, d: d.code }; hud.fkDef = ((m.fb.off === 'A' ? B : A).st || []).filter(isDef)[0] || ''; hud.fkn = { o: o.ab, d: d.ab }; hud.fkh = ta.code; hud.fkhn = ta.ab;   // the left-hand team is at home: his field
       hud.fb = { a: [ta.ab, ta.col], b: [tb.ab, tb.col], s0: m.fb.s0, s1: m.fb.s1, q: 'Q' + m.fb.q, c: m.fb.c || '', poss: o.ab }; hud.otf = fbOnField(m);
+      if (m.fb.drv && hud.real && !/^D:/.test(hud.real.k || '') && !isDef((m.plays[0] || {}).sid)) hud.real = Object.assign({}, hud.real, m.fb.drv);   // the drive's spot and down, not the real play's (a touchdown's spot is its own)
+      if (m.fb.wh) hud.wh = { first: !!m.fb.whFirst, q: m.fb.q, half: m.fb.q === 2 };   // the two-minute drill: the Witching Hour
       var used = {}; [hud.ids && hud.ids.main, hud.ids && hud.ids.mate, hud.real && hud.real.qb, hud.real && hud.real.rc && hud.real.rc[0]].forEach(function (x) { if (x) used[x] = 1; });
       var who2 = fbWho; if (m.fb.inj) hud.inj = m.fb.inj; if (m.fb.q !== m.fb.pq && !(!m.fb.pq && fbIntroQ === m.fb.q)) { var gq = fbIntroGames(m.fb.q); hud.fbq = { q: m.fb.q, name: fbWindow(m.fb.q), pq: m.fb.pq, games: m.fb.pq ? gq.games : null }; }
       else if (m.fb.poff && m.fb.poff !== m.fb.off) hud.fbPoss = { n: String(o.ab || '').toUpperCase().slice(0, 10), c: o.col };   // the ball changed hands   // the first play of a quarter says so
       var pm = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
       if (pm) hud.mood = { happy: (pm.pts >= 0 ? pm.side : pm.side === 'A' ? 'B' : 'A').toLowerCase(), big: /TD|touchdown|interception|fumble|safety|sack/i.test(pm.label || '') || Math.abs(pm.pts) >= 4 };   // which bench cheers, and whether the other one hangs its head
       var sideOf = function (T, tt) { var st = {}, ir = ((rosters[T.rid] || {}).reserve || []); (T.st || []).forEach(function (x) { st[x] = 1; }); return { code: tt.code,
-        bench: (T.st || []).filter(function (x) { var g = gameOf(x).game; return !isDef(x) && !(g && fbQuarter(g) === m.fb.q); }).concat((T.pl || []).filter(function (x) { return !st[x] && ir.indexOf(x) < 0 && !isDef(x); })).map(who2),   // his starters not on in this window, then his real bench
+        bench: (T.st || []).filter(function (x) { var g = gameOf(x).game; return !isDef(x) && !(g && fbInQ(g, m.fb.q)); }).concat((T.pl || []).filter(function (x) { return !st[x] && ir.indexOf(x) < 0 && !isDef(x); })).map(who2),   // his starters not on in this window, then his real bench
         ir: ir.filter(function (x) { return !st[x] && !isDef(x); }).map(who2), hurt: fbQbSubs().filter(function (c) { var t1 = (TL.ev || []).filter(function (e) { return c.inn.indexOf(e[1]) >= 0; }).map(function (e) { return e[0]; }).sort(function (a, b) { return a - b; })[0]; return (c.side === 'A' ? A : B) === T && t1 != null && m.sec >= t1 && !(m.fb.inj); }).map(function (c) { return who2(c.out); }) }; };
       hud.side = { a: sideOf(A, ta), b: sideOf(B, tb) };   // the benches and the injured reserve, on the sideline
-      var offT2 = m.fb.off === 'A' ? A : B; hud.fill = (offT2.st || []).filter(function (sid) { var g = gameOf(sid).game; return !used[sid] && !isDef(sid) && g && fbQuarter(g) === m.fb.q && /^(WR|TE|RB)$/.test((NM[sid] || [])[1] || ''); })
+      var offT2 = m.fb.off === 'A' ? A : B; hud.fill = (offT2.st || []).filter(function (sid) { var g = gameOf(sid).game; return !used[sid] && !isDef(sid) && g && fbInQ(g, m.fb.q) && /^(WR|TE|RB)$/.test((NM[sid] || [])[1] || ''); })
         .map(function (sid) { var n = nameOf(sid); return { no: PXN[sid], skin: PXS[sid], ht: (PXB[sid] || [])[0], wt: (PXB[sid] || [])[1], name: n, look: LK[String(n).toLowerCase()], rt: RAT[sid], tm: (TL.tm || {})[sid], pos: String((NM[sid] || [])[1]).toLowerCase(), own: true }; });   // his other starters on the field this quarter fill the open skill spots
       if (pm && !isDef(pm.sid)) {   // the other manager's receivers and backs who really play with the passer's team are out there too (ahead of his own men from other games), red when they are the watcher's opponent's
         var mates = fbMates(m).filter(function (sid) { return !used[sid]; }).map(function (sid) { var w = fbWho(sid); w.opp = (m.fb.off === 'A' ? 'B' : 'A') !== fbViewer(); return w; });
@@ -1090,7 +1180,7 @@
       var fa = m.a.custom_points != null ? m.a.custom_points : m.a.points, fb = m.b.custom_points != null ? m.b.custom_points : m.b.points;
       var me = meRoster(); return { m: m, fa: fa, fb: fb, gap: Math.abs(fa - fb), mine: !!me && (m.a.roster_id === me || m.b.roster_id === me) };
     }).sort(function (x, y) { return x.mine ? -1 : y.mine ? 1 : x.gap - y.gap; });   // yours first, then the closest finishes
-    seq = []; mainN = 0; window.__reelGames = games;
+    seq = []; mainN = 0; window.__reelGames = games; FBQ = { on: 0, segs: [] };   // (the weekly recap's scenes: a quarter is its window)
     var push = function (g, gi, ta, tb, own, e, k) {
       var gm = gameOf(e[1]), c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
       var play = { sid: e[1], side: own[e[1]], pts: e[2], label: e[3] || '', clips: clips, film: film(c), cum: weekTotal(e[1]), tot: true, sec: e[0], clk: clockAt(gm.game, e[0]), reel: true };
@@ -1471,6 +1561,7 @@
     mode = keep; build(); DTFRetro._boothReset(); return { n: window.__voCollect.length, ids: matchups.map(function (m) { return m.id; }), week: week };
   };
   function begin() {
+    if (RRM) { document.documentElement.classList.add('rrgo'); setTimeout(function () { if (window.__rotChk) window.__rotChk(); }, 400); }
     $('cover').hidden = true; $('end').hidden = true; started = true; ended = false; paused = false; ppIcon(); musicStart(); pbarBuild(); go(0); }
   var muted = false;
   function pxOn() { return RRM && window.DTFRetro && DTFRetro.pxLab; }
@@ -1525,7 +1616,7 @@
     go(best);
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowRight' && started) go(idx + 1); else if (e.key === 'ArrowLeft' && started) go(Math.max(0, idx - 1)); else if (e.key === 'Escape') $('sheet').hidden = true;
+    if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowRight' && started) go(idx + 1); else if (e.key === 'ArrowLeft' && started) go(Math.max(0, idx - 1)); else if (e.key === 'Escape') { if (RRM && !document.querySelector('.rr-ov') && window.DTFRR && DTFRR.exit && $('sheet').hidden) DTFRR.exit(); $('sheet').hidden = true; }
   });
   window.addEventListener('message', function (e) {   // the weekly recap drives pause, mute and skipping
     if (e.origin !== location.origin || !e.data || !e.data.dtfMatchup) return; var c = e.data.dtfMatchup;
