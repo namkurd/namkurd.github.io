@@ -481,6 +481,11 @@
      "from": 35,
      "to": 66,
      "clip": {
+      "id": "oAmUmQYdxDM",
+      "s": 0,
+      "e": 14
+     },
+     "alt": {
       "id": "eNxjRyn-VLc",
       "s": 639,
       "e": 651.5
@@ -502,7 +507,7 @@
       "op": 13
      },
      "replay": "/SleeperLiveRumbles/rumbles.html?wp=3.8.12&t=243589",
-     "href": "https://www.youtube.com/watch?v=eNxjRyn-VLc&t=639s"
+     "href": "https://www.youtube.com/watch?v=oAmUmQYdxDM&t=0s"
     },
     {
      "rank": 14,
@@ -2195,5 +2200,5 @@
   "violations": [],
   "blocked": []
  },
- "generatedAt": "2026-12-16T06:43:31Z"
+ "generatedAt": "2026-12-22T01:40:35Z"
 }
