@@ -1,16 +1,19 @@
-/* Rumble Replay chrome: the arcade title card before a replay, the summary screen after it, and pixel-font labels for buttons.
+/* Rum Bowl Replay chrome: the arcade title card before a replay, the summary screen after it, and pixel-font labels for buttons.
  * One module for the launcher (/replay/), the matchup reel and the game viewer, so all three open and close the same way.
  * Needs recap/matchup/retro.js (DTFRetro: the bitmap font, the player sprites and the helmets).
- *   DTFRR.title({ kicker, a: {name, col, team}, b: {...}, line, hero }) -> Promise (resolves on a tap, a key, or after a few seconds)
+ *   DTFRR.title({ kicker, a: {name, col, team}, b: {...}, line, hero, choices: [{label, sub, value}] }) -> Promise of the chosen value
+ *     (with no choices it resolves on a tap, a key, or after a few seconds; Escape resolves null)
+ *   DTFRR.parade(g, t, cast)  ball carriers running the field, each with his own move (juke, spin, stiff-arm, hurdle, dive)
  *   DTFRR.summary({ head, rows: [{name, score, col, win}], lines: [...], hero, buttons: [{label, href} | {label, fn}] })
  *   DTFRR.label(text, k, col) -> a canvas with the text in the game's own pixel font
- *   DTFRR.hero  the mascot: Jahmyr Gibbs (DET 26) unless a page passes its own player */
+ *   DTFRR.hero  the mascot: Jahmyr Gibbs (DET 26), first in the parade unless a page passes its own player */
 (function () {
   if (window.DTFRR) return;
   var W = 264, H = 149, GIBBS = { team: 'DET', no: 26, skin: 1, ht: 69, wt: 202, pos: 'rb', name: 'Jahmyr Gibbs' };
   var CSS = '.rr-ov{position:fixed;inset:0;z-index:2147483300;background:#05060c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px;box-sizing:border-box;opacity:0;transition:opacity .25s}' +
-    '.rr-ov.on{opacity:1}.rr-ov canvas.rr-cv{image-rendering:pixelated;image-rendering:crisp-edges;width:min(96vw,calc((100dvh - 96px) * 16 / 9));height:auto;border:3px solid #ffd23f;box-shadow:0 0 0 3px #b3261e,0 18px 50px #000;cursor:pointer}' +
+    '.rr-ov.on{opacity:1}.rr-ov canvas.rr-cv{image-rendering:pixelated;image-rendering:crisp-edges;width:min(96vw,calc((100dvh - var(--rr-room,96px)) * 16 / 9));height:auto;border:3px solid #ffd23f;box-shadow:0 0 0 3px #b3261e,0 18px 50px #000;cursor:pointer}' +
     '.rr-bt{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}' +
+    '.rr-ch{display:flex;flex-direction:column;gap:8px;width:min(96vw,520px)}.rr-ch .rr-b{justify-content:space-between;gap:12px;width:100%}.rr-ch .rr-b.sk{border-color:#ffffff44;min-height:36px}' +
     '.rr-b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;background:#11152b;border:3px solid #ffd23f;box-shadow:inset -3px -3px 0 #0006,0 0 0 2px #000;color:#fff;cursor:pointer;text-decoration:none}' +
     '.rr-b:hover,.rr-b:focus-visible{background:#1d2450;outline:none}.rr-b canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;max-width:100%;height:auto;min-width:0}.rr-b{min-width:0;max-width:100%;box-sizing:border-box}';
   function css() { if (document.getElementById('rr-css')) return; var st = document.createElement('style'); st.id = 'rr-css'; st.textContent = CSS; document.head.appendChild(st); }
@@ -37,6 +40,27 @@
     g.fillStyle = '#ffffffaa'; for (var y2 = 0; y2 < 3; y2++) for (var x2 = 0; x2 < W; x2 += 32) g.fillRect(((x2 - t * 40) % W + W) % W, 118 + y2 * 11, 1, 6);
     g.fillStyle = '#00000022'; for (var sl = 1; sl < H; sl += 2) g.fillRect(0, sl, W, 1);
   }
+  // the parade: anonymous ball carriers in a few teams' kits (the mascot leads), each running his own lane and putting a move on
+  // somewhere along it: a juke, a spin, a stiff-arm, a hurdle, a dive for the pylon. A page can pass its own cast.
+  var MOVES = ['juke', 'spin', 'stiff', 'leap', 'juke', 'dive'], CAST = null;
+  function cast(hero) {
+    var r = R(), base = [hero || GIBBS, { team: 'KC', no: 1, skin: 2 }, { team: 'PHI', no: 2, skin: 0 }, { team: 'SF', no: 3, skin: 3 }, { team: 'BAL', no: 4, skin: 1 }];
+    return base.map(function (h, i) {
+      return { kit: kitOf(h), lane: [146, 139, 143, 148, 141][i], v: [.16, .13, .19, .15, .21][i], off: [0, .37, .71, .19, .55][i], dir: i % 2 ? -1 : 1, move: i ? MOVES[(i - 1) % MOVES.length] : 'stiff', at: [.45, .3, .55, .4, .62][i] };
+    });
+  }
+  function parade(g, t, cs) {
+    var r = R(); cs = cs || CAST || (CAST = cast()); var span = W + 60, list = [];
+    cs.forEach(function (c) {
+      var u = ((t * c.v + c.off) % 1 + 1) % 1, x = -30 + u * span, pose = 'run', ph = (t * 1.7 + c.off * 5) % 1, y = c.lane, lift = 0;
+      if (c.dir < 0) x = W - x + 0;
+      if (c.move === 'dive') { if (u > .8) { pose = 'dive'; ph = Math.min(1, (u - .8) / .12); } }
+      else if (u > c.at && u < c.at + .12) { pose = c.move; ph = (u - c.at) / .12; if (c.move === 'leap') lift = Math.round(Math.sin(ph * Math.PI) * 7); }
+      list.push([y, x, c, pose, ph, lift]);
+    });
+    list.sort(function (a, b) { return a[0] - b[0]; });
+    list.forEach(function (o) { r._player(g, Math.round(o[1]), o[0], o[2].kit, o[2].dir, o[3], t, false, o[5], o[4], true); });
+  }
   function overlay() {
     css(); var ov = document.createElement('div'); ov.className = 'rr-ov'; ov.setAttribute('role', 'dialog');
     var cv = document.createElement('canvas'); cv.className = 'rr-cv'; cv.width = W; cv.height = H; ov.appendChild(cv);
@@ -48,13 +72,13 @@
 
   function title(opt) {
     opt = opt || {}; var r = R(); if (!r || !r.text) return Promise.resolve();
-    var o = overlay(), g = o.g, kit = kitOf(opt.hero), t0 = performance.now(), live = true, raf = 0;
-    o.ov.setAttribute('aria-label', 'Rumble Replay: ' + [opt.kicker, opt.a && opt.a.name, opt.b && opt.b.name, opt.line].filter(Boolean).join(' '));
+    var o = overlay(), g = o.g, cs = cast(opt.hero), t0 = performance.now(), live = true, raf = 0, ch = opt.choices || null;
+    o.ov.setAttribute('aria-label', 'Rum Bowl Replay: ' + [opt.kicker, opt.a && opt.a.name, opt.b && opt.b.name, opt.line].filter(Boolean).join(' '));
     var hA = opt.a && opt.a.team && r._helmet ? r._helmet(opt.a.team) : null, hB = opt.b && opt.b.team && r._helmet ? r._helmet(opt.b.team) : null;
     function draw(now) {
       if (!live) return; var t = (now - t0) / 1000; g.imageSmoothingEnabled = false; stage(g, t);
       var drop = Math.min(1, t / .5), y1 = Math.round(-30 + 44 * drop);   // the logo drops in
-      r.text(g, 'RUMBLE', W / 2, y1, 3, '#ffd23f', true); r.text(g, 'REPLAY', W / 2, y1 + 22, 3, '#ff6a3d', true);
+      r.text(g, 'RUM BOWL', W / 2, y1, 3, '#ffd23f', true); r.text(g, 'REPLAY', W / 2, y1 + 22, 3, '#ff6a3d', true);
       if (t > .5) {
         if (opt.kicker) r.text(g, fit(opt.kicker, 40), W / 2, 62, 1, '#9fd0ff', true);
         if (opt.a && opt.b) {
@@ -69,17 +93,29 @@
         }
         if (opt.line) r.text(g, fit(opt.line, 42), W / 2, 98, 1, '#ffffff', true);
       }
-      var u = (t * .55) % 1.4, hx = Math.round(-20 + u * (W + 40) / 1.4);   // the hero runs the length of the field, ball tucked
-      r._player(g, hx, 142, kit, 1, 'run', t, false, 0, (t * 1.6) % 1, true);
-      if (t > 1.1 && Math.floor(t * 2.2) % 2) r.text(g, 'TAP TO START', W / 2, 104 + 2, 1, '#ffd23f', true);
+      parade(g, t, cs);
+      if (t > 1.1 && Math.floor(t * 2.2) % 2) r.text(g, ch ? 'PICK YOUR PLAYS' : 'TAP TO START', W / 2, 104 + 2, 1, '#ffd23f', true);
       raf = requestAnimationFrame(draw);
     }
     raf = requestAnimationFrame(draw);
     return new Promise(function (res) {
-      var done = function () { if (!live) return; live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); close(o, res); };
-      var kd = function (e) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); done(); } };
-      o.ov.addEventListener('click', done); document.addEventListener('keydown', kd);
-      setTimeout(done, opt.hold || 5200);
+      var done = function (v) { if (!live) return; live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); close(o, function () { res(v); }); };
+      var kd = function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); done(null); return; }
+        if (!ch && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); done(true); return; }
+        if (ch && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { var all = [].slice.call(o.ov.querySelectorAll('.rr-b')), i = all.indexOf(document.activeElement); e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus(); }
+      };
+      document.addEventListener('keydown', kd);
+      if (!ch) { o.ov.addEventListener('click', function () { done(true); }); setTimeout(function () { done(true); }, opt.hold || 5200); return; }
+      // the choices sit under the card: what to watch is the last thing asked before the kickoff
+      var box = document.createElement('div'); box.className = 'rr-ch';
+      ch.forEach(function (c) {
+        var b = btn({ label: c.label, fn: function () { done(c.value); }, col: c.skip ? '#b8bdd6' : '#ffd23f' }); if (c.skip) b.classList.add('sk');
+        if (c.sub) b.appendChild(label(c.sub, 1, '#9fd0ff')); if (c.aria) b.setAttribute('aria-label', c.aria); box.appendChild(b);
+      });
+      o.ov.style.setProperty('--rr-room', (60 + ch.length * 54) + 'px');
+      o.ov.appendChild(box); o.cv.addEventListener('click', function () { done(ch[0].value); });
+      setTimeout(function () { var f = box.querySelector('.rr-b'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }, 300);
     });
   }
 
@@ -114,5 +150,5 @@
     var first = bt.querySelector('.rr-b'); if (first) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }, 300);
     return { close: function () { live = false; cancelAnimationFrame(raf); close(o); } };
   }
-  window.DTFRR = { title: title, summary: summary, label: label, button: btn, stage: stage, kit: kitOf, hero: GIBBS, W: W, H: H, fit: fit };
+  window.DTFRR = { parade: parade, cast: cast, title: title, summary: summary, label: label, button: btn, stage: stage, kit: kitOf, hero: GIBBS, W: W, H: H, fit: fit };
 })();

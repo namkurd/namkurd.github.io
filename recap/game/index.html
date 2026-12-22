@@ -126,7 +126,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function f1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
 
-  var WK = +q('w') || 0, GAME = q('g'), FOCUS = q('p'), LID = q('lid'), RRM = q('rr') === '1';   // rr=1: opened from the Rumble Replay launcher (the title card first)
+  var WK = +q('w') || 0, GAME = q('g'), FOCUS = q('p'), LID = q('lid'), RRM = q('rr') === '1';   // rr=1: opened from the Rum Bowl Replay launcher (the title card first)
   var G = null, ADV = {}, plays = [], PN = {}, PNUM = {}, PSKIN = {}, PBLD = {}, PPOS = {}, LK = {}, SC = {}, OWN = {}, ROS = {}, NAMEOF = {}, QBOF = {};
   var filter = FOCUS ? 'me' : 'big', bigOn = { fan: true, sco: true, gam: true }, shown = [], cur = -1, paused = false, stopPlay = null, timer = 0, tstart = 0, tdur = 0, curScene = null;
   var BIGFP = 6, BIGWPA = 0.06;
@@ -136,7 +136,7 @@
   function fpts(stl) { var t = 0; for (var k in SC) { var w = SC[k]; if (typeof w !== 'number' || !w) continue; var v = val(stl, k); if (v) t += w * v; } return t; }
 
   function boot() {
-    if (RRM) { var bk = $('back'); bk.href = '/replay/'; bk.onclick = null; bk.textContent = '\u2190 Rumble Replay'; }
+    if (RRM) { var bk = $('back'); bk.href = '/replay/'; bk.onclick = null; bk.textContent = '\u2190 Rum Bowl Replay'; }
     var fid = /^(\d{4})_(\d\d)_([A-Z]+)_([A-Z]+)$/.exec(GAME || '');   // a game file id works as well as AWAY@HOME
     if (fid) { WK = WK || +fid[2]; GAME = fid[3] + '@' + fid[4]; }
     var lg = LID ? Promise.resolve({ league_id: LID }) : get('/league.json');
@@ -485,11 +485,14 @@
   ['mousemove', 'touchstart', 'pointerdown'].forEach(function (ev) { $('vid').addEventListener(ev, function () { if (FSMODE) idleKick(); }, { passive: true }); });
   // before anything plays: what to watch (the same choices as the chips), then full screen
   function countFor(f) { var keep = filter; filter = f; var n = plays.filter(pass).length; filter = keep; return n; }
-  function askWhat() {
+  function whatOpts() {
     var opts = [];
     if (FOCUS) opts.push(['me', nameOf(FOCUS, 'My player')]);
     opts.push(['ros', 'All rostered players'], ['sco', 'Scoring plays'], ['big', 'Big plays'], ['all', 'All plays']);
-    var shownOpts = opts.map(function (o) { return [o[0], o[1], countFor(o[0])]; }).filter(function (o) { return o[2] > 0; });
+    return opts.map(function (o) { return [o[0], o[1], countFor(o[0])]; }).filter(function (o) { return o[2] > 0; });
+  }
+  function askWhat() {
+    var shownOpts = whatOpts();
     if (!shownOpts.length) { start2(); return; }
     $('pickl').innerHTML = shownOpts.map(function (o) { return '<button data-f="' + o[0] + '">' + esc(o[1]) + '<small>' + o[2] + ' play' + (o[2] === 1 ? '' : 's') + '</small></button>'; }).join('');
     $('pick').hidden = false;
@@ -500,10 +503,10 @@
     $('msg').hidden = true; $('main').hidden = false;
     $('ttl').textContent = G.aw + ' @ ' + G.ho + ' · Week ' + G.w; document.title = G.aw + ' @ ' + G.ho + ' replay';
     bind(); refilter();
-    if (RRM && window.DTFRR) DTFRR.title({ kicker: 'WEEK ' + G.w + ' \u00b7 NFL GAME', a: { name: G.aw, team: G.aw, col: DTFRetro.colors(G.aw)[0] }, b: { name: G.ho, team: G.ho, col: DTFRetro.colors(G.ho)[0] }, line: FOCUS ? nameOf(FOCUS, '') + ' \u00b7 EVERY TOUCH' : 'THE WHOLE GAME, PLAY BY PLAY', hero: heroOf() }).then(askWhat);
+    if (RRM && window.DTFRR) DTFRR.title({ kicker: 'WEEK ' + G.w + ' \u00b7 NFL GAME', a: { name: G.aw, team: G.aw, col: DTFRetro.colors(G.aw)[0] }, b: { name: G.ho, team: G.ho, col: DTFRetro.colors(G.ho)[0] }, line: FOCUS ? nameOf(FOCUS, '') + ' \u00b7 EVERY TOUCH' : 'THE WHOLE GAME, PLAY BY PLAY', hero: heroOf(), choices: whatOpts().map(function (o) { return { label: o[1].toUpperCase(), sub: o[2] + ' PLAY' + (o[2] === 1 ? '' : 'S'), value: o[0], aria: o[1] + ', ' + o[2] + ' plays' }; }).concat([{ label: 'JUST THE PAGE', value: '', skip: true }]) }).then(function (v) { if (v) { filter = v; enterFS(); } start2(); });   // the title card asks what to watch: no second chooser
     else askWhat();
   }
-  // the player the replay is about (or the Rumble Replay mascot): his own number, skin and build
+  // the player the replay is about (or the Rum Bowl Replay mascot): his own number, skin and build
   function heroOf() {
     if (!FOCUS) return null; var tm = ''; plays.some(function (p) { if (p.mine) { tm = (p.st && p.st[FOCUS] && p.o) || p.o; return true; } return false; });
     return tm ? { team: tm, no: PNUM[FOCUS], skin: PSKIN[FOCUS], ht: (PBLD[FOCUS] || [])[0], wt: (PBLD[FOCUS] || [])[1], pos: String(PPOS[FOCUS] || 'rb').toLowerCase(), name: nameOf(FOCUS, '') } : null;

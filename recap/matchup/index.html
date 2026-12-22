@@ -183,6 +183,7 @@
   .cover .st { text-align: center; color: var(--cream); font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; }
   .cover .go, .end .go { align-self: center; padding: 14px 38px; border: 3px solid var(--gold); background: var(--red); color: #fff; font-weight: 900; font-size: 1.3rem; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
   .cover .go:disabled { opacity: .55; cursor: default; background: var(--ink); color: var(--gold); }
+  html.rrm #cover { display: none; }   /* opened from Rum Bowl Replay: the title card asks instead */
   .modes { display: flex; justify-content: center; gap: 0; }
   .modes button { background: var(--ink); color: var(--cream); border: 2px solid var(--gold); padding: 6px 14px; font-size: 1rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
   .modes button + button { border-left: 0; } .modes button.on { background: var(--gold); color: var(--ink); }
@@ -362,12 +363,13 @@
 
   var INREC = /[?&]embed=1/.test(location.search);   // inside the weekly recap: no chrome, no music of its own, starts at once, tells the recap when it is done
   if (INREC) document.documentElement.classList.add('emb');
-  var REEL = INREC && q('reel') === '1', RRM = !INREC && q('rr') === '1', titled = false;   // rr=1: opened from the Rumble Replay launcher (title card, pixel summary)
+  var REEL = INREC && q('reel') === '1', RRM = !INREC && q('rr') === '1', titled = false;   // rr=1: opened from the Rum Bowl Replay launcher (title card, pixel summary)
   // how the viewer chose to watch it (the recap's chooser): video = real clips only; big = touchdowns, turnovers, 6+ point plays and big swings in your game and the
   // week's top 5; scoring = every significant scoring play of your game and the top 10 (the default); all = every play that scored or swung your game, and the top 10
   var TIERS = ['video', 'big', 'scoring', 'all'], TIER = TIERS.indexOf(q('tier')) >= 0 ? q('tier') : q('vo') === '1' ? 'video' : 'scoring';   // the recap's "fastest two minutes": every game of the week, its biggest plays, one after another
   if (REEL) document.documentElement.classList.add('reel');
-  if (RRM) Array.prototype.forEach.call(document.querySelectorAll('#back, .cover .hd a'), function (a) { a.href = '/replay/'; a.textContent = '\u2190 Rumble Replay'; });
+  if (RRM) document.documentElement.classList.add('rrm');
+  if (RRM) Array.prototype.forEach.call(document.querySelectorAll('#back, .cover .hd a'), function (a) { a.href = '/replay/'; a.textContent = '\u2190 Rum Bowl Replay'; });
   function tell(o) { if (INREC && window.parent !== window) { o.dtfMatchup = o.dtfMatchup || 1; try { window.parent.postMessage(o, location.origin); } catch (e) { /* not embedded */ } } }
   var WKL = '', league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = q('mode') === 'all' ? 'all' : 'big';
   var TL = null, CL = {}, NM = {}, users = {}, rosters = {};
@@ -512,6 +514,17 @@
     [].forEach.call($('modes').children, function (b) { b.classList.toggle('on', b.getAttribute('data-m') === mode); });
     // warm up the first clips so the first cut is quick
     var first = seq.filter(function (s) { return s.m.clips.length; })[0]; if (first) prepare(first);
+    if (RRM && !titled && window.DTFRR) rrTitle();
+  }
+  // opened from Rum Bowl Replay: the matchup is already picked, so the pixel title card replaces the cover and asks which plays
+  function rrTitle() {
+    titled = true; var keep = mode, est = {}, cs = getComputedStyle(document.documentElement);
+    ['big', 'all'].forEach(function (m) { mode = m; build(); est[m] = [mainN, Math.max(1, Math.round(seq.reduce(function (t, s) { return t + (s.m.clips.length ? 6 : s.dur); }, 0) / 60))]; });
+    mode = keep; build();
+    var sub = function (m) { return est[m][0] + ' PLAYS \u00b7 ABOUT ' + est[m][1] + ' MIN'; };
+    DTFRR.title({ kicker: 'WEEK ' + week + ' \u00b7 FANTASY MATCHUP', a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: "PLUS THE LEAGUE'S TOP 10 - NO SPOILERS",
+      choices: [{ label: 'BIG PLAYS', sub: sub('big'), value: 'big', aria: 'Big plays, ' + sub('big') }, { label: 'EVERY SCORING PLAY', sub: sub('all'), value: 'all', aria: 'Every scoring play, ' + sub('all') }] })
+      .then(function (v) { if (!v) { location.href = '/replay/'; return; } mode = v; choose(mid); begin(); });
   }
   function recOf(t) { var st = ((rosters[t.rid] || {}).settings) || {}; return '<span class="hm-k">H2H </span>' + (st.wins || 0) + '-' + (st.losses || 0); }
   var lastWp = 50;
@@ -764,8 +777,8 @@
     var ownerT = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, endc = { who: ownerT && ownerT.name || '', name: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), lab: p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s*\(([^)]+)\)/, ' by $1').replace(/\s+/g, ' ').trim(), td: /\bTD\b|touchdown/i.test(p.label), link: (tdWith(p) || '').replace(/[^A-Za-z0-9'\-. ]+/g, ' '), pts: sgn(p.pts).replace('\u2212', '-'), neg: p.pts < 0, cum: '', fb: p.cum != null ? (p.cum - p.pts).toFixed(1) : null, fa: p.cum != null ? p.cum.toFixed(1) : null, photo: shot(p.sid), def: def, pos: String((NM[p.sid] || [])[1] || '').toLowerCase(), wt: (PXB[p.sid] || [])[1] };   // the end-of-play card drawn in the game itself
     return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, po: week >= 15, wk: week, wx: wxFor(g.game), real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', endc: endc, nm: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
-  // how long the reel will run: clips play at their own speed; a Rumble Replay runs its own length (squeezed to fit its slot in your game) at the replay speed.
-  // fixed = seconds that don't change with the speed (clips, cards), rr = Rumble Replay seconds at 1x
+  // how long the reel will run: clips play at their own speed; a Rum Bowl Replay runs its own length (squeezed to fit its slot in your game) at the replay speed.
+  // fixed = seconds that don't change with the speed (clips, cards), rr = Rum Bowl Replay seconds at 1x
   function reelSecs() {
     var fx = 0, rr = 0, n = 0;
     seq.forEach(function (x) {
@@ -1187,7 +1200,6 @@
     $('end').hidden = false;
   }
   function begin() {
-    if (RRM && !titled && window.DTFRR) { titled = true; var cs = getComputedStyle(document.documentElement); $('cover').hidden = true; DTFRR.title({ kicker: 'WEEK ' + week + ' \u00b7 FANTASY MATCHUP', a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: (mainN || seq.length) + ' SCORING MOMENTS \u00b7 NO SPOILERS' }).then(begin); return; }
     $('cover').hidden = true; $('end').hidden = true; started = true; ended = false; paused = false; ppIcon(); musicStart(); go(0); }
   var muted = false;
   function ppIcon() { $('pp').innerHTML = paused ? '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }

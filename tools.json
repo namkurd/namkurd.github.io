@@ -251,14 +251,14 @@
       "tab": "live",
       "path": "/recap/",
       "leagues": false,
-      "description": "Each matchup's plays, clips and Rumble Replays",
+      "description": "Each matchup's plays, clips and Rum Bowl Replays",
       "sq": true,
       "label": "Weekly Recap",
       "menuOnly": true
     },
     {
       "id": "replays",
-      "name": "Rumble Replay",
+      "name": "Rum Bowl Replay",
       "short": "Replay",
       "color": "#4fc3f7",
       "color2": "#f0914a",
@@ -269,7 +269,7 @@
       "leagues": false,
       "description": "A fantasy matchup, an NFL game or a player, as a pixel replay",
       "sq": true,
-      "label": "Rumble Replay",
+      "label": "Rum Bowl Replay",
       "menuOnly": true
     }
   ],

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05060c">
-<title>Rumble Replay</title>
+<title>Rum Bowl Replay</title>
 <link rel="icon" href="/shell/icons/rumble-replay.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -26,7 +26,7 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style></head><body>
 <div class="app">
-  <h1 class="sr">Rumble Replay</h1>
+  <h1 class="sr">Rum Bowl Replay</h1>
   <canvas id="mq" width="264" height="149" aria-hidden="true"></canvas>
   <p class="sr" id="say" aria-live="polite"></p>
   <div class="menu" id="menu"></div>
@@ -50,10 +50,10 @@
   var mq = $('mq'), g = mq.getContext('2d'), kit = RR.kit(RR.hero), t0 = performance.now(), sub = '';
   (function draw(now) {
     var t = ((now || performance.now()) - t0) / 1000; g.imageSmoothingEnabled = false; RR.stage(g, t);
-    R.text(g, 'RUMBLE', 132, 14, 3, '#ffd23f', true); R.text(g, 'REPLAY', 132, 36, 3, '#ff6a3d', true);
+    R.text(g, 'RUM BOWL', 132, 14, 3, '#ffd23f', true); R.text(g, 'REPLAY', 132, 36, 3, '#ff6a3d', true);
     var h = HEAD[S.step] || ''; if (S.step !== 'title' || Math.floor(t * 2.2) % 2) R.text(g, h, 132, 66, 1, S.step === 'title' ? '#ffd23f' : '#9fd0ff', true);
     if (sub) R.text(g, RR.fit(sub, 42), 132, 78, 1, '#ffffff', true);
-    var u = (t * .55) % 1.4; R._player(g, Math.round(-20 + u * 304 / 1.4), 142, kit, 1, 'run', t, false, 0, (t * 1.6) % 1, true);
+    RR.parade(g, t);
     requestAnimationFrame(draw);
   })();
   mq.addEventListener('click', function () { if (S.step === 'title') go('mode'); });
@@ -84,7 +84,7 @@
 
   function render() {
     menu.innerHTML = ''; navBar(); var st = S.step;
-    if (st === 'title') { sub = ''; menu.appendChild(B('START', function () { go('mode'); })); say('Rumble Replay. Press start.'); }
+    if (st === 'title') { sub = ''; menu.appendChild(B('START', function () { go('mode'); })); say('Rum Bowl Replay. Press start.'); }
     else if (st === 'mode') {
       sub = '';
       menu.appendChild(B('FANTASY MATCHUP', function () { go('fweek'); }));
