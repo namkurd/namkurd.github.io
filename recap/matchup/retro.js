@@ -187,7 +187,11 @@
       fg2.putImageData(fim, 0, 0);
       var ini = String(TINI[tm] || '').toUpperCase(); if (ini) {   // the manager's initial on the side of the shell, the college way (one letter on a player's head, where two would not fit)
         if (!big) ini = ini.charAt(0); var ic = '#' + P2.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); if (Math.abs(lum(ic) - lum(HELM[tm] || fc[0])) < .25) ic = lum(HELM[tm] || fc[0]) > .5 ? '#101018' : '#f4f4f4';
-        if (big) text(fg2, ini, ini.length > 1 ? 15 : 16, 8, ini.length > 1 ? 1 : 2, ic, true, true); else text(fg2, ini, 6, 3, 1, ic, true, true);
+        // two copies: facing right, and already turned to face left, each with the letter written the right way round (a mirrored helmet would read backwards)
+        var lf = document.createElement('canvas'); lf.width = fb0.width; lf.height = fb0.height; var lg2 = lf.getContext('2d'); lg2.translate(lf.width, 0); lg2.scale(-1, 1); lg2.drawImage(fb0, 0, 0); lg2.setTransform(1, 0, 0, 1, 0, 0);
+        var ix = big ? (ini.length > 1 ? 15 : 16) : 6, iy = big ? 8 : 3, ik = big && ini.length < 2 ? 2 : 1;
+        text(fg2, ini, ix, iy, ik, ic, true, true); text(lg2, ini, fb0.width - ix, iy, ik, ic, true, true);
+        lf.art = true; fb0.lf = lf;
       }
       fb0.art = true; return HELMC[fkey] = fb0;
     }
@@ -236,7 +240,7 @@
     });
   }
   // the Fantasy Bowl's 25-yard-line paint: the Rumble Hub's own tiles, a promotion for the rest of the hub, a different four for every game
-  var TILES = ['rumbles', 'recordbook', 'lifetime', 'trades', 'fab', 'auction', 'rulebook', 'champions', 'h2h', 'managers', 'mine', 'myteam', 'players', 'playoffhunt', 'recap', 'replays', 'scoring'], TILEIMG = {};
+  var TILES = ['rumbles', 'recordbook', 'lifetime', 'trades', 'fab', 'auction', 'rulebook', 'h2h', 'managers', 'mine', 'myteam', 'players', 'playoffhunt', 'recap', 'replays', 'scoring'], TILEIMG = {};
   function tileImg(n, cb) { var L = TILEIMG[n]; if (!L) { L = TILEIMG[n] = { ok: false, cbs: [], img: new Image(), big: {} }; L.img.onload = function () { L.ok = true; L.cbs.forEach(function (f) { try { f(); } catch (e) { /* gone */ } }); L.cbs = []; }; L.img.src = '/shell/icons/tools/' + n + '.svg'; } if (!L.ok && cb) L.cbs.push(cb); return L; }
   function fbTiles(S, q, X, Y, g) {
     if (!S._tiles) { var rr = rng(hash(S.fkz.join('|') + (S.hud && S.hud.wk || ''))), pool = TILES.slice(), pk = []; while (pk.length < 4 && pool.length) pk.push(pool.splice(Math.floor(rr() * pool.length), 1)[0]); S._tiles = pk; }
@@ -1675,6 +1679,31 @@
       });
       if (S.down && !S.down.up && upT - S.down.t > 1.25) { S.down.up = upT - 0.25; S.poses.push({ a: S.down.a, t0: S.down.up, t1: S.down.up + 0.42, p: S.down.fwd ? 'rise' : 'riseb', d: 0 }); }
     }
+    if (hud && hud.fk && hud.side) {   // the Fantasy Bowl's sidelines: each manager's bench standing along the top sideline in their own uniforms, his injured reserve laid out by a medical tent
+      S.bench = []; S.tents = []; S.benchX = [];
+      [['a', 34, 1], ['b', 86, -1]].forEach(function (sd) {
+        var T = hud.side[sd[0]]; if (!T) return; var x = sd[1];
+        S.benchX = (S.benchX || []).concat([[x - sd[2] * 1.5, x + sd[2] * Math.min(14, (T.bench || []).length) * 1.55]]);
+        (T.bench || []).slice(0, 14).forEach(function (w, j) { var a = { o: true, bench: true, pos: w.pos || 'wr', who: w, fbCode: T.code, p: [[0, x + sd[2] * j * 1.55, -0.3]] }; S.bench.push(a);
+          var br = rng(hash((w.name || '') + j + (S.offT || ''))), tt = -6, mood = ['stand', 'stand', 'clap', 'cheer', 'stand', 'point', 'clap'];   // never still: a bench that claps, shouts and points (whole-body cheering waits for the turned-round sprites)
+          S.poses.push({ a: a, t0: -99, t1: tt, p: 'stand', d: sd[2] });
+          while (tt < 40) { var len = 0.8 + br() * 1.8, pz = mood[Math.floor(br() * mood.length)]; S.poses.push({ a: a, t0: tt, t1: tt + len, p: pz, d: br() < .8 ? sd[2] : -sd[2] }); tt += len; }
+          S.poses.push({ a: a, t0: tt, t1: 999, p: 'stand', d: sd[2] }); });
+        var tx = sd[2] > 0 ? -2.6 : 122.6; if ((T.ir || []).length) S.tents.push(tx);   // behind his end line, out of bounds, on the far side from the benches
+        (T.ir || []).slice(0, 3).forEach(function (w, j) { var a = { o: true, bench: true, pos: w.pos || 'wr', who: w, fbCode: T.code, p: [[0, tx + (sd[2] > 0 ? -.4 : .4), 47.4 + j * 1.5]] }; S.bench.push(a); S.poses.push({ a: a, t0: -99, t1: 999, p: 'laidf', d: sd[2] }); });
+      });
+    }
+    if (hud && hud.inj) {   // the league's QB rule on the field: his quarterback goes down at the end of his last snap, and the backup runs on to take over
+      var qb = S.actors.filter(function (a) { return a.o && a.pos === 'qb'; })[0];
+      if (qb) {
+        if (hud.inj.outW) { qb.who = hud.inj.outW; qb.noFant = true; qb.kit = null; }   // it is his quarterback under center for the snap he goes down on
+        var e0 = S.end - 0.3, qp = where(S, qb, e0), side0 = qp.y < 26.6 ? -2.6 : 55.9;
+        S.poses.push({ a: qb, t0: e0, t1: e0 + 0.35, p: 'fallf', d: 1 }); S.poses.push({ a: qb, t0: e0 + 0.35, t1: 999, p: 'laid', d: 1 });
+        var bk = { o: true, bench: true, pos: 'qb', who: hud.inj.inn, noFant: true, p: [[0, qp.x - 6, side0], [e0 + 0.6, qp.x - 6, side0], [e0 + 2.3, qp.x - 1.4, qp.y + (side0 < 0 ? -1 : 1)], [e0 + 9, qp.x - 1.4, qp.y + (side0 < 0 ? -1 : 1)]] };
+        S.bench = (S.bench || []).concat([bk]); S.poses.push({ a: bk, t0: e0 + 2.3, t1: 999, p: 'point', d: 1 });
+        S.inj = { t: e0 + 0.5, out: hud.inj.out, inn: hud.inj.innN }; S.end = e0 + 3.6;
+      }
+    }
     S.dur = (S.intro + S.end + (S.slow ? (S.slow.b - S.slow.a) * (1 / S.slow.f - 1) : 0) + (S.imp || []).reduce(function (m, e) { var h = HSTOP[e.k]; return m + (h ? h[0] * (1 / h[1] - 1) : 0); }, 0)) / S.tempo;   // real seconds, intro and slow motion included
     return S;
   }
@@ -2284,7 +2313,7 @@
         F(hc, hb - 2, hh - 1, 4, 2);
       }
     }
-    var stamp = function (gg, im) { if (D > 0) gg.drawImage(im, x + H0, y + V0); else { gg.save(); gg.translate(x, y); gg.scale(-1, 1); gg.drawImage(im, H0, V0); gg.restore(); } };
+    var stamp = function (gg, im) { if (D > 0) gg.drawImage(im, x + H0, y + V0); else if (im.lf) gg.drawImage(im.lf, x - H0 - im.width, y + V0); else { gg.save(); gg.translate(x, y); gg.scale(-1, 1); gg.drawImage(im, H0, V0); gg.restore(); } };
     if (ART) { if (MASKQ) MASKQ.push(function (gg) { stamp(gg, hcv); }); else stamp(g, hcv); }   // the art has its own rim: laid on after the ink outline, so the outline never runs round the mask
     else { stamp(g, hcv); if (hcv.mask) { if (MASKQ) MASKQ.push(function (gg) { stamp(gg, hcv.mask); }); else stamp(g, hcv.mask); } }
     if (k.snow) { HP('#ffffff', 4, -1, 6, 1); HP('#e6eefc', 5, 0, 4, 1); }
@@ -2540,7 +2569,7 @@
     var HH = S.hud && S.hud.sc ? 22 : 12, bx = 6, by = HH + 24, bw = W - 12, bh = H - 11 - by - 14;
     g.fillStyle = '#0b2f1d'; g.fillRect(0, HH, W, H - HH - 11); g.fillStyle = '#12432a'; for (var i = 0; i < W; i += 16) g.fillRect(i, HH, 8, H - HH - 11);
     text(g, S.name || 'PLAY', W / 2, HH + 4, 1, '#ffffff', true);
-    if (S.offT && S.defT) { var hb = Math.round((S.intro + t) < 0.3 ? 0 : 0); g.imageSmoothingEnabled = false; [[hT(S, 1), 4, 1], [hT(S, 0), W - 4, -1]].forEach(function (hq) { var hi = helmetIcon(hq[0]); g.save(); if (hq[2] < 0) { g.translate(hq[1], 0); g.scale(-1, 1); g.drawImage(hi, 0, HH + 5); } else g.drawImage(hi, hq[1], HH + 5); g.restore(); }); }   // both teams' helmets, big, either side of the call
+    if (S.offT && S.defT) { var hb = Math.round((S.intro + t) < 0.3 ? 0 : 0); g.imageSmoothingEnabled = false; [[hT(S, 1), 4, 1], [hT(S, 0), W - 4, -1]].forEach(function (hq) { var hi = helmetIcon(hq[0]); g.save(); if (hq[2] < 0 && hi.lf) g.drawImage(hi.lf, hq[1] - hi.width, HH + 5); else if (hq[2] < 0) { g.translate(hq[1], 0); g.scale(-1, 1); g.drawImage(hi, 0, HH + 5); } else g.drawImage(hi, hq[1], HH + 5); g.restore(); }); }   // both teams' helmets, big, either side of the call
     if (S.formation) text(g, S.formation, W / 2, HH + 13, 1, '#9fd0ff', true, true);
     if (S.note) text(g, S.note, W / 2, by + bh + 4, 1, '#ffd23f', true, true);
     g.fillStyle = '#e8f3e8'; g.fillRect(bx, by, bw, 1); g.fillRect(bx, by + bh, bw, 1); g.fillRect(bx, by, 1, bh); g.fillRect(bx + bw, by, 1, bh + 1);
@@ -3088,6 +3117,20 @@
     g.drawImage(F.cv, -ox, -oy);
     crowd(g, S, t, F, ox, oy);
     X = function (x) { return F.X(FX ? 120 - x : x) - ox; }; Y = function (y) { return F.Y(FX ? 53.3 - y : y) - oy; }; if (typeof window !== "undefined") window.__XY = [X, Y];   // turned round when the offense goes right to left
+    (S.benchX || []).forEach(function (bx) {   // the benches: one sideline, each team on its own half, hockey style
+      var xa = Math.min(X(bx[0]), X(bx[1])), xb = Math.max(X(bx[0]), X(bx[1])), yy = Y(-0.3), up = Y(1) < yy ? -1 : 1;
+      g.fillStyle = '#5b4a3a'; g.fillRect(xa, yy - (up < 0 ? 6 : -1), xb - xa, 2); g.fillStyle = '#3b2f25'; g.fillRect(xa, yy - (up < 0 ? 4 : -3), xb - xa, 1);
+    });
+    if (S.inj && t >= S.inj.t) { if (typeof window !== 'undefined') window.__injT = (window.__injT || 0) + 1; var ib = Math.min(1, (t - S.inj.t) / 0.25); g.globalAlpha = ib; g.fillStyle = 'rgba(10,14,30,.85)'; var iy = HH + 62; g.fillRect(W / 2 - 120, iy, 240, 24); g.globalAlpha = 1;
+      text(g, S.inj.out + ' IS DOWN', W / 2, iy + 3, 1, '#ff5a5a', true); text(g, 'NEW QB IN TOWN: ' + S.inj.inn, W / 2, iy + 13, 1, '#ffd23f', true); }
+    (S.tents || []).forEach(function (tx) {   // the Fantasy Bowl's medical tent behind the end line, where his injured reserve lie: white canopy, red cross, the shade inside
+      var ya = Math.min(Y(52.9), Y(46.4)), yb = Math.max(Y(52.9), Y(46.4)), x0 = X(tx) - 9, y0 = ya - 8, w = 18, h = yb - y0 - 10;
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x0 + 2, y0 + h, w, 3);
+      g.fillStyle = '#3a3f4a'; g.fillRect(x0 + 1, y0 + 6, w - 2, h - 6);
+      g.fillStyle = '#9aa0aa'; g.fillRect(x0, y0 + 6, 1, h - 6); g.fillRect(x0 + w - 1, y0 + 6, 1, h - 6);
+      g.fillStyle = '#f2f2f2'; g.fillRect(x0 - 1, y0 + 2, w + 2, 4); g.fillRect(x0 + 2, y0, w - 4, 2); g.fillStyle = '#c9ccd2'; g.fillRect(x0 - 1, y0 + 6, w + 2, 1);
+      g.fillStyle = '#d7263d'; g.fillRect(x0 + w / 2 - 1, y0, 2, 6); g.fillRect(x0 + w / 2 - 3, y0 + 2, 6, 2);
+    });
     // the line of scrimmage (blue) and the line to gain (yellow)
     if (S.los != null && !S.posts) { g.fillStyle = '#2f5bff'; g.fillRect(X(S.los), Y(0), 2, Y(53.3) - Y(0)); var RLd = S.real, tgl = RLd ? RLd.tg : 10; if ((!S.td || RLd) && tgl && S.los + tgl < 110) { g.fillStyle = '#ffe14d'; g.fillRect(X(S.los + tgl), Y(0), 2, Y(53.3) - Y(0)); } }
     // goal posts (for field goals): a yellow fork at the back line, drawn tall
@@ -3105,12 +3148,17 @@
         g.fillRect(gx - 2, gy - 2, 5, 5); }
     };
     // players, back to front
-    var list = S.actors.map(function (a, i) {
+    var list = S.actors.concat(S.bench || []).map(function (a, i) {
       var p = where(S, a, t);
       if (!a.kit) {
-        var FK = S.hud && S.hud.fk, tm = FK ? FK[a.o ? 'o' : 'd'] : a.o ? S.offT : S.defT, pc = FK ? colors(tm) : a.o ? S.off : S.def, home = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : a.o ? '#e6e6e6' : pc[0];
+        var FK = S.hud && S.hud.fk, tm = a.fbCode ? a.fbCode : FK ? FK[a.o ? 'o' : 'd'] : a.o ? S.offT : S.defT, pc = FK ? colors(tm) : a.o ? S.off : S.def, home = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : a.o ? '#e6e6e6' : pc[0];
         if (!S.rn) S.rn = rng(hash(S.offT + S.defT + 'k')), S.used = { t: {}, f: {} };
         var who = a.noFant ? (a.who || {}) : (S.swap && a.o && a.who && a.who.wt) ? a.who : a.role && S.hud && S.hud.ppl && S.hud.ppl[a.role] || (a.o && a.pos === 'qb' && S.hud && S.hud.ppl && S.hud.ppl.qb) || a.who || {}, rr = S.rn;
+        if (FK && a.o && !who.name && /^(wr|te|rb)$/.test(a.pos || '') && S.hud.fill) {   // the Fantasy Bowl: the open skill spots go to the manager's own starters on the field this quarter, by position where it can
+          if (!S._fq) S._fq = S.hud.fill.slice(); var fx = -1; S._fq.forEach(function (f, j) { if (fx < 0 && f.pos === a.pos) fx = j; }); if (fx < 0 && S._fq.length) fx = 0;
+          if (fx >= 0) { who = S._fq.splice(fx, 1)[0]; a.who = who; }
+        }
+        if (FK && who.tm && TEAMC[who.tm]) { tm = who.tm; pc = colors(tm); home = HELM[tm] || pc[0]; pants = lum(pc[1]) > .5 ? pc[1] : a.o ? '#e6e6e6' : pc[0]; }   // a real player wears his own team's uniform; the men filling out the roster wear the manager's
         var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
         var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
         if (who.no != null) S.used[a.o ? 't' : 'f'][who.no] = 1;
@@ -3119,6 +3167,11 @@
         var akey = a.o ? S._alt.o : S._alt.d, AL = akey ? ALTS[akey] : null, oth = a.o ? S._alt.d : S._alt.o, OA = oth ? ALTS[oth] : null;
         a.kit = { sock: pc[0], snow: S.hud && S.hud.wx && S.hud.wx.k === 'snow' && !S.hud.wx.dome, tm: tm, shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm], bs: buildScale(who, a.pos), look: lookOf(who, tm, a.pos || (a.o ? 'wr' : 'db'), no, who.skin != null ? who.skin : 2, pc) , realNo: who.no != null};
         dressAlt(a.kit, a.o, AL, OA, pc);
+        var DT = FK && !a.o && S.hud.fkDef; if (DT && TEAMC[DT]) {   // the Fantasy Bowl defense: his own helmet, the uniform of the defense he started, home or white, whichever reads against the offense
+          var dc = colors(DT), oc = colors(FK.o), rgb = function (h) { h = String(h).replace('#', ''); return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16) || 0; }); }, dist = function (x, y) { var p = rgb(x), q2 = rgb(y); return Math.sqrt(Math.pow(p[0] - q2[0], 2) + Math.pow(p[1] - q2[1], 2) + Math.pow(p[2] - q2[2], 2)); };
+          if (S._dHome === undefined) S._dHome = dist(dc[0], oc[0]) > 110 && lum(dc[0]) < .75;
+          a.kit.shirt = S._dHome ? dc[0] : '#f2f2f2'; a.kit.num = S._dHome ? (lum(dc[0]) > .7 ? '#111111' : '#ffffff') : dc[0]; a.kit.sock = dc[0]; a.kit.pants = lum(dc[1]) > .5 ? dc[1] : S._dHome ? '#e6e6e6' : dc[0]; a.kit.look = lookOf(who, DT, a.pos || 'db', no, who.skin != null ? who.skin : 2, dc);
+        }
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv, d: p.d || 0, v: p.v || 0 };
     });
@@ -3213,7 +3266,7 @@
         if (MD && kk < .5) { S._mdPanel = t; if (MD === 4) { for (var hz = 0; hz < wC; hz += 6) { g.fillStyle = (Math.floor((hz + t * 30) / 6)) % 2 ? '#ffd23f' : '#161616'; g.fillRect(px0 + hz, byC, Math.min(6, wC - hz), 2); g.fillRect(px0 + hz, byC + shC - 2, Math.min(6, wC - hz), 2); } } else { g.fillStyle = '#ffb21e'; g.fillRect(px0, byC, wC, 2); g.fillRect(px0, byC + shC - 2, wC, 2); g.fillRect(px0, byC, 2, shC); g.fillRect(px0 + wC - 2, byC, 2, shC); } } }
       var lyc = byC + Math.max(3, (shC - (big ? midH - 6 : ln.length * lh)) >> 1);
       ln.forEach(function (l) { var sc9 = big ? l[2] : 1; text(g, l[0], W / 2, lyc, sc9, l[1], true, true); lyc += big ? 7 * sc9 + 4 : lh; });
-      if (S.offT && S.defT && nl) { var hO = helmetIcon(hT(S, 1)), hD = helmetIcon(hT(S, 0)), hw = Math.round(hO.width * hs), hh = Math.round(hO.height * hs), hy0 = byC + Math.max(1, (shC - hh) >> 1); g.imageSmoothingEnabled = false; g.drawImage(hO, px0 + 3, hy0, hw, hh); g.save(); g.translate(px0 + wC - 3, hy0); g.scale(-1, 1); g.drawImage(hD, 0, 0, hw, hh); g.restore(); }   // both teams' helmets at the ends of the call
+      if (S.offT && S.defT && nl) { var hO = helmetIcon(hT(S, 1)), hD = helmetIcon(hT(S, 0)), hw = Math.round(hO.width * hs), hh = Math.round(hO.height * hs), hy0 = byC + Math.max(1, (shC - hh) >> 1); g.imageSmoothingEnabled = false; g.drawImage(hO, px0 + 3, hy0, hw, hh); if (hD.lf) g.drawImage(hD.lf, px0 + wC - 3 - hw, hy0, hw, hh); else { g.save(); g.translate(px0 + wC - 3, hy0); g.scale(-1, 1); g.drawImage(hD, 0, 0, hw, hh); g.restore(); } }   // both teams' helmets at the ends of the call
       g.globalAlpha = 1;
     }
     if (RP.desc && S.tkName && t >= S.tkT && t < S.end) { var tl = 'TACKLE: ' + S.tkName; g.fillStyle = '#0a0a12b0'; g.fillRect(0, H - 23, W, 10); text(g, tl.slice(0, 40), W / 2, H - 21, 1, '#ffffff', true, true); }   // who made it, for real

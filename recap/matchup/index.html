@@ -377,8 +377,8 @@
   // a play worth its own pixel replay: a score or turnover, 4+ points, or a gain of 15+ yards
   function bigPlay(p) { var y = /(\d+)\s*yd/.exec(p.label || ''); return BIG.test(p.label) || Math.abs(p.pts) >= 4 || !!y && +y[1] >= 15; }
   // jersey numbers and skin tones for the little players: Sleeper's player list and data/skin.json (read off the headshots), loaded in the background
-  var PXN = {}, PXS = {}, PXB = {}, RP = {}, PNM = {};   // RP: this week's real plays (how each big gain really happened)
-  fetch('/data/players_slim.json').then(function (r) { return r.json(); }).then(function (d) { Object.keys(d).forEach(function (k) { if (d[k] && d[k].number != null) PXN[k] = d[k].number; if (d[k] && d[k].full_name) PNM[k] = d[k].full_name; }); }).catch(function () {});
+  var PXN = {}, PXS = {}, PXB = {}, RP = {}, PNM = {}, PTM = {};   // RP: this week's real plays (how each big gain really happened)
+  fetch('/data/players_slim.json').then(function (r) { return r.json(); }).then(function (d) { Object.keys(d).forEach(function (k) { if (d[k] && d[k].number != null) PXN[k] = d[k].number; if (d[k] && d[k].full_name) PNM[k] = d[k].full_name; if (d[k] && d[k].team) PTM[k] = d[k].team; }); }).catch(function () {});
   fetch('/data/tendencies.json').then(function (r) { return r.json(); }).then(function (d) { if (window.DTFRetro) DTFRetro.setData(d); }).catch(function () {});
   var LK = {};   // hand-kept looks (hair, beard, gloves) by lower-case player name
   fetch('/data/looks.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { LK = d || {}; }).catch(function () {});
@@ -487,6 +487,7 @@
   function choose(id) {
     stop(); mid = id; var m = matchups.filter(function (x) { return x.id === id; })[0];
     A = teamOf(m.a.roster_id); B = teamOf(m.b.roster_id);
+    A.pl = m.a.players || []; B.pl = m.b.players || [];
     A.st = (m.a.starters || []).filter(function (p) { return p && p !== '0'; }); B.st = (m.b.starters || []).filter(function (p) { return p && p !== '0'; });
     A.ids = {}; B.ids = {}; (m.a.starters || []).forEach(function (p) { A.ids[p] = 1; }); (m.b.starters || []).forEach(function (p) { B.ids[p] = 1; });
     A.final = m.a.custom_points != null ? m.a.custom_points : m.a.points; B.final = m.b.custom_points != null ? m.b.custom_points : m.b.points;
@@ -535,8 +536,17 @@
     var out = seq; out.forEach(function (x, i) { x.m.fb.pq = i ? out[i - 1].m.fb.q : 0; });   // the quarter before: when it changes, the men whose games are over go off and the next window's come on
     var byQ = {}; out.forEach(function (x) { (byQ[x.m.fb.q] = byQ[x.m.fb.q] || []).push(x.m); });
     Object.keys(byQ).forEach(function (q) { var L = byQ[q]; L.forEach(function (m, i) { var s = Math.round(900 * (1 - (i + 1) / (L.length + 1))); m.fb.c = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }); });
+    fbQbSubs().forEach(function (c) {   // his QB goes down on his last snap in the cut, and the backup runs on (before the backup's first play)
+      var first = (TL.ev || []).filter(function (e) { return c.inn.indexOf(e[1]) >= 0; }).map(function (e) { return e[0]; }).sort(function (a, b) { return a - b; })[0], pick = null;
+      out.forEach(function (x) { var m = x.m; if (m.fb.off !== c.side || (first != null && m.sec >= first)) return; if (m.plays.some(function (p) { return p.sid !== c.out && (NM[p.sid] || [])[1] === 'QB'; })) return;   // (not a snap his other quarterback took)
+        if (m.plays.some(function (p) { return p.sid === c.out; }) || !pick || !pick.plays.some(function (p) { return p.sid === c.out; })) pick = m; });
+      if (pick && c.inn[0]) pick.fb.inj = { out: fbShort(c.out), outW: fbWho(c.out), inn: fbWho(c.inn[0]), innN: fbShort(c.inn[0]) };
+    });
     return 0;
   }
+  var QBC = []; fetch(SLR + 'live_qb_captures.json').then(function (r) { return r.json(); }).then(function (d) { QBC = d.captures || []; }).catch(function () {});   // the league's QB-injury rule: every time a started QB went out and his team's backup's points counted
+  function fbQbSubs() { var yr = String(YR || (league && league.season) || ''); return QBC.filter(function (c) { return String(c.season) === yr && +c.week === +week && (+c.roster_id === +A.rid || +c.roster_id === +B.rid); }).map(function (c) { return { side: +c.roster_id === +A.rid ? 'A' : 'B', out: c.injured_qb.player_id, inn: (c.backup_qbs || []).map(function (b) { return b.player_id; }) }; }); }
+  function fbWho(sid) { var n = nameOf(sid) !== sid ? nameOf(sid) : PNM[sid] || sid; return { no: PXN[sid], skin: PXS[sid], ht: (PXB[sid] || [])[0], wt: (PXB[sid] || [])[1], name: n, look: LK[String(n).toLowerCase()], rt: RAT[sid], tm: (TL.tm || {})[sid] || PTM[sid], pos: String((NM[sid] || [])[1] || 'wr').toLowerCase() }; }
   function fbShort(sid) { var n = isDef(sid) ? String(sid) + ' D/ST' : String(nameOf(sid) || sid), w = n.split(' '); return (isDef(sid) ? n : w.length > 1 ? w.slice(1).join(' ') : n).toUpperCase().replace(/[^A-Z0-9 .'\/-]/g, '').slice(0, 9); }
   function fbOnField(m) {   // each side's starters whose games are in this quarter's window, with their points before and after this play (and who went off at the change)
     var at = function (sid, sec) { return (TL.ev || []).reduce(function (a, e) { return e[1] === sid && e[0] <= sec ? a + e[2] : a; }, 0); };
@@ -556,14 +566,23 @@
   function fbScene(m, lab, offT, defT, to, hud) {   // a play of the Fantasy Bowl: both sides in their managers' kits, the game's own score bug
     if (m.fb && hud) {
       var ta = fbTeam('A'), tb = fbTeam('B'), o = m.fb.off === 'A' ? ta : tb, d = m.fb.off === 'A' ? tb : ta;
-      hud.fk = { o: o.code, d: d.code }; hud.fkn = { o: o.ab, d: d.ab }; hud.fkh = ta.code; hud.fkhn = ta.ab;   // the left-hand team is at home: his field
+      hud.fk = { o: o.code, d: d.code }; hud.fkDef = ((m.fb.off === 'A' ? B : A).st || []).filter(isDef)[0] || ''; hud.fkn = { o: o.ab, d: d.ab }; hud.fkh = ta.code; hud.fkhn = ta.ab;   // the left-hand team is at home: his field
       hud.fb = { a: [ta.ab, ta.col], b: [tb.ab, tb.col], s0: m.fb.s0, s1: m.fb.s1, q: 'Q' + m.fb.q, c: m.fb.c || '', poss: o.ab }; hud.otf = fbOnField(m);
+      var used = {}; [hud.ids && hud.ids.main, hud.ids && hud.ids.mate, hud.real && hud.real.qb, hud.real && hud.real.rc && hud.real.rc[0]].forEach(function (x) { if (x) used[x] = 1; });
+      var who2 = fbWho; if (m.fb.inj) hud.inj = m.fb.inj;
+      var sideOf = function (T, tt) { var st = {}, ir = ((rosters[T.rid] || {}).reserve || []); (T.st || []).forEach(function (x) { st[x] = 1; }); return { code: tt.code,
+        bench: (T.st || []).filter(function (x) { var g = gameOf(x).game; return !isDef(x) && !(g && fbQuarter(g) === m.fb.q); }).concat((T.pl || []).filter(function (x) { return !st[x] && ir.indexOf(x) < 0 && !isDef(x); })).map(who2),   // his starters not on in this window, then his real bench
+        ir: ir.filter(function (x) { return !st[x] && !isDef(x); }).map(who2) }; };
+      hud.side = { a: sideOf(A, ta), b: sideOf(B, tb) };   // the benches and the injured reserve, on the sideline
+      var offT2 = m.fb.off === 'A' ? A : B; hud.fill = (offT2.st || []).filter(function (sid) { var g = gameOf(sid).game; return !used[sid] && !isDef(sid) && g && fbQuarter(g) === m.fb.q && /^(WR|TE|RB)$/.test((NM[sid] || [])[1] || ''); })
+        .map(function (sid) { var n = nameOf(sid); return { no: PXN[sid], skin: PXS[sid], ht: (PXB[sid] || [])[0], wt: (PXB[sid] || [])[1], name: n, look: LK[String(n).toLowerCase()], rt: RAT[sid], tm: (TL.tm || {})[sid], pos: String((NM[sid] || [])[1]).toLowerCase() }; });   // his other starters on the field this quarter fill the open skill spots
       if (!hud.real) { var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }; hud.l = tb.ab + ' ' + f1(m.fb.s1[1]) + '  ' + ta.ab + ' ' + f1(m.fb.s1[0]); hud.r = 'Q' + m.fb.q + ' ' + (m.fb.c || ''); }   // no real play behind it: the score and the clock
     }
     return DTFRetro.scene(lab, offT, defT, to, hud);
   }
   function build() {
     // every event of either lineup, in order; plays at the same moment of the same game become one "moment" (a TD pass and its catch)
+    if (mode === 'fb') fbQbSubs().forEach(function (c) { c.inn.forEach(function (sid) { (c.side === 'A' ? A : B).ids[sid] = 1; }); });   // the QB rule: his backup's plays count for him
     var ev = (TL.ev || []).filter(function (e) { return A.ids[e[1]] || B.ids[e[1]]; }).slice().sort(function (x, y) { return x[0] - y[0]; });
     var run = { A: 0, B: 0 }, moments = [], pend = { A: 0, B: 0, n: 0, ev: [] }, cum = {};
     A.line = [[0, 0]];
@@ -884,9 +903,9 @@
     if (p && /blocked/i.test(p.label || '')) return null;   // a blocked kick only ever shows as the real video: the pixel version never looked like one
     var topPlay = p && (p.side === 'L' || p.reel || any); if (!p || (!topPlay && !bigPlay(p))) return null;   // every league top-10 play gets one when there is no clip
     var def = isDef(p.sid), g = gameOf(p.sid), teams = (g.game || '').split('@'), mine = def ? p.sid : g.team, other = teams[0] === mine ? teams[1] : teams[0];
-    var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid], ht: (PXB[q.sid] || [])[0], wt: (PXB[q.sid] || [])[1], name: nameOf(q.sid), look: LK[String(nameOf(q.sid)).toLowerCase()], rt: RAT[q.sid] } : null; };
+    var mate = m.plays.filter(function (q) { return q.sid !== p.sid && q.side === p.side && !isDef(q.sid); })[0], one = function (q) { return q && !isDef(q.sid) ? { no: PXN[q.sid], skin: PXS[q.sid], ht: (PXB[q.sid] || [])[0], wt: (PXB[q.sid] || [])[1], name: nameOf(q.sid), look: LK[String(nameOf(q.sid)).toLowerCase()], rt: RAT[q.sid], tm: (TL.tm || {})[q.sid] } : null; };
     var rl0 = nextGen(realOf(p, g.game)), ppl = { main: one(p), mate: one(mate) };
-    var real = function (id, nm) { var n = PNM[id] || nm || ''; return { no: PXN[id], skin: PXS[id], ht: (PXB[id] || [])[0], wt: (PXB[id] || [])[1], name: n, look: LK[String(n).toLowerCase()], rt: RAT[id] }; };   // a real player from the play-by-play: his own number, skin, build and look in every replay
+    var real = function (id, nm) { var n = PNM[id] || nm || ''; return { no: PXN[id], skin: PXS[id], ht: (PXB[id] || [])[0], wt: (PXB[id] || [])[1], name: n, look: LK[String(n).toLowerCase()], rt: RAT[id], tm: (TL.tm || {})[id] || (RP[id] && RP[id][0] && RP[id][0].o) }; };   // a real player from the play-by-play: his own number, skin, build and look in every replay
     if (!ppl.mate && rl0) { if (rl0.qb && rl0.qb !== p.sid) ppl.mate = real(rl0.qb, rl0.qn); else if (rl0.rc && rl0.rc[0] && rl0.rc[0] !== p.sid) ppl.mate = real(rl0.rc[0], rl0.rc[1]); }   // the real passer (or receiver) when no one in the matchup had him
     var offTm = (/interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def) ? other : mine, qbId = rl0 && rl0.qb, qbNm = rl0 && rl0.qn;
     if (!qbId) { var cnt = {}; Object.keys(RP).forEach(function (k) { (RP[k] || []).forEach(function (e) { if (e && e.o === offTm && e.qb) { cnt[e.qb] = (cnt[e.qb] || 0) + 1; PNM[e.qb] = PNM[e.qb] || e.qn; } }); }); qbId = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; })[0]; }
