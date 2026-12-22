@@ -405,7 +405,7 @@
   if (RRM) { document.documentElement.classList.add('rrm'); var rrIdle = 0, rrWake = function () { document.documentElement.classList.remove('idle'); clearTimeout(rrIdle); rrIdle = setTimeout(function () { document.documentElement.classList.add('idle'); }, 2600); }; ['mousemove', 'touchstart', 'keydown'].forEach(function (k) { addEventListener(k, rrWake, { passive: true }); }); rrWake(); }
   if (RRM) Array.prototype.forEach.call(document.querySelectorAll('#back, .cover .hd a'), function (a) { a.href = '/replay/'; a.textContent = '\u2190 Rum Bowl Replay'; });
   function tell(o) { if (INREC && window.parent !== window) { o.dtfMatchup = o.dtfMatchup || 1; try { window.parent.postMessage(o, location.origin); } catch (e) { /* not embedded */ } } }
-  var WKL = '', league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = q('mode') === 'all' ? 'all' : 'big';
+  var WKL = '', league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = /^(all|fb|q3|quick)$/.test(q('mode') || '') ? q('mode') : 'big';
   var TL = null, CL = {}, NM = {}, users = {}, rosters = {};
   var YR = /^\d{4}$/.test(q('season') || '') ? q('season') : '', SB = SLR, FORMER = { users: {}, rosters: {} };
   fetch('/data/former_managers.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) FORMER = d; }).catch(function () {});   // past seasons' managers who have since left   // season=2024: a past season, from Rumble Central's archive (seasons/<year>/)
@@ -497,6 +497,53 @@
     if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? (function () { var e = reelSecs(); return e.fixed + e.rr / (DTFRetro.speed ? DTFRetro.speed() : 1); })() : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
     var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
   }
+  // ------------------------------------------------------------------ the Fantasy Bowl: the matchup as one game
+  // Both lineups' plays become one game between the two managers, in their own uniforms (from their team logos, data/fbkits.json).
+  // The left-hand team (A) is the home side: the field, the end zones and midfield are his. The quarters follow the week's kickoff windows: Thursday to early Sunday is the 1st, the Sunday 1 o'clock games the 2nd, the 4 o'clock games the 3rd,
+  // Sunday and Monday night the 4th. The score is the fantasy score, so it ends exactly as the matchup did. Whoever's player made the play has the ball.
+  var FBK = null; fetch('/data/fbkits.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { FBK = d || {}; }).catch(function () { FBK = {}; });
+  function fbAbbr(t) { var w = String(t && t.name || '').replace(/'/g, '').replace(/[^A-Za-z0-9 ]+/g, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? 'TEAM' : w.length === 1 ? w[0].slice(0, 5).toUpperCase() : w.slice(0, 4).map(function (x) { return x[0]; }).join('').toUpperCase(); }
+  var FBALT = [['#1d3f8f', '#f2c230'], ['#0f5c3a', '#f2f2f2'], ['#0b6e78', '#f2f2f2'], ['#4b2a7a', '#f0c419'], ['#16324f', '#ff7a1a'], ['#e8e8e8', '#1c2a48'], ['#2b2b2b', '#d4af37']];
+  function fbDist(a, b) { var p = function (h) { var n = parseInt(String(h).slice(1, 7), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, x = p(a), y = p(b); return Math.sqrt((x[0] - y[0]) * (x[0] - y[0]) * .3 + (x[1] - y[1]) * (x[1] - y[1]) * .59 + (x[2] - y[2]) * (x[2] - y[2]) * .11); }
+  function fbTeam(side) {   // -> { code, col, ab }: the kit registered with the replay under a code of its own
+    var t = side === 'A' ? A : B, own = (rosters[t.rid] || {}).owner_id, e = FBK && FBK[own], code = 'FX' + t.rid;
+    if (!e || !e.colors) e = { colors: side === 'A' ? ['#1d3f8f', '#f2c230'] : ['#b3261e', '#1a1a1a'] };
+    if (side === 'B') {   // two kits that would read alike on the field: the second team changes into a contrasting pair
+      var eA = FBK && FBK[(rosters[A.rid] || {}).owner_id], cA = eA && eA.colors ? eA.colors[0] : '#1d3f8f';
+      if (fbDist(cA, e.colors[0]) < 95) { var alt = FBALT.filter(function (pr) { return fbDist(cA, pr[0]) > 150; })[(+B.rid || 0) % 3] || FBALT[0]; e = { colors: alt }; }
+    }
+    if (window.DTFRetro && DTFRetro.fbTeam) DTFRetro.fbTeam(code, { colors: e.colors, pal: e.pal, decal: e.decal, logo: t.av || '' });
+    return { code: code, col: e.colors[0], ab: fbAbbr(t) };
+  }
+  function fbQuarter(game) {
+    var g = TL && TL.g && TL.g[game]; if (!g || !TL.t0) return 2;
+    var o = {}; try { new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(TL.t0 + g.ko * 1000)).forEach(function (x) { o[x.type] = x.value; }); } catch (e) { return 2; }
+    var h = +o.hour % 24; if (o.weekday === 'Sun') return h < 12 ? 1 : h < 15 ? 2 : h < 19 ? 3 : 4;
+    return /Mon|Tue/.test(o.weekday) ? 4 : 1;
+  }
+  function fbArrange() {   // orders the cut into four quarters and gives each play its clock and possession
+    var mainOf = function (m) { return m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0]; };
+    var TO = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i, other = function (sd) { return sd === 'A' ? 'B' : 'A'; };
+    seq.forEach(function (x) {
+      var m = x.m, p = mainOf(m), own = { A: 0, B: 0 }; m.plays.forEach(function (q) { if (own[q.side] != null) own[q.side] += q.pts; });
+      var sc1 = m.score || { A: 0, B: 0 };
+      m.fb = { q: fbQuarter(m.game), off: isDef(p.sid) && TO.test(p.label) ? other(p.side) : p.side, s1: [sc1.A, sc1.B], s0: [sc1.A - own.A, sc1.B - own.B], nfl: gameOf(p.sid).team };
+    });
+    seq.sort(function (x, y) { return x.m.fb.q - y.m.fb.q || x.m.sec - y.m.sec; });
+    var out = seq;
+    var byQ = {}; out.forEach(function (x) { (byQ[x.m.fb.q] = byQ[x.m.fb.q] || []).push(x.m); });
+    Object.keys(byQ).forEach(function (q) { var L = byQ[q]; L.forEach(function (m, i) { var s = Math.round(900 * (1 - (i + 1) / (L.length + 1))); m.fb.c = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }); });
+    return 0;
+  }
+  function fbScene(m, lab, offT, defT, to, hud) {   // a play of the Fantasy Bowl: both sides in their managers' kits, the game's own score bug
+    if (m.fb && hud) {
+      var ta = fbTeam('A'), tb = fbTeam('B'), o = m.fb.off === 'A' ? ta : tb, d = m.fb.off === 'A' ? tb : ta;
+      hud.fk = { o: o.code, d: d.code }; hud.fkn = { o: o.ab, d: d.ab }; hud.fkh = ta.code; hud.fkhn = ta.ab;   // the left-hand team is at home: his field
+      hud.fb = { a: [ta.ab, ta.col], b: [tb.ab, tb.col], s0: m.fb.s0, s1: m.fb.s1, q: 'Q' + m.fb.q, c: m.fb.c || '', poss: o.ab };
+      if (!hud.real) { var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }; hud.l = tb.ab + ' ' + f1(m.fb.s1[1]) + '  ' + ta.ab + ' ' + f1(m.fb.s1[0]); hud.r = 'Q' + m.fb.q + ' ' + (m.fb.c || ''); }   // no real play behind it: the score and the clock
+    }
+    return DTFRetro.scene(lab, offT, defT, to, hud);
+  }
   function build() {
     // every event of either lineup, in order; plays at the same moment of the same game become one "moment" (a TD pass and its catch)
     var ev = (TL.ev || []).filter(function (e) { return A.ids[e[1]] || B.ids[e[1]]; }).slice().sort(function (x, y) { return x[0] - y[0]; });
@@ -528,13 +575,14 @@
       } else { m.who = who; m.n = m.plays.length === 1 ? 1 : -1; merged.push(m); }
     });
     seq = merged.map(function (m) { m.group = m.n > 1; m.uid = 'm' + m.sec + ':' + m.who; return { m: m, dur: m.clips.length ? CLIPMAX : cardDur(m) }; });
-    if (mode === 'quick' || mode === 'q3') {   // the 45-second cut (35 to 55) or the 3-minute cut (2:45 to 3:20): the plays that mattered most, in game order, until it runs that long
-      var goal = mode === 'q3' ? [170, 200] : [40, 55];
+    if (mode === 'quick' || mode === 'q3' || mode === 'fb') {   // the 45-second cut (35 to 55) or the 3-minute cut (2:45 to 3:20): the plays that mattered most, in game order, until it runs that long
+      var goal = mode === 'fb' ? [230, 300] : mode === 'q3' ? [170, 200] : [40, 55];
       var spd = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5, worth = function (m) { return m.plays.reduce(function (a, p) { return Math.max(a, Math.abs(p.pts) + (/\bTD\b|touchdown/i.test(p.label) ? 6 : 0) + (/interception|fumble|safety|blocked/i.test(p.label) ? 8 : 0)); }, 0); };
       var secsOf = function (x) { return rrSecs(x, spd); };
       var tot = 0, keepQ = [];
       seq.slice().sort(function (x, y) { return worth(y.m) - worth(x.m); }).forEach(function (x) { if (tot >= goal[0]) return; var d = secsOf(x); if (!d || tot + d > goal[1] && keepQ.length) return; keepQ.push(x); tot += d; });
       seq = seq.filter(function (x) { return keepQ.indexOf(x) >= 0; }); quickSecs = Math.round(tot);
+      if (mode === 'fb') fbArrange();
       mainN = seq.length; A.fin = fA; B.fin = fB; return;   // no league top 10 on this cut
     }
     mainN = seq.length;
@@ -571,11 +619,11 @@
   function rrSecs(x, spd) { var sc = null; try { sc = retroOf(x.m, true, true); } catch (e) { sc = null; } return sc ? (sc.dur || sc.end) / (spd || 1.5) + END_HOLD + 0.9 : 0; }   // how long one play runs as a pixel replay
   function rrTitle() {
     titled = true; var keep = mode, est = {}, cs = getComputedStyle(document.documentElement);
-    ['quick', 'q3', 'big', 'all'].forEach(function (m) { mode = m; build(); var sp = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5; est[m] = [mainN, m === 'quick' ? quickSecs : m === 'q3' ? Math.max(1, Math.round(quickSecs / 60)) : Math.max(1, Math.round(seq.reduce(function (t, s) { return t + rrSecs(s, sp); }, 0) / 60))]; });
+    ['quick', 'q3', 'fb', 'big', 'all'].forEach(function (m) { mode = m; build(); var sp = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5; est[m] = [mainN, m === 'quick' ? quickSecs : m === 'q3' || m === 'fb' ? Math.max(1, Math.round(quickSecs / 60)) : Math.max(1, Math.round(seq.reduce(function (t, s) { return t + rrSecs(s, sp); }, 0) / 60))]; });
     mode = keep; build();
     var sub = function (m) { return est[m][0] + ' PLAYS \u00b7 ABOUT ' + est[m][1] + (m === 'quick' ? ' SEC' : ' MIN'); };
     DTFRR.title({ kicker: (YR ? YR + ' \u00b7 ' : '') + 'WEEK ' + week + ' \u00b7 ' + (curMuFinal() ? 'CHAMPIONSHIP' : 'FANTASY MATCHUP'), a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: "PLUS THE LEAGUE'S TOP 10 - NO SPOILERS",
-      choices: [{ label: 'THE 45-SECOND CUT', sub: sub('quick'), value: 'quick', aria: 'The 45-second cut, ' + sub('quick') }, { label: 'THE 3-MINUTE CUT', sub: sub('q3'), value: 'q3', aria: 'The 3-minute cut, ' + sub('q3') }, { label: 'BIG PLAYS', sub: sub('big'), value: 'big', aria: 'Big plays, ' + sub('big') }, { label: 'EVERY SCORING PLAY', sub: sub('all'), value: 'all', aria: 'Every scoring play, ' + sub('all') }] })
+      choices: [{ label: 'THE 45-SECOND CUT', sub: sub('quick'), value: 'quick', aria: 'The 45-second cut, ' + sub('quick') }, { label: 'THE 3-MINUTE CUT', sub: sub('q3'), value: 'q3', aria: 'The 3-minute cut, ' + sub('q3') }, { label: 'THE FANTASY BOWL', sub: sub('fb'), value: 'fb', aria: 'The Fantasy Bowl, your matchup as one game, ' + sub('fb') }, { label: 'BIG PLAYS', sub: sub('big'), value: 'big', aria: 'Big plays, ' + sub('big') }, { label: 'EVERY SCORING PLAY', sub: sub('all'), value: 'all', aria: 'Every scoring play, ' + sub('all') }] })
       .then(function (v) { if (!v) { location.href = '/replay/'; return; } mode = v; choose(mid); begin(); });
   }
   function recOf(t) { var st = ((rosters[t.rid] || {}).settings) || {}; return '<span class="hm-k">H2H </span>' + (st.wins || 0) + '-' + (st.losses || 0); }
@@ -827,7 +875,7 @@
     if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = real(x[0], x[1]); });   // the players who really made the tackle
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
     var ownerT = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, endc = { who: ownerT && ownerT.name || '', name: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), lab: p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s*\(([^)]+)\)/, ' by $1').replace(/\s+/g, ' ').trim(), td: /\bTD\b|touchdown/i.test(p.label), link: (tdWith(p) || '').replace(/[^A-Za-z0-9'\-. ]+/g, ' '), pts: sgn(p.pts).replace('\u2212', '-'), neg: p.pts < 0, cum: '', fb: p.cum != null ? (p.cum - p.pts).toFixed(1) : null, fa: p.cum != null ? p.cum.toFixed(1) : null, photo: shot(p.sid), def: def, pos: String((NM[p.sid] || [])[1] || '').toLowerCase(), wt: (PXB[p.sid] || [])[1] };   // the end-of-play card drawn in the game itself
-    return DTFRetro.scene(p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, po: week >= 15, wk: week, wx: wxFor(g.game), real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', endc: endc, nm: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
+    return fbScene(m, p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, po: week >= 15, wk: week, wx: wxFor(g.game), real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', endc: endc, nm: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
   // how long the reel will run: clips play at their own speed; a Rum Bowl Replay runs its own length (squeezed to fit its slot in your game) at the replay speed.
   // fixed = seconds that don't change with the speed (clips, cards), rr = Rum Bowl Replay seconds at 1x
