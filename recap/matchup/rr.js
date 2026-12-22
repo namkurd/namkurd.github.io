@@ -20,6 +20,7 @@
   CSS += '.rr-x{position:fixed;z-index:2147483400;top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 8px);min-height:40px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;background:#0b0f2ae6;color:#e8ecff;border:2px solid #000;box-shadow:inset 2px 2px 0 #ffffff1f,3px 3px 0 #000;font:800 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.08em;cursor:pointer}.rr-x:hover,.rr-x:focus-visible{background:#ffd23f;color:#0b0f2a;outline:none}';
   CSS += '.rr-scr{position:relative;line-height:0}.rr-ov .rr-ch.rr-on{position:absolute;left:3px;right:3px;bottom:3px;width:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;background:linear-gradient(#05060c00,#05060cd9 30%);line-height:1.15}' +
     '.rr-ov .rr-ch.rr-on .rr-b{min-height:0;padding:7px 10px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;background:#0b0f2ae6;border:2px solid #ffd23f;border-radius:4px;font:800 clamp(11px,1.7vw,17px)/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#ffd23f;letter-spacing:.04em;text-transform:uppercase;text-align:left;cursor:pointer}' +
+    '.rr-ov .rr-ch.rr-on .rr-b.rr-last{border-color:#6bff8a}.rr-ov .rr-ch.rr-on .rr-b.rr-last::after{content:"LAST TIME";position:absolute;right:8px;top:6px;font:700 9px/1 system-ui,sans-serif;color:#6bff8a;letter-spacing:.06em}.rr-ov .rr-ch.rr-on .rr-b{position:relative}' +
     '.rr-ov .rr-ch.rr-on .rr-b small{font:600 clamp(9px,1.2vw,13px)/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#9fd0ff;letter-spacing:.03em}' +
     '.rr-ov .rr-ch.rr-on .rr-b:hover,.rr-ov .rr-ch.rr-on .rr-b:focus-visible{background:#ffd23f;color:#0b0f2a;outline:none}.rr-ov .rr-ch.rr-on .rr-b:hover small,.rr-ov .rr-ch.rr-on .rr-b:focus-visible small{color:#0b0f2a}';   // the Fantasy Bowl lengths, on the screen itself, in clean type
   CSS += '@media (min-width:900px) and (min-height:600px){.rr-ch{width:min(92vw,760px)}.rr-b{min-height:56px;padding:10px 20px}.rr-b canvas{zoom:1.5}.rr-ov{gap:16px}}';   // a desktop: bigger buttons and labels
@@ -172,9 +173,9 @@
       var box = document.createElement('div'); box.className = 'rr-ch';
       if (opt.onScreen) {   // on the screen itself, in clean type; a tap anywhere else on the picture picks nothing
         box.classList.add('rr-on'); var scr = document.createElement('div'); scr.className = 'rr-scr'; o.ov.insertBefore(scr, o.cv); scr.appendChild(o.cv); scr.appendChild(box);
-        ch.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'rr-b'; b.textContent = c.label; if (c.sub) { var sm = document.createElement('small'); sm.textContent = c.sub; b.appendChild(sm); } if (c.aria) b.setAttribute('aria-label', c.aria); b.addEventListener('click', function () { done(c.value); }); box.appendChild(b); });
+        ch.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'rr-b'; b.textContent = c.label; if (c.sub) { var sm = document.createElement('small'); sm.textContent = c.sub; b.appendChild(sm); } if (c.aria) b.setAttribute('aria-label', c.aria); b.addEventListener('click', function () { done(c.value); }); if (c.last) { b.classList.add('rr-last'); b.setAttribute('aria-current', 'true'); } box.appendChild(b); });
         o.ov.style.setProperty('--rr-room', '40px');
-        setTimeout(function () { var f = box.querySelector('.rr-b'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }, 300);
+        setTimeout(function () { var f = box.querySelector('.rr-last') || box.querySelector('.rr-b'); /* the length picked last time is where the focus starts */ if (f) try { f.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }, 300);
         return;
       }
       ch.forEach(function (c) {

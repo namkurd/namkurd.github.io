@@ -255,6 +255,14 @@
   // ---- a 5x5 pixel font (rows of 5 bits, 16 = left)
   var FONT = { A: [14, 17, 31, 17, 17], B: [30, 17, 30, 17, 30], C: [15, 16, 16, 16, 15], D: [30, 17, 17, 17, 30], E: [31, 16, 30, 16, 31], F: [31, 16, 30, 16, 16], G: [15, 16, 19, 17, 15], H: [17, 17, 31, 17, 17], I: [31, 4, 4, 4, 31], J: [7, 2, 2, 18, 12], K: [18, 20, 24, 20, 18], L: [16, 16, 16, 16, 31], M: [17, 27, 21, 17, 17], N: [17, 25, 21, 19, 17], O: [14, 17, 17, 17, 14], P: [30, 17, 30, 16, 16], Q: [14, 17, 21, 18, 13], R: [30, 17, 30, 18, 17], S: [15, 16, 14, 1, 30], T: [31, 4, 4, 4, 4], U: [17, 17, 17, 17, 14], V: [17, 17, 17, 10, 4], W: [17, 17, 21, 27, 17], X: [17, 10, 4, 10, 17], Y: [17, 10, 4, 4, 4], Z: [31, 2, 4, 8, 31], 0: [14, 19, 21, 25, 14], 1: [4, 12, 4, 4, 14], 2: [30, 1, 14, 16, 31], 3: [30, 1, 6, 1, 30], 4: [18, 18, 31, 2, 2], 5: [31, 16, 30, 1, 30], 6: [14, 16, 30, 17, 14], 7: [31, 1, 2, 4, 4], 8: [14, 17, 14, 17, 14], 9: [14, 17, 15, 1, 14], '!': [4, 4, 4, 0, 4], "'": [4, 4, 0, 0, 0], '-': [0, 0, 14, 0, 0], '+': [0, 4, 14, 4, 0], '.': [0, 0, 0, 0, 4], ' ': [0, 0, 0, 0, 0], ':': [0, 4, 0, 4, 0], '@': [14, 17, 23, 22, 15], '&': [12, 18, 13, 18, 13], '%': [25, 26, 4, 11, 19] };
   function textOutlined(g, s, x, y, k, col) {   // a hard one-pixel outline all round, then the letters: crisp on any background
+    if (typeof document !== 'undefined' && k === Math.round(k) && String(s).length) {   // drawn once per string, size and colour, then copied (it is on screen most frames)
+      var S0 = String(s).toUpperCase(), w0 = S0.length * 6 * k - k, key = 'o|' + S0 + '|' + k + '|' + col, c0 = TXC[key];
+      if (!c0) { if (++TXN > 800) { TXC = {}; TXN = 0; } c0 = TXC[key] = document.createElement('canvas'); c0.width = w0 + 3; c0.height = 5 * k + 3; textOutlined0(c0.getContext('2d'), S0, 1 + w0 / 2, 1, k, col); }
+      g.drawImage(c0, Math.round(x - w0 / 2) - 1, y - 1); return;
+    }
+    textOutlined0(g, s, x, y, k, col);
+  }
+  function textOutlined0(g, s, x, y, k, col) {
     [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]].forEach(function (d) { textAt(g, s, x + d[0], y + d[1], k, '#0a0a12', true); });
     textAt(g, s, x, y, k, col, true); textAt(g, s, x, y, k, 'rgba(255,255,255,0.35)', true, true);
   }
@@ -281,7 +289,7 @@
   // the controls speak the game's own language: labels in its 5x5 pixel font and small pixel icons, drawn once into a canvas and scaled up crisp
   var PXI = { replay: ['0011101', '0100011', '1000111', '1000000', '1000001', '0100010', '0011100'], play: ['1100000', '1111000', '1111110', '1111111', '1111110', '1111000', '1100000'],
     pause: ['1100110', '1100110', '1100110', '1100110', '1100110', '1100110', '1100110'], prev: ['1100011', '1100111', '1101111', '1111111', '1101111', '1100111', '1100011'],
-    next: ['1100011', '1110011', '1111011', '1111111', '1111011', '1110011', '1100011'], snd: ['0001000', '0011010', '1111001', '1111001', '1111001', '0011010', '0001000'],
+    next: ['1100011', '1110011', '1111011', '1111111', '1111011', '1110011', '1100011'], ff: ['1000100', '1100110', '1110111', '1111111', '1110111', '1100110', '1000100'], snd: ['0001000', '0011010', '1111001', '1111001', '1111001', '0011010', '0001000'],
     mute: ['0001000', '0011000', '1111101', '1111010', '1111101', '0011000', '0001000'], note: ['0001110', '0001010', '0001000', '0001000', '0111000', '1111000', '0110000'], back: ['0001000', '0011000', '0111111', '1111111', '0111111', '0011000', '0001000'] };
   function pxLab(str, col, k, icon, flat) {
     k = k || 2; str = String(str || '').toUpperCase(); var iw = icon ? 8 : 0, w = Math.max(1, str.length * 6 - 1 + (str ? 1 : 0)) + iw, c = document.createElement('canvas'); c.className = 'pxl'; c.width = w; c.height = icon ? 8 : 6; var g = c.getContext('2d');
@@ -381,6 +389,13 @@
     MIN: { bunch: 1.6, stack: 1.5, iform: 1.3, mo: .55 }, SEA: { bunch: 1.4, iform: 1.4, mo: .55 }, NYJ: { strong: 1.3, bunch: 1.2, mo: .45 }, CHI: { bunch: 1.5, trips: 1.4, mo: .55 }
   };
   // the Madden NFL 26 team playbooks (data/playbooks.json): each offence's own formations and plays, picked to fit what the charting knows of the real play
+  // the ratings every replay uses, whichever page it is on: the players' cards (data/ratings.json), each defense's men and each team's units. Loaded here once;
+  // READY settles when they are in (or after a few seconds without them), so a page can wait for it before it builds plays and every play is built the same way
+  var RATS = null, READY = typeof fetch === 'function' ? Promise.race([Promise.all([
+      fetch('/data/ratings.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { RATS = j || {}; }).catch(function () { RATS = {}; }),
+      fetch('/data/def_players.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) DEFP = j; }).catch(function () {}),
+      fetch('/data/team_ratings.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) TRAT = j; }).catch(function () {})]),
+    new Promise(function (res) { setTimeout(res, 5000); })]) : Promise.resolve();
   var MB = null; if (typeof fetch === 'function') fetch('/data/playbooks.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.teams && j.plays) MB = j; }).catch(function () {});
   var PAGESALT = Math.floor(Math.random() * 1e9);   // every reload re-rolls the formations, packages and concepts
   // the pass concepts: the route each spot runs (wide, slot, far side, tight end, second slot, second tight end)
@@ -438,12 +453,13 @@
   function scene(lab, offT, defT, ourIsDef, hud, salt) {
     var K = kind(lab);
     if (!K && hud && hud.force && !/scoring adjustment|stat correction|allowed/i.test(lab || '')) {   // a league top-10 play with an odd label: a pass or a run by who made it
-      var ym = /(\d+)\s*yd/.exec(lab || ''), yy = ym ? clamp(+ym[1], 1, 99) : 12, ps = hud.pos || '';
+      var ym = /(-?\d+)\s*yd/.exec(lab || ''), yy = ym ? clamp(+ym[1], -20, 99) : 12, ps = hud.pos || '';   // the sign matters: a 4-yard loss is not a 4-yard gain
       K = ps === 'RB' || /run|rush/i.test(lab || '') ? { k: 'run', y: yy, td: /\bTD\b/.test(lab || '') } : { k: 'pass', y: yy, td: /\bTD\b/.test(lab || ''), qb: ps === 'QB' };
     }
     if (!K) return null;
+    if (hud && hud.ppl && hud.ids && RATS) Object.keys(hud.ids).forEach(function (k) { var pp = hud.ppl[k], c0 = RATS[hud.ids[k]]; if (pp && c0 && (!pp.rt || pp.rt.thp == null && c0.thp != null || pp.rt.cth == null && c0.cth != null)) pp.rt = c0; });   // any page: a man the page names by id gets his full card
     var PPL = hud && hud.ppl || {}, carrierC = K.k === 'pass' && hud && hud.pos === 'QB' && PPL.mate ? PPL.mate : PPL.main, RTG = carrierC && carrierC.rt || null;   // his Madden-style rating card
-    var QBR = (function () { var r0 = hud && hud.real, R0 = window.DTFRetro && window.DTFRetro.rat; if (r0 && r0.qb && R0 && R0[r0.qb]) return R0[r0.qb]; if (hud && hud.pos === 'QB' && PPL.main && PPL.main.rt) return PPL.main.rt; if (PPL.mate && PPL.mate.rt && PPL.mate.rt.thp) return PPL.mate.rt; return null; })();   // the passer's card: arm, touch at each depth, on the run, with a man in his face (speed, acceleration, agility, break tackle ...)
+    var QBR = (function () { var r0 = hud && hud.real, R0 = RATS; if (r0 && r0.qb && R0 && R0[r0.qb]) return R0[r0.qb]; if (hud && hud.pos === 'QB' && PPL.main && PPL.main.rt) return PPL.main.rt; if (PPL.mate && PPL.mate.rt && PPL.mate.rt.thp) return PPL.mate.rt; return null; })();   // the passer's card: arm, touch at each depth, on the run, with a man in his face (speed, acceleration, agility, break tackle ...)
     var QBC = PPL.qb || (hud && hud.pos === 'QB' ? PPL.main : hud && hud.matePos === 'QB' ? PPL.mate : null), QRT = QBC && QBC.rt || null;   // the passer's card
     var QAW = QRT && QRT.awr != null ? QRT.awr : QRT && QRT.ovr != null ? QRT.ovr : null, QQ = QAW != null ? clamp((QAW - 58) / 36, 0, 1) : 0.5;   // how much of the field he sees: Madden awareness (his overall until the cards carry it)
     var RRV = RTG ? (RTG.srr != null ? (RTG.srr + (RTG.mrr || RTG.srr) + (RTG.drr || RTG.srr)) / 3 : RTG.cod != null ? RTG.cod * .55 + RTG.agi * .25 + (RTG.ovr || RTG.agi) * .2 : RTG.agi) : null, RRQ = RRV != null ? clamp((RRV - 62) / 32, 0, 1) : 0.4;   // route running (the short, medium and deep ratings; change of direction and agility until the cards carry them)
@@ -734,7 +750,9 @@
       if (!churn) {
         // the tackler's own ratings, when the play names him: HIT POWER makes the stop-hit (and how hard it lands), TACKLE is technique (a sure tackler wraps and
         // stops him short; a poor one gets dragged on, or ends up lunging at his ankles), his real weight goes into the collision
-        var dq = (function () { var nm = RL && RL.tk && RL.tk[0] && RL.tk[0][1], T0 = DEFP && DEFP.t && DEFP.t[S.swap ? S.offT : S.defT]; if (!nm || !T0) return null; var nk = function (n) { return String(n || '').toLowerCase().replace(/[^a-z.]/g, '').replace(/(jr|sr|ii|iii|iv)$/, ''); }, r = T0.filter(function (z) { return nk(z[0]) === nk(nm) || nk(z[12]) === nk(nm); })[0]; return r ? { tak: r[8], hit: r[9], wt: r[11] } : null; })();
+        var dq = (function () { var nm = RL && RL.tk && RL.tk[0] && RL.tk[0][1], T0 = DEFP && DEFP.t && DEFP.t[S.swap ? S.offT : S.defT]; if (!T0) return null;
+          if (!nm) { var gp = { dl: 'dl', lb: 'lb', db: 'db', sf: 'sf' }[tk.pos] || 'lb', r1 = T0.filter(function (z) { return z[1] === gp; })[0]; return r1 ? { tak: r1[8], hit: r1[9], wt: r1[11], str: r1[19] } : null; }   /* nobody charted: the starter at his spot */
+          var nk = function (n) { return String(n || '').toLowerCase().replace(/[^a-z.]/g, '').replace(/(jr|sr|ii|iii|iv)$/, ''); }, r = T0.filter(function (z) { return nk(z[0]) === nk(nm) || nk(z[12]) === nk(nm); })[0]; return r ? { tak: r[8], hit: r[9], wt: r[11], str: r[19] } : null; })();
         var TAK = dq && dq.tak || 70, HIT = dq && dq.hit || 70, sure = clamp((TAK - 58) / 37, 0, 1), pow = clamp((HIT - 55) / 40, 0, 1);
         var vc = vOf(carrier, te), vt = vOf(tk, te - 0.06), mc = wOf(carrier), mt = dq && dq.wt || wOf(tk), sc = Math.hypot(vc[0], vc[1]), st = Math.hypot(vt[0], vt[1]);
         var cosA = sc > .5 && st > .5 ? (vc[0] * vt[0] + vc[1] * vt[1]) / (sc * st) : bhd ? 1 : -1, pc = mc * sc, pt = mt * st;
@@ -862,6 +880,7 @@
       var rp = K.qb ? mm : pm, qp = K.qb ? pm : mm, rpos = K.qb ? hud && hud.matePos || 'WR' : mp || 'WR';   // the receiver's and the passer's real tendencies
       // how much of the gain is in the air depends on how much this receiver really gets after the catch
       var air = RL && RL.ay != null ? clamp(RL.ay, 1, Math.max(2, y + 4)) : rp.yac != null && y >= 6 ? clamp(y * (1 - rp.yac), 2, 60) : y >= 12 ? Math.min(y * 0.6, 40) : Math.max(2, y * 0.7);
+      if (!K.td && !K.two) air = Math.min(air, Math.max(0.5, 110 - los - 2.2), y > 0 ? y + 2.5 : air);   // no catch in the end zone on a play that did not score (a drive spot can be shorter than the real one), and not far past where it ended
       var lf = rp.loc && rp.loc.left + rp.loc.right > 0 ? rp.loc.left / (rp.loc.left + rp.loc.right) : .5, onLeft = RL && RL.loc && RL.loc !== 'M' ? RL.loc === 'L' : R() < lf;   // he is really targeted more to one side
       // alignment: a back starts in the backfield, a tight end inline, a receiver wide or in the slot by how he is really used
       var slotP = rpos === 'WR' ? clamp(1.12 - (rp.adot != null ? rp.adot : 10) / 11, .08, .9) : rpos === 'TE' ? .3 : 0, algn = rpos === 'RB' ? 'back' : rpos === 'TE' && R() > slotP ? 'inline' : R() < slotP ? 'slot' : 'wide';
@@ -1014,7 +1033,8 @@
       else if (ctyp === 'dive') P(wr, tc - 0.24, tc + 0.04, 'dive');
       else if (ctyp === 'osc') P(wr, tc - 0.32, tc + 0.14, 'osc');
       else if (ctyp === 'one') P(wr, tc - 0.2, tc + 0.12, 'one');
-      else { P(wr, tc - 0.18, tc + 0.12, 'catch', curlB ? -1 : 0); var ty0 = at(wr.p, tc).y; if (ty0 < 3.2 || ty0 > 50.1) S.poses[S.poses.length - 1].toe = true; }   // right at the sideline he drags a toe in
+      else { var accQ = QBR ? (air >= 20 ? QBR.tad : air >= 10 ? QBR.tam : QBR.tas) : null, behind = !curlB && accQ != null && !K.inc && RB() < clamp((84 - accQ) / 40, 0, .35); if (behind) S.behind = 1;   // a less accurate passer puts it behind him: he has to reach back for it
+        P(wr, tc - 0.18, tc + 0.12, 'catch', curlB || behind ? -1 : 0); var ty0 = at(wr.p, tc).y; if (ty0 < 3.2 || ty0 > 50.1) S.poses[S.poses.length - 1].toe = true; }   // right at the sideline he drags a toe in
       if (cb1 && cb1.pos === 'db' && rt !== 'screen') {   // the man on him reads the route: on a vertical one he opens his hips and runs with him, eyes back for the ball late; on a break he sticks his foot in the ground and drives on it
         var deep = /^(go|post|corner|wheel)$/.test(rt) || air >= 15, tq9 = null, tLk = jump ? tc - 0.25 : tc - 0.02;
         if (deep) {
@@ -1083,6 +1103,7 @@
       }
       var obRun = !!(RL && RL.ob && !K.td && !sneak), obY = dr > 0 ? 50.9 : 2.4;   // a run that ends out of bounds has to get there: time for the lateral distance at about nine yards a second
       if (obRun) te2 = Math.min(5.2, Math.max(te2, 0.8 + Math.abs(obY - 26.5) / 9.2));
+      if (y2 <= 0 && !K.td) { if (!/^(scramble|draw|sneak)$/.test(rtype)) rtype = rtype === 'sweep' || rtype === 'toss' ? rtype : 'inside'; te2 = Math.max(te2, rtype === 'scramble' || rtype === 'draw' ? 2.4 : 1.6); }   // a run for no gain or a loss: met in the backfield (the clock for the play can't run backwards)
       var wrun = rtype === 'jet' || rtype === 'rev' || rtype === 'toss', wb = null, edge = 26.5 + dr * 13;
       var qm = sgun ? qx2 - 0.3 : los2 - 3.6, q2 = rtype === 'scramble' || rtype === 'draw' || sneak ? null : A(true, rtype === 'jet' ? [[0, qx2, 26.5], [0.3, qx2 - 0.4, 26.5 - dr * 0.4]] : rtype === 'rev' ? [[0, qx2, 26.5], [0.5, qm, 26.5 + dr * 0.6], [1.2, qm - 0.3, 26.5 + dr * 0.8]] : rtype === 'toss' ? [[0, qx2, 26.5], [0.2, qx2 - 0.9, 26.5 + dr * 0.7]] : sgun ? [[0, qx2, 26.5], [0.3, qx2 - 0.5, 26.2]] : [[0, qx2, 26.5], [0.3, los2 - 3.6, 26.5 - dr * 0.9]], false, 'qb');   // under centre he opens and steps back to meet the back
       S.react = 0.45;
@@ -1118,6 +1139,10 @@
         path.push([te2, endX2, ex]);
       } else {   // straight through the middle, or a dive into the pile
         path = [[0, bx0, by0], [0.4, hx, 26.4], [0.55, los2 + 0.5, 25 + dr], [te2, endX2, ex]];
+      }
+      if (y2 <= 0 && !K.td) {   // a loss: he never gets back to the line, so nothing in his path crosses it; he is hit behind it and driven back to the spot
+        var cap0 = Math.min(los2 - 0.4, endX2 - 0.6); path = path.filter(function (z) { return z[0] < te2 - 0.05; }).map(function (z) { return [z[0], Math.min(z[1], cap0), z[2]]; });   // the ball (carried a little ahead of him) never gets past where it ends up
+        var lz = path[path.length - 1]; path.push([Math.max(lz[0] + 0.3, te2 - 0.35), cap0, lz[2]], [te2, cap0, lz[2]]);
       }
       if (obRun) path = path.map(function (z) { var k = clamp((z[0] - 0.9) / Math.max(0.5, te2 - 0.9), 0, 1); k = k * k * (3 - 2 * k); return k > 0 ? [z[0], z[1], z[2] + (obY - z[2]) * k] : z; });   // the run drifts to the sideline over the whole carry, so what happens at the end has a reason
       var rb = A(true, path, !ourIsDef, rtype === 'scramble' || rtype === 'draw' || sneak ? 'qb' : posMap[mp] || 'rb'); rb.role = 'main'; if (S.preMo) S.preMo.a = rb; if (wb) wb.hold[1][2] = rb;
@@ -1859,6 +1884,12 @@
       var atT = at(c.p, te); c.p.forEach(function (z) { if (z[0] <= te) z[2] = far ? Math.max(z[2], lim) : Math.min(z[2], lim); });
       if (!c.p.some(function (z) { return Math.abs(z[0] - te) < 0.03; })) { c.p.push([te, atT.x, lim]); c.p.sort(function (a, b) { return a[0] - b[0]; }); }
     })();
+    if (S.obT != null && S.ball && S.ball.hold && S.ball.hold.length && QBR && (QBR.awr || 0) >= 78) (function () {   // a heady quarterback going out: he holds the ball out over the line in his inside hand so the spot is as far as the ball got, not his body
+      var c = S.ball.hold[S.ball.hold.length - 1][2], te = tf(S.obT) + 0.05; if (!c || !c.o || c.pos !== 'qb' || !c.p || c.p.length < 3) return;
+      var far = c.p[c.p.length - 1][2] < 26.5, t0 = te - 0.34, D = 0.55;   // inside hand: going out at the near sideline that is the far arm, at the far sideline the near one
+      var q0 = at(c.p, t0); c.p = c.p.filter(function (z) { return z[0] < t0; }).concat([[t0, q0.x, q0.y]], c.p.filter(function (z) { return z[0] > t0; }).map(function (z) { return [z[0], z[1] - D * Math.min(1, (z[0] - t0) / 0.3), z[2]]; }));   // his body a step short, the ball where he would have carried it
+      P(c, t0, te + 0.14, far ? 'reachn' : 'reachf');
+    })();
     if (S.tdT != null && S.ball && S.ball.hold && !S.fgX && !S.posts && !S.toRet) (function () {   // a touchdown with a man closing on him: he doesn't just jog in. How he finishes depends on where he is and who he is
       var iv = function (t) { return (t - SNAP) / KK; };   // texts and shakes are put in play time below: this runs after the paths were
       var c = S.key || (S.ball.hold[S.ball.hold.length - 1] || [])[2], tc = null, fx = c && c.p && c.p.length ? c.p[c.p.length - 1][1] : 0; if (!c || !c.o || !c.p || c.p.length < 3) return; if (fx < 110.5) return;
@@ -1894,6 +1925,30 @@
     if (S.pv) { S.pv.reads.forEach(function (r) { r.t0 = tf(r.t0); r.t1 = tf(r.t1); }); S.pv.rel = tf(S.pv.rel); }
     if (S.pressG) S.pressG.forEach(function (e) { e.t0 = tf(e.t0); e.t1 = tf(e.t1); });
     if (S.down) { S.down.t = tf(S.down.t); if (S.down.up) S.down.up = tf(S.down.up); } ['tdT', 'tkT', 'keyEnd', 'end'].forEach(function (k2) { if (S[k2] != null) S[k2] = tf(S[k2]); });
+    if (S.los != null && !S.posts && S.ball && S.ball.hold && S.ball.hold.length && !S.toRet && !S.pick) (function () {   // forward progress: the ball is spotted where it got to, so the furthest the ball gets is the real gain, and never a line the play did not reach
+      var c = S.ball.hold[S.ball.hold.length - 1][2]; if (!c || !c.o || !c.p || c.p.length < 2) return;
+      var lim = 1e9, tgl = S.real ? S.real.tg : 10, fd = S.texts.some(function (x) { return x.s === 'FIRST DOWN!'; }), sc = S.td || K.two;
+      if (!sc) lim = 110 - 0.3;   // tackled at the one is short of the goal line: a fall or a lunge forward never carries the ball over it
+      if (!sc && !fd && tgl && S.los + tgl < 110) lim = Math.min(lim, S.los + tgl - 0.3);   // nor past the line to gain on a play that came up short
+      var yv = S.real && S.real.y != null ? +S.real.y : K.y, spot = !sc && yv != null && isFinite(yv) && K.k !== 'sack' ? S.los + yv : null;   // where the play really ended
+      if (spot != null) lim = Math.min(lim, spot + 0.6);   // the ball rides a little ahead of his feet
+      if (lim > 1e8) return;
+      var h0 = S.ball.hold[S.ball.hold.length - 1][0], tEnd = c.p[c.p.length - 1][0];
+      for (var it = 0, tPrev = -1; it < 3; it++) {
+        var mx = -1e9, tM = null, t1 = null; for (var t = Math.max(h0, 0.05); t <= tEnd + 0.01; t += 0.03) { var b = ballAt(S, t); if (!b || b.air) continue; if (b.x > mx) { mx = b.x; tM = t; } if (b.x > lim && t1 == null) t1 = t; }
+        if (tM == null) return;
+        var D = 0; if (mx > lim + 0.02) D = mx - lim + 0.06; else if (spot != null && spot - mx > 0.6 && tM > h0 + 0.3) { D = -(spot + 0.3 - mx); t1 = tM; }   // too far: pulled back to the spot; short of it: carried on to it
+        if (D > 0 && t1 < h0 + 0.3) t1 = h0 + 0.3;   // over it the instant he has it (caught and wrapped up at once): ease him back over the catch
+        if (!D || Math.abs(D) > 6 || t1 <= tPrev + 0.05) return; tPrev = t1;   // each pass fixes something later in the play: never the same stretch twice   // only what happens with the ball in hand (a catch made past the spot is the throw's business), and never a jump
+        var ts = Math.max(h0 + 0.05, t1 - clamp(Math.abs(D) * 0.2, 0.35, 1.0)), cq = at(c.p, t1), cz = at(c.p, tEnd);
+        S.actors.forEach(function (a) {   // he and the men on him (the tackler, the pile) move together, easing in, so the contact still lines up
+          if (a.chase || !a.p || a.p.length < 2) return;
+          var w1 = at(a.p, t1), wz = at(a.p, tEnd), near = a === c || Math.hypot(w1.x - cq.x, w1.y - cq.y) < 3.5 || Math.hypot(wz.x - cz.x, wz.y - cz.y) < 3;
+          if (!near) return; var q0 = at(a.p, ts);
+          a.p = a.p.filter(function (z) { return z[0] < ts; }).concat([[ts, q0.x, q0.y]], a.p.filter(function (z) { return z[0] > ts; }).map(function (z) { return [z[0], z[1] - D * Math.min(1, (z[0] - ts) / Math.max(0.05, t1 - ts)), z[2]]; }));
+        });
+      }
+    })();
     S.snap = SNAP; S.tempo = S.posts ? Math.max(1.25, S.end / (wall0 * 1.15)) * 0.7 : clamp(0.92 + (S.end - SNAP) * 0.03, 0.95, 1.15) * 0.78;   // close to real game speed: routes and the pocket have time to develop, long plays a touch quicker
     if (S.presnap) S.presnap(SNAP);
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? Math.max(S.keyEnd || 0, S.texts.reduce(function (m, x) { return Math.max(m, x.t); }, 0)) : S.end * 0.6;   // when the fantasy score ticks up: the end of the play, never a mid-run call like TRUCKED!
@@ -1996,17 +2051,25 @@
   var RELEASE = 3.8;   // yards: the ball leaves the hand this high
   function handAt(S, t) {
     var a = holdAt(S.ball, t); if (!a) return null;
-    for (var i = 0; i < S.poses.length; i++) {
-      var e = S.poses[i]; if (e.a !== a || e.p !== 'throw' || t < e.t0 || t >= e.t1) continue;
+    var TH = poseIx(S).thr;   // only the throws (built once a scene's poses are set): this runs for every ball draw
+    for (var i = 0; i < TH.length; i++) {
+      var e = TH[i]; if (e.a !== a || t < e.t0 || t >= e.t1) continue;
       var ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0), j = 0; while (j < HK.p.length - 2 && ph > HK.p[j + 1]) j++;
       var k = clamp((ph - HK.p[j]) / (HK.p[j + 1] - HK.p[j]), 0, 1), dir = a.o ? 1 : -1;
       return { dx: (HK.dx[j] + (HK.dx[j + 1] - HK.dx[j]) * k) * dir, h: HK.h[j] + (HK.h[j + 1] - HK.h[j]) * k };
     }
     return null;
   }
+  // a scene's poses indexed by actor and the throws on their own, rebuilt only if poses are added (lookups run several times a frame)
+  function poseIx(S) {
+    var X = S._pix; if (X && X.n === S.poses.length && X.arr === S.poses) return X;
+    X = S._pix = { n: S.poses.length, arr: S.poses, thr: [], by: new Map() };
+    S.poses.forEach(function (e) { if (e.p === 'throw') X.thr.push(e); var l = X.by.get(e.a); if (!l) X.by.set(e.a, l = []); l.push(e); });
+    return X;
+  }
   // what an actor is doing at t: the same rule draw() uses, so the ball can follow his hands
   function poseAt(S, a, t) {
-    var r = null; S.poses.forEach(function (e) { if (e.a === a && t >= e.t0 && t < e.t1) { var ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); r = { p: e.p, t0: e.t0, ph: e.p === 'down' ? Math.max(.001, (t - e.t0) / 0.3) : ph, lift: e.p === 'leap' ? Math.round(Math.sin(Math.PI * ph) * 6) : 0 }; } });
+    var r = null; (poseIx(S).by.get(a) || []).forEach(function (e) { if (e.a === a && t >= e.t0 && t < e.t1) { var ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); r = { p: e.p, t0: e.t0, ph: e.p === 'down' ? Math.max(.001, (t - e.t0) / 0.3) : ph, lift: e.p === 'leap' ? Math.round(Math.sin(Math.PI * ph) * 6) : 0 }; } });
     if (S.down && S.down.a === a && t >= S.down.t && !(S.down.up && t >= S.down.up)) r = { p: 'down', ph: (S.down.fwd ? -1 : 1) * Math.max(.001, (t - S.down.t) / (S.down.dur || 0.3)), lift: 0 };
     return r;
   }
@@ -2018,6 +2081,7 @@
     var d0 = a.o ? 1 : -1, b = a.kit && a.kit.bs || { sx: 1, sy: 1 };
     var hd0 = holdEnt(S.ball, t); if (q.p === 'leap' && hd0 && hd0[0] < q.t0 - 0.05) return { dx: 0.6 * d0, h: HELD + q.lift / SY };   // a hurdle with the ball already tucked: it rises with him
     if ((q.p === 'catch' || q.p === 'leap') && q.ph < .8) { var up = { dx: 0.75 * d0 * b.sx, h: (25 * b.sy + q.lift) / SY }, kq = clamp((q.ph - .45) / .35, 0, 1); kq = kq * kq * (3 - 2 * kq); return { dx: up.dx + (0.6 * d0 - up.dx) * kq, h: up.h + (HELD - up.h) * kq }; }   // both hands up and out in front, then the ball is brought down and tucked (eased, so it never pops from the hands to the hip)
+    if (q.p === 'reachn' || q.p === 'reachf') { var rk2 = Math.min(1, q.ph * 3.5); return { dx: (0.6 + 0.55 * rk2) * d0, h: HELD + 0.15 * rk2 }; }   // held out at arm's length
     if (q.p !== 'down' && q.p !== 'dive' && q.p !== 'pile') return null;
     var rot, lift = 0, shift = 0, e1 = Math.min(1, Math.abs(q.ph)), sm = e1 * e1 * (3 - 2 * e1);
     if (q.p === 'down') { rot = (q.ph < 0 ? 1 : -1) * d0 * 1.5 * sm; lift = Math.round(Math.sin(Math.PI * e1) * 3); }
@@ -2302,6 +2366,7 @@
   // the same man seen from the front (coming at the camera) or the back (going away), built on the profile rig's own measurements so the three views are one player:
   // the same height (helmet, pads, torso and legs row for row), the same kit, build, gear and look, the same light high on the screen's left. The helmet is read off the
   // team's own helmet art (its shell, its cage and the edge of its logo seen side-on), not drawn as a plain box.
+  var LEGS = null;   // the scene that showed the red-glow legend (once a visit)
   var GLOW = null, OFFR = null, OFFX = null, CURA = null, FID = 0, SPRN = 0;   // GLOW { c, a }: a coloured aura round the next player drawn (a rusher bearing down, a player on the other side)
   var FACE = null, FACING = true; try { FACING = !/[?&]facing=0\b/.test(location.search); } catch (e) { }
   var HSTRIPE = { CLE: ['#ffffff', '#4a2a12'], GB: ['#ffffff', '#1f3d2c'], PIT: ['#ffb612'], LV: ['#101014'], DAL: ['#ffffff', '#0b2a5c'], IND: ['#0b3d91'], BUF: ['#c60c30', '#00338d'] };   // the centre stripes the real helmets carry (no stripe is drawn on a helmet that has none)
@@ -2451,7 +2516,8 @@
     // ---- the pose: torso vector, head offset, legs [thigh angle, knee bend] far/near, arms [shoulder, elbow] far/near
     var T = [0, -7.6], hd = [1, -4], lg = [[-8, 0], [8, 0]], ar = [[-8, 12], [8, 12]], tuck = false, running = false, th = t * 21, sa = 1, we = 0;
     var ss = Math.sin, cs = Math.cos, mx = Math.max;
-    var trl = pose === 'trail', osc = pose === 'osc', one = pose === 'one'; if (trl || osc || one) pose = 'run';   // trailing a receiver deep: flat out, head turned back for the ball, the near arm coming up to play it
+    var trl = pose === 'trail', osc = pose === 'osc', one = pose === 'one'; if (trl || osc || one) pose = 'run';
+    var rch = pose === 'reachn' ? 1 : pose === 'reachf' ? 0 : -1; if (rch >= 0) pose = 'run';   // reaching the ball out: 1 the near arm, 0 the far one   // trailing a receiver deep: flat out, head turned back for the ball, the near arm coming up to play it
     if (pose === 'run' || pose === 'stiff' || pose === 'back' || pose === 'hand') {
       var bk = pose === 'back', gv = GAIT ? clamp(GAIT.v / 8, 0, 1.15) : 1, sw = bk ? 26 : 50 * (.5 + .5 * gv); running = true; th = GAIT ? GAIT.d * (bk ? 3.6 : 2.5) * (GAIT.sf || 1) : t * (bk ? 15 : 21);   // the legs turn over with the ground covered: short choppy steps jogging, long strides flat out
       lg = [[sw * ss(th), -(18 + 62 * (.45 + .55 * gv) * mx(0, cs(th + .5)))], [sw * ss(th + Math.PI), -(18 + 62 * (.45 + .55 * gv) * mx(0, cs(th + Math.PI + .5)))]];
@@ -2466,6 +2532,7 @@
         ar[cA] = [ar[cA][0] + sw2 * ss(th + (cA ? 0 : Math.PI)), ar[cA][1] - sw2 * .7 * cs(th)];
       }
       ex = pose === 'stiff' || GAIT && GAIT.two ? 'grit' : 'calm';
+      if (rch >= 0 && hasBall) { var rk = Math.min(1, ph * 3.5); ar[rch] = [34 + 60 * rk, 60 * (1 - rk)]; ar[1 - rch] = [-40 + 20 * ss(th), 60]; ex = 'grit'; }   // the ball held out at arm's length in the inside hand, for every inch before he goes out
       if (trl) { hd = [0.1, -4.3]; if (ph > .4) ar[1] = [140 + 50 * Math.min(1, (ph - .4) * 2.5), 10]; ex = 'grit'; }
       if (osc && !hasBall) { hd = [-0.5, -4.5]; ar = [[164, 8], [150, 12]]; ex = 'grit'; }   // over the shoulder: still in full stride, eyes back, both hands up for a ball dropping in behind his helmet
       if (one && !hasBall) { hd = [0.6, -4.4]; ar[1] = [176, -10]; ex = 'grit'; }   // one hand at full stretch, the other still pumping
@@ -2615,7 +2682,7 @@
       if (lk.card && lk.card === sd) { F('#f4f4f4', wp[0] - 1.5, wp[1] - 1, 3, 2); F('#1a1a1a', wp[0] - .5, wp[1] - .5, 1, 1); }   // the quarterback's play card on his wrist
       else if (wr2) F(dm(wr2), wp[0] - 1, wp[1] - .5, 2, 1);   // a wristband
       var gv = pk2('glove'); F(gv ? dm(gv) : sk, hn[0] - 1, hn[1] - 1, 3, 3); if (lk.tape) F('#f4f4ee', el[0] + (hn[0] - el[0]) * .3 - 1, el[1] + (hn[1] - el[1]) * .3 - 1, 2, 1);
-      var carry = hasBall && (pose === 'stiff' || GAIT && GAIT.far && !GAIT.two && !GAIT.qb) && pose !== 'catch' ? !near : near;   // which hand has the ball: the near one, or the far one when he has switched it away from a tackler
+      var carry = hasBall && (rch >= 0 ? rch === 0 : (pose === 'stiff' || GAIT && GAIT.far && !GAIT.two && !GAIT.qb) && pose !== 'catch') ? !near : near;   // which hand has the ball: the near one, or the far one when he has switched it away from a tackler
       if (carry) { var bh = hasBall && tuck ? [hn[0] + (el[0] - hn[0]) * .3 + .5, hn[1] + (el[1] - hn[1]) * .3 + .5] : hasBall ? [hn[0] + .5, hn[1] - 2] : [hn[0] + .5, hn[1]]; HANDP = [x + D * bh[0], y + bh[1]]; }   // where the ball is in his hands (or where his hands are, for a catch): the field ball is drawn right there
       if (near && hasBall && OWNBALL) {   // the card's sprite carries its own ball (on the field the play draws it): tucked high and tight against the chest, or up in the throwing hand
         var bc = tuck ? [hn[0] + (el[0] - hn[0]) * .3 + .5, hn[1] + (el[1] - hn[1]) * .3 + .5] : [hn[0] + .5, hn[1] - 2];
@@ -3712,7 +3779,14 @@
     GAIT = null; NOSH = false;
     if (hq0 && t > (S.snap || 0) + 0.05) {   // whoever has the ball wears his name: first initial and surname, in white, under his feet
       var hp0 = S.hud && S.hud.ppl, hw = hq0.noFant ? (hq0.who || null) : hp0 && (hq0.role && hp0[hq0.role] || (hq0.o && hq0.pos === 'qb' && hp0.qb)), hn = hw && initName(hw.name), hqq = list.filter(function (q) { return q.a === hq0; })[0];
-      if (hn && hqq) { var lw = hn.length * 6, lx0 = clamp(Math.round(X(hqq.x)), lw / 2 + 2, W - lw / 2 - 2); textOutlined(g, hn, lx0, Math.min(Math.round(Y(hqq.y)) + 5, H - 26), 1, '#ffffff'); }
+      if (hn && hqq) {   // on a dark chip, two sizes up while he has it in the open; red if his points go to the other side
+        var nk2 = hn.length <= 10 ? 2 : 1, lw = hn.length * 6 * nk2, lx0 = clamp(Math.round(X(hqq.x)), lw / 2 + 4, W - lw / 2 - 4), ly0 = Math.min(Math.round(Y(hqq.y)) + 6, H - 26 - 5 * nk2), ga0 = g.globalAlpha;
+        g.globalAlpha = ga0 * 0.62; g.fillStyle = '#05060f'; g.fillRect(lx0 - lw / 2 - 3, ly0 - 2, lw + 5, 5 * nk2 + 4); g.globalAlpha = ga0;
+        textOutlined(g, hn, lx0, ly0, nk2, hq0.opp ? '#ff8a80' : '#ffffff');
+      }
+    }
+    if (RP.view !== 'clean' && !S.posts && S.snap != null && (LEGS === S || !LEGS && t > S.snap && list.some(function (q) { return q.a.opp; }))) {   // once a visit: what the red glow means, on the first play that has one
+      LEGS = S; var lk = t - S.snap; if (lk >= 0 && lk < 4.5) { var la = Math.min(1, lk / 0.3, (4.5 - lk) / 0.5), ga1 = g.globalAlpha; g.globalAlpha = ga1 * la; g.fillStyle = '#05060f'; g.globalAlpha = ga1 * la * 0.7; g.fillRect(W / 2 - 112, 41, 224, 10); g.globalAlpha = ga1 * la; textOutlined(g, 'RED GLOW = POINTS FOR THE OTHER SIDE', W / 2, 43, 1, '#ff8a80'); g.globalAlpha = ga1; }
     }
     if (RP.art) routeArt(g, S, t, X, Y);   // the play art, over everyone (the viewer's ART switch)
     if (S.posts) posts();
@@ -4064,7 +4138,7 @@
     })();
     return function () { live = false; cancelAnimationFrame(raf); };
   }
-  window.DTFRetro = { _pose: function (g, x, y, k, dir, pose, ph, lift, t, ball) { player(g, x, y, k, dir, pose, t || 1, false, lift || 0, ph, !!ball); }, fbTeam: function (code, e) { if (!e || !e.colors) return; TEAMC[code] = [e.colors[0], e.colors[1] || '#ffffff']; HELM[code] = e.colors[0]; TINI[code] = e.ini || ''; if (e.decal) FBTS[code] = e; else delete FBTS[code]; if (e.logo && !(LOGOS[code] && LOGOS[code].src === e.logo)) { var L = LOGOS[code] = { ok: false, cbs: [], img: new Image(), big: {}, src: e.logo }; L.img.onload = function () { L.ok = true; L.cbs.forEach(function (f) { try { f(); } catch (x) { /* gone */ } }); L.cbs = []; }; L.img.src = e.logo; } Object.keys(HELMC).forEach(function (k) { if (k.indexOf(code) === 0) delete HELMC[k]; }); }, _pfb: function (g, x, y, k, dir, pose, t, face, ball, ph) { FACE = face || null; GAIT = null; player(g, x, y, k, dir, pose, t, false, 0, ph || 0, !!ball); FACE = null; }, _boothReset: function () { BOOTH.n = 0; BOOTH.last = null; BOOTH.used = {}; BOOTH.said = {}; BOOTH.lead = null; }, onVo: function (f) { VO.duck.push(f); }, voStop: voStop, _voKey: voKey, _vo: VO, pxLab: pxLab, PXBTN: PXBTN, _call: function (S) { return callOf(S); }, _routes: function () { return { CONC: CONC, PLAYRT: PLAYRT, RTAL: RTAL }; }, _helm: helmetCanvas, _bs: buildScale, _v2: function (b) { V2 = !!b; }, _gait: function (o) { GAIT = o; }, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; var k0 = { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; return arguments[4] && ALTS[tm + ':' + arguments[4]] ? dressAlt(k0, true, ALTS[tm + ':' + arguments[4]], null, pc) : k0; }, _alts: function () { return ALTS; }, _altwk: ALTWK, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, text: text, colors: colors, setData: function (d) { DATA = d; voLoad(); if (!TRAT && window.fetch) { TRAT = {}; fetch('/data/team_ratings.json').then(function (r) { return r.json(); }).then(function (t) { TRAT = t; }).catch(function () {}); fetch('/data/def_players.json').then(function (r) { return r.json(); }).then(function (t) { DEFP = t; }).catch(function () {}); } }, scene: scene, play: play,
+  window.DTFRetro = { _ballAt: function (S, t) { return ballAt(S, t); }, _dbg: function (S, t) { var a = holdAt(S.ball, t); return { a: a && a.pos, w: a && where(S, a, t), cp: a && carryPt(S, a, t), pose: a && poseAt(S, a, t), hw: handAt(S, t) }; }, _pose: function (g, x, y, k, dir, pose, ph, lift, t, ball) { player(g, x, y, k, dir, pose, t || 1, false, lift || 0, ph, !!ball); }, fbTeam: function (code, e) { if (!e || !e.colors) return; TEAMC[code] = [e.colors[0], e.colors[1] || '#ffffff']; HELM[code] = e.colors[0]; TINI[code] = e.ini || ''; if (e.decal) FBTS[code] = e; else delete FBTS[code]; if (e.logo && !(LOGOS[code] && LOGOS[code].src === e.logo)) { var L = LOGOS[code] = { ok: false, cbs: [], img: new Image(), big: {}, src: e.logo }; L.img.onload = function () { L.ok = true; L.cbs.forEach(function (f) { try { f(); } catch (x) { /* gone */ } }); L.cbs = []; }; L.img.src = e.logo; } Object.keys(HELMC).forEach(function (k) { if (k.indexOf(code) === 0) delete HELMC[k]; }); }, _pfb: function (g, x, y, k, dir, pose, t, face, ball, ph) { FACE = face || null; GAIT = null; player(g, x, y, k, dir, pose, t, false, 0, ph || 0, !!ball); FACE = null; }, _boothReset: function () { BOOTH.n = 0; BOOTH.last = null; BOOTH.used = {}; BOOTH.said = {}; BOOTH.lead = null; }, onVo: function (f) { VO.duck.push(f); }, voStop: voStop, _voKey: voKey, _vo: VO, pxLab: pxLab, PXBTN: PXBTN, _call: function (S) { return callOf(S); }, _routes: function () { return { CONC: CONC, PLAYRT: PLAYRT, RTAL: RTAL }; }, _helm: helmetCanvas, _bs: buildScale, _v2: function (b) { V2 = !!b; }, _gait: function (o) { GAIT = o; }, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; var k0 = { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; return arguments[4] && ALTS[tm + ':' + arguments[4]] ? dressAlt(k0, true, ALTS[tm + ':' + arguments[4]], null, pc) : k0; }, _alts: function () { return ALTS; }, _altwk: ALTWK, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, text: text, colors: colors, setData: function (d) { DATA = d; voLoad(); }, ready: READY, rat: function (sid) { return RATS && RATS[sid] || null; }, rats: function () { return RATS || {}; }, scene: scene, play: play,
     // the sound bites land on the same moments on every page (the reel, the game viewer, the weekly recap): the third-down call on the snap, "all the way"
     // and the big-gain calls once he is running after the catch (and the touchdown call as he gets there), everything else as the play is decided.
     // fire(file) is the page's own player (it checks that the play is still on and the sound is up); tdFile is the touchdown call for a long score

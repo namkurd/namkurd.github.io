@@ -148,7 +148,7 @@
     Promise.all([lg, get('/data/games/index' + (YR ? '_' + YR : '') + '.json').catch(function () { return {}; })]).then(function (r) {
       LID = String(r[0].league_id); var gid = WK && GAME && ((r[1] || {})[WK] || {})[GAME];
       if (!gid) { picker(r[1] || {}, WK, GAME); throw null; }   // no game, or one without a replay yet: every game that has one, by week
-      return Promise.all([get('/data/games/' + gid + '.json'), get(API + '/league/' + LID).catch(function () { return {}; }), get(API + '/league/' + LID + '/rosters').catch(function () { return []; }), get(API + '/league/' + LID + '/users').catch(function () { return []; }),
+      return Promise.all([get('/data/games/' + gid + '.json').then(function (g) { return window.DTFRetro && DTFRetro.ready ? DTFRetro.ready.then(function () { return g; }) : g; }), /* the replay engine's ratings in before any play is built */ get(API + '/league/' + LID).catch(function () { return {}; }), get(API + '/league/' + LID + '/rosters').catch(function () { return []; }), get(API + '/league/' + LID + '/users').catch(function () { return []; }),
         get('/data/players_slim.json').catch(function () { return {}; }), get('/data/skin.json').catch(function () { return {}; }), get('/data/builds.json').catch(function () { return {}; }), get('/data/looks.json').catch(function () { return {}; }), get('/data/tendencies.json').catch(function () { return null; }), get('/managers.json').catch(function () { return { managers: [] }; }), get('/data/advw/' + String(gid).slice(0, 4) + '.json').catch(function () { return {}; }), get('/data/former_managers.json').catch(function () { return {}; })]);
     }).then(function (a) {
       G = a[0]; SC = (a[1] || {}).scoring_settings || { pass_yd: .04, pass_td: 4, pass_int: -2, rush_yd: .1, rush_td: 6, rec: 1, rec_yd: .1, rec_td: 6, fum_lost: -2, fgm: 3, xpm: 1 };
@@ -284,7 +284,7 @@
     return null;
   }
   var RAT = {};   // Madden-style rating cards (data/ratings.json): how fast, quick, agile and hard to tackle each player is
-  fetch('/data/ratings.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { RAT = d || {}; }).catch(function () { /* no ratings */ });
+  if (window.DTFRetro && DTFRetro.ready) DTFRetro.ready.then(function () { RAT = DTFRetro.rats(); });   // the replay engine loads the cards once for every page
   function who(id, nm) { var n = PN[id] || nm || ''; return { no: PNUM[id], skin: PSKIN[id], ht: (PBLD[id] || [])[0], wt: (PBLD[id] || [])[1], name: n, look: LK[String(n).toLowerCase()], rt: RAT[id] }; }
   // a play that moves the chains by the official measure: 40% of the yards to go on 1st down, 60% on 2nd, all of it on 3rd or 4th (a touchdown always)
   function success(p) { if (p.td && p.t !== 'int') return true; if (p.fl || p.t === 'int' || p.t === 'sack') return false; var y = p.y || 0; return p.dn === 1 ? y >= .4 * p.tg : p.dn === 2 ? y >= .6 * p.tg : y >= p.tg; }
