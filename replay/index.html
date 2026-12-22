@@ -31,6 +31,8 @@
   #q { width: 100%; box-sizing: border-box; padding: 12px 14px; font: 800 16px/1 var(--dtf-font); letter-spacing: .05em; text-transform: uppercase; color: #ffd23f; background: #0b0f2ae6; border: 2px solid #ffd23f; border-radius: 3px; box-shadow: 3px 3px 0 #000; outline: none; }
   .msg { text-align: center; color: #c8d0f0; font: 700 .85rem/1.4 var(--dtf-font); text-shadow: 1px 1px 0 #000; margin: 4px 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  /* a phone on its side: the launcher is the whole screen (the hub's header scrolls away under it), kept clear of the notch and the rounded corners */
+  @media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) { .hero { position: fixed; inset: 0; z-index: 40; height: auto; min-height: 0; border: 0; border-radius: 0; } .scr { width: min(720px, calc(100% - 28px)); gap: 6px; padding-left: max(4px, env(safe-area-inset-left)); padding-right: max(4px, env(safe-area-inset-right)); } .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .menu > :not(.hb) { grid-column: 1 / -1; } .yr { margin-top: 0; } .hb, .hb.big { padding: 9px 10px; font-size: 14px; } .scr h2 { font-size: .7rem; } }
 </style></head><body class="dtf-page">
 <main class="rb">
   <h1 class="sr">Rum Bowl Replay</h1>

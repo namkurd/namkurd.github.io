@@ -962,6 +962,7 @@
     var rl0 = nextGen(realOf(p, g.game)), ppl = { main: one(p), mate: one(mate) }, CP = isFB() && m.fb && m.fb.comp;
     if (CP && rl0) rl0 = Object.assign({}, rl0, { qb: CP.qb, qn: nameOf(CP.qb) });   // the composite: his quarterback throws it
     var real = function (id, nm) { var n = PNM[id] || nm || ''; return { no: PXN[id], skin: PXS[id], ht: (PXB[id] || [])[0], wt: (PXB[id] || [])[1], name: n, look: LK[String(n).toLowerCase()], rt: RAT[id], tm: (TL.tm || {})[id] || (RP[id] && RP[id][0] && RP[id][0].o), own: !!((A.ids || {})[id] || (B.ids || {})[id]) }; };   // a real player from the play-by-play: his own number, skin, build and look in every replay
+    if (def && rl0 && rl0.t && (rl0.fm && !rl0.sk || rl0.rc)) { var fx0 = rl0.fm && !rl0.sk ? rl0.fm : rl0.rc; ppl.mate = real(fx0[0], fx0[1]); }   // a takeaway: the man who lost it, or the receiver it was meant for
     if (!ppl.mate && rl0) { if (rl0.qb && rl0.qb !== p.sid) ppl.mate = real(rl0.qb, rl0.qn); else if (rl0.rc && rl0.rc[0] && rl0.rc[0] !== p.sid) ppl.mate = real(rl0.rc[0], rl0.rc[1]); }   // the real passer (or receiver) when no one in the matchup had him
     var offTm = (/interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def) ? other : mine, qbId = rl0 && rl0.qb, qbNm = rl0 && rl0.qn;
     if (!qbId) { var cnt = {}; Object.keys(RP).forEach(function (k) { (RP[k] || []).forEach(function (e) { if (e && e.o === offTm && e.qb) { cnt[e.qb] = (cnt[e.qb] || 0) + 1; PNM[e.qb] = PNM[e.qb] || e.qn; } }); }); qbId = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; })[0]; }
@@ -1381,6 +1382,8 @@
     setTimeout(function () { if (ended) showEnd(); }, 1500);
   }
   window.__rrEnd = function () { ended = true; showEnd(); };   // for tests
+  window.__fbSeq = function () { return seq.map(function (x) { var p = x.m.plays && x.m.plays[0] || {}; return (p.label || '') + ' | ' + (p.pts != null ? p.pts : '') + (x.m.fb && x.m.fb.to ? ' TO' : ''); }); };   // for tests
+  window.__rrScan = function () { return seq.map(function (x, i) { try { var sc = retroOf(x.m, true, true); return sc ? 'ok' : 'none'; } catch (e) { return i + ': ' + (x.m.plays && x.m.plays[0] && x.m.plays[0].label) + ' -> ' + e.message; } }); };   // for tests: every play's scene builds
   function showEnd() {
     if (RRM && window.DTFRR) {
       var cs = getComputedStyle(document.documentElement), all = []; seq.slice(0, mainN).forEach(function (s) { s.m.plays.forEach(function (p) { all.push(p); }); });

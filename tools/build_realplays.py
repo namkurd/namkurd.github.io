@@ -30,7 +30,7 @@ def num(v):
 
 def main():
     stamp = os.path.join(OUT, '.stamp')
-    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|v4':
+    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|v5':
         print('already built today'); return
     ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1)
     pbp = fetch('pbp/play_by_play_%d.csv.gz' % ssn, True)
@@ -57,6 +57,30 @@ def main():
         home = r['posteam'] == r['home_team'] if r['posteam'] else True
         ps, ds = int(num(r['posteam_score']) or 0), int(num(r['defteam_score']) or 0)
         return [ps, ds] if home else [ds, ps], [int(num(r['total_home_score']) or 0), int(num(r['total_away_score']) or 0)]
+    def extras(e, pa, fr):   # what FTN and the participation charting say about a play: play action, screen, blitzers, hash, shotgun/pistol, personnel, formation, coverage, the eleven on defense
+        if fr:
+            if fr['is_play_action'] == 'TRUE': e['pa'] = 1
+            if fr['is_screen_pass'] == 'TRUE': e['screen'] = 1
+            if fr['is_rpo'] == 'TRUE': e['rpo'] = 1
+            if fr['n_blitzers']: e['bl'] = int(num(fr['n_blitzers']) or 0)
+            if fr.get('starting_hash') in ('L', 'M', 'R'): e['hash'] = fr['starting_hash']   # where the ball was spotted: left hash, middle, right hash
+            if fr.get('qb_location') in ('S', 'U', 'P'): e['ql'] = fr['qb_location']   # shotgun, under center, pistol
+            for f_, k_ in (('is_motion', 'mo'), ('is_no_huddle', 'nh'), ('is_trick_play', 'trick'), ('is_qb_sneak', 'sneak'), ('is_qb_out_of_pocket', 'oop'), ('is_interception_worthy', 'iw'), ('is_created_reception', 'cr'), ('is_qb_fault_sack', 'qf')):
+                if fr.get(f_) == 'TRUE': e[k_] = 1
+        if pa:
+            if pa.get('was_pressure') == 'TRUE': e['pr'] = 1
+            if pa.get('number_of_pass_rushers'): e['rush'] = int(num(pa['number_of_pass_rushers']) or 0)
+            if pa.get('defense_personnel'): e['dpers'] = pa['defense_personnel']
+            if pa['offense_personnel']: e['pers'] = pa['offense_personnel']
+            if pa['offense_formation']: e['form'] = pa['offense_formation']
+            if pa['defense_coverage_type']: e['cov'] = pa['defense_coverage_type']
+            if pa['defense_man_zone_type']: e['mz'] = 'man' if pa['defense_man_zone_type'] == 'MAN_COVERAGE' else 'zone'
+            if pa['defenders_in_box']: e['box'] = int(num(pa['defenders_in_box']) or 0)
+            if pa['route']: e['rt'] = pa['route']
+            if pa['time_to_throw']: e['ttt'] = round(num(pa['time_to_throw']) or 0, 1)
+            nm_, ps_, nu_ = (pa.get('defense_names') or '').split(';'), (pa.get('defense_positions') or '').split(';'), (pa.get('defense_numbers') or '').split(';')
+            if len(nm_) >= 9 and len(ps_) == len(nm_):   # the eleven on defense, 'F.Last|POS|no;...': the replay gives each defender his own number, build and speed
+                e['dd'] = ';'.join('%s|%s|%s' % ((n_.split()[0][0] + '.' + ' '.join(n_.split()[1:])) if len(n_.split()) > 1 else n_, ps_[i_], (nu_[i_] if i_ < len(nu_) else '').split('.')[0]) for i_, n_ in enumerate(nm_))
     weeks = {}
     for r in pbp:
         if r['season_type'] == 'REG' and r['play_type'] == 'field_goal' and r['posteam'] and r['field_goal_result']:
@@ -77,6 +101,26 @@ def main():
                 weeks.setdefault(int(r['week']), {}).setdefault('D:' + dtm, []).append({'t': 'int' if isint else 'fum', 'ry': int(ry), 'ydl': int(num(r['yardline_100']) or 50), 'ay': int(num(r['air_yards']) or 0) if isint else 0,
                     'td': int(r['touchdown'] == '1' and r['td_team'] == r['defteam']), 'q': int(r['qtr'] or 0), 'c': r['time'], 'o': FIX.get(r['posteam'], r['posteam']), 'd': dtm, 'ho': FIX.get(r['home_team'], r['home_team']), 'aw': FIX.get(r['away_team'], r['away_team']),
                     'sc': score(r)[0], 'sc1': score(r)[1], 'dn': int(num(r['down']) or 0), 'tg': int(num(r['ydstogo']) or 0)})
+                # the play the offense called and the defense it was called against, so a pick six or a scoop and score is the real snap that turned:
+                # pass or run, which side, the passer and his target (or the man who put it on the ground), who came up with it, and the charting
+                t_ = weeks[int(r['week'])]['D:' + dtm][-1]; k = (r['game_id'], r['play_id']); pos_ = r['posteam']
+                t_['sg'] = int(r['shotgun'] == '1')
+                if r['play_type'] == 'pass':
+                    t_['p'] = 1; t_['qb'] = sid(r['passer_player_id'], r['passer_player_name'], pos_); t_['qn'] = r['passer_player_name']
+                    if r['receiver_player_name']: t_['rc'] = [sid(r['receiver_player_id'], r['receiver_player_name'], pos_), r['receiver_player_name']]
+                    if SIDE.get(r['pass_location']): t_['loc'] = SIDE[r['pass_location']]
+                    if r['sack'] == '1': t_['sk'] = 1
+                else:
+                    if r['rusher_player_name']: t_['rn'] = [sid(r['rusher_player_id'], r['rusher_player_name'], pos_), r['rusher_player_name']]
+                    if SIDE.get(r['run_location']): t_['loc'] = SIDE[r['run_location']]
+                    if r['run_gap']: t_['gap'] = r['run_gap']
+                    if r['qb_scramble'] == '1': t_['scr'] = 1
+                if not isint and r.get('fumbled_1_player_name'): t_['fm'] = [sid(r.get('fumbled_1_player_id'), r['fumbled_1_player_name'], pos_), r['fumbled_1_player_name']]
+                rv_ = r.get('interception_player_name') if isint else r.get('fumble_recovery_1_player_name')
+                if rv_: t_['rv'] = rv_
+                if not isint and r.get('forced_fumble_player_1_player_name'): t_['ff'] = r['forced_fumble_player_1_player_name']
+                if r.get('yards_gained') not in (None, ''): t_['yg'] = int(num(r['yards_gained']) or 0)
+                extras(t_, part.get(k), ftn.get(k))
         yg = num(r['yards_gained']); td = r['touchdown'] == '1' and r['td_team'] == r['posteam']
         if yg is None or (yg < 10 and not td): continue
         ispass = r['play_type'] == 'pass'
@@ -106,36 +150,14 @@ def main():
             if r.get(c + '_player_id') and (gid or r.get(c + '_player_name')) and len(tk) < 2 and gid not in [x[0] for x in tk if gid]: tk.append([gid, r.get(c + '_player_name', '')])
         if tk: e['tk'] = tk
         for k_, v_ in CT.get((r['game_id'], r['play_id']), {}).items(): e[k_] = v_
-        if fr:
-            if fr['is_play_action'] == 'TRUE': e['pa'] = 1
-            if fr['is_screen_pass'] == 'TRUE': e['screen'] = 1
-            if fr['is_rpo'] == 'TRUE': e['rpo'] = 1
-            if fr['n_blitzers']: e['bl'] = int(num(fr['n_blitzers']) or 0)
-            if fr.get('starting_hash') in ('L', 'M', 'R'): e['hash'] = fr['starting_hash']   # where the ball was spotted: left hash, middle, right hash
-            if fr.get('qb_location') in ('S', 'U', 'P'): e['ql'] = fr['qb_location']   # shotgun, under center, pistol
-            for f_, k_ in (('is_motion', 'mo'), ('is_no_huddle', 'nh'), ('is_trick_play', 'trick'), ('is_qb_sneak', 'sneak'), ('is_qb_out_of_pocket', 'oop'), ('is_interception_worthy', 'iw'), ('is_created_reception', 'cr'), ('is_qb_fault_sack', 'qf')):
-                if fr.get(f_) == 'TRUE': e[k_] = 1
-        if pa:
-            if pa.get('was_pressure') == 'TRUE': e['pr'] = 1
-            if pa.get('number_of_pass_rushers'): e['rush'] = int(num(pa['number_of_pass_rushers']) or 0)
-            if pa.get('defense_personnel'): e['dpers'] = pa['defense_personnel']
-            if pa['offense_personnel']: e['pers'] = pa['offense_personnel']
-            if pa['offense_formation']: e['form'] = pa['offense_formation']
-            if pa['defense_coverage_type']: e['cov'] = pa['defense_coverage_type']
-            if pa['defense_man_zone_type']: e['mz'] = 'man' if pa['defense_man_zone_type'] == 'MAN_COVERAGE' else 'zone'
-            if pa['defenders_in_box']: e['box'] = int(num(pa['defenders_in_box']) or 0)
-            if pa['route']: e['rt'] = pa['route']
-            if pa['time_to_throw']: e['ttt'] = round(num(pa['time_to_throw']) or 0, 1)
-            nm_, ps_, nu_ = (pa.get('defense_names') or '').split(';'), (pa.get('defense_positions') or '').split(';'), (pa.get('defense_numbers') or '').split(';')
-            if len(nm_) >= 9 and len(ps_) == len(nm_):   # the eleven on defense, 'F.Last|POS|no;...': the replay gives each defender his own number, build and speed
-                e['dd'] = ';'.join('%s|%s|%s' % ((n_.split()[0][0] + '.' + ' '.join(n_.split()[1:])) if len(n_.split()) > 1 else n_, ps_[i_], (nu_[i_] if i_ < len(nu_) else '').split('.')[0]) for i_, n_ in enumerate(nm_))
+        extras(e, pa, fr)
         weeks.setdefault(int(r['week']), {}).setdefault(ex, []).append(e)
         if ispass and e['qb']: weeks[int(r['week'])].setdefault(e['qb'], []).append(e)
     os.makedirs(OUT, exist_ok=True)
     for w, d in weeks.items():
         json.dump(d, open(os.path.join(OUT, 'w%d.json' % w), 'w'), separators=(',', ':'))
         print('week', w, sum(len(v) for v in d.values()), 'plays')
-    open(stamp, 'w').write(dt.date.today().isoformat() + '|v4')
+    open(stamp, 'w').write(dt.date.today().isoformat() + '|v5')
 
 
 if __name__ == '__main__':

@@ -23,7 +23,7 @@
     try { if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) return; var lock = function () { try { var o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(function () {}); } catch (e) { /* not here */ } };
       var el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: 'hide' }).then(lock).catch(function () {}); else lock(); } catch (e) { /* not here */ }
   }
-  document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('.rr-ch .rr-b')) landscape(); }, true);
+  document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('.rr-ch .rr-b, #hero')) landscape(); }, true);   // a replay picked, or the first tap anywhere on the Rum Bowl Replay launcher's screen
   function css() { if (document.getElementById('rr-css')) return; var st = document.createElement('style'); st.id = 'rr-css'; st.textContent = CSS; document.head.appendChild(st); }
   function R() { return window.DTFRetro; }
   function label(s, k, col) {
