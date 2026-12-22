@@ -116,7 +116,7 @@
   <div class="msg" id="msg">Loading the game&hellip;</div>
 </div>
 <div id="pick" hidden><div class="box"><h2>Watch the replay</h2><p>What do you want to see? It plays full screen, in landscape.</p><div id="pickl" style="display:flex;flex-direction:column;gap:8px"></div><button class="skip" id="pskip">Just show me the page</button></div></div>
-<script src="/shell/core.js"></script><script src="/recap/matchup/retro.js"></script>
+<script src="/shell/core.js"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
 <script>
 (function () {
   'use strict';
@@ -126,7 +126,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function f1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
 
-  var WK = +q('w') || 0, GAME = q('g'), FOCUS = q('p'), LID = q('lid');
+  var WK = +q('w') || 0, GAME = q('g'), FOCUS = q('p'), LID = q('lid'), RRM = q('rr') === '1';   // rr=1: opened from the Rumble Replay launcher (the title card first)
   var G = null, ADV = {}, plays = [], PN = {}, PNUM = {}, PSKIN = {}, PBLD = {}, PPOS = {}, LK = {}, SC = {}, OWN = {}, ROS = {}, NAMEOF = {}, QBOF = {};
   var filter = FOCUS ? 'me' : 'big', bigOn = { fan: true, sco: true, gam: true }, shown = [], cur = -1, paused = false, stopPlay = null, timer = 0, tstart = 0, tdur = 0, curScene = null;
   var BIGFP = 6, BIGWPA = 0.06;
@@ -136,6 +136,7 @@
   function fpts(stl) { var t = 0; for (var k in SC) { var w = SC[k]; if (typeof w !== 'number' || !w) continue; var v = val(stl, k); if (v) t += w * v; } return t; }
 
   function boot() {
+    if (RRM) { var bk = $('back'); bk.href = '/replay/'; bk.onclick = null; bk.textContent = '\u2190 Rumble Replay'; }
     var fid = /^(\d{4})_(\d\d)_([A-Z]+)_([A-Z]+)$/.exec(GAME || '');   // a game file id works as well as AWAY@HOME
     if (fid) { WK = WK || +fid[2]; GAME = fid[3] + '@' + fid[4]; }
     var lg = LID ? Promise.resolve({ league_id: LID }) : get('/league.json');
@@ -458,7 +459,7 @@
       }, 50);
     }
   }
-  function done() { $('cap').innerHTML = '<b>END OF SELECTION</b><small>Pick another filter, tap a play in the list, or watch it again.</small>'; }
+  function done() { $('cap').innerHTML = '<b>END OF SELECTION</b><small>Pick another filter, tap a play in the list, or watch it again.</small>'; if (FSMODE) exitFS(); setTimeout(summaryCard, 900); }
   function toggle(force) { paused = force != null ? force : !paused; if (FSMODE) idleKick(); if (SND.a) { if (paused) SND.a.pause(); else if (SND.on) { var pp0 = SND.a.play(); if (pp0 && pp0.catch) pp0.catch(function () { /* needs a tap */ }); } } $('vid').classList.toggle('paused', paused); $('pp').innerHTML = paused ? '&#9654;' : '&#10074;&#10074;'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
 
   // ---------------------------------------------------------------- full screen
@@ -498,7 +499,27 @@
   function start() {
     $('msg').hidden = true; $('main').hidden = false;
     $('ttl').textContent = G.aw + ' @ ' + G.ho + ' · Week ' + G.w; document.title = G.aw + ' @ ' + G.ho + ' replay';
-    bind(); refilter(); askWhat();
+    bind(); refilter();
+    if (RRM && window.DTFRR) DTFRR.title({ kicker: 'WEEK ' + G.w + ' \u00b7 NFL GAME', a: { name: G.aw, team: G.aw, col: DTFRetro.colors(G.aw)[0] }, b: { name: G.ho, team: G.ho, col: DTFRetro.colors(G.ho)[0] }, line: FOCUS ? nameOf(FOCUS, '') + ' \u00b7 EVERY TOUCH' : 'THE WHOLE GAME, PLAY BY PLAY', hero: heroOf() }).then(askWhat);
+    else askWhat();
+  }
+  // the player the replay is about (or the Rumble Replay mascot): his own number, skin and build
+  function heroOf() {
+    if (!FOCUS) return null; var tm = ''; plays.some(function (p) { if (p.mine) { tm = (p.st && p.st[FOCUS] && p.o) || p.o; return true; } return false; });
+    return tm ? { team: tm, no: PNUM[FOCUS], skin: PSKIN[FOCUS], ht: (PBLD[FOCUS] || [])[0], wt: (PBLD[FOCUS] || [])[1], pos: String(PPOS[FOCUS] || 'rb').toLowerCase(), name: nameOf(FOCUS, '') } : null;
+  }
+  // the end of what was picked: the final, the biggest fantasy plays of it, and where to go next
+  window.__rrSummary = function () { summaryCard(); };   // for tests: the end screen without watching the game
+  function summaryCard() {
+    if (!window.DTFRR || !plays.length) return;
+    var fin = plays[plays.length - 1].sc1 || [0, 0], top = shown.slice().filter(function (p) { return p.maxfp; });
+    var val = function (p) { return FOCUS && p.fp[FOCUS] != null ? p.fp[FOCUS] : p.maxfp; };
+    top.sort(function (a, b) { return Math.abs(val(b)) - Math.abs(val(a)); });
+    var lines = top.slice(0, 4).map(function (p) { var id = FOCUS && p.fp[FOCUS] != null ? FOCUS : Object.keys(p.fp).sort(function (a, b) { return Math.abs(p.fp[b]) - Math.abs(p.fp[a]); })[0], v = p.fp[id]; return (v >= 0 ? '+' : '') + v.toFixed(1) + ' ' + nameOf(id, '').split(' ').slice(-1)[0] + ' ' + short(p).replace(/^\S*\d+-[A-Z]\.\S+\s*/, '').replace(/\s*\(.*$/, '').replace(/\bfor (-?\d+) yards?.*$/, '$1 YDS'); });
+    var tot = 0; if (FOCUS) plays.forEach(function (p) { if (p.fp[FOCUS]) tot += p.fp[FOCUS]; });
+    DTFRR.summary({ head: 'FINAL \u00b7 WEEK ' + G.w, rows: [{ name: G.aw, score: fin[1], col: DTFRetro.colors(G.aw)[0], win: fin[1] > fin[0] }, { name: G.ho, score: fin[0], col: DTFRetro.colors(G.ho)[0], win: fin[0] > fin[1] }].concat(FOCUS ? [{ name: nameOf(FOCUS, '').split(' ').slice(-1)[0] + ' FPTS', score: tot.toFixed(1), col: '#ffd23f', win: false }] : []),
+      linesHead: 'BIGGEST FANTASY PLAYS', lines: lines, hero: heroOf(),
+      buttons: [{ label: 'WATCH AGAIN', fn: function () { if (shown.length) playAt(0); } }, { label: 'NEW REPLAY', href: '/replay/' }, { label: 'HOME', href: '/' }] });
   }
   function start2() {
     refilter(); if (shown.length) { board(shown[0], false); playAt(0); } else { filter = 'big'; refilter(); if (shown.length) playAt(0); }

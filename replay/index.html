@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060c">
+<title>Rumble Replay</title>
+<link rel="icon" href="/shell/icons/rumble-replay.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<style>
+  html, body { margin: 0; height: 100%; background: #05060c; color: #fff; font: 600 14px/1.3 system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  .app { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(10px, env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  #mq { image-rendering: pixelated; image-rendering: crisp-edges; width: min(96vw, 640px, calc(42dvh * 16 / 9)); height: auto; border: 3px solid #ffd23f; box-shadow: 0 0 0 3px #b3261e, 0 18px 50px #000; cursor: pointer; flex: none; }
+  .menu { display: flex; flex-direction: column; gap: 8px; width: min(96vw, 520px); }
+  .menu > .rr-b { justify-content: flex-start; width: 100%; box-sizing: border-box; gap: 10px; }
+  .menu > .rr-b.on { border-color: #6fe39a; background: #15301f; }
+  .menu .rr-b .cur { width: 10px; flex: none; }
+  .menu .rr-b:focus-visible .cur, .menu .rr-b:hover .cur { background: linear-gradient(90deg, transparent 0 2px, #ffd23f 2px 8px, transparent 8px); height: 10px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .grid .rr-b { justify-content: center; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: center; }
+  .row .rr-b { min-height: 36px; padding: 4px 10px; }
+  .row .rr-b.on { border-color: #6fe39a; background: #15301f; }
+  .opts { width: min(96vw, 520px); display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 2px dashed #ffffff22; box-sizing: border-box; }
+  .nav { display: flex; gap: 8px; justify-content: space-between; width: min(96vw, 520px); }
+  #q { width: 100%; box-sizing: border-box; padding: 12px; font: 700 18px/1 ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: .08em; color: #ffd23f; background: #0b0f2a; border: 3px solid #ffd23f; box-shadow: 0 0 0 2px #000; outline: none; }
+  .msg { color: #9fa6c8; text-align: center; font: 700 13px/1.4 ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: .06em; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style></head><body>
+<div class="app">
+  <h1 class="sr">Rumble Replay</h1>
+  <canvas id="mq" width="264" height="149" aria-hidden="true"></canvas>
+  <p class="sr" id="say" aria-live="polite"></p>
+  <div class="menu" id="menu"></div>
+  <div class="nav" id="nav"></div>
+</div>
+<script src="/shell/core.js"></script>
+<script src="/recap/matchup/retro.js"></script>
+<script src="/recap/matchup/rr.js"></script>
+<script>
+(function () {
+  'use strict';
+  var R = window.DTFRetro, RR = window.DTFRR, C = window.DTFCore, API = 'https://api.sleeper.app/v1', SLR = '/SleeperLiveRumbles/';
+  var $ = function (id) { return document.getElementById(id); }, menu = $('menu'), nav = $('nav');
+  var S = { step: 'title', hist: [] }, LG = null, MG = {}, IX = null, SLIM = null;
+  var SPEEDS = [0.5, 1, 1.5, 2, 4], VIEWS = [['clean', 'CLEAN'], ['tv', 'TV'], ['coach', 'COACH']];
+  function rp() { try { var o = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); return { speed: SPEEDS.indexOf(o.speed) >= 0 ? o.speed : 1.5, view: o.view || 'clean' }; } catch (e) { return { speed: 1.5, view: 'clean' }; } }
+  function rpSet(k, v) { var o = rp(); o[k] = v; try { localStorage.setItem('dtf.rp', JSON.stringify(o)); } catch (e) { /* private mode */ } }
+
+  // ---- the marquee: logo, the step's heading, and the mascot running the field
+  var HEAD = { title: 'PRESS START', mode: 'CHOOSE YOUR REPLAY', fweek: 'FANTASY MATCHUP', fmatch: 'PICK A MATCHUP', gweek: 'NFL GAME', game: 'PICK A GAME', psearch: 'FIND A PLAYER', pweek: 'PICK A GAME' };
+  var mq = $('mq'), g = mq.getContext('2d'), kit = RR.kit(RR.hero), t0 = performance.now(), sub = '';
+  (function draw(now) {
+    var t = ((now || performance.now()) - t0) / 1000; g.imageSmoothingEnabled = false; RR.stage(g, t);
+    R.text(g, 'RUMBLE', 132, 14, 3, '#ffd23f', true); R.text(g, 'REPLAY', 132, 36, 3, '#ff6a3d', true);
+    var h = HEAD[S.step] || ''; if (S.step !== 'title' || Math.floor(t * 2.2) % 2) R.text(g, h, 132, 66, 1, S.step === 'title' ? '#ffd23f' : '#9fd0ff', true);
+    if (sub) R.text(g, RR.fit(sub, 42), 132, 78, 1, '#ffffff', true);
+    var u = (t * .55) % 1.4; R._player(g, Math.round(-20 + u * 304 / 1.4), 142, kit, 1, 'run', t, false, 0, (t * 1.6) % 1, true);
+    requestAnimationFrame(draw);
+  })();
+  mq.addEventListener('click', function () { if (S.step === 'title') go('mode'); });
+
+  function B(label, fn, o) { o = o || {}; var b = RR.button({ label: label, fn: fn, href: o.href, col: o.col }); if (o.cls) b.classList.add(o.cls); if (!o.flat) { var c = document.createElement('span'); c.className = 'cur'; b.insertBefore(c, b.firstChild); } return b; }
+  function msg(t) { var p = document.createElement('p'); p.className = 'msg'; p.textContent = t; return p; }
+  function say(t) { $('say').textContent = t; }
+  function focusFirst() { var b = menu.querySelector('.rr-b, input'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }
+  function go(step, data, back) { if (!back && S.step !== step) S.hist.push({ step: S.step, data: S.data, sub: sub }); S.step = step; S.data = data; render(); }
+  function back() { var h = S.hist.pop(); if (!h) { location.href = '/'; return; } S.step = h.step; S.data = h.data; sub = h.sub || ''; render(); }
+  function navBar() {
+    nav.innerHTML = '';
+    nav.appendChild(B(S.step === 'title' ? 'HOME' : 'BACK', S.step === 'title' ? null : back, { href: S.step === 'title' ? '/' : null, flat: true, col: '#ffffff' }));
+    if (S.step !== 'title') nav.appendChild(B('HOME', null, { href: '/', flat: true, col: '#ffffff' }));
+  }
+  // speed and overlays, the same switches the replay itself carries (saved once, used by every replay page)
+  function opts() {
+    var box = document.createElement('div'); box.className = 'opts'; var cur = rp();
+    var r1 = document.createElement('div'); r1.className = 'row'; r1.appendChild(RR.label('SPEED', 2, '#9fd0ff'));
+    SPEEDS.forEach(function (s) { var b = B(s + 'X', function () { rpSet('speed', s); render(); }, { flat: true, cls: s === cur.speed ? 'on' : null }); r1.appendChild(b); });
+    var r2 = document.createElement('div'); r2.className = 'row'; r2.appendChild(RR.label('OVERLAY', 2, '#9fd0ff'));
+    VIEWS.forEach(function (v) { r2.appendChild(B(v[1], function () { rpSet('view', v[0]); render(); }, { flat: true, cls: v[0] === cur.view ? 'on' : null })); });
+    box.appendChild(r1); box.appendChild(r2); return box;
+  }
+  function lgP() { return LG || (LG = C.json('/league.json').then(function (l) { return C.json('/managers.json').catch(function () { return { managers: [] }; }).then(function (m) { (m.managers || []).forEach(function (x) { MG[x.roster_id] = x; }); return l; }); })); }
+  function ixP() { return IX || (IX = C.json('/data/games/index.json')); }
+  function meRid() { try { var me = JSON.parse(localStorage.getItem('dtf.me') || 'null'); if (!me) return 0; for (var k in MG) if (MG[k].id === me.id) return +k; } catch (e) { /* none */ } return 0; }
+
+  function render() {
+    menu.innerHTML = ''; navBar(); var st = S.step;
+    if (st === 'title') { sub = ''; menu.appendChild(B('START', function () { go('mode'); })); say('Rumble Replay. Press start.'); }
+    else if (st === 'mode') {
+      sub = '';
+      menu.appendChild(B('FANTASY MATCHUP', function () { go('fweek'); }));
+      menu.appendChild(B('NFL GAME', function () { go('gweek'); }));
+      menu.appendChild(B('PLAYER', function () { go('psearch'); }));
+      menu.appendChild(opts()); say('Choose: a fantasy matchup, an NFL game, or a player.');
+    }
+    else if (st === 'fweek' || st === 'gweek') {
+      menu.appendChild(msg('Loading weeks\u2026'));
+      (st === 'fweek' ? C.json(SLR + 'wp_timeline/index.json').then(function (x) { return x.weeks || []; }) : ixP().then(function (ix) { return Object.keys(ix).map(Number).filter(function (w) { return Object.keys(ix[w] || {}).length; }); })).then(function (wks) {
+        if (S.step !== st) return; menu.innerHTML = ''; wks.sort(function (a, b) { return a - b; });
+        if (!wks.length) { menu.appendChild(msg('No replays built yet.')); return; }
+        var gr = document.createElement('div'); gr.className = 'grid';
+        wks.slice().reverse().forEach(function (w) { gr.appendChild(B('WK ' + w, function () { sub = 'WEEK ' + w; go(st === 'fweek' ? 'fmatch' : 'game', { w: w }); }, { flat: true })); });
+        menu.appendChild(gr); focusFirst();
+      }).catch(function () { menu.innerHTML = ''; menu.appendChild(msg('Couldn\u2019t load the weeks. Check your connection and try again.')); });
+    }
+    else if (st === 'fmatch') {
+      var w = S.data.w; menu.appendChild(msg('Loading matchups\u2026'));
+      lgP().then(function (l) { return C.json(API + '/league/' + l.league_id + '/matchups/' + w, { ttl: 60000 }); }).then(function (ms) {
+        if (S.step !== st) return; menu.innerHTML = ''; var by = {}, me = meRid();
+        (ms || []).forEach(function (x) { if (x.matchup_id != null) (by[x.matchup_id] = by[x.matchup_id] || []).push(x); });
+        Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).forEach(function (id) {
+          var p = by[id].sort(function (a, b) { return a.roster_id - b.roster_id; }); if (p.length < 2) return;
+          var nm = function (x) { return (MG[x.roster_id] || {}).name || ('TEAM ' + x.roster_id); }, pt = function (x) { return (x.points || 0).toFixed(1); };
+          var mine = p[0].roster_id === me || p[1].roster_id === me;
+          var b = B(RR.fit(nm(p[0]), 9) + ' ' + pt(p[0]) + '-' + pt(p[1]) + ' ' + RR.fit(nm(p[1]), 9), null, { href: '/recap/matchup/?week=' + w + '&m=' + id + '&rr=1', col: mine ? '#6fe39a' : '#ffd23f' });
+          b.setAttribute('aria-label', nm(p[0]) + ' ' + pt(p[0]) + ' versus ' + nm(p[1]) + ' ' + pt(p[1]));
+          if (mine) menu.insertBefore(b, menu.firstChild); else menu.appendChild(b);
+        });
+        if (!menu.children.length) menu.appendChild(msg('No matchups that week.'));
+        focusFirst();
+      }).catch(function () { menu.innerHTML = ''; menu.appendChild(msg('Couldn\u2019t load the matchups. Try again.')); });
+    }
+    else if (st === 'game' || st === 'pweek') {
+      menu.appendChild(msg('Loading games\u2026'));
+      ixP().then(function (ix) {
+        if (S.step !== st) return; menu.innerHTML = '';
+        var list = [];
+        if (st === 'game') Object.keys(ix[S.data.w] || {}).sort().forEach(function (k) { list.push([S.data.w, k]); });
+        else Object.keys(ix).map(Number).sort(function (a, b) { return b - a; }).forEach(function (w) { Object.keys(ix[w] || {}).forEach(function (k) { if (k.split('@').indexOf(S.data.team) >= 0) list.push([w, k]); }); });
+        if (!list.length) { menu.appendChild(msg(st === 'pweek' ? 'No replays of his games yet.' : 'No games that week.')); return; }
+        var gr = document.createElement('div'); gr.className = st === 'game' ? 'grid' : 'menu';
+        list.forEach(function (x) {
+          var lab = (st === 'pweek' ? 'WK ' + x[0] + ' ' : '') + x[1].replace('@', ' @ ');
+          gr.appendChild(B(lab, null, { flat: st === 'game', href: '/recap/game/?w=' + x[0] + '&g=' + encodeURIComponent(x[1]) + (S.data.pid ? '&p=' + encodeURIComponent(S.data.pid) : '') + '&rr=1' }));
+        });
+        menu.appendChild(gr); focusFirst();
+      });
+    }
+    else if (st === 'psearch') {
+      sub = ''; var inp = document.createElement('input'); inp.id = 'q'; inp.type = 'search'; inp.placeholder = 'Type a name'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', 'Player name');
+      var res = document.createElement('div'); res.className = 'menu'; menu.appendChild(inp); menu.appendChild(res);
+      var norm = function (x) { return String(x || '').toLowerCase().replace(/[.'\u2019-]/g, '').replace(/\s+/g, ' ').trim(); };
+      var pick = function (id, p) { sub = (p.full_name || '') + ' ' + (p.team || ''); go('pweek', { pid: id, team: p.team }); };
+      var show = function () {
+        var k = norm(inp.value); res.innerHTML = '';
+        if (!SLIM) { res.appendChild(msg('Loading players\u2026')); return; }
+        if (k.length < 2) { res.appendChild(msg('Type at least two letters.')); return; }
+        var hit = [];
+        Object.keys(SLIM).forEach(function (id) { var p = SLIM[id]; if (!p || !p.team || ['QB', 'RB', 'WR', 'TE', 'K'].indexOf(p.position) < 0) return; var n = norm(p.full_name), i = n.indexOf(k); if (i < 0) return; hit.push([i === 0 || n.indexOf(' ' + k) >= 0 ? 0 : 1, n, id, p]); });
+        hit.sort(function (a, b) { return a[0] - b[0] || (a[1] < b[1] ? -1 : 1); });
+        hit.slice(0, 8).forEach(function (h) { var b = B(RR.fit(h[3].full_name, 22) + ' ' + h[3].position + ' ' + h[3].team, function () { pick(h[2], h[3]); }); b.setAttribute('aria-label', h[3].full_name + ', ' + h[3].position + ', ' + h[3].team); res.appendChild(b); });
+        if (!hit.length) res.appendChild(msg('No player by that name.'));
+      };
+      inp.addEventListener('input', show);
+      C.slim().then(function (s) { SLIM = s; show(); }, function () { res.innerHTML = ''; res.appendChild(msg('Couldn\u2019t load the player list.')); });
+      setTimeout(function () { try { inp.focus(); } catch (e) { /* old browser */ } }, 50); show();
+    }
+  }
+  // the keyboard: arrows move through the buttons, Escape goes back
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.preventDefault(); back(); return; }
+    if (S.step === 'title' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go('mode'); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    var all = Array.prototype.slice.call(document.querySelectorAll('.menu .rr-b, .nav .rr-b')), i = all.indexOf(document.activeElement);
+    if (!all.length) return; e.preventDefault(); var n = all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]; n.focus();
+  });
+  var q0 = new URLSearchParams(location.search).get('mode'); render(); if (q0 && { matchup: 1, game: 1, player: 1 }[q0]) { go('mode'); go(q0 === 'matchup' ? 'fweek' : q0 === 'game' ? 'gweek' : 'psearch'); }
+})();
+</script>
+</body></html>

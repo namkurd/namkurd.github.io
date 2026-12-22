@@ -331,7 +331,7 @@
     </div>
   </div>
 </div></div>
-<script src="/shell/core.js"></script><script src="/recap/matchup/retro.js"></script>
+<script src="/shell/core.js"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
 <script>
 (function () {
   'use strict';
@@ -362,11 +362,12 @@
 
   var INREC = /[?&]embed=1/.test(location.search);   // inside the weekly recap: no chrome, no music of its own, starts at once, tells the recap when it is done
   if (INREC) document.documentElement.classList.add('emb');
-  var REEL = INREC && q('reel') === '1';
+  var REEL = INREC && q('reel') === '1', RRM = !INREC && q('rr') === '1', titled = false;   // rr=1: opened from the Rumble Replay launcher (title card, pixel summary)
   // how the viewer chose to watch it (the recap's chooser): video = real clips only; big = touchdowns, turnovers, 6+ point plays and big swings in your game and the
   // week's top 5; scoring = every significant scoring play of your game and the top 10 (the default); all = every play that scored or swung your game, and the top 10
   var TIERS = ['video', 'big', 'scoring', 'all'], TIER = TIERS.indexOf(q('tier')) >= 0 ? q('tier') : q('vo') === '1' ? 'video' : 'scoring';   // the recap's "fastest two minutes": every game of the week, its biggest plays, one after another
   if (REEL) document.documentElement.classList.add('reel');
+  if (RRM) Array.prototype.forEach.call(document.querySelectorAll('#back, .cover .hd a'), function (a) { a.href = '/replay/'; a.textContent = '\u2190 Rumble Replay'; });
   function tell(o) { if (INREC && window.parent !== window) { o.dtfMatchup = o.dtfMatchup || 1; try { window.parent.postMessage(o, location.origin); } catch (e) { /* not embedded */ } } }
   var WKL = '', league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = q('mode') === 'all' ? 'all' : 'big';
   var TL = null, CL = {}, NM = {}, users = {}, rosters = {};
@@ -1166,7 +1167,16 @@
     if (seq.length === mainN) drawBoard(A.fin, B.fin, A.fin - (mainN ? seq[mainN - 1].m.score.A : 0), B.fin - (mainN ? seq[mainN - 1].m.score.B : 0));
     setTimeout(function () { if (ended) showEnd(); }, 1500);
   }
+  window.__rrEnd = function () { ended = true; showEnd(); };   // for tests
   function showEnd() {
+    if (RRM && window.DTFRR) {
+      var cs = getComputedStyle(document.documentElement), all = []; seq.slice(0, mainN).forEach(function (s) { s.m.plays.forEach(function (p) { all.push(p); }); });
+      all.sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); });
+      DTFRR.summary({ head: 'FINAL \u00b7 WEEK ' + week, rows: [{ name: A.name, score: f2(A.fin), col: cs.getPropertyValue('--a').trim(), win: A.fin > B.fin }, { name: B.name, score: f2(B.fin), col: cs.getPropertyValue('--b').trim(), win: B.fin > A.fin }],
+        linesHead: 'BIGGEST PLAYS', lines: all.slice(0, 4).map(function (p) { return sgn(p.pts).replace('\u2212', '-') + ' ' + String(nameOf(p.sid)).split(' ').slice(-1)[0] + ' ' + short(p.label); }),
+        buttons: [{ label: 'WATCH AGAIN', fn: function () { titled = true; begin(); } }, { label: 'NEW REPLAY', href: '/replay/' }, { label: 'HOME', href: '/' }] });
+      return;
+    }
     var aw = A.fin > B.fin, bw = B.fin > A.fin;
     $('ewk').textContent = 'Week ' + week;
     $('efin').innerHTML = '<div class="' + (aw ? 'w' : '') + '"><b>' + esc(A.name) + '</b><big>' + f2(A.fin) + '</big></div><em>vs</em><div class="' + (bw ? 'w' : '') + '"><b>' + esc(B.name) + '</b><big>' + f2(B.fin) + '</big></div>';
@@ -1176,7 +1186,9 @@
     $('rcl').href = '/SleeperLiveRumbles/rumbles.html?season=' + (league.season || '') + '&wp=' + week + '.' + A.rid + '.' + B.rid;
     $('end').hidden = false;
   }
-  function begin() { $('cover').hidden = true; $('end').hidden = true; started = true; ended = false; paused = false; ppIcon(); musicStart(); go(0); }
+  function begin() {
+    if (RRM && !titled && window.DTFRR) { titled = true; var cs = getComputedStyle(document.documentElement); $('cover').hidden = true; DTFRR.title({ kicker: 'WEEK ' + week + ' \u00b7 FANTASY MATCHUP', a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: (mainN || seq.length) + ' SCORING MOMENTS \u00b7 NO SPOILERS' }).then(begin); return; }
+    $('cover').hidden = true; $('end').hidden = true; started = true; ended = false; paused = false; ppIcon(); musicStart(); go(0); }
   var muted = false;
   function ppIcon() { $('pp').innerHTML = paused ? '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>'; $('pp').setAttribute('aria-label', paused ? 'Play' : 'Pause'); }
   function current() { return ['ytA', 'ytB'].map(function (k) { return pool[k]; }).filter(function (r) { return r && r.playing; })[0]; }

@@ -65,6 +65,9 @@
   /* the IR check and an open Mount Rushmore vote share one line: the IR text gives way (ellipsis) before the vote link does */
   .irrow { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 5px; } .irrow:not(:has(:not([hidden]))) { display: none; }
   .irrow #ir:not([hidden]) { flex: 0 1 auto; min-width: 0; margin: 0; }
+  /* Rumble Replay: the pixel replay launcher, its mascot (a pixel Jahmyr Gibbs) on the button */
+  .rrb { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px; border: 2px solid #ffd23f; border-radius: 4px; background: #0b0f2a; box-shadow: 0 0 0 1px #b3261e; color: #ffd23f; font: 800 .72rem/1 ui-monospace, Menlo, monospace; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+  .rrb img { image-rendering: pixelated; border-radius: 2px; } .rrb:hover { background: #1d2450; }
   .mrv { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border: 1px solid color-mix(in srgb, var(--dtf-accent) 55%, var(--dtf-border)); border-radius: 10px; background: color-mix(in srgb, var(--dtf-accent) 14%, var(--dtf-panel)); color: var(--dtf-text); font-size: .72rem; font-weight: 600; text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
   .newsb { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border: 1px solid color-mix(in srgb, var(--dtf-accent) 55%, var(--dtf-border)); border-radius: 10px; background: color-mix(in srgb, var(--dtf-accent) 12%, var(--dtf-panel)); color: var(--dtf-text); font: inherit; font-size: .72rem; font-weight: 700; line-height: 1.5; cursor: pointer; white-space: nowrap; } .newsb[hidden] { display: none; }
   .mrv[hidden] { display: none; } .mrv b { color: var(--dtf-accent); font-weight: 700; } .mrv .sh { display: none; }
@@ -337,7 +340,7 @@
 <section class="card lgcard" id="lgcard" hidden></section>
 <div class="next" id="next" hidden></div>
 <div class="actrow" id="actrow"><a class="rcp" id="rcp" href="/recap/" hidden></a><button class="newsb" id="newsb" type="button" hidden aria-label="League Moves: every add, drop, waiver claim and trade in the league">🔁 League Moves</button><a class="hmt" id="hmt" href="/mine/" hidden aria-label="My Matchups: this week's matchup in every saved league"><img src="/shell/icons/tools/mine.svg" alt="" width="24" height="24"><span>My matchups</span></a></div>
-<div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button></div>
+<div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button><a class="rrb" href="/replay/" aria-label="Rumble Replay: watch a matchup, a game or a player as a pixel replay"><img src="/shell/icons/rumble-replay.png" alt="" width="22" height="22"><span>Rumble Replay</span></a></div>
   <button class="ir warn" id="ir2" type="button" hidden></button>
 <div class="hmrow" id="hmrow"><a class="hm" id="hmu" href="/SleeperLiveRumbles/rumbles.html?tab=matchups" hidden></a></div>
 <script src="/shell/core.js"></script><script src="/shell/home-matchup.js?v=14"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script>
