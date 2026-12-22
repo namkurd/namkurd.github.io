@@ -6,7 +6,7 @@
  *   DTFRR.parade(g, t, cast)  ball carriers running the field, each with his own move (juke, spin, stiff-arm, hurdle, dive)
  *   DTFRR.summary({ head, rows: [{name, score, col, win}], lines: [...], hero, buttons: [{label, href} | {label, fn}] })
  *   DTFRR.label(text, k, col) -> a canvas with the text in the game's own pixel font
- *   DTFRR.real(w)  a cast of real players (data/replay_cast.json): ball carriers, a quarterback and his receiver, a touchdown celebration; it becomes every card's parade
+ *   DTFRR.real(w, hero, season)  a cast of real players (data/replay_cast.json: each season's top 50 scorers): ball carriers, a quarterback and his receiver, a touchdown celebration; it becomes every card's parade
  *   DTFRR.hero  the mascot: Jahmyr Gibbs (DET 0), first in the parade unless a page passes its own player */
 (function () {
   if (window.DTFRR) return;
@@ -52,14 +52,15 @@
     return base.map(function (h, i) { return carrier(h, i); });
   }
   function carrier(h, i) { return { ty: 'carry', kit: kitOf(h), lane: [146, 139, 143, 148, 141, 137, 145][i % 7], v: [.16, .13, .19, .15, .21, .14, .18][i % 7], off: [0, .37, .71, .19, .55, .84, .1][i % 7], dir: i % 2 ? -1 : 1, move: i ? MOVES[(i - 1) % MOVES.length] : 'stiff', at: [.45, .3, .55, .4, .62, .35, .5][i % 7] }; }
-  function real(w, hero) {   // a Promise of a cast of real players sized for a stage w wide; also every card's parade from then on
+  function real(w, hero, yr) {   // a Promise of a cast of real players sized for a stage w wide (the season's top 50 scorers; the newest season's when none is asked for); also every card's parade from then on
     w = w || DW;
     return fetch('/data/replay_cast.json').then(function (r) { return r.json(); }).then(function (all) {
+      if (!Array.isArray(all)) { var ys = Object.keys(all).sort(); all = all[yr] || all[ys[ys.length - 1]] || []; }
       var by = function (ps) { return all.filter(function (p) { return ps.indexOf(p.pos) >= 0; }).sort(function () { return Math.random() - .5; }); };
       var qb = by(['qb'])[0], rec = by(['wr', 'te']), run = by(['rb', 'wr']), cs = [], nC = Math.max(3, Math.round(w / 70));
-      var h0 = hero || GIBBS; cs.push(carrier(h0, 0));
+      var h0 = hero || run[0] || GIBBS; cs.push(carrier(h0, 0));
       run.filter(function (p) { return p.name !== h0.name; }).slice(0, nC - 1).forEach(function (p, i) { cs.push(carrier(p, i + 1)); });
-      var r1 = rec[0], r2 = rec.filter(function (p) { return p !== r1 && cs.every(function (c) { return c.kit.last !== p.last; }); })[0];
+      var r1 = rec.filter(function (p) { return cs.every(function (c) { return c.kit.last !== p.last; }); })[0] || rec[0], r2 = rec.filter(function (p) { return p !== r1 && cs.every(function (c) { return c.kit.last !== p.last; }); })[0];
       if (qb && r1) cs.push({ ty: 'pass', qb: kitOf(qb), rec: kitOf(r1), lane: 135, dir: Math.random() < .5 ? 1 : -1, P: 6.6, off: Math.random() * 6 });
       if (r2) cs.push({ ty: 'cele', kit: kitOf(r2), lane: 147, dir: Math.random() < .5 ? -1 : 1, P: 8.5, off: Math.random() * 8, at: .55 + Math.random() * .15, dance: ['dance', 'flex', 'point', 'cheer'].sort(function () { return Math.random() - .5; }) });
       CAST = cs; CAST.w = w; return cs;
