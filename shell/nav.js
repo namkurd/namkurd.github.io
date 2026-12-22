@@ -16,7 +16,7 @@
  */
 (function () {
   'use strict';
-  if (window.DTF) return;
+  if (window.DTF && window.DTF.registry) return;   // loaded twice: once is enough (shell/core.js may already have made window.DTF for pAttr)
   var W = window, D = document, root = D.documentElement;
   var embedded = false;
   try { embedded = W.self !== W.top || /[?&]embed=1\b/.test(location.search); } catch (e) { embedded = true; }
@@ -33,7 +33,7 @@
       'auction|Auction Archive|moves|/SleeperAuction/,rulebook|Rulebook|league|/Rulebook/').split(',').map(function (t) { t = t.split('|'); return { id: t[0], name: t[1], tab: t[2], path: t[3] }; }),
     pages: [], external: [] };
 
-  var DTF = W.DTF = { tools: FALLBACK.tools, registry: FALLBACK, ready: null };
+  var DTF = W.DTF = Object.assign(W.DTF || {}, { tools: FALLBACK.tools, registry: FALLBACK, ready: null });   // keep what shell/core.js put there (pAttr)
 
   // Who you are: one choice, stored as {id, name} under dtf.me, shared by every tool on this origin (Rumble Central reads it too).
   function readMe() {
@@ -441,7 +441,7 @@
     function items(tab) { return [].concat(reg.tools || [], reg.pages || [], reg.external || []).filter(function (x) { return x.tab === tab && okFor(x); }).map(fix); }
     var name = act.name || (home ? 'Rumble Hub' : D.title || 'Rumble Hub');
     var ctxHidden = home || (!VIEWS && !sa);
-    var html = '<style>:host{' + vars + '}' + CSS + '.dsk{display:none}@media(min-width:900px){.bar.mbar{display:none}.bar.dsk{display:flex}}</style>' +
+    var html = '<style>:host{' + vars + '}' + CSS + '.dsk{display:none}@media(min-width:900px){.bar.mbar{display:none}.bar.dsk{display:flex}.sheet{top:52px;bottom:auto;right:auto;width:380px;max-height:calc(100vh - 70px);overflow:auto;transform-origin:top left}.bar .cv{margin-left:6px;font-size:10px;opacity:.7}}</style>' +
       '<div class="ctx' + (VIEWS ? '' : ' nov') + '"' + (ctxHidden ? ' hidden' : '') + '><button class="ib" id="back" aria-label="Back" hidden>‹</button>' +
       (VIEWS ? '<div class="vt" role="tablist" aria-label="' + esc(name) + ' views"></div>' : '<div class="ttl">' + esc(name) + '</div>') +
       '<button class="ib" id="rf" aria-label="Refresh"' + (sa ? '' : ' hidden') + '>⟳</button></div>' +
@@ -460,11 +460,16 @@
     });
     // desktop: every tool on one bar
     html += '</nav><nav class="bar dsk" aria-label="Rumble Hub"><a class="brand" href="/">Rumble Hub</a>';
-    var HO = ['rumbles', 'myteam', 'lifetime', 'players', 'trades', 'fab', 'auction', 'managers', 'champions', 'recordbook', 'rulebook', 'scoring'];   // same order as the tiles on Home
-    [].concat(reg.tools || [], reg.pages || []).filter(function (x) { return !x.gate && !x.menuOnly && okFor(x); }).map(function (x, i) { var r = HO.indexOf(x.id); return [x, r < 0 ? HO.length : r, i]; }).sort(function (a, b) { return a[1] - b[1] || a[2] - b[2]; }).map(function (x) { return x[0]; }).forEach(function (x) {   // a gated tile (Playoff Hunt) lives on Home only
-      html += '<a href="' + esc(x.path) + '"' + (act.id === x.id ? ' class="on" aria-current="page"' : '') + '>' + (x.logo ? (x.id === 'players' ? '<span class="nw">' : '') + '<img class="ni" src="' + esc(x.logo) + '" alt="" width="20" height="20" style="--c:' + esc(x.color || '#888') + '">' + (x.id === 'players' ? '<i class="jn">' + String((function () { var n = new Date(); return n.getMonth() < 2 ? n.getFullYear() - 1 : n.getFullYear(); })()).slice(-2) + '</i></span>' : '') : '') + '<span class="lb">' + esc(x.short || x.name) + '</span></a>';
+    // desktop: the same five groups as the phone's tabs, each a menu (one tool alone goes straight there), so the two read the same
+    tabs.forEach(function (t) {
+      if (t.id === 'home') return;
+      var list = items(t.id); if (!list.length) return;
+      var on = act.tab === t.id, cur = on && act.name ? (act.short || act.name) : '';
+      var lb = '<span class="lb">' + esc(t.label) + (cur && list.length > 1 ? ' \u00b7 ' + esc(cur) : '') + '</span>';
+      if (list.length === 1 && (list[0].path || list[0].url)) html += '<a href="' + esc(list[0].path || list[0].url) + '"' + (on ? ' class="on" aria-current="page"' : '') + '>' + lb + '</a>';
+      else html += '<button class="grp' + (on ? ' on' : '') + '" data-t="' + t.id + '" aria-haspopup="dialog" aria-expanded="false">' + lb + '<span class="cv">\u25BE</span></button>';
     });
-    html += '<span class="sp"></span>' + ((reg.external || []).filter(okFor).length ? '<button id="more" aria-haspopup="dialog" aria-expanded="false"><span class="lb">More ▾</span></button>' : '') + '</nav>';
+    html += '<span class="sp"></span></nav>';
     s.innerHTML = html;
     UI.ctx = s.querySelector('.ctx'); UI.vt = s.querySelector('.vt');
     var sheet = s.querySelector('.sheet'), scrim = s.querySelector('.scrim'), opener = null, openY = 0;
@@ -479,6 +484,7 @@
         var ext = !x.path;
         return '<a href="' + esc(x.path || x.url) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + ' class="' + (act.id === x.id ? 'on ' : '') + (ext ? 'xt' : '') + '">' + (x.logo ? (x.id === 'players' ? '<span class="lgw"><img class="lg" src="' + esc(x.logo) + '" alt="" width="36" height="36" style="--c:' + esc(x.color || '#888') + '"><i class="jn">' + String((function () { var n = new Date(); return n.getMonth() < 2 ? n.getFullYear() - 1 : n.getFullYear(); })()).slice(-2) + '</i></span>' : '<img class="lg" src="' + esc(x.logo) + '" alt="" width="36" height="36" style="--c:' + esc(x.color || '#888') + '">') : '') + '<span><b>' + esc(x.name) + '</b>' + (x.description ? '<small>' + esc(x.description) + '</small>' : '') + '</span></a>';
       }).join('');
+      if (W.innerWidth >= 900) { var r = btn.getBoundingClientRect(); sheet.style.left = Math.max(8, Math.min(r.left, W.innerWidth - 388)) + 'px'; } else sheet.style.left = '';
       sheet.hidden = scrim.hidden = false; openY = W.scrollY;
     }
     s.querySelectorAll('button[data-t]').forEach(function (b) { b.addEventListener('click', function () { open(b, items(b.getAttribute('data-t'))); }); });
@@ -581,6 +587,7 @@
   // one rule for every page: anything carrying data-news="<sleeper player id>" (+ data-n name, data-pos, data-team, and data-l on an ancestor for the league) opens the player card.
   // DTF.pAttr(id, name, pos, team) returns those attributes for a renderer to drop into its markup.
   (function () {
+    if (W.__dtfPC) return; W.__dtfPC = 1;   // shell/core.js already set this up (same rule, kept here for tools that load nav.js alone)
     var st = D.createElement('style'); st.textContent = '[data-news],[data-pname]{cursor:pointer}'; (D.head || D.documentElement).appendChild(st);
     W.DTF = W.DTF || {}; var Q = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     W.DTF.pAttr = function (id, name, pos, team) { return ' data-news="' + Q(id) + '" data-n="' + Q(name) + '" data-pos="' + Q(pos) + '" data-team="' + Q(team) + '"'; };

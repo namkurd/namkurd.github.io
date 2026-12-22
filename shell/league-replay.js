@@ -21,7 +21,7 @@
     return (memo[key] = Promise.all([
       get(API + '/league/' + lid), get(API + '/league/' + lid + '/matchups/' + week),
       get(BASE + season + '/week_' + week + '.json').catch(function () { return null; }),
-      fetch('https://api.sleeper.app/projections/nfl/' + season + '/' + week + '?season_type=regular').then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { var o = {}; (Array.isArray(l) ? l : []).forEach(function (x) { if (x && x.player_id && x.stats) o[x.player_id] = x.stats; }); return o; }).catch(function () { return {}; }),
+      get(API + '/league/' + lid).then(function (lg) { return fetch('https://api.sleeper.app/projections/nfl/' + season + '/' + week + '?season_type=regular' + (window.DTFCore ? DTFCore.posQ(lg && lg.roster_positions) : '')); }).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { var o = {}; (Array.isArray(l) ? l : []).forEach(function (x) { if (x && x.player_id && x.stats) o[x.player_id] = x.stats; }); return o; }).catch(function () { return {}; }),
       fetch('/data/players_slim.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
     ]).then(function (a) {
       var lg = a[0], ms = a[1] || [], pb = a[2], pj = a[3] || {}, db = a[4] || {};

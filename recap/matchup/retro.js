@@ -2595,7 +2595,7 @@
       if (wh) { g.fillStyle = S.hud.col || '#ffd23f'; g.fillRect(0, 1, ww, 10); text(g, wh, 4, 3, 1, '#ffffff', false, false); }
       var capS = S.endCard && S.hud.endc && t >= (S.scoreT != null ? S.scoreT + 0.5 : S.end * .75) ? '' : t < (S.scoreT != null ? S.scoreT : S.end * .6) ? revealCap(S, t) : S.hud.cap; text(g, capS.slice(0, Math.floor((W - ww - 8) / 6)), ww + 4, 3, 1, '#ffffff', false, true); }   // the player only until the play ends, then what he did
     if (t >= 0) weather(g, S, t, HH);
-    if (S.hud && S.hud.mu && S.hud.cap) {   // the fantasy scoreboard (Rumble Replay): both managers with their score and win chance as the play starts, updated once it has resulted
+    if (S.hud && S.hud.mu && S.hud.cap && !S.hud.mu.off) {   // the fantasy scoreboard (Rumble Replay): both managers with their score and win chance as the play starts, updated once it has resulted
       var mu = S.hud.mu, done = t >= (S.scoreT != null ? S.scoreT : S.end * 0.6), my0 = (S.hud.sc ? 22 : 12) + 3 + (S._wxTag ? 11 : 0), rows = [[mu.a, mu.ca, done ? mu.sa2 : mu.sa, done ? mu.pa2 : mu.pa, mu.sa2 - mu.sa, mu.pa2 - mu.pa], [mu.b, mu.cb, done ? mu.sb2 : mu.sb, done ? mu.pb2 : mu.pb, mu.sb2 - mu.sb, mu.pb2 - mu.pb]];
       if (mu.pa != null) {
         var nmW = 0; rows.forEach(function (r) { r[0] = String(r[0] || '').toUpperCase().slice(0, 10); nmW = Math.max(nmW, r[0].length); });

@@ -96,7 +96,8 @@
     try { old = JSON.parse(ls(key) || 'null'); } catch (e) {}
     if (old && old.t && now - old.t < 20 * 60000 && Object.keys(old.p || {}).length) return Promise.resolve(old.p);
     function fetchIt(n) {
-      return get('https://api.sleeper.app/projections/nfl/' + season + '/' + wk + '?season_type=regular').then(function (arr) {
+      var idp = Object.keys(scoring || {}).some(function (k) { return /^idp_/.test(k) && scoring[k]; });   // only the positions that can score here
+      return get('https://api.sleeper.app/projections/nfl/' + season + '/' + wk + '?season_type=regular' + (window.DTFCore ? DTFCore.posQ(idp ? ['DL'] : null) : '')).then(function (arr) {
         var out = {}; (arr || []).forEach(function (e) {
           if (!e || !e.player_id || !e.stats) return; var s = {}, any = false;
           for (var k in scoring) if (typeof e.stats[k] === 'number' && typeof scoring[k] === 'number') { s[k] = e.stats[k]; if (e.stats[k]) any = true; }

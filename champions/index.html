@@ -58,7 +58,7 @@
 <h2>💩 The Sacko Wall</h2><div class="list" id="sackos"></div>
 <p class="hint" id="hint" hidden>Photos: send them to Claude with the year and champion / sacko, or add the files to <code>champions/photos/</code> and list them in <code>champions/data.json</code>.</p>
 </div>
-<script>
+<script src="/shell/core.js"></script><script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }

@@ -278,6 +278,22 @@
   .wpl { display: flex; justify-content: space-between; font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; opacity: .85; }
   .vid.rt ~ #cards > .card { display: none !important; }   /* a pixel replay has the play's card drawn in the game: below it, the win probability alone */
   .vid.rt ~ #cards > .wpc { grid-column: 1 / -1 !important; width: 100%; box-sizing: border-box; }
+  /* one stage everywhere, like the game viewer: a pixel replay gets the room. Desktop: the field fills the column (the score bug above and
+     the margin chart below already carry the win chance). A phone on its side: the field fills the screen and the fantasy score is drawn
+     inside it, the controls float small in a corner. */
+  @media (min-width: 900px) and (min-height: 480px) {
+    .seg:has(.vid.rt) .vid.on { width: min(100%, calc((100cqh - 16px) * 16 / 9)); }
+    .seg:has(.vid.rt) { grid-template-rows: minmax(0, 1fr) 0; row-gap: 0; }
+    .vid.rt ~ #cards { display: none !important; }
+  }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .stage:has(.vid.on) { width: 100vw; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+    .stage:has(.vid.on) .top, .stage:has(.vid.on) .board, .stage:has(.vid.on) .worm, .stage:has(.vid.on) #cards, .stage:has(.vid.on) .meanwhile { display: none !important; }
+    .stage:has(.vid.on) .seg { padding: 0; display: flex; align-items: center; justify-content: center; }
+    .stage:has(.vid.on) .vid.on { height: 100%; width: auto; max-width: 100%; border-width: 0; box-shadow: none; }
+    .stage:has(.vid.on) .ctl { position: absolute; left: 8px; bottom: 6px; z-index: 12; padding: 0; gap: 6px; border: 0; background: none; opacity: .8; }
+    .stage:has(.vid.on) .ctl button { min-width: 38px; height: 32px; } .stage:has(.vid.on) .ctl button.p { min-width: 46px; } .stage:has(.vid.on) .ctl svg { width: 16px; height: 16px; }
+  }
 </style></head><body class="dtf-page">
 <div class="app"><div class="stage" id="stage">
   <div class="top"><a href="/recap/" id="back" aria-label="Back to the weekly recap">&larr; Recap</a><button class="ttl" id="ttl" aria-label="Pick a week and matchup">Matchup recap</button><span id="clock"></span></div>
@@ -315,7 +331,7 @@
     </div>
   </div>
 </div></div>
-<script src="/recap/matchup/retro.js"></script>
+<script src="/shell/core.js"></script><script src="/recap/matchup/retro.js"></script>
 <script>
 (function () {
   'use strict';
@@ -566,7 +582,7 @@
     var t = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, def = isDef(p.sid), td = /\bTD\b|touchdown/i.test(p.label);
     var lab = p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim();
     return '<div class="card in hold ' + p.side + '' + '"><i class="bar"></i><div class="hs' + (def ? ' def' : '') + '" style="background-image:url(\'' + shot(p.sid) + '\')">' + (def ? '' : '<canvas class="spr" data-sid="' + p.sid + '" data-td="' + (td ? 1 : 0) + '"></canvas>') + '</div>' +
-      '<div class="tx"><div class="who">' + esc(t.name) + (def ? ' \u00b7 D/ST' : '') + '</div><div class="pl">' + esc(nameOf(p.sid)) + '</div>' +
+      '<div class="tx"><div class="who">' + esc(t.name) + (def ? ' \u00b7 D/ST' : '') + '</div><div class="pl"' + (window.DTF && DTF.pAttr ? DTF.pAttr(p.sid, nameOf(p.sid), (NM[p.sid] || [])[1] || '', '') : '') + '>' + esc(nameOf(p.sid)) + '</div>' +
       '<div class="wt">' + esc(lab) + (td ? '<span class="td">TD</span>' : '') + '</div>' + (tdWith(p) ? '<div class="lk">' + esc(tdWith(p)) + '</div>' : '') + '<div class="ptr"><span class="pts' + (p.pts < 0 ? ' neg' : '') + '">' + sgn(p.pts) + '</span>' + (p.cum != null ? '<span class="cum">' + f2(p.cum) + (p.tot ? ' in the game' : ' total') + '</span>' : '') + '</div></div></div>';
   }
   function short(l) { return l.replace(/\s*\bTD\b\s*/, ' ').replace(/\s+/g, ' ').trim(); }
@@ -661,6 +677,10 @@
     pipEnd = DTFRetro.play($('rpip'), sc, function () { return paused; }, true); $('vid').classList.add('pip');
   }
   window.__pip = function (i) { $('vid').classList.remove('rt'); pipStart(i); };   // for testing the corner replay where clips cannot load
+  var BH = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 520px)') : null, curMu = null;
+  function boardHidden() { return !!(document.fullscreenElement || document.webkitFullscreenElement || (BH && BH.matches)); }
+  function muSync() { if (curMu) curMu.off = !boardHidden(); }
+  if (BH) (BH.addEventListener ? BH.addEventListener('change', muSync) : BH.addListener(muSync)); document.addEventListener('fullscreenchange', muSync); document.addEventListener('webkitfullscreenchange', muSync);
   function retroStop() { pipStop(); if (retroEnd) { retroEnd(); retroEnd = null; } $('vid').classList.remove('rt'); $('vid').style.borderColor = ''; }
   // the fantasy matchup as the pixel replay's second scoreboard row: each side's score just before this play and just after it
   function fantasyBar(m) {
@@ -761,6 +781,8 @@
     pipStop(); $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held', 'idle');
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
     var cap = seq[i] && seq[i].cap && seq[i].cap - END_HOLD * .6; if (cap && sc.dur > cap) { var kq = Math.min(1.2, sc.dur / cap); sc.tempo = (sc.tempo || 1) * kq; sc.dur /= kq; }   // your game's replays run a little quicker to fit three minutes
+    var sq = seq[i], fb = sq && !sq.reel && !sq.top && sq.W && sc.hud && fantasyBar(sq.m);   // the fantasy score inside the field, the same scoreboard Rumble Central's replays draw: shown when the page's own board is out of sight (a phone on its side, full screen)
+    if (fb) { var pc1 = function (x) { return Math.max(1, Math.min(99, Math.round(x))); }; sc.hud.mu = { a: fb.an, b: fb.bn, ca: fb.ac, cb: fb.bc, sa: fb.a0, sb: fb.b0, sa2: fb.a1, sb2: fb.b1, pa: pc1(sq.W.pre), pb: 100 - pc1(sq.W.pre), pa2: pc1(sq.W.post), pb2: 100 - pc1(sq.W.post), off: !boardHidden() }; curMu = sc.hud.mu; }
     sc.endCard = true; sc.dur = (sc.dur || sc.end) + END_HOLD;   // the play's card is drawn in the game: hold the last frame long enough to read it
     whoopOn(i, sc); sfxAt(i, sc); retroIdx = i; retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; }, false, { hold: END_HOLD + 0.5, onDone: function () { if (idx === i && !paused) go(i + 1); } });   // the replay says when it is done: right at any speed, after a pause, a rewind or a replay
     if (seq[i] && seq[i].tick) seq[i].tick((sc.scoreT || sc.end * .6) / (sc.tempo || 1) + 0.3);
@@ -786,7 +808,7 @@
     // the score jumps by the smaller plays since the last card, then by this play
     var pa = 0, pb = 0; m.plays.forEach(function (q) { if (q.side === 'A') pa += q.pts; else if (q.side === 'B') pb += q.pts; });
     var own = {}; Object.keys(A.ids || {}).forEach(function (k) { own[k] = 'A'; }); Object.keys(B.ids || {}).forEach(function (k) { own[k] = 'B'; });
-    var lp = m.plays[m.plays.length - 1], W = wpPlay(own, m.plays[0].sid, m.plays[0].sec, lp.sec);
+    var lp = m.plays[m.plays.length - 1], W = wpPlay(own, m.plays[0].sid, m.plays[0].sec, lp.sec); s.W = W;
     drawBoard(m.score.A - pa, m.score.B - pb, 0, 0, W.pre);
     s.tick = function (delay) { clearTimeout(s.tk); s.tk = setTimeout(function () { if (idx !== i) return; reveal(); drawBoard(m.score.A, m.score.B, Math.abs(pa) > 0.004 ? pa : 0, Math.abs(pb) > 0.004 ? pb : 0, W.post); $('wpc').innerHTML = wpHtml(W, 'post'); }, delay * 1000); };
     var g = m.game || '', clk = clockAt(m.game, m.sec);

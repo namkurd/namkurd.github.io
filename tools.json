@@ -239,6 +239,38 @@
       "description": "Your matchup card from every saved league, by week",
       "sq": true,
       "label": "My Matchups"
+    },
+    {
+      "id": "recap",
+      "name": "Weekly Recap",
+      "short": "Recap",
+      "color": "#f0914a",
+      "color2": "#ffd23f",
+      "logo": "/shell/icons/tools/recap.svg",
+      "tagline": "The week's show: every matchup, top plays and replays",
+      "tab": "live",
+      "path": "/recap/",
+      "leagues": false,
+      "description": "Each matchup's plays, clips and Rumble Replays",
+      "sq": true,
+      "label": "Weekly Recap",
+      "menuOnly": true
+    },
+    {
+      "id": "replays",
+      "name": "Game Replays",
+      "short": "Replays",
+      "color": "#4fc3f7",
+      "color2": "#f0914a",
+      "logo": "/shell/icons/tools/replays.svg",
+      "tagline": "Any NFL game this season as a Rumble Replay",
+      "tab": "live",
+      "path": "/recap/game/",
+      "leagues": false,
+      "description": "Any game this season as a pixel replay",
+      "sq": true,
+      "label": "Game Replays",
+      "menuOnly": true
     }
   ],
   "external": [

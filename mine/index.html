@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/shell/league-views.css">
 <link rel="stylesheet" href="/shell/skeleton.css">
-<script>if (/[?&]embed=1\b/.test(location.search)) document.write('<style>header{display:none}body{padding-top:4px}</style>');</script>
+<script src="/shell/core.js"></script><script>if (/[?&]embed=1\b/.test(location.search)) document.write('<style>header{display:none}body{padding-top:4px}</style>');</script>
 </head>
 <body>
 <div class="wrap"><header><h1>My Matchups</h1><p class="sub" id="sub"></p></header>
@@ -35,9 +35,9 @@
   // what a player has already done by the game clock, and a win chance from what each side still has to come
   var LV = {};
   function rawGet(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
-  function loadLive(season, w) {
-    var k = season + '|' + w;
-    return LV[k] || (LV[k] = Promise.all([rawGet('https://api.sleeper.app/projections/nfl/' + season + '/' + w + '?season_type=regular').catch(function () { return []; }), rawGet('https://api.sleeper.app/scores/nfl/regular/' + season + '/' + w).catch(function () { return []; })]).then(function (a) {
+  function loadLive(season, w, rp) {
+    var pq = window.DTFCore ? DTFCore.posQ(rp) : '', k = season + '|' + w + pq;   // only the positions the league starts: a third of the download
+    return LV[k] || (LV[k] = Promise.all([rawGet('https://api.sleeper.app/projections/nfl/' + season + '/' + w + '?season_type=regular' + pq).catch(function () { return []; }), rawGet('https://api.sleeper.app/scores/nfl/regular/' + season + '/' + w).catch(function () { return []; })]).then(function (a) {
       var proj = {}; (a[0] || []).forEach(function (e) { if (e && e.player_id) proj[e.player_id] = e.stats || {}; });
       return { proj: proj, sched: buildSched(a[1] || []), n: (a[1] || []).length };
     }));
@@ -322,7 +322,7 @@
   function render() {
     $('cards').innerHTML = '<span class="sk-lbl">Loading week ' + week + '</span>' + [0, 1].map(function () { return '<div class="sk-box"><div class="sk-vs"><div><span class="sk t w80"></span><span class="sk t w40"></span></div><span class="sk t"></span><div><span class="sk t w80"></span><span class="sk t w40"></span></div></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div>'; }).join('');
     var tok = ++render.t;
-    Promise.all(LEAGUES.map(function (L) { return loadLeague(L).then(function (D) { return Promise.all([loadWeek(D, week), loadStats(D, week), loadLive(D.lg.season || D.L.season, week)]).then(function (a) { return { D: D, ms: a[0], st: a[1], lv: a[2] }; }); }).catch(function (e) { return { err: L, e: e }; }); })).then(function (rs) {
+    Promise.all(LEAGUES.map(function (L) { return loadLeague(L).then(function (D) { return Promise.all([loadWeek(D, week), loadStats(D, week), loadLive(D.lg.season || D.L.season, week, D.lg.roster_positions)]).then(function (a) { return { D: D, ms: a[0], st: a[1], lv: a[2] }; }); }).catch(function (e) { return { err: L, e: e }; }); })).then(function (rs) {
       if (tok !== render.t) return;
       var pids = {}; rs.forEach(function (r) { if (!r.ms) return; var rid = myRoster(r.D); r.ms.forEach(function (m) { var me = r.ms.filter(function (x) { return x.roster_id === rid; })[0]; if (!rid || !me || (m.roster_id !== rid && m.matchup_id !== me.matchup_id)) return; (m.players || []).forEach(function (p) { if (p) pids[p] = 1; }); }); if (!rid) r.ms.forEach(function () { }); });
       return Promise.all([U.names(Object.keys(pids)), U.injuries()]).then(function (z) {

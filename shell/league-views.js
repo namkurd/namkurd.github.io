@@ -283,7 +283,7 @@
     for (var w = 1; w <= Math.min(end, S.M.length); w++) if ((S.M[w - 1] || []).some(function (m) { return m.points > 0; })) wks.push(w);
     try { var c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && c.n === wks.length) return Promise.resolve(c.t); } catch (e) {}
     if (!wks.length) return Promise.resolve({});
-    return loadDB().then(function (DB) {
+    return slim().catch(loadDB).then(function (DB) {   // the slim list holds every player who can score; the full 5MB list only if it can't load
       return pool(wks, function (w) { return jg('/stats/nfl/regular/' + l.season + '/' + w); }, 5).then(function (stats) {
         var sc = l.scoring_settings || {}, pts = {}, starters = {}, nw = wks.length, teams = l.total_rosters || S.rosters.length;
         stats.forEach(function (st, i) {
