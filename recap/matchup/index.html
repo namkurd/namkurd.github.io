@@ -183,7 +183,18 @@
   .cover .st { text-align: center; color: var(--cream); font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; }
   .cover .go, .end .go { align-self: center; padding: 14px 38px; border: 3px solid var(--gold); background: var(--red); color: #fff; font-weight: 900; font-size: 1.3rem; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
   .cover .go:disabled { opacity: .55; cursor: default; background: var(--ink); color: var(--gold); }
-  html.rrm #cover { display: none; }   /* opened from Rum Bowl Replay: the title card asks instead */
+  html.rrm #cover { display: none; }
+  /* Rum Bowl Replay: the same full-screen player as the NFL game replay. The pixel screen is the whole page; the fantasy score and win chance are drawn inside it */
+  html.rrm, html.rrm body { background: #000; overflow: hidden; }
+  html.rrm .stage { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; border: 0; border-radius: 0; box-shadow: none; background: #000; padding: 0; margin: 0; display: block; }
+  html.rrm .board, html.rrm .worm, html.rrm #cards, html.rrm .meanwhile, html.rrm .top .ttl, html.rrm .top #clock, html.rrm .sheet { display: none !important; }
+  html.rrm .seg { position: absolute; inset: 0; padding: 0; display: block; }
+  html.rrm .vid, html.rrm .vid.on { display: block; position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; aspect-ratio: auto; border: 0 !important; box-shadow: none; background: #000; }
+  html.rrm .vid canvas { inset: auto !important; left: 50% !important; top: 50% !important; width: min(100vw, 177.78dvh) !important; height: min(56.25vw, 100dvh) !important; transform: translate(-50%, -50%); }
+  html.rrm .top { position: fixed; left: 10px; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 20; padding: 0; border: 0; background: none; transition: opacity .25s; }
+  html.rrm .top #back { background: #000000b8; color: #ffffffcc; padding: 6px 10px; font-size: .72rem; letter-spacing: .08em; border: 0; }
+  html.rrm .ctl { position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; margin: 0; padding: 26px 12px calc(env(safe-area-inset-bottom) + 10px); justify-content: flex-end; border: 0; background: linear-gradient(transparent, #000d); transition: opacity .25s; }
+  html.rrm.idle .ctl, html.rrm.idle .top { opacity: 0; pointer-events: none; } html.rrm.idle { cursor: none; }   /* opened from Rum Bowl Replay: the title card asks instead */
   .modes { display: flex; justify-content: center; gap: 0; }
   .modes button { background: var(--ink); color: var(--cream); border: 2px solid var(--gold); padding: 6px 14px; font-size: 1rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
   .modes button + button { border-left: 0; } .modes button.on { background: var(--gold); color: var(--ink); }
@@ -368,14 +379,14 @@
   // week's top 5; scoring = every significant scoring play of your game and the top 10 (the default); all = every play that scored or swung your game, and the top 10
   var TIERS = ['video', 'big', 'scoring', 'all'], TIER = TIERS.indexOf(q('tier')) >= 0 ? q('tier') : q('vo') === '1' ? 'video' : 'scoring';   // the recap's "fastest two minutes": every game of the week, its biggest plays, one after another
   if (REEL) document.documentElement.classList.add('reel');
-  if (RRM) document.documentElement.classList.add('rrm');
+  if (RRM) { document.documentElement.classList.add('rrm'); var rrIdle = 0, rrWake = function () { document.documentElement.classList.remove('idle'); clearTimeout(rrIdle); rrIdle = setTimeout(function () { document.documentElement.classList.add('idle'); }, 2600); }; ['mousemove', 'touchstart', 'keydown'].forEach(function (k) { addEventListener(k, rrWake, { passive: true }); }); rrWake(); }
   if (RRM) Array.prototype.forEach.call(document.querySelectorAll('#back, .cover .hd a'), function (a) { a.href = '/replay/'; a.textContent = '\u2190 Rum Bowl Replay'; });
   function tell(o) { if (INREC && window.parent !== window) { o.dtfMatchup = o.dtfMatchup || 1; try { window.parent.postMessage(o, location.origin); } catch (e) { /* not embedded */ } } }
   var WKL = '', league = null, managers = [], weeks = [], week = 0, matchups = [], mid = 0, mode = q('mode') === 'all' ? 'all' : 'big';
   var TL = null, CL = {}, NM = {}, users = {}, rosters = {};
   var YR = /^\d{4}$/.test(q('season') || '') ? q('season') : '', SB = SLR, FORMER = { users: {}, rosters: {} };
   fetch('/data/former_managers.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) FORMER = d; }).catch(function () {});   // past seasons' managers who have since left   // season=2024: a past season, from Rumble Central's archive (seasons/<year>/)
-  var TOPN = 10, mainN = 0, A = null, B = null, seq = [], idx = -1, paused = false, started = false, ended = false, timer = 0, clipWatch = 0;
+  var quickSecs = 0, TOPN = 10, mainN = 0, A = null, B = null, seq = [], idx = -1, paused = false, started = false, ended = false, timer = 0, clipWatch = 0;
 
   // ------------------------------------------------------------------ data
   function boot() {
@@ -407,7 +418,7 @@
     RP = {}; if (!YR) fetch('/data/realplays/w' + w + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { RP = d || {}; }).catch(function () {});
     week = w; $('cwk').textContent = (YR ? YR + ' \u00b7 ' : '') + 'Week ' + w; $('cst').textContent = 'Loading week ' + w + '\u2026'; $('go').disabled = true;
     return Promise.all([get(SB + 'wp_timeline/week_' + w + '.json'), get(SB + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w), YR ? get(SB + 'playoffs.json').catch(function () { return {}; }) : {}]).then(function (r) {
-      TL = r[0]; CL = r[1].clips || {};
+      TL = r[0]; CL = RRM ? {} : r[1].clips || {};   // Rum Bowl Replay is the pixel game only: no clips
       Object.keys(TL.g || {}).forEach(wxLoad);
       var by = {};
       r[2].forEach(function (x) { if (x.matchup_id == null) return; (by[x.matchup_id] = by[x.matchup_id] || []).push(x); });
@@ -472,7 +483,7 @@
       var side = A.ids[e[1]] ? 'A' : 'B', pts = e[2], lab = e[3] || '';
       run[side] += pts; A.line.push([e[0], run.A - run.B]); cum[e[1]] = (cum[e[1]] || 0) + pts;   // the player's own points so far this week
       var c = CL[e[1] + ':' + e[0]], clips = playableClips(c);
-      var worthy = !NOT_A_PLAY.test(lab) && (Math.abs(pts) >= (mode === 'big' ? 4 : 2) || BIG.test(lab) && Math.abs(pts) >= 1);
+      var worthy = !NOT_A_PLAY.test(lab) && (Math.abs(pts) >= (mode === 'big' || mode === 'quick' ? 4 : 2) || BIG.test(lab) && Math.abs(pts) >= 1);
       if (!worthy && !(clips.length && Math.abs(pts) >= 1.5)) { pend[side] += pts; pend.n++; pend.ev.push(e); return; }
       var g = gameOf(e[1]), last = moments[moments.length - 1];
       var play = { sid: e[1], side: side, pts: pts, label: lab, clips: clips, film: film(c), cum: cum[e[1]], sec: e[0], clk: clockAt(g.game, e[0]) };
@@ -494,6 +505,14 @@
       } else { m.who = who; m.n = m.plays.length === 1 ? 1 : -1; merged.push(m); }
     });
     seq = merged.map(function (m) { m.group = m.n > 1; m.uid = 'm' + m.sec + ':' + m.who; return { m: m, dur: m.clips.length ? CLIPMAX : cardDur(m) }; });
+    if (mode === 'quick') {   // the 45-second cut: the plays that mattered most, in game order, until it runs about 45 seconds (35 to 55)
+      var spd = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5, worth = function (m) { return m.plays.reduce(function (a, p) { return Math.max(a, Math.abs(p.pts) + (/\bTD\b|touchdown/i.test(p.label) ? 6 : 0) + (/interception|fumble|safety|blocked/i.test(p.label) ? 8 : 0)); }, 0); };
+      var secsOf = function (x) { return rrSecs(x, spd); };
+      var tot = 0, keepQ = [];
+      seq.slice().sort(function (x, y) { return worth(y.m) - worth(x.m); }).forEach(function (x) { if (tot >= 40) return; var d = secsOf(x); if (!d || tot + d > 55 && keepQ.length) return; keepQ.push(x); tot += d; });
+      seq = seq.filter(function (x) { return keepQ.indexOf(x) >= 0; }); quickSecs = Math.round(tot);
+      mainN = seq.length; A.fin = fA; B.fin = fB; return;   // no league top 10 on this cut
+    }
     mainN = seq.length;
     // then the league's 10 biggest plays of the week, every lineup, counted down from #10 to #1
     var owner = {};
@@ -525,13 +544,14 @@
   }
   // opened from Rum Bowl Replay: the matchup is already picked, so the pixel title card replaces the cover and asks which plays
   function curMuFinal() { var m = matchups.filter(function (x) { return x.id === mid; })[0]; return !!(m && m.final); }
+  function rrSecs(x, spd) { var sc = null; try { sc = retroOf(x.m, true, true); } catch (e) { sc = null; } return sc ? (sc.dur || sc.end) / (spd || 1.5) + END_HOLD + 0.9 : 0; }   // how long one play runs as a pixel replay
   function rrTitle() {
     titled = true; var keep = mode, est = {}, cs = getComputedStyle(document.documentElement);
-    ['big', 'all'].forEach(function (m) { mode = m; build(); est[m] = [mainN, Math.max(1, Math.round(seq.reduce(function (t, s) { return t + (s.m.clips.length ? 6 : s.dur); }, 0) / 60))]; });
+    ['quick', 'big', 'all'].forEach(function (m) { mode = m; build(); var sp = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5; est[m] = [mainN, m === 'quick' ? quickSecs : Math.max(1, Math.round(seq.reduce(function (t, s) { return t + rrSecs(s, sp); }, 0) / 60))]; });
     mode = keep; build();
-    var sub = function (m) { return est[m][0] + ' PLAYS \u00b7 ABOUT ' + est[m][1] + ' MIN'; };
+    var sub = function (m) { return est[m][0] + ' PLAYS \u00b7 ABOUT ' + est[m][1] + (m === 'quick' ? ' SEC' : ' MIN'); };
     DTFRR.title({ kicker: (YR ? YR + ' \u00b7 ' : '') + 'WEEK ' + week + ' \u00b7 ' + (curMuFinal() ? 'CHAMPIONSHIP' : 'FANTASY MATCHUP'), a: { name: A.name, col: cs.getPropertyValue('--a').trim() }, b: { name: B.name, col: cs.getPropertyValue('--b').trim() }, line: "PLUS THE LEAGUE'S TOP 10 - NO SPOILERS",
-      choices: [{ label: 'BIG PLAYS', sub: sub('big'), value: 'big', aria: 'Big plays, ' + sub('big') }, { label: 'EVERY SCORING PLAY', sub: sub('all'), value: 'all', aria: 'Every scoring play, ' + sub('all') }] })
+      choices: [{ label: 'THE 45-SECOND CUT', sub: sub('quick'), value: 'quick', aria: 'The 45-second cut, ' + sub('quick') }, { label: 'BIG PLAYS', sub: sub('big'), value: 'big', aria: 'Big plays, ' + sub('big') }, { label: 'EVERY SCORING PLAY', sub: sub('all'), value: 'all', aria: 'Every scoring play, ' + sub('all') }] })
       .then(function (v) { if (!v) { location.href = '/replay/'; return; } mode = v; choose(mid); begin(); });
   }
   function recOf(t) { var st = ((rosters[t.rid] || {}).settings) || {}; return '<span class="hm-k">H2H </span>' + (st.wins || 0) + '-' + (st.losses || 0); }
@@ -700,7 +720,7 @@
   }
   window.__pip = function (i) { $('vid').classList.remove('rt'); pipStart(i); };   // for testing the corner replay where clips cannot load
   var BH = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 520px)') : null, curMu = null;
-  function boardHidden() { return !!(document.fullscreenElement || document.webkitFullscreenElement || (BH && BH.matches)); }
+  function boardHidden() { return !!(RRM || document.fullscreenElement || document.webkitFullscreenElement || (BH && BH.matches)); }
   function muSync() { if (curMu) curMu.off = !boardHidden(); }
   if (BH) (BH.addEventListener ? BH.addEventListener('change', muSync) : BH.addListener(muSync)); document.addEventListener('fullscreenchange', muSync); document.addEventListener('webkitfullscreenchange', muSync);
   function retroStop() { pipStop(); if (retroEnd) { retroEnd(); retroEnd = null; } $('vid').classList.remove('rt'); $('vid').style.borderColor = ''; }
@@ -1098,7 +1118,7 @@
         playClip(i, rec);
         if (nx) prepare(nx, rec.slot);
       });
-    } else { var sc = rs; if (sc) retroPlay(i, sc); else asCard(i); if (nx && seq.indexOf(nx) - i <= 3) prepare(nx); }
+    } else { var sc = rs; if (sc) retroPlay(i, sc); else if (RRM) setTimeout(function () { if (idx === i && !paused) go(i + 1); }, 60); else asCard(i); if (nx && seq.indexOf(nx) - i <= 3) prepare(nx); }
   }
   // ---- the smaller plays since the last screen: one line per player, what kind of plays and how much they added
   var SMALL_MAX = 5, SMALL_RETRO = 9, smallMax = SMALL_MAX;   // a pixel replay has room for more of them

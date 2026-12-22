@@ -6,10 +6,11 @@
  *   DTFRR.parade(g, t, cast)  ball carriers running the field, each with his own move (juke, spin, stiff-arm, hurdle, dive)
  *   DTFRR.summary({ head, rows: [{name, score, col, win}], lines: [...], hero, buttons: [{label, href} | {label, fn}] })
  *   DTFRR.label(text, k, col) -> a canvas with the text in the game's own pixel font
- *   DTFRR.hero  the mascot: Jahmyr Gibbs (DET 26), first in the parade unless a page passes its own player */
+ *   DTFRR.real(w)  a cast of real players (data/replay_cast.json): ball carriers, a quarterback and his receiver, a touchdown celebration; it becomes every card's parade
+ *   DTFRR.hero  the mascot: Jahmyr Gibbs (DET 0), first in the parade unless a page passes its own player */
 (function () {
   if (window.DTFRR) return;
-  var W = 264, H = 149, GIBBS = { team: 'DET', no: 26, skin: 1, ht: 69, wt: 202, pos: 'rb', name: 'Jahmyr Gibbs' };
+  var W = 264, DW = 264, H = 149, GIBBS = { team: 'DET', no: 0, last: 'Gibbs', skin: 1, ht: 69, wt: 202, pos: 'rb', name: 'Jahmyr Gibbs' };
   var CSS = '.rr-ov{position:fixed;inset:0;z-index:2147483300;background:#05060c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px;box-sizing:border-box;opacity:0;transition:opacity .25s}' +
     '.rr-ov.on{opacity:1}.rr-ov canvas.rr-cv{image-rendering:pixelated;image-rendering:crisp-edges;width:min(96vw,calc((100dvh - var(--rr-room,96px)) * 16 / 9));height:auto;border:3px solid #ffd23f;box-shadow:0 0 0 3px #b3261e,0 18px 50px #000;cursor:pointer}' +
     '.rr-bt{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}' +
@@ -29,42 +30,85 @@
   }
   function kitOf(h) {
     var r = R(); h = h || GIBBS; var k = r._kit(h.team || 'DET', true, h.skin != null ? h.skin : 2, h.no != null ? h.no : 1);
-    if (r._bs) k.bs = r._bs({ ht: h.ht, wt: h.wt }, h.pos || 'rb'); k.realNo = h.no != null; return k;
+    if (r._bs) k.bs = r._bs({ ht: h.ht, wt: h.wt }, h.pos || 'rb'); k.realNo = h.no != null; if (h.look) k.look = Object.assign({}, k.look || {}, h.look);
+    k.tagNo = h.no != null ? String(h.no) : ''; k.tagCol = (r.colors(h.team || 'DET') || ['#333'])[0]; k.last = h.last || ''; return k;
   }
   // the backdrop every card shares: night sky, a row of stadium lights, a crowd band and a strip of field the hero runs along
-  function stage(g, t) {
-    var sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b0f2a'); sky.addColorStop(1, '#1a1240'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    for (var i = 0; i < 22; i++) { var x = (i * 37 + 11) % W, y = (i * 23 + 5) % 60; g.fillStyle = (Math.floor(t * 3 + i) % 4) ? '#ffffff55' : '#ffffffcc'; g.fillRect(x, y, 1, 1); }
-    for (var l = 0; l < 6; l++) { var lx = 14 + l * 47; g.fillStyle = '#2b2f45'; g.fillRect(lx, 2, 14, 5); g.fillStyle = (Math.floor(t * 2 + l) % 3) ? '#fff6c8' : '#ffe27a'; for (var d = 0; d < 4; d++) g.fillRect(lx + 1 + d * 3, 3, 2, 3); }
+  function stage(g, t, w) {
+    var W = w || DW, sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b0f2a'); sky.addColorStop(1, '#1a1240'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    for (var i = 0, ns = Math.round(22 * W / 264); i < ns; i++) { var x = (i * 37 + 11) % W, y = (i * 23 + 5) % 60; g.fillStyle = (Math.floor(t * 3 + i) % 4) ? '#ffffff55' : '#ffffffcc'; g.fillRect(x, y, 1, 1); }
+    for (var l = 0, nl = Math.round((W - 14) / 47); l < nl; l++) { var lx = 14 + l * 47 + Math.round((W - 14 - nl * 47) / 2); g.fillStyle = '#2b2f45'; g.fillRect(lx, 2, 14, 5); g.fillStyle = (Math.floor(t * 2 + l) % 3) ? '#fff6c8' : '#ffe27a'; for (var d = 0; d < 4; d++) g.fillRect(lx + 1 + d * 3, 3, 2, 3); }
     for (var c = 0; c < W; c += 2) { g.fillStyle = ['#3a2f5a', '#4a3a6a', '#2f2850', '#5a4378'][(c * 7 + Math.floor(t * 4) * (c % 3 === 0 ? 1 : 0)) % 4]; g.fillRect(c, 112, 2, 4); }
     g.fillStyle = '#2f8f3a'; g.fillRect(0, 116, W, 33); g.fillStyle = '#287a32'; for (var s = 0; s < W; s += 24) g.fillRect(((s - t * 40) % W + W) % W, 116, 12, 33);
     g.fillStyle = '#ffffffaa'; for (var y2 = 0; y2 < 3; y2++) for (var x2 = 0; x2 < W; x2 += 32) g.fillRect(((x2 - t * 40) % W + W) % W, 118 + y2 * 11, 1, 6);
     g.fillStyle = '#00000022'; for (var sl = 1; sl < H; sl += 2) g.fillRect(0, sl, W, 1);
   }
-  // the parade: anonymous ball carriers in a few teams' kits (the mascot leads), each running his own lane and putting a move on
-  // somewhere along it: a juke, a spin, a stiff-arm, a hurdle, a dive for the pylon. A page can pass its own cast.
+  // the parade: ball carriers in their teams' kits (the mascot leads), each running his own lane and putting a move on somewhere along it: a juke, a spin,
+  // a stiff-arm, a hurdle, a dive for the pylon. With a real cast (DTFRR.real) there is more: a quarterback drops a throw in to his receiver, who
+  // catches it and celebrates, and a scorer stops to point, flex and dance. Every man wears his own number, on a tag over his helmet.
   var MOVES = ['juke', 'spin', 'stiff', 'leap', 'juke', 'dive'], CAST = null;
-  function cast(hero) {
-    var r = R(), base = [hero || GIBBS, { team: 'KC', no: 1, skin: 2 }, { team: 'PHI', no: 2, skin: 0 }, { team: 'SF', no: 3, skin: 3 }, { team: 'BAL', no: 4, skin: 1 }];
-    return base.map(function (h, i) {
-      return { kit: kitOf(h), lane: [146, 139, 143, 148, 141][i], v: [.16, .13, .19, .15, .21][i], off: [0, .37, .71, .19, .55][i], dir: i % 2 ? -1 : 1, move: i ? MOVES[(i - 1) % MOVES.length] : 'stiff', at: [.45, .3, .55, .4, .62][i] };
-    });
+  function cast(hero, w) {
+    var base = [hero || GIBBS, { team: 'KC', no: 1, skin: 2 }, { team: 'PHI', no: 2, skin: 0 }, { team: 'SF', no: 3, skin: 3 }, { team: 'BAL', no: 4, skin: 1 }];
+    return base.map(function (h, i) { return carrier(h, i); });
   }
-  function parade(g, t, cs) {
-    var r = R(); cs = cs || CAST || (CAST = cast()); var span = W + 60, list = [];
+  function carrier(h, i) { return { ty: 'carry', kit: kitOf(h), lane: [146, 139, 143, 148, 141, 137, 145][i % 7], v: [.16, .13, .19, .15, .21, .14, .18][i % 7], off: [0, .37, .71, .19, .55, .84, .1][i % 7], dir: i % 2 ? -1 : 1, move: i ? MOVES[(i - 1) % MOVES.length] : 'stiff', at: [.45, .3, .55, .4, .62, .35, .5][i % 7] }; }
+  function real(w, hero) {   // a Promise of a cast of real players sized for a stage w wide; also every card's parade from then on
+    w = w || DW;
+    return fetch('/data/replay_cast.json').then(function (r) { return r.json(); }).then(function (all) {
+      var by = function (ps) { return all.filter(function (p) { return ps.indexOf(p.pos) >= 0; }).sort(function () { return Math.random() - .5; }); };
+      var qb = by(['qb'])[0], rec = by(['wr', 'te']), run = by(['rb', 'wr']), cs = [], nC = Math.max(3, Math.round(w / 70));
+      var h0 = hero || GIBBS; cs.push(carrier(h0, 0));
+      run.filter(function (p) { return p.name !== h0.name; }).slice(0, nC - 1).forEach(function (p, i) { cs.push(carrier(p, i + 1)); });
+      var r1 = rec[0], r2 = rec.filter(function (p) { return p !== r1 && cs.every(function (c) { return c.kit.last !== p.last; }); })[0];
+      if (qb && r1) cs.push({ ty: 'pass', qb: kitOf(qb), rec: kitOf(r1), lane: 135, dir: Math.random() < .5 ? 1 : -1, P: 6.6, off: Math.random() * 6 });
+      if (r2) cs.push({ ty: 'cele', kit: kitOf(r2), lane: 147, dir: Math.random() < .5 ? -1 : 1, P: 8.5, off: Math.random() * 8, at: .55 + Math.random() * .15, dance: ['dance', 'flex', 'point', 'cheer'].sort(function () { return Math.random() - .5; }) });
+      CAST = cs; CAST.w = w; return cs;
+    }).catch(function () { return CAST || (CAST = cast()); });
+  }
+  function ballAt(g, x, y, t) {   // a thrown ball: a fat brown oval with a white lace line, spinning
+    var f = Math.floor(t * 12) % 2; x = Math.round(x); y = Math.round(y);
+    g.fillStyle = '#5a2a0d'; g.fillRect(x - 2, y - 1, 5, 3); g.fillStyle = '#8a4a1e'; g.fillRect(x - 1, y - 1, 3, 1); g.fillStyle = '#f4e9d8'; if (f) g.fillRect(x, y, 1, 1); else g.fillRect(x - 1, y, 2, 1);
+  }
+  function parade(g, t, cs, w) {
+    var r = R(); w = w || DW; cs = cs || CAST || (CAST = cast()); var span = w + 60, list = [], fly = [];
     cs.forEach(function (c) {
-      var u = ((t * c.v + c.off) % 1 + 1) % 1, x = -30 + u * span, pose = 'run', ph = (t * 1.7 + c.off * 5) % 1, y = c.lane, lift = 0;
-      if (c.dir < 0) x = W - x + 0;
-      if (c.move === 'dive') { if (u > .8) { pose = 'dive'; ph = Math.min(1, (u - .8) / .12); } }
-      else if (u > c.at && u < c.at + .12) { pose = c.move; ph = (u - c.at) / .12; if (c.move === 'leap') lift = Math.round(Math.sin(ph * Math.PI) * 7); }
-      list.push([y, x, c, pose, ph, lift]);
+      if (c.ty === 'pass') {   // the quarterback stands in, reads it, throws; the receiver comes across, catches it in stride and celebrates
+        var u = (t + c.off) % c.P, D = c.dir, qx = D > 0 ? 34 : w - 34, X = function (x) { return D > 0 ? x : w - x; }, tr = 1.3, tc = 2.45, ts = 4.1, te = 5.5;
+        var qp = u < tr ? ['stand', 0, true] : u < tr + .35 ? ['throw', (u - tr) / .35, u < tr + .22] : u > tc + .15 && u < tc + 1.2 ? ['cheer', (u - tc - .15) / 1.05, false] : u > c.P - .8 ? ['stand', 0, true] : ['stand', 0, false];
+        list.push([c.lane, qx, c.qb, D, qp[0], qp[1], 0, qp[2]]);
+        var rx = u < ts ? -22 + 52 * u : u < te ? -22 + 52 * ts : -22 + 52 * ts + (u - te) * (w + 40 - (-22 + 52 * ts)) / (c.P - te), rp = u < tc - .2 ? ['run', (u * 1.8) % 1, false] : u < tc + .12 ? ['catch', (u - tc + .2) / .32, u >= tc] : u < ts ? ['run', (u * 1.8) % 1, true] : u < te ? [c.cel || (c.cel = ['dance', 'flex', 'point'][Math.floor(Math.random() * 3)]), (u - ts) / (te - ts), true] : ['run', (u * 1.8) % 1, true];
+        list.push([c.lane + 6, X(rx), c.rec, D, rp[0], rp[1], 0, rp[2]]);
+        if (u >= tr + .22 && u < tc) { var k = (u - tr - .22) / (tc - tr - .22), x0 = qx + D * 5, y0 = c.lane - 27, x1 = X(-22 + 52 * tc) - D * 3, y1 = c.lane + 6 - 21; fly.push([x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 24]); }
+        return;
+      }
+      if (c.ty === 'cele') {   // in from one side with the ball, stops, his routine, then off the other side
+        var v = (t + c.off) % c.P, Dc = c.dir, stopX = w * c.at, runIn = 2.2, act = 4.2, xx, pz, pp;
+        if (v < runIn) { xx = -24 + (stopX + 24) * v / runIn; pz = 'run'; pp = (v * 1.8) % 1; }
+        else if (v < runIn + act) { xx = stopX; var a = (v - runIn) / act * c.dance.length, ai = Math.floor(a); pz = c.dance[ai]; pp = a - ai; }
+        else { xx = stopX + (w + 30 - stopX) * (v - runIn - act) / (c.P - runIn - act); pz = 'run'; pp = (v * 1.8) % 1; }
+        list.push([c.lane, Dc > 0 ? xx : w - xx, c.kit, Dc, pz, pp, 0, true]);
+        return;
+      }
+      var uu = ((t * c.v * DW / w + c.off) % 1 + 1) % 1, x = -30 + uu * span, pose = 'run', ph = (t * 1.7 + c.off * 5) % 1, lift = 0;
+      if (c.dir < 0) x = w - x;
+      if (c.move === 'dive') { if (uu > .8) { pose = 'dive'; ph = Math.min(1, (uu - .8) / .12); } }
+      else if (uu > c.at && uu < c.at + .12) { pose = c.move; ph = (uu - c.at) / .12; if (c.move === 'leap') lift = Math.round(Math.sin(ph * Math.PI) * 7); }
+      list.push([c.lane, x, c.kit, c.dir, pose, ph, lift, true]);
     });
     list.sort(function (a, b) { return a[0] - b[0]; });
-    list.forEach(function (o) { r._player(g, Math.round(o[1]), o[0], o[2].kit, o[2].dir, o[3], t, false, o[5], o[4], true); });
+    list.forEach(function (o) { r._player(g, Math.round(o[1]), o[0], o[2], o[3], o[4], t, false, o[6], o[5], o[7]); });
+    fly.forEach(function (b) { ballAt(g, b[0], b[1], t); });
+    list.forEach(function (o) {   // his number over his helmet, in his team's colour
+      var k = o[2], no = k.tagNo; if (!no || o[1] < -8 || o[1] > w + 8) return;
+      var tw = no.length * 6 + 3, tx = Math.round(o[1] - tw / 2), ty = o[0] - 40 - o[6] - (o[4] === 'dive' ? -8 : 0);
+      g.fillStyle = '#000000aa'; g.fillRect(tx - 1, ty - 1, tw + 2, 9); g.fillStyle = k.tagCol; g.fillRect(tx, ty, tw, 7);
+      r.text(g, no, tx + 2, ty + 1, 1, lumOf(k.tagCol) > .6 ? '#111111' : '#ffffff', false, true);
+    });
   }
+  function lumOf(c) { var h = String(c || '#000').replace('#', ''); if (h.length < 6) return 0; var v = [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; }); return .299 * v[0] + .587 * v[1] + .114 * v[2]; }
   function overlay() {
     css(); var ov = document.createElement('div'); ov.className = 'rr-ov'; ov.setAttribute('role', 'dialog');
-    var cv = document.createElement('canvas'); cv.className = 'rr-cv'; cv.width = W; cv.height = H; ov.appendChild(cv);
+    var cv = document.createElement('canvas'); cv.className = 'rr-cv'; cv.setAttribute('data-ownball', '1'); cv.width = W; cv.height = H; ov.appendChild(cv);
     document.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add('on'); });
     return { ov: ov, cv: cv, g: cv.getContext('2d') };
   }
@@ -167,5 +211,5 @@
     out.sort(function (x, y) { return (y.final ? 1 : 0) - (x.final ? 1 : 0) || x.id - y.id; });
     return out;
   }
-  window.DTFRR = { finals: finals, parade: parade, cast: cast, title: title, summary: summary, label: label, button: btn, stage: stage, kit: kitOf, hero: GIBBS, W: W, H: H, fit: fit };
+  window.DTFRR = { finals: finals, parade: parade, cast: cast, real: real, title: title, summary: summary, label: label, button: btn, stage: stage, kit: kitOf, hero: GIBBS, W: W, H: H, fit: fit };
 })();
