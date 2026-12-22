@@ -204,9 +204,13 @@
   html.rrm .seg { position: absolute; inset: 0; padding: 0; display: block; }
   html.rrm .vid, html.rrm .vid.on { display: block; position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; aspect-ratio: auto; border: 0 !important; box-shadow: none; background: #000; }
   html.rrm .vid canvas:not(.pxl) { inset: auto !important; left: 50% !important; top: 50% !important; width: min(100vw, 177.78dvh) !important; height: min(56.25vw, 100dvh) !important; transform: translate(-50%, -50%); }
-  html.rrm .top { position: fixed; left: 10px; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 20; padding: 0; border: 0; background: none; transition: opacity .25s; }
+  /* a phone: nothing in the rounded corners, the notch or the edge-swipe zones */
+  html.rrm .vid .dtf-rpbar { top: calc(env(safe-area-inset-top) + 8px) !important; right: calc(env(safe-area-inset-right) + 12px) !important; max-width: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px) !important; }
+  html.rrm .navz.l { left: calc(env(safe-area-inset-left) + 10px); border-radius: 6px; } html.rrm .navz.r { right: calc(env(safe-area-inset-right) + 10px); border-radius: 6px; }
+  html.rrm .vid canvas.retro, html.rrm .vid canvas.rcard { width: min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)), calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 1.7778)) !important; height: min(calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) * .5625), calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))) !important; left: calc(50% + (env(safe-area-inset-left) - env(safe-area-inset-right)) / 2) !important; top: calc(50% + (env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2) !important; }
+  html.rrm .top { position: fixed; left: calc(env(safe-area-inset-left) + 10px); bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 20; padding: 0; border: 0; background: none; transition: opacity .25s; }
   html.rrm .top #back { background: #000000b8; color: #ffffffcc; padding: 6px 10px; font-size: .72rem; letter-spacing: .08em; border: 0; }
-  html.rrm .ctl { position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; margin: 0; padding: 26px 12px calc(env(safe-area-inset-bottom) + 10px); justify-content: flex-end; border: 0; background: linear-gradient(transparent, #000d); transition: opacity .25s; }
+  html.rrm .ctl { position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; margin: 0; padding: 26px calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 12px); justify-content: flex-end; border: 0; background: linear-gradient(transparent, #000d); transition: opacity .25s; }
   /* in Rum Bowl Replay the controls are part of the game screen: pixel icons and the game's pixel font on hard-edged navy plates */
   html.rrm .ctl button { width: auto; height: auto; min-width: 44px; min-height: 40px; padding: 8px 12px; border-radius: 0; background: #0b0f2a; border: 2px solid #000; color: #c8d0f0; box-shadow: inset 2px 2px 0 #ffffff1f, inset -2px -2px 0 #00000066, 3px 3px 0 #000; display: inline-flex; align-items: center; justify-content: center; }
   html.rrm .ctl button:hover, html.rrm .ctl button:focus-visible { background: #1a2150; outline: none; } html.rrm .ctl button:active { transform: translate(2px, 2px); box-shadow: inset 2px 2px 0 #ffffff1f, 1px 1px 0 #000; }
@@ -524,6 +528,12 @@
     var h = +o.hour % 24; if (o.weekday === 'Sun') return h < 12 ? 1 : h < 15 ? 2 : h < 19 ? 3 : 4;
     return /Mon|Tue/.test(o.weekday) ? 4 : 1;
   }
+  function fbWindow(q) {   // what a quarter of the Fantasy Bowl is in real life: the window of games it covers
+    var days = {}; Object.keys((TL && TL.g) || {}).forEach(function (gm) { if (fbQuarter(gm) !== q) return; var o = {}; try { new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).formatToParts(new Date(TL.t0 + TL.g[gm].ko * 1000)).forEach(function (x) { o[x.type] = x.value; }); } catch (e) { /* none */ } if (o.weekday) days[o.weekday] = 1; });
+    if (q === 2) return 'THE 1 PM WINDOW'; if (q === 3) return 'THE 4 PM WINDOW';
+    if (q === 4) return days.Mon && days.Sun ? 'SUNDAY + MONDAY NIGHT' : days.Mon ? 'MONDAY NIGHT' : days.Tue ? 'MONDAY + TUESDAY' : 'SUNDAY NIGHT';
+    return days.Thu && (days.Sun || days.Sat || days.Fri) ? 'THURSDAY + EARLY GAMES' : days.Thu ? 'THURSDAY NIGHT' : days.Sat ? 'SATURDAY' : 'THE EARLY GAMES';
+  }
   function fbArrange() {   // orders the cut into four quarters and gives each play its clock and possession
     var mainOf = function (m) { return m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0]; };
     var TO = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i, other = function (sd) { return sd === 'A' ? 'B' : 'A'; };
@@ -578,15 +588,9 @@
     });
     window.__fbComp = { qb: Object.keys(QB).map(function (id) { return [nameOf(id), QB[id].side, QB[id].yd, QB[id].td, QB[id].used, QB[id].team]; }), comp: seq.filter(function (x) { return x.m.fb.comp; }).map(function (x) { return [x.m.plays[0].label, nameOf(x.m.plays[0].sid), nameOf(x.m.fb.comp.qb), x.m.fb.comp.pts]; }), n0: seq.length };
     var anyC = Object.keys(QB).some(function (id) { return QB[id].used > 0; }); if (!anyC) return;
-    // his own highlights the composites already paid for leave the cut; the rest stay
-    var used = {}; Object.keys(QB).forEach(function (id) { used[id] = 0; });
-    seq = seq.filter(function (x) {
-      var m = x.m; if (m.fb.compUsed) used = m.fb.compUsed;
-      var own = m.plays.filter(function (q) { return QB[q.sid] && PASS.test(q.label || ''); }); if (!own.length || m.plays.length > own.length) return true;
-      return own.some(function (q) { return paidBy(QB[q.sid], m.sec) > used[q.sid] + .01; });
-    });
+    // his own throws stay in the cut too (to a receiver he does not have: a body in the fantasy kit); the score bug below keeps the points from counting twice
     // the score bug: the composite's quarterback points go up at the catch, ahead of the real line, which catches up as his own passes come in
-    used = {}; Object.keys(QB).forEach(function (id) { used[id] = 0; });
+    var used = {}; Object.keys(QB).forEach(function (id) { used[id] = 0; });
     seq.forEach(function (x) {
       var m = x.m, ahead = function (u) { var a = { A: 0, B: 0 }; Object.keys(QB).forEach(function (id) { a[QB[id].side] += Math.max(0, (u[id] || 0) - paidBy(QB[id], m.sec)); }); return a; };
       var b0 = ahead(used); if (m.fb.compUsed) used = m.fb.compUsed; var b1 = ahead(used);
@@ -617,7 +621,7 @@
       hud.fk = { o: o.code, d: d.code }; hud.fkDef = ((m.fb.off === 'A' ? B : A).st || []).filter(isDef)[0] || ''; hud.fkn = { o: o.ab, d: d.ab }; hud.fkh = ta.code; hud.fkhn = ta.ab;   // the left-hand team is at home: his field
       hud.fb = { a: [ta.ab, ta.col], b: [tb.ab, tb.col], s0: m.fb.s0, s1: m.fb.s1, q: 'Q' + m.fb.q, c: m.fb.c || '', poss: o.ab }; hud.otf = fbOnField(m);
       var used = {}; [hud.ids && hud.ids.main, hud.ids && hud.ids.mate, hud.real && hud.real.qb, hud.real && hud.real.rc && hud.real.rc[0]].forEach(function (x) { if (x) used[x] = 1; });
-      var who2 = fbWho; if (m.fb.inj) hud.inj = m.fb.inj;
+      var who2 = fbWho; if (m.fb.inj) hud.inj = m.fb.inj; if (m.fb.q !== m.fb.pq) hud.fbq = { q: m.fb.q, name: fbWindow(m.fb.q) };   // the first play of a quarter says so
       var pm = m.plays.slice().sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); })[0];
       if (pm) hud.mood = { happy: (pm.pts >= 0 ? pm.side : pm.side === 'A' ? 'B' : 'A').toLowerCase(), big: /TD|touchdown|interception|fumble|safety|sack/i.test(pm.label || '') || Math.abs(pm.pts) >= 4 };   // which bench cheers, and whether the other one hangs its head
       var sideOf = function (T, tt) { var st = {}, ir = ((rosters[T.rid] || {}).reserve || []); (T.st || []).forEach(function (x) { st[x] = 1; }); return { code: tt.code,
@@ -663,7 +667,7 @@
     });
     seq = merged.map(function (m) { m.group = m.n > 1; m.uid = 'm' + m.sec + ':' + m.who; return { m: m, dur: m.clips.length ? CLIPMAX : cardDur(m) }; });
     if (mode === 'quick' || mode === 'q3' || isFB()) {   // the 45-second cut (35 to 55) or the 3-minute cut (2:45 to 3:20): the plays that mattered most, in game order, until it runs that long
-      var goal = mode === 'fba' ? [1e6, 1e6] : mode === 'fb' ? [230, 300] : mode === 'fb3' ? [170, 200] : mode === 'q3' ? [170, 200] : [40, 55];   // the Fantasy Bowl: 45 seconds, 3 minutes, the full game (about five) or every play
+      var goal = mode === 'fba' ? [1e6, 1e6] : mode === 'fb' ? [330, 420] : mode === 'fb3' ? [170, 210] : mode === 'q3' ? [170, 200] : [40, 55];   // the Fantasy Bowl: 45 seconds, 3 minutes, the full game (about five) or every play
       var spd = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5, worth = function (m) { return m.plays.reduce(function (a, p) { return Math.max(a, Math.abs(p.pts) + (/\bTD\b|touchdown/i.test(p.label) ? 6 : 0) + (/interception|fumble|safety|blocked/i.test(p.label) ? 8 : 0)); }, 0); };
       var secsOf = function (x) { return rrSecs(x, spd); };
       var tot = 0, keepQ = [];

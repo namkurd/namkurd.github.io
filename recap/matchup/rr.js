@@ -11,13 +11,19 @@
 (function () {
   if (window.DTFRR) return;
   var W = 264, DW = 264, H = 149, GIBBS = { team: 'DET', no: 0, last: 'Gibbs', skin: 1, ht: 69, wt: 202, pos: 'rb', name: 'Jahmyr Gibbs' };
-  var CSS = '.rr-ov{position:fixed;inset:0;z-index:2147483300;background:#05060c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px;box-sizing:border-box;opacity:0;transition:opacity .25s}' +
+  var CSS = '.rr-ov{position:fixed;inset:0;z-index:2147483300;background:#05060c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));box-sizing:border-box;opacity:0;transition:opacity .25s}' +
     '.rr-ov.on{opacity:1}.rr-ov canvas.rr-cv{image-rendering:pixelated;image-rendering:crisp-edges;width:min(96vw,calc((100dvh - var(--rr-room,96px)) * 16 / 9));height:auto;border:3px solid #ffd23f;box-shadow:0 0 0 3px #b3261e,0 18px 50px #000;cursor:pointer}' +
     '.rr-bt{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}' +
     '.rr-ch{display:flex;flex-direction:column;gap:8px;width:min(96vw,520px)}.rr-ch .rr-b{justify-content:space-between;gap:12px;width:100%}.rr-ch .rr-b.sk{border-color:#ffffff44;min-height:36px}' +
     '.rr-b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;background:#11152b;border:3px solid #ffd23f;box-shadow:inset -3px -3px 0 #0006,0 0 0 2px #000;color:#fff;cursor:pointer;text-decoration:none}' +
     '.rr-b:hover,.rr-b:focus-visible{background:#1d2450;outline:none}.rr-b canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;max-width:100%;height:auto;min-width:0}.rr-b{min-width:0;max-width:100%;box-sizing:border-box}';
   CSS += '@media (min-width:900px) and (min-height:600px){.rr-ch{width:min(92vw,760px)}.rr-b{min-height:56px;padding:10px 20px}.rr-b canvas{zoom:1.5}.rr-ov{gap:16px}}';   // a desktop: bigger buttons and labels
+  // a phone: once a replay is picked, go full screen and turn the picture sideways where the browser allows it (Android); iPhone Safari allows neither, so there you turn the phone
+  function landscape() {
+    try { if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) return; var lock = function () { try { var o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(function () {}); } catch (e) { /* not here */ } };
+      var el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: 'hide' }).then(lock).catch(function () {}); else lock(); } catch (e) { /* not here */ }
+  }
+  document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('.rr-ch .rr-b')) landscape(); }, true);
   function css() { if (document.getElementById('rr-css')) return; var st = document.createElement('style'); st.id = 'rr-css'; st.textContent = CSS; document.head.appendChild(st); }
   function R() { return window.DTFRetro; }
   function label(s, k, col) {
