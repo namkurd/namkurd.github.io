@@ -53,6 +53,7 @@
   #hmw { margin: 0 0 8px; } #hmw .hm { display: grid; flex: none; } #hmw .hm[hidden] { display: none; }
   .tw th:first-child { padding-left: 9px !important; }
   @media (max-width: 759px) { .tw table { table-layout: fixed; } .tw th:nth-child(1) { width: 33%; } .tw th:nth-child(2) { width: 28%; } .tw th:nth-child(3) { width: 15%; } .tw th:nth-child(4) { width: 24%; } .tw td.l .a, .tw td.l .b { overflow: hidden; text-overflow: ellipsis; } .tw td:nth-child(3) .a { font-size: .92rem; } }
+  @media (max-width: 759px) { .tw.rbon th:nth-child(1) { width: 47%; } .tw.rbon th:nth-child(2) { width: 21%; } .tw.rbon th:nth-child(3) { width: 13%; } .tw.rbon th:nth-child(4) { width: 19%; } .tw.rbon td.rbp { padding-left: 40px !important; } .tw.rbon td.l .a, .tw.rbon td.l .b, .tw.rbon td.l .nk { text-overflow: clip; } }   /* Rum Bowl's sprite takes room from the name: give the player column what the others do not need, so names and nicknames fit as before */
   @media (max-width: 430px) { .head { gap: 6px; } #wkc button { padding-left: 7px; padding-right: 7px; } #ws { font-size: .8rem; padding-left: 4px; padding-right: 18px; } .tw th, .tw td { padding-left: 3px; padding-right: 3px; } .tw td { font-size: .8rem; } .tw td td, .tw td .b { font-size: .66rem; } .tw td.c .tier { width: 27px; } .tw td.c .rk { width: 24px; margin-right: 3px; margin-left: 0; } }
   .rbtg { display: flex; justify-content: flex-end; margin: 0 0 6px; } .rbt { font: inherit; font-size: .72rem; font-weight: 700; color: var(--dtf-dim); background: var(--dtf-panel); border: 1px solid var(--dtf-border); border-radius: 10px; padding: 4px 11px; } .rbt[aria-pressed="true"] { background: #4aa3ff; border-color: #4aa3ff; color: #06121f; }
   .tw td.rbp { position: relative; padding-left: 43px !important; } .rbi { position: absolute; left: 4px; top: 50%; width: 33px; height: 35px; margin-top: -17px; }
@@ -215,7 +216,7 @@
   function thead(show) {
     return '<thead><tr><th class="l">Player</th><th class="l oth" title="Opponent (colored by how soft the defense is for the position), point spread and the team\'s implied score">Opp/Score</th><th class="c" title="' + (show ? 'Points so far, then projection' : 'Sleeper projection (league scoring)') + '">' + (show ? 'Pts' : 'Proj') + '</th><th class="c" title="Boris Chen tier (T1 best) and rank at the position, with the flex tier and rank beneath for RB/WR/TE">Boris</th><th class="l wide">Next 4</th></tr></thead>';
   }
-  function table(body, show, cols) { return '<div class="tw"><table>' + thead(show) + '<tbody>' + body + '</tbody></table></div>'; }
+  function table(body, show, cols) { return '<div class="tw' + (RB.on ? ' rbon' : '') + '"><table>' + thead(show) + '<tbody>' + body + '</tbody></table></div>'; }
 
   /* ---------- lineup math ---------- */
   function slots() { var C = D.cur; return C.starters.map(function (pid, i) { return { pid: pid, slot: D.rp[i] || (D.slim[pid] || {}).position }; }).filter(function (s) { return s.pid && s.pid !== '0'; }); }
