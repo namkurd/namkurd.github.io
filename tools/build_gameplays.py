@@ -215,10 +215,11 @@ def main():
                     if fr['is_screen_pass'] == 'TRUE': e['screen'] = 1
                     if fr['is_rpo'] == 'TRUE': e['rpo'] = 1
                     if fr['n_blitzers']: e['bl'] = ival(fr['n_blitzers'])
+                    if fr.get('n_pass_rushers'): e['nr'] = ival(fr['n_pass_rushers'])   # how many came after the passer
                     if fr.get('n_defense_box') not in (None, ''): e['box'] = ival(fr['n_defense_box'])   # FTN's count of defenders in the box (participation's, further down, wins when it has one)
                     if fr.get('starting_hash') in ('L', 'M', 'R'): e['hash'] = fr['starting_hash']
                     if fr.get('qb_location') in ('S', 'U', 'P'): e['ql'] = fr['qb_location']
-                    for f_, k_ in (('is_motion', 'mo'), ('is_no_huddle', 'nh'), ('is_trick_play', 'trick'), ('is_qb_sneak', 'sneak'), ('is_qb_out_of_pocket', 'oop'), ('is_interception_worthy', 'iw'), ('is_created_reception', 'cr'), ('is_qb_fault_sack', 'qf')):
+                    for f_, k_ in (('is_motion', 'mo'), ('is_no_huddle', 'nh'), ('is_trick_play', 'trick'), ('is_qb_sneak', 'sneak'), ('is_qb_out_of_pocket', 'oop'), ('is_interception_worthy', 'iw'), ('is_created_reception', 'cr'), ('is_qb_fault_sack', 'qf'), ('is_contested_ball', 'ctb')):
                         if fr.get(f_) == 'TRUE': e[k_] = 1
                     if fr.get('read_thrown') in ('1', '2', '2.5', '3', 'DESIGNED', 'SCRAMBLE', 'ISOLATED'): e['rd'] = fr['read_thrown']   # which read in the progression the QB threw to
                     if fr.get('n_offense_backfield') not in (None, ''): e['bf'] = ival(fr['n_offense_backfield'])

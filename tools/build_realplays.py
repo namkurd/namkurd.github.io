@@ -30,7 +30,7 @@ def num(v):
 
 def main():
     stamp = os.path.join(OUT, '.stamp')
-    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|v5':
+    if '--daily' in sys.argv and os.path.exists(stamp) and open(stamp).read().strip() == dt.date.today().isoformat() + '|v6':
         print('already built today'); return
     ssn = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (dt.date.today().year if dt.date.today().month >= 9 else dt.date.today().year - 1)
     pbp = fetch('pbp/play_by_play_%d.csv.gz' % ssn, True)
@@ -63,9 +63,10 @@ def main():
             if fr['is_screen_pass'] == 'TRUE': e['screen'] = 1
             if fr['is_rpo'] == 'TRUE': e['rpo'] = 1
             if fr['n_blitzers']: e['bl'] = int(num(fr['n_blitzers']) or 0)
+            if fr.get('n_pass_rushers'): e['nr'] = int(num(fr['n_pass_rushers']) or 0)   # how many came after the passer
             if fr.get('starting_hash') in ('L', 'M', 'R'): e['hash'] = fr['starting_hash']   # where the ball was spotted: left hash, middle, right hash
             if fr.get('qb_location') in ('S', 'U', 'P'): e['ql'] = fr['qb_location']   # shotgun, under center, pistol
-            for f_, k_ in (('is_motion', 'mo'), ('is_no_huddle', 'nh'), ('is_trick_play', 'trick'), ('is_qb_sneak', 'sneak'), ('is_qb_out_of_pocket', 'oop'), ('is_interception_worthy', 'iw'), ('is_created_reception', 'cr'), ('is_qb_fault_sack', 'qf')):
+            for f_, k_ in (('is_motion', 'mo'), ('is_no_huddle', 'nh'), ('is_trick_play', 'trick'), ('is_qb_sneak', 'sneak'), ('is_qb_out_of_pocket', 'oop'), ('is_interception_worthy', 'iw'), ('is_created_reception', 'cr'), ('is_qb_fault_sack', 'qf'), ('is_contested_ball', 'ctb')):
                 if fr.get(f_) == 'TRUE': e[k_] = 1
         if pa:
             if pa.get('was_pressure') == 'TRUE': e['pr'] = 1
@@ -157,7 +158,7 @@ def main():
     for w, d in weeks.items():
         json.dump(d, open(os.path.join(OUT, 'w%d.json' % w), 'w'), separators=(',', ':'))
         print('week', w, sum(len(v) for v in d.values()), 'plays')
-    open(stamp, 'w').write(dt.date.today().isoformat() + '|v5')
+    open(stamp, 'w').write(dt.date.today().isoformat() + '|v6')
 
 
 if __name__ == '__main__':

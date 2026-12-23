@@ -72,7 +72,7 @@ def derive(snap):
         s = p['st']; rs = s.get('runningStyle')
         card = {'spd': s.get('speed'), 'acc': s.get('acceleration'), 'agi': s.get('agility'), 'cod': s.get('changeOfDirection'), 'btk': s.get('breakTackle'), 'trk': s.get('trucking'), 'stf': s.get('stiffArm'),
                 'juk': s.get('jukeMove'), 'spn': s.get('spinMove'), 'str': s.get('strength'), 'jmp': s.get('jumping'), 'car': s.get('carrying'), 'awr': s.get('awareness'), 'srr': s.get('shortRouteRunning'),
-                'mrr': s.get('mediumRouteRunning'), 'drr': s.get('deepRouteRunning'),
+                'mrr': s.get('mediumRouteRunning'), 'drr': s.get('deepRouteRunning'), 'rls': s.get('release'),   # off the line against a press corner
                 'cth': s.get('catching'), 'cit': s.get('catchInTraffic'), 'spc': s.get('spectacularCatch'),   # how he catches: hands, in a crowd, the highlight grab
                 'ovr': p['ovr'], 'arch': p['arch'], 'rs': rs if isinstance(rs, str) and rs != 'None' else None, 'ab': p['ab']}
         if pos == 'QB': card.update({'thp': s.get('throwPower'), 'tas': s.get('throwAccuracyShort'), 'tam': s.get('throwAccuracyMid'), 'tad': s.get('throwAccuracyDeep'),   # the passer: arm, touch at each depth,
