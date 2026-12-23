@@ -3114,11 +3114,11 @@
     F(lk.neck || shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck, or a turtleneck over it
     if (lk.roll) { F('#0a0a12', S[0] - 4, S[1] - 3, 8, 3); F(lk.roll === 'big' ? '#e6e6e0' : shade(k.shirt, 1.15), S[0] - 3, S[1] - 2.5, 6, 2); }   // a neck roll on the shoulder pads (a big 'washboard' one in white)
     var hcv = helmetCanvas(k.tm, false, k.alt), ART = !!hcv.art, H0 = hx - 1, V0 = hy2 - (ART ? 2 : 1), HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (19 x 13 art, or the 17 x 12 stand-in), facing right
-    if (HEADT === 'f') { } else if (ART) {   // the face, from the same hand-drawn grid as the mask in front of it: the helmet's dark inside, the cheek and jaw in skin, one bright eye
+    if (HEADT === 'f' || HEADT === 'k') { } else if (ART) {   // the face, from the same hand-drawn grid as the mask in front of it: the helmet's dark inside, the cheek and jaw in skin, one bright eye
       var FPL = { D: '#141018', K: k.skin, k: shade(k.skin, .7), E: ex === 'shock' ? '#ffffff' : '#f2ece0' };
       FACEMASK.forEach(function (row, ry) { for (var rx = 0; rx < row.length; rx++) { var fc = FPL[row.charAt(rx)]; if (fc) HP(fc, 11 + rx, 4 + ry); } });
     } else { HP(k.skin, 11, 6, 4, 3); HP(shade(k.skin, .78), 11, 9, 3, 1); }   // the face behind the mask, the jaw in shadow
-    if (HEADT !== 'f' && (lk.hair === 'long' || lk.hair === 'dreads')) {   // the only hair that shows: long hair (a loose sheet from under the helmet over the neck to the pads) or dreads, swinging with the stride
+    if (HEADT !== 'f' && HEADT !== 'k' && (lk.hair === 'long' || lk.hair === 'dreads')) {   // the only hair that shows: long hair (a loose sheet from under the helmet over the neck to the pads) or dreads, swinging with the stride
       var hh = Math.round(hy2) + 5, hb = hx - 2, g2 = running ? -1 : 0, fl = running ? -(1 + (Math.floor(t * 14) % 2)) : (Math.round(Math.sin(t * 2)) > 0 ? -1 : 0), hi = shade(hc, 1.4), lw = shade(hc, .7);
       if (lk.hair === 'long') {
         var ht = Math.min(hh + 4, Math.round(S[1]) - 3), hbt = Math.round(S[1]) + 1, hx0 = hb + 1, hx1 = Math.max(hb + 5, Math.round(S[0]) - 1);   // a loose sheet of hair from under the helmet's rim, over the back of the neck, down onto the shoulder pads: spread out, not tied back
@@ -3138,7 +3138,7 @@
         F(hc, hb - 1, hh - 1, 4, 2);
       }
     }
-    if (HEADT === 'f') {   // his head turned to the camera: drawn last (below), in front of his shoulder pads
+    if (HEADT === 'f' || HEADT === 'k') {   // his head turned to the camera ('f') or away from it ('k', over the far shoulder): drawn last (below), in front of his shoulder pads
     } else {
     var stamp = function (gg, im) { if (D > 0) gg.drawImage(im, x + H0, y + V0); else if (im.lf) gg.drawImage(im.lf, x - H0 - im.width, y + V0); else { gg.save(); gg.translate(x, y); gg.scale(-1, 1); gg.drawImage(im, H0, V0); gg.restore(); } };
     if (ART) { if (MASKQ) MASKQ.push(function (gg) { stamp(gg, hcv); }); else stamp(g, hcv); }   // the art has its own rim: laid on after the ink outline, so the outline never runs round the mask
@@ -3164,7 +3164,7 @@
     F(shade(k.shirt, .7), cpl ? cpx + 5 : cpx, cpy + 2, 1, 2); F(shade(k.shirt, .7), cpx + 1, cpy + 4, 4, 1); F(k.stripe, cpx, cpy + 2, 6, 1);
     var hn1 = arm(ar[1][0], ar[1][1], k.shirt, true);
     if (MASKQ && hn1[1] < S[1] - 2) MASKQ.push(function (gg) { var g0 = g; g = gg; arm(ar[1][0], ar[1][1], k.shirt, true); g = g0; });   // a hand raised past the shoulder (a ball cocked, a reach, a fist in the air) is drawn again over the helmet art, which is laid on last
-    if (HEADT === 'f') { var fhx = Math.round(cx) - 8 - (ART ? 1 : 0), fhy = V0 + (ART ? 2 : 1); fbHead(function (c, u, v, w, h) { F(c, fhx + u, fhy + v, w || 1, h || 1); }, k, true); }   // the front of the helmet, the face in it, sat down in front of the pads so he reads as turned toward us
+    if (HEADT === 'f' || HEADT === 'k') { var fhx = Math.round(cx) - 8 - (ART ? 1 : 0), fhy = V0 + (ART ? 2 : 1); fbHead(function (c, u, v, w, h) { F(c, fhx + u, fhy + v, w || 1, h || 1); }, k, HEADT === 'f'); }   // the front of the helmet, the face in it, sat down in front of the pads so he reads as turned toward us
     if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1, ay = cy - 12 + ab; R2(g, x, y, '#ffd23f', -4, ay, 9, 1); R2(g, x, y, '#ffd23f', -3, ay + 1, 7, 1); R2(g, x, y, '#ffd23f', -2, ay + 2, 5, 1); R2(g, x, y, '#ffd23f', -1, ay + 3, 3, 1); R2(g, x, y, '#ffd23f', 0, ay + 4, 1, 1); }
   }
   function R2(g, x, y, c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, Math.round(y + b), w, h); }
@@ -4461,8 +4461,8 @@
         var HT = null, hr9 = hash(q.a.pos + (q.a.no || '') + (q.a.role || '')) % 97 / 97;
         if (hq0 === q.a && q.mv && pose === 'run' && !(S.down && t > S.down.t - 0.3)) {   // the ball carrier checks over his shoulder for the chase, or glances across the field for help
           var chB = 99, chF = 99; list.forEach(function (o2) { if (o2.a.o === q.a.o || o2.a.bench) return; var dx2 = (o2.x - q.x) * fd, dd2 = Math.hypot(o2.x - q.x, o2.y - q.y); if (dx2 < 0.3) chB = Math.min(chB, dd2); else chF = Math.min(chF, dd2); });
-          var cyc = (t * 0.9 + hr9) % 1;
-          if (chB < 6 && chF > 4 && cyc < 0.22) HT = 'f'; else if (chF > 7 && chB > 6 && cyc > 0.55 && cyc < 0.68) HT = 'f';
+          var cyc = (t * 0.9 + hr9) % 1, lw0 = chB < 6 && chF > 4 && cyc < 0.22 ? 1 : chF > 7 && chB > 6 && cyc > 0.55 && cyc < 0.68 ? 2 : 0;   // the look over his shoulder, or the glance across the field for help
+          if (lw0) { var lid = Math.floor(t * 0.9 + hr9) * 2 + lw0; if (q.a._lkId !== lid) { q.a._lkId = lid; q.a._lkSh = q.a._lkSh == null ? hr9 > .5 : !q.a._lkSh; } HT = q.a._lkSh ? 'k' : 'f'; }   // every look takes the other shoulder: the near one (his face toward us), then the far one (the back of his helmet)
         }
         if (fl0 && q.a === S.key && q.mv && t > fl0[0] + 0.15 && t < fl0[1] - 0.1 && (fl0[1] - fl0[0]) > 0.9 && pose === 'run' && (t - fl0[0]) / (fl0[1] - fl0[0]) > 0.45) HT = 'f';   // a deep ball: the receiver running under it looks back over his shoulder for it
         if (!q.mv && hq0 !== q.a && S.down && t > S.down.t + 0.5 && /^(stand|akimbo)$/.test(pose) && !pd) { var bw9 = ballAt(S, t); if (bw9 && Math.abs(bw9.x - q.x) > 0.6) fd = bw9.x > q.x ? 1 : -1;   // after the whistle the men standing around turn to watch the pile, and some put their hands on their hips
@@ -4485,7 +4485,7 @@
       var spA = hq0 && !S.posts && t > (S.snap || 0) + 0.3 && !(hq0.pos === 'qb' && S.los != null && where(S, hq0, t).x < S.los + 0.5) ? hq0 : null, dimA = 0;
       if (spA === q.a) { var hx = X(q.x), hy = Y(q.y), pul = .42 + .1 * Math.sin(t * 8); g.fillStyle = 'rgba(255,236,140,' + pul.toFixed(2) + ')'; for (var hr = -4; hr <= 4; hr++) { var hw = Math.round(11 * Math.sqrt(1 - (hr * hr) / 20.25)); g.fillRect(hx - hw, hy + hr, hw * 2, 1); } }
       else if (spA) { var sp0 = where(S, spA, t); if (Math.hypot(q.x - sp0.x, (q.y - sp0.y) * 1.2) > 7) { dimA = g.globalAlpha; g.globalAlpha = dimA * .7; } }
-      if (q.a.ir) q.a._dS = FX ? -fd : fd; CURA = SPRC ? q.a : null; HEADT = q.a._ht || null; if (HEADT === 'f' && FACE) HEADT = null; player(g, X(q.x) + (q.a.ir ? (FX ? -fd : fd) * 9 : 0), Y(q.y), q.a.kit, FX ? -fd : fd, pose, t / (S.tempo || 1), q.a.hl && t >= hlFrom(S, q.a), lift, ph, hq0 === q.a); CURA = null; GLOW = null; if (dimA) g.globalAlpha = dimA; q.a._hand = LASTHAND ? { t: t, x: LASTHAND[0], y: LASTHAND[1] } : null; FACE = null; HEADT = null;
+      if (q.a.ir) q.a._dS = FX ? -fd : fd; CURA = SPRC ? q.a : null; HEADT = q.a._ht || null; if (HEADT && FACE) HEADT = null; player(g, X(q.x) + (q.a.ir ? (FX ? -fd : fd) * 9 : 0), Y(q.y), q.a.kit, FX ? -fd : fd, pose, t / (S.tempo || 1), q.a.hl && t >= hlFrom(S, q.a), lift, ph, hq0 === q.a); CURA = null; GLOW = null; if (dimA) g.globalAlpha = dimA; q.a._hand = LASTHAND ? { t: t, x: LASTHAND[0], y: LASTHAND[1] } : null; FACE = null; HEADT = null;
       FLASH = 0;
     });
     if (S.abil && S.abil._p && t >= S.abil.t && t <= S.abil.until && !(S.sting != null && t > S.sting)) {   // the ability's name over his head, Madden style: a gold tag with a diamond
