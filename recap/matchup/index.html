@@ -307,6 +307,14 @@
     .seg.lg .meanwhile { display: none; }   /* the league top 10 keeps the same two-column layout, so the player never moves */
   }
     html.emb .top, html.emb .ctl, html.emb .cover, html.emb .end { display: none !important; }
+  /* inside the weekly recap: the same picture as Rum Bowl Replay. The game or the clip is the whole frame (16:9, as big as it fits); the fantasy score and the win chance are drawn inside it, so no score card above and no chart below */
+  html.emb, html.emb body { background: #000; overflow: hidden; }
+  html.emb .stage { position: fixed; inset: 0; width: 100vw !important; height: 100dvh !important; max-width: none; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #000 !important; padding: 0; margin: 0; display: block; }
+  html.emb .board, html.emb .worm, html.emb #cards, html.emb .meanwhile, html.emb .sheet { display: none !important; }
+  html.emb .seg { position: absolute !important; inset: 0; padding: 0 !important; display: flex !important; align-items: center; justify-content: center; }
+  html.emb .vid.on { position: relative; width: min(100vw, 177.78dvh) !important; height: min(56.25vw, 100dvh) !important; max-width: none !important; aspect-ratio: auto !important; border: 0 !important; box-shadow: none !important; margin: 0 !important; flex: none; }
+  html.emb .pbar { bottom: 8px; } html.emb .ptip { bottom: 34px; }
+  html.emb.idle .pbar, html.emb.idle .ptip, html.emb.idle .navz { opacity: 0 !important; pointer-events: none !important; transition: opacity .5s; } html.emb.idle { cursor: none; }
 
   /* colour pass */
   .stage { background: radial-gradient(130% 50% at 50% -6%, #f0914a24, transparent 70%), radial-gradient(90% 40% at 100% 100%, #4fa3ff18, transparent 70%), linear-gradient(180deg, #17131f, #0f1115 55%); }
@@ -422,7 +430,7 @@
   // week's top 5; scoring = every significant scoring play of your game and the top 10 (the default); all = every play that scored or swung your game, and the top 10
   var TIERS = ['video', 'big', 'scoring', 'all'], TIER = TIERS.indexOf(q('tier')) >= 0 ? q('tier') : q('vo') === '1' ? 'video' : 'scoring';   // the recap's "fastest two minutes": every game of the week, its biggest plays, one after another
   if (REEL) document.documentElement.classList.add('reel');
-  if (RRM) { document.documentElement.classList.add('rrm'); var rrIdle = 0, rrWake = function () { document.documentElement.classList.remove('idle'); clearTimeout(rrIdle); rrIdle = setTimeout(function () { if (typeof paused !== 'undefined' && paused) return rrWake(); document.documentElement.classList.add('idle'); }, 2200);   /* (paused: the controls stay up) */ }; ['mousemove', 'touchstart', 'keydown'].forEach(function (k) { addEventListener(k, rrWake, { passive: true }); }); rrWake(); }
+  if (RRM || INREC) { if (RRM) document.documentElement.classList.add('rrm'); var rrIdle = 0, rrWake = function () { document.documentElement.classList.remove('idle'); clearTimeout(rrIdle); rrIdle = setTimeout(function () { if (typeof paused !== 'undefined' && paused) return rrWake(); document.documentElement.classList.add('idle'); }, 2200);   /* (paused: the controls stay up) */ }; ['mousemove', 'touchstart', 'keydown'].forEach(function (k) { addEventListener(k, rrWake, { passive: true }); }); rrWake(); }
   if (RRM) Array.prototype.forEach.call(document.querySelectorAll('#back, .cover .hd a'), function (a) { a.href = '/replay/'; a.textContent = '\u2190 Rum Bowl Replay'; });
   if (RRM) {   // the page's own Exit (the title cards carry theirs) and the turn-your-phone screen
     var rrX = function () { if (window.DTFRR && DTFRR.exitBtn) { document.body.appendChild(DTFRR.exitBtn()); } else setTimeout(rrX, 200); }; rrX();
@@ -488,9 +496,9 @@
       var meG = (poRd ? poG : matchups).filter(function (m) { return m.a.roster_id === me || m.b.roster_id === me; })[0] || null;   // his own game (in the playoffs: only if he is playing in the bracket this week)
       var mg = String(q('mgr') || '').toLowerCase().split(','), nmOf = function (x) { return String(teamOf(x.roster_id).name || '').toLowerCase(); }, cand = poRd && poG.length ? poG : matchups, byName = mg[0] ? cand.filter(function (m) { return mg.every(function (n) { return [nmOf(m.a), nmOf(m.b)].some(function (v) { return v === n || v.length >= 3 && (n.indexOf(v) === 0 || v.indexOf(n) === 0); }); }); })[0] : null;   // (a short name matches its long form: Chris, Christian)
       if (!byName && mg[0]) byName = cand.filter(function (m) { return [nmOf(m.a), nmOf(m.b)].some(function (v) { return v === mg[0] || v.length >= 3 && (mg[0].indexOf(v) === 0 || v.indexOf(mg[0]) === 0); }); })[0] || null;   // (no such pairing on Sleeper: the game the first one really played)   // (both names given: the right pair even in a three-team final)   // (mgr=: the matchup a manager played in, by name: the weekly recap's game of the week)
-      if (q('fbpick') === '1' && !byName && poG.length) byName = poG.slice().sort(function (x, y) { return Math.abs(x.a.points - x.b.points) - Math.abs(y.a.points - y.b.points); })[0];   // (the playoffs, no such game: the closest bracket game)
+      if (!byName && !meG && poG.length && !(want > 0)) byName = poG.slice().sort(function (x, y) { return Math.abs(x.a.points - x.b.points) - Math.abs(y.a.points - y.b.points); })[0];   // (the playoffs, nothing asked for and no game of his own: the closest bracket game, for the Rum Bowl and the highlight reel alike)
       if (q('fbpick') === '1' && meG) byName = meG;   // (the weekly recap's Rum Bowl: his own game first; eliminated or on a bye, the game of the week)
-      var pick = byName || matchups.filter(function (m) { return m.id === want; })[0] || matchups.filter(function (m) { return m.a.roster_id === me || m.b.roster_id === me; })[0] || matchups[0];
+      var pick = byName || matchups.filter(function (m) { return m.id === want; })[0] || meG || matchups[0];
       if (!pick) throw new Error('no matchups in week ' + w); FBOWN = !!meG && pick === meG;
       choose(pick.id);
     });
@@ -1405,7 +1413,7 @@
   }
   window.__pip = function (i) { $('vid').classList.remove('rt'); pipStart(i); };   // for testing the corner replay where clips cannot load
   var BH = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 520px)') : null, curMu = null;
-  function boardHidden() { return !!(RRM || document.fullscreenElement || document.webkitFullscreenElement || (BH && BH.matches)); }
+  function boardHidden() { return !!(RRM || INREC || document.fullscreenElement || document.webkitFullscreenElement || (BH && BH.matches)); }
   function muSync() { if (curMu) curMu.off = !boardHidden(); }
   if (BH) (BH.addEventListener ? BH.addEventListener('change', muSync) : BH.addListener(muSync)); document.addEventListener('fullscreenchange', muSync); document.addEventListener('webkitfullscreenchange', muSync);
   function retroStop() { pipStop(); if (retroEnd) { retroEnd(); retroEnd = null; } $('vid').classList.remove('rt'); $('vid').style.borderColor = ''; }
@@ -1979,7 +1987,7 @@
     var bar = $('pbar'); bar.innerHTML = ''; if (seq.length < 2) { bar.hidden = true; return; }
     seq.forEach(function (s, i) {
       if (s.top && !(seq[i - 1] || {}).top) { var gp = document.createElement('span'); gp.className = 'gap'; bar.appendChild(gp); }
-      var b = document.createElement('button'), p = s.m.plays[0]; b.type = 'button'; b.className = 'pd ' + ({ A: 'a', B: 'b' }[p.side] || 'l') + (s.top ? ' t' : ''); b.setAttribute('data-i', i);
+      var p = s.m && s.m.plays && s.m.plays[0]; if (!p) return; var b = document.createElement('button'); b.type = 'button'; b.className = 'pd ' + ({ A: 'a', B: 'b' }[p.side] || 'l') + (s.top ? ' t' : ''); b.setAttribute('data-i', i);
       b.setAttribute('aria-label', 'Play ' + (i + 1) + ' of ' + seq.length + ': ' + pInfo(i).join(', '));
       bar.appendChild(b);
     });

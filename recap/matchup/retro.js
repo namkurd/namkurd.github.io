@@ -4614,7 +4614,7 @@
   function rpView(v) { RP.view = VIEWS.indexOf(v) >= 0 ? v : 'tv'; RP.desc = RP.view !== 'clean'; RP.art = RP.view === 'coach' ? 2 : RP.view === 'tv' ? 1 : 0; }
   var SPMIN = 0.5, SPMAX = 3, spdOk = function (v) { return typeof v === 'number' && v >= SPMIN && v <= SPMAX; };
   try { var rp0 = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); if (rp0.v !== 3) rp0 = { v: 3 };   // the new defaults, once for everyone: 1x, TV view, Prime Vision on, the booth off
-    if (spdOk(rp0.speed)) RP.speed = rp0.speed; RP.pv = rp0.pv !== false; RP.call = !!rp0.call; RP.voice = !!rp0.voice; rpView(rp0.view || 'tv'); } catch (e) { rpView('tv'); }   // a first-time viewer starts at 1.5x on the clean picture; TV and Coach are one tap away
+    if (spdOk(rp0.speed)) RP.speed = rp0.speed; RP.pv = rp0.pv !== false; RP.call = false; RP.voice = false; rpView(rp0.view || 'tv'); } catch (e) { rpView('tv'); }   // a first-time viewer starts at 1.5x on the clean picture; TV and Coach are one tap away
   function rpSave() { try { localStorage.setItem('dtf.rp', JSON.stringify({ v: 3, speed: RP.speed, view: RP.view, pv: RP.pv, call: RP.call, voice: RP.voice })); } catch (e) { /* private mode */ } try { window.dispatchEvent(new Event('dtf-rp')); } catch (e) { /* old browser */ } }
   var RPACT = null;   // the replay on screen that the keyboard drives
   function rpKey(e) {
@@ -4626,7 +4626,6 @@
     else if (k === 'v' || k === 'V') a.view(VIEWS[(VIEWS.indexOf(RP.view) + 1) % VIEWS.length]);
     else if (k === '1' || k === '2' || k === '3') a.view(VIEWS[+k - 1]);
     else if (k === 'p' || k === 'P') a.pv();
-    else if (k === 'c' || k === 'C') a.call();
     else did = false;
     if (did) e.preventDefault();
   }
@@ -4647,7 +4646,6 @@
       bar: bar,
       replay: function () { if (hk && hk.replay) { hk.replay(); say('\u21ba REPLAY'); } },
       speed: function (d, abs) { RP.speed = abs != null ? clamp(Math.round(abs * 4) / 4, SPMIN, SPMAX) : clamp(Math.round((RP.speed + (d || 0.25) * 1) * 4) / 4, SPMIN, SPMAX); rpSave(); say('SPEED ' + RP.speed + '\u00d7'); },
-      call: function () { if (!RP.call) { RP.call = true; RP.voice = false; } else if (!RP.voice) RP.voice = true; else { RP.call = false; RP.voice = false; try { speechSynthesis.cancel(); } catch (e) { /* none */ } } rpSave(); say(!RP.call ? 'COMMENTARY OFF' : RP.voice ? 'COMMENTARY \u00b7 VOICE ON' : 'COMMENTARY \u00b7 CAPTIONS'); },
       pv: function () { RP.pv = !RP.pv; rpSave(); say(RP.pv ? 'PRIME VISION \u00b7 POCKET + EYES' : 'PRIME VISION OFF'); },
       view: function (v) { rpView(v); rpSave(); say(VIEWN[RP.view] + (RP.view === 'clean' ? ' \u00b7 NO OVERLAYS' : RP.view === 'tv' ? ' \u00b7 BROADCAST' : ' \u00b7 ALL THE ART')); }
     };
@@ -4659,17 +4657,17 @@
     bs.appendChild(bsl); bs.appendChild(bsr);
     var seg = document.createElement('div'); seg.style.cssText = 'display:flex;gap:0;box-shadow:2px 2px 0 #000';
     var vb = VIEWS.map(function (v, i) { var b = mk(narrow && v === 'coach' ? 'PRO' : VIEWN[v], { clean: 'Clean: the game alone', tv: 'TV: the call and the key art', coach: 'Coach: every route and the defense' }[v] + ' (' + (i + 1) + ')', function () { api.view(v); }, ';box-shadow:inset 2px 2px 0 #ffffff1f,inset -2px -2px 0 #00000066' + (i ? ';border-left:0;border-left:1px solid #ffffff33' : '')); seg.appendChild(b); return b; });
-    var bc = mk('CALL', 'Commentary: captions, then voice, then off (C)', function () { api.call(); });
     var bp = mk(narrow ? 'PV' : 'PRIME', 'Prime Vision: the pocket and the passer\'s eyes (P)', function () { api.pv(); });
-    if (hk && hk.replay) bar.appendChild(br); bar.appendChild(bs); bar.appendChild(seg); bar.appendChild(bp); bar.appendChild(bc);
+    if (hk && hk.replay) bar.appendChild(br); bar.appendChild(bs); bar.appendChild(seg); bar.appendChild(bp);
     function paint() {
       lab(br, '', false, 'replay'); bsl.innerHTML = ''; bsl.appendChild(pxLab(String(RP.speed) + 'X', RP.speed !== 1 ? '#6fd6ff' : '#c8d0f0', 2)); if (document.activeElement !== bsr) bsr.value = RP.speed; bsr.setAttribute('aria-valuetext', RP.speed + ' times');
-      bc._on = RP.voice ? '#ff7aa8' : '#ffd23f'; lab(bc, 'CALL', RP.call, RP.voice ? 'note' : null); bc.setAttribute('aria-pressed', RP.call ? 'true' : 'false');
       bp._on = '#6fd6ff'; lab(bp, narrow ? 'PV' : 'PRIME', RP.pv); bp.setAttribute('aria-pressed', RP.pv ? 'true' : 'false');
       vb.forEach(function (b, i) { var on = VIEWS[i] === RP.view; lab(b, narrow && VIEWS[i] === 'coach' ? 'PRO' : VIEWN[VIEWS[i]], on); });
     }
-    bar.onmouseenter = function () { bar.style.opacity = 1; }; bar.onmouseleave = function () { bar.style.opacity = .8; };
-    window.addEventListener('dtf-rp', paint); bar._off = function () { window.removeEventListener('dtf-rp', paint); clearTimeout(tTm); bar.remove(); toast.remove(); if (RPACT === api) RPACT = null; };
+    var fTm = 0, fOn = true, fade = function (on) { fOn = on; bar.style.transition = 'opacity ' + (on ? '.15s' : '.6s'); bar.style.opacity = on ? 1 : 0; bar.style.pointerEvents = on ? '' : 'none'; if (bar._sk) { bar._sk.style.opacity = on ? .35 : 0; bar._sk.style.pointerEvents = on ? '' : 'none'; } };
+    var wake = function () { if (!fOn) fade(true); clearTimeout(fTm); fTm = setTimeout(function () { if ((hk && hk.paused && hk.paused()) || bar.matches(':hover') || (bar._sk && bar._sk.matches(':active'))) return wake(); fade(false); }, 2400); };   // the overlay options fade while the replay plays; a touch or a mouse move brings them back (paused: they stay)
+    ['pointermove', 'pointerdown', 'touchstart'].forEach(function (k) { par.addEventListener(k, wake, { passive: true }); }); bar._wake = wake;
+    window.addEventListener('dtf-rp', paint); bar._off = function () { window.removeEventListener('dtf-rp', paint); clearTimeout(tTm); clearTimeout(fTm); ['pointermove', 'pointerdown', 'touchstart'].forEach(function (k) { par.removeEventListener(k, wake); }); bar.remove(); toast.remove(); if (RPACT === api) RPACT = null; };
     paint(); par.appendChild(bar); par.appendChild(toast); RPACT = api; bar._api = api;
     if (hk && hk.seek) {   // the seeker: drag along the play to rewind or skip ahead inside it
       var sk = document.createElement('input'); sk.type = 'range'; sk.min = 0; sk.max = 1000; sk.step = 1; sk.value = 0; sk.className = 'dtf-rpsk'; sk.setAttribute('aria-label', 'Seek within the play');
@@ -4681,6 +4679,7 @@
       par.appendChild(sk); bar._sk = sk; bar._sync = function (tt) { if (document.activeElement !== sk && !sk.matches(':active')) sk.value = Math.round(clamp(tt / hk.max(), 0, 1) * 1000); };
       var off0 = bar._off; bar._off = function () { off0(); sk.remove(); };
     }
+    wake();
     return bar;
   }
   var PIC = null, PICG = null;   // the one offscreen picture every replay draws into
@@ -4700,7 +4699,7 @@
     opts = opts || {}; var doneF = false, hold0 = opts.hold != null ? opts.hold : (S.endCard ? 1.85 : 1.1);
     var restart = function (t1) { t = t1; S.postT = 0; voStop(); if (S.call) S.call.forEach(function (l) { l.spoke = l.t < t1 - 0.4; }); doneF = false; if (S.onAt) S.onAt.forEach(function (e) { if (e.t > t) e.done = 0; }); };
     var scrub = 0, pill = !loop && canvas.clientWidth >= 300 ? rpPill(canvas, {
-      max: function () { return S.end; }, get: function () { return t; }, hold: function (on) { scrub = on ? 1 : 0; window.__dtfSeek = !!on; },
+      max: function () { return S.end; }, get: function () { return t; }, paused: function () { return !!isPaused(); }, hold: function (on) { scrub = on ? 1 : 0; window.__dtfSeek = !!on; },
       seek: opts.seek === false ? null : function (v) { restart(clamp(v, 0, S.end)); },
       replay: function () { restart(Math.min(0, (S.snap || 0) - 1.6)); try { window.dispatchEvent(new CustomEvent('dtf-replay', { detail: { S: S } })); } catch (e) { /* old browser */ } if (opts.onReplay) opts.onReplay(); }
     }) : null;   // not on the little looping replays of a matchup card
@@ -4771,7 +4770,7 @@
       if (!file || !sc.td || !(sc.imp || []).some(function (e) { return e.k === 'juke' || e.k === 'spin'; })) return false;
       var done = false; sc.onImp = function (e) { if (done || (e.k !== 'juke' && e.k !== 'spin')) return; done = true; fire(file, true); }; return true;
     },
-    speed: function () { return RP.speed; }, view: function () { return RP.view; }, call: function () { return RP.call; }, setCall: function (b, v) { RP.call = !!b; RP.voice = !!v; rpSave(); }, pv: function () { return RP.pv; }, setPv: function (b) { RP.pv = !!b; rpSave(); }, setView: function (v) { rpView(v); rpSave(); }, card: function (cv, S, t) {   // only the end-of-play card, on a clear canvas (laid over a highlight video's last frame)
+    speed: function () { return RP.speed; }, view: function () { return RP.view; }, call: function () { return RP.call; }, setCall: function () { /* the booth was removed */ }, pv: function () { return RP.pv; }, setPv: function (b) { RP.pv = !!b; rpSave(); }, setView: function (v) { rpView(v); rpSave(); }, card: function (cv, S, t) {   // only the end-of-play card, on a clear canvas (laid over a highlight video's last frame)
     if (!S._cardKit) { var oc = document.createElement('canvas'); oc.width = W; oc.height = H; draw(oc.getContext('2d'), S, S.end); S._cardKit = true; }   // one pass of the play off screen dresses the players, so his sprite has its kit
     var g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false; S.endCard = true; endCard(g, S, cardT(S) + Math.max(0, t)); }, frame: function (cv, S, t, live) { var g = cv.getContext("2d"); g.imageSmoothingEnabled = false; SPRC = !!live; draw(g, S, t); SPRC = true; }, kind: kind, W: W, H: H, _at: at, _ball: ballAt };
 })();
