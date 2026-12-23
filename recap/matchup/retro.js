@@ -5030,8 +5030,9 @@
     function sit(inTent, pose, tt) {
       var oc = SEAT || (SEAT = document.createElement('canvas')); oc.width = W; oc.height = H; var og = oc.getContext('2d'); og.imageSmoothingEnabled = false;
       var g0 = g; g = og; put('stand', XS, 0, false, 0, 'b', false, 0, true); g = g0;
-      var waist = FY - 12;   // the row his jersey ends at (every build is a different height: sit him on the plank by his waist, not by a fixed row)
-      try { var im = og.getImageData(0, 0, W, H).data, sr = parseInt(String(k.shirt).slice(1, 3), 16), sg = parseInt(String(k.shirt).slice(3, 5), 16), sb = parseInt(String(k.shirt).slice(5, 7), 16), best = -1; for (var yy = 4; yy < H - 4; yy++) { var cn = 0; for (var xx = 0; xx < W; xx++) { var ix = (yy * W + xx) * 4; if (im[ix + 3] > 200 && Math.abs(im[ix] - sr) < 14 && Math.abs(im[ix + 1] - sg) < 14 && Math.abs(im[ix + 2] - sb) < 14) cn++; } if (cn >= 4) best = yy; } if (best > 12) waist = best; } catch (e) { /* the default row */ }
+      var hTop = 3;   // the top of his helmet in the standing picture; every build is a different height, so the part of him that shows above the plank is a fixed share of it
+      try { var im = og.getImageData(0, 0, W, H).data; outer: for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < W; xx++) if (im[(yy * W + xx) * 4 + 3] > 200) { hTop = yy; break outer; } } catch (e) { /* the default */ }
+      var cr = Math.round((FY - hTop) * .62);   // head, shoulders and back down to about his belt
       if (inTent) tentBg(); else g.clearRect(0, 0, W, H);
       var top = FY - 9;
       g.fillStyle = '#2f6b34'; g.fillRect(2, FY, W - 4, 3); g.fillStyle = '#3f8d49'; g.fillRect(2, FY, W - 4, 1);   // the turf
@@ -5040,10 +5041,10 @@
       [5, W - 9].forEach(function (lx) { g.fillStyle = '#8d96a3'; g.fillRect(lx + 1, top + 3, 3, FY - top - 3); g.fillStyle = '#c9d0da'; g.fillRect(lx + 1, top + 3, 1, FY - top - 3); g.fillStyle = '#5d6672'; g.fillRect(lx + 3, top + 3, 1, FY - top - 3); g.fillStyle = '#aab2be'; g.fillRect(lx - 1, FY - 1, 7, 2); g.fillStyle = '#5d6672'; g.fillRect(lx - 1, FY + 1, 7, 1); });
       // the plank's top surface first (a thin light band), then him sitting on it, then the plank's thin front edge over the bottom of his seat
       g.fillStyle = '#dfe5ee'; g.fillRect(1, top - 1, W - 2, 1); g.fillStyle = '#c3cad5'; g.fillRect(1, top, W - 2, 1);
-      var cr = waist + 2, dy = top + 1 - cr; g.drawImage(oc, 0, 0, W, cr, 0, dy, W, cr);   // head, shoulders and back down to the waist, lowered so his waist is at the plank
+      var dy = top + 1 - hTop - cr; g.drawImage(oc, 0, hTop, W, cr, 0, dy + hTop, W, cr);   // lowered so his belt is at the plank
       g.fillStyle = k.pants; g.fillRect(XS - 5, top - 1, 10, 2);   // (the seat of his pants on the plank)
       if (pose === 'cheer') {   // a teammate scored: both arms up, pumping in turn (from behind, so just the sleeves and fists)
-        var sy = dy + waist - 13, ph0 = Math.floor((tt || 0) * 7);
+        var sy = top + 1 - cr - 4, ph0 = Math.floor((tt || 0) * 7);
         [-1, 1].forEach(function (sd, si) { var up = (ph0 + si) % 2 ? 0 : 2, ax = XS + sd * 7 - (sd < 0 ? 1 : 0), ay = sy - 8 - up; g.fillStyle = k.shirt; g.fillRect(ax, ay + 2, 2, 10 + up); g.fillStyle = shade(k.shirt, 1.25); g.fillRect(ax, ay + 2, 1, 10 + up); g.fillStyle = k.skin; g.fillRect(ax, ay - 1, 2, 3); });
       }
       [-4, 1].forEach(function (lx) { g.fillStyle = k.sock; g.fillRect(XS + lx, top + 3, 3, FY - top - 5); g.fillStyle = shade(k.sock, .7); g.fillRect(XS + lx + 2, top + 3, 1, FY - top - 5); g.fillStyle = 'rgba(205,215,230,.6)'; g.fillRect(XS + lx - 1, FY - 3, 5, 4); g.fillStyle = (k.look && k.look.shoe) || '#111111'; g.fillRect(XS + lx, FY - 2, 3, 2); });   // his lower legs hanging below, a narrow shoe (with a faint rim) at the end of each
@@ -5059,11 +5060,15 @@
       g.fillStyle = '#4a8ef0'; g.fillRect(0, top + 1, W, 4); g.fillRect(3, top - 1, W - 6, 2); g.fillStyle = '#2a5fb8'; g.fillRect(0, top + 5, W, 1);
       g.fillStyle = '#ffffff'; g.fillRect(W / 2 - 4, top - 1, 8, 6); g.fillStyle = '#d7263d'; g.fillRect(W / 2 - 1, top, 2, 4); g.fillRect(W / 2 - 3, top + 1, 6, 2);
     }
-    function tent() {   // flat on his back on a cot inside it
+    function tent() {   // flat on his back on a cot inside it: the tackled picture, laid on a mattress with a pillow
       tentBg();
-      g.fillStyle = '#5c604e'; g.fillRect(5, FY - 6, 1, 8); g.fillRect(W - 6, FY - 6, 1, 8);
-      g.fillStyle = '#8b9078'; g.fillRect(5, FY - 4, W - 10, 2); g.fillStyle = '#e8e8e0'; g.fillRect(D > 0 ? W - 15 : 6, FY - 6, 8, 2);
-      var f0 = FACE; FACE = null; OUTL = true; try { player(g, XL - D * 2, FY, k, D, 'laid', 1, false, 4, 1, false); } finally { FACE = f0; OUTL = false; }
+      var my = FY - 7;   // the mattress top
+      g.fillStyle = '#5c604e'; g.fillRect(4, my + 2, 1, FY - my - 1); g.fillRect(W - 5, my + 2, 1, FY - my - 1);   // legs
+      g.fillStyle = '#8b9078'; g.fillRect(3, my + 1, W - 6, 1);   // frame
+      g.fillStyle = '#f1f2ee'; g.fillRect(3, my - 1, W - 6, 2); g.fillStyle = '#c9ccc4'; g.fillRect(3, my + 1, W - 6, 1);   // the mattress, with its sheet
+      g.fillStyle = '#ffffff'; g.fillRect(D > 0 ? W - 12 : 4, my - 3, 8, 2);   // the pillow (his head end)
+      var f0 = FACE; FACE = null; OUTL = true; g.save(); g.translate(D * 5, -9); try { player(g, XL - D * 2, FY, k, D, 'laid', 1, false, 0, 1, false); } finally { g.restore(); FACE = f0; OUTL = false; }
+      g.fillStyle = '#f1f2ee'; g.fillRect(3, my + 0, W - 6, 1);   // (the sheet's edge in front of him)
     }
     function mode(m) { it.mode = m; it.t0 = performance.now(); it.dirty = true; if (!ICONS.length || ICONS.indexOf(it) < 0) ICONS.push(it); if (!ICONT) ICONT = requestAnimationFrame(iconTick); }
     it.draw = function (now) {
