@@ -5018,23 +5018,22 @@
       [[3, -4, 2, -2], [5, 0, 3, 0], [3, 4, 2, 2], [0, -6, 0, -4]].forEach(function (l) { g.fillRect(Math.round(hx + D * l[0] - (D < 0 ? 1 : 0)), hy + l[1], 2, 1); g.fillRect(Math.round(hx + D * l[2] - (D < 0 ? 1 : 0)), hy + l[3], 1, 1); });
       if (fl) { g.fillRect(ox + D * 2 - (D < 0 ? 1 : 0), oy - 1, 2, 3); }
     }
-    // on the bench: a long seat in his team's colours with a back rest, him on it seen from behind (his number across his shoulders, the rest across the small of his back)
+    // on the bench: a plain aluminium sideline bench (no back, two steel legs), him on it seen from behind, his whole number showing, his lower legs hanging down in front of the seat
     var SEAT = null;
     function sit() {
       var oc = SEAT || (SEAT = document.createElement('canvas')); oc.width = W; oc.height = H; var og = oc.getContext('2d'); og.imageSmoothingEnabled = false;
       var g0 = g; g = og; put('stand', XS, 0, false, 0, 'b', false, 0, true); g = g0;
       g.clearRect(0, 0, W, H);
-      var top = FY - 7, c1 = o.seat ? o.seat[0] : pc[0], c2 = o.seat ? o.seat[1] : pc[1];   // the seat is the colour of the manager who benched him, when given
-      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(2, FY + 2, W - 4, 1);
-      g.fillStyle = '#2f6b34'; g.fillRect(2, FY + 1, W - 4, 2);
-      g.fillStyle = '#2a2a30'; [5, 22, 38].forEach(function (lx) { g.fillRect(lx, top + 5, 1, FY + 2 - top - 5); });
-      var dy = top - (FY - 11) + 2; g.drawImage(oc, 0, 0, W, FY - 11, 0, dy, W, FY - 11);   // head, shoulders and back, lowered onto the seat
+      var top = FY - 9;
+      g.fillStyle = '#2f6b34'; g.fillRect(2, FY, W - 4, 3); g.fillStyle = '#3f8d49'; g.fillRect(2, FY, W - 4, 1);   // the turf
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(3, FY + 1, W - 6, 2);   // its shadow
+      // the two steel legs: a post with a foot bar, set in from each end
+      [5, W - 9].forEach(function (lx) { g.fillStyle = '#8d96a3'; g.fillRect(lx + 1, top + 3, 3, FY - top - 3); g.fillStyle = '#c9d0da'; g.fillRect(lx + 1, top + 3, 1, FY - top - 3); g.fillStyle = '#5d6672'; g.fillRect(lx + 3, top + 3, 1, FY - top - 3); g.fillStyle = '#aab2be'; g.fillRect(lx - 1, FY - 1, 7, 2); g.fillStyle = '#5d6672'; g.fillRect(lx - 1, FY + 1, 7, 1); });
+      var dy = top - (FY - 9) + 1; g.drawImage(oc, 0, 0, W, FY - 9, 0, dy, W, FY - 9);   // head, shoulders and back, lowered onto the seat
       // his lower legs hanging below the seat, a shoe at the end of each
-      [-5, 3].forEach(function (lx) { g.fillStyle = k.sock; g.fillRect(XS + lx, top + 5, 3, FY - top - 7); g.fillStyle = (k.look && k.look.shoe) || '#111111'; g.fillRect(XS + lx - 1, FY - 2, 5, 2); });
-      // the seat and the back rest (the back rest is in front of him from here, so it hides the small of his back)
-      g.fillStyle = shade(c1, 1.25); g.fillRect(2, top, W - 4, 1); g.fillStyle = c1; g.fillRect(2, top + 1, W - 4, 2); g.fillStyle = shade(c1, .72); g.fillRect(2, top + 3, W - 4, 2); g.fillStyle = c2; g.fillRect(2, top + 4, W - 4, 1);
-      g.fillStyle = shade(c1, 1.2); g.fillRect(4, top - 5, W - 8, 1); g.fillStyle = c1; g.fillRect(4, top - 4, W - 8, 2); g.fillStyle = shade(c1, .7); g.fillRect(4, top - 2, W - 8, 2); g.fillStyle = c2; g.fillRect(4, top - 3, W - 8, 1);
-      g.fillStyle = '#2a2a30'; g.fillRect(6, top, 2, 1); g.fillRect(W - 8, top, 2, 1);
+      [-5, 3].forEach(function (lx) { g.fillStyle = k.sock; g.fillRect(XS + lx, top + 3, 3, FY - top - 5); g.fillStyle = shade(k.sock, .7); g.fillRect(XS + lx + 2, top + 3, 1, FY - top - 5); g.fillStyle = (k.look && k.look.shoe) || '#111111'; g.fillRect(XS + lx - 1, FY - 2, 5, 2); });
+      // the seat: a flat aluminium plank, lit along its top edge, its thick front edge in shade
+      g.fillStyle = '#e4e9f0'; g.fillRect(1, top, W - 2, 1); g.fillStyle = '#c3cad5'; g.fillRect(1, top + 1, W - 2, 2); g.fillStyle = '#8d96a3'; g.fillRect(1, top + 3, W - 2, 1); g.fillStyle = '#5d6672'; g.fillRect(1, top + 4, W - 2, 1);
     }
     // the medical tent for the injured: a small blue tent with a red cross over a cot, him flat on his back on it
     function tent() {
