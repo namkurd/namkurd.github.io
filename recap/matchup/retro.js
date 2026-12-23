@@ -5114,17 +5114,24 @@
     var E = o.env || null;
     if (E) {
       var tod = todOf(E.ms, E.venue), hs = hash(String(E.venue || '') + (E.ms || 0)), animW = !E.roof && (E.rain || E.snow || E.wind >= 15);
-      var AX = W / 2, AY = 20, AR = 19, WALL = null;   // the grey wall curving over him: an arch (a half circle on straight sides); outside it the sky and the weather show
-      var archPath = function (c) { c.moveTo(AX - AR, H); c.lineTo(AX - AR, AY); c.arc(AX, AY, AR, Math.PI, 0); c.lineTo(AX + AR, H); c.closePath(); };
-      var wallImg = function () {
+      var WALL = null, roofY = function (x) { var u = (x + .5 - W / 2) / (W / 2); return 2 + Math.round(9 * u * u); };   // the roof's underside: high over the middle, dropping away toward both sides (it runs on past the edges)
+      var archPath = function (c) { c.moveTo(0, H); for (var x = 0; x <= W; x++) c.lineTo(x, roofY(x)); c.lineTo(W, H); c.closePath(); };   // everything under the roof (the weather shows only above it)
+      var wallImg = function () {   // the roof over his head and a grey hall under it; above the roof the sky of that hour shows
         if (WALL) return WALL; var c2 = document.createElement('canvas'); c2.width = W; c2.height = H; var q = c2.getContext('2d');
-        for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < W; xx++) {
-          var dx = xx + .5 - AX, dy = yy + .5 - AY, d = dy < 0 ? Math.sqrt(dx * dx + dy * dy) : Math.abs(dx); if (d >= AR) continue;
-          var edge = d / AR, band = Math.floor((AR - d) / 4.2), fr = (AR - d) % 4.2, lum = 150 - 60 * edge * edge + (yy > AY ? 8 : 0) - (yy < 10 ? 10 * (1 - yy / 10) : 0);   // lighter in the middle, darker as the wall curves away at the sides and top
-          if (fr < 1) lum -= 26; else if (fr < 2) lum += 14;   // a dark seam, then a lit lip, between each ring of panels
-          if (d > AR - 1.2) lum += 34;   // the lit rim
-          lum += (band % 2) * 6; lum = Math.max(40, Math.min(215, Math.round(lum)));
-          q.fillStyle = 'rgb(' + lum + ',' + (lum + 4) + ',' + (lum + 12) + ')'; q.fillRect(xx, yy, 1, 1);
+        for (var xx = 0; xx < W; xx++) {
+          var ry = roofY(xx), ed = Math.abs(xx + .5 - W / 2) / (W / 2);
+          for (var yy = ry; yy < H; yy++) {
+            var lum, rgb = null, k = yy - ry;
+            if (k === 0) lum = 214; else if (k === 1) lum = 128 - ((xx % 5) === 0 ? 22 : 0); else if (k === 2) lum = 96 - ((xx % 5) === 0 ? 14 : 0); else if (k === 3) lum = 58;   // the roof: a lit top edge, panels, a dark underside
+            else {
+              lum = 112 + 36 * (yy / H) - 46 * ed * ed + (k < 10 ? -26 * (1 - (k - 4) / 6) : 0);   // lighter at the floor and in the middle, shadowed under the roof and toward the sides
+              if (xx % 8 === 3) lum -= 9;   // wall panel joints
+              if (k === 5 && xx % 11 === 5) rgb = [248, 244, 200];   // a lamp under the roof
+              else if (k === 6 && xx % 11 === 5) rgb = [196, 192, 160];
+            }
+            lum = Math.max(36, Math.min(225, Math.round(lum)));
+            q.fillStyle = rgb ? 'rgb(' + rgb.join(',') + ')' : 'rgb(' + lum + ',' + (lum + 4) + ',' + (lum + 12) + ')'; q.fillRect(xx, yy, 1, 1);
+          }
         }
         return WALL = c2;
       };
@@ -5169,14 +5176,14 @@
         if (E.roof) g.drawImage(wallImg(), 0, 0);   // the grey wall over him (drawn first: nearest)
         if (tod === 'night') {
           g.fillStyle = 'rgba(255,255,255,.85)'; for (i = 0; i < 9; i++) g.fillRect((hs >> (i + 2)) % (W - 2) + 1, (hs >> (i + 5)) % (FY - 18) + 1, 1, 1);
-          if (E.roof) for (i = 0; i < 7; i++) g.fillRect(i % 2 ? 1 + (hs >> i) % 3 : W - 4 + (hs >> i) % 3, 1 + (hs >> (i + 3)) % 17, 1, 1);   // (a few more in the corners the wall leaves open)
-          if (!E.rain && !E.snow && E.sky !== 'cloud') { var ox = E.roof ? 3 : 0, oy = E.roof ? -2 : 0; g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 10 + ox, 5 + oy, 4, 4); g.fillStyle = 'rgba(10,16,44,.9)'; g.fillRect(W - 8 + ox, 5 + oy, 3, 3); g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 11 + ox, 6 + oy, 1, 2); }
+          if (E.roof) for (i = 0; i < 8; i++) g.fillRect(i % 2 ? (hs >> i) % 6 : W - 6 + (hs >> i) % 6, (hs >> (i + 3)) % 5, 1, 1);   // (a few more in the corners the wall leaves open)
+          if (!E.rain && !E.snow && E.sky !== 'cloud') { var ox = E.roof ? 2 : 0, oy = E.roof ? -5 : 0; g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 10 + ox, 5 + oy, 4, 4); g.fillStyle = 'rgba(10,16,44,.9)'; g.fillRect(W - 8 + ox, 5 + oy, 3, 3); g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 11 + ox, 6 + oy, 1, 2); }
           gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(6,10,38,.78)'); gr.addColorStop(1, 'rgba(26,38,88,.4)');
         } else if (tod === 'dusk') {
           g.fillStyle = 'rgba(255,214,120,.95)'; if (!E.rain && !E.snow) { g.fillRect(W - 12, FY - 6, 7, 3); g.fillRect(W - 11, FY - 7, 5, 1); }   // the sun on the horizon
           gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(60,52,140,.5)'); gr.addColorStop(.6, 'rgba(238,110,90,.38)'); gr.addColorStop(1, 'rgba(255,184,96,.3)');
         } else {
-          if (!E.rain && !E.snow && E.sky !== 'cloud') { var ox = E.roof ? 3 : 0, oy = E.roof ? -2 : 0; g.fillStyle = 'rgba(255,229,122,.95)'; g.fillRect(W - 11 + ox, 4 + oy, 5, 5); g.fillRect(W - 12 + ox, 5 + oy, 7, 3); g.fillStyle = 'rgba(255,240,170,.35)'; g.fillRect(W - 13, 3, 9, 7); }   // the sun
+          if (!E.rain && !E.snow && E.sky !== 'cloud') { var ox = E.roof ? 2 : 0, oy = E.roof ? -5 : 0; g.fillStyle = 'rgba(255,229,122,.95)'; g.fillRect(W - 11 + ox, 4 + oy, 5, 5); g.fillRect(W - 12 + ox, 5 + oy, 7, 3); g.fillStyle = 'rgba(255,240,170,.35)'; g.fillRect(W - 13, 3, 9, 7); }   // the sun
           gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(96,170,250,.42)'); gr.addColorStop(1, 'rgba(196,228,255,.14)');
         }
         {   // clouds: one when part cloudy, a bank when overcast, heavy and grey when it is raining or snowing
