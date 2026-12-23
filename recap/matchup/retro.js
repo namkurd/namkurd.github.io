@@ -5139,9 +5139,16 @@
             var ns = E.snow > 1 ? 18 : 9;
             for (i = 0; i < ns; i++) { x = ((i * 29 + hs % 13) + Math.sin(t * 1.4 + i) * 2 + t * (E.wind >= 15 ? 14 : 3)) % W; if (x < 0) x += W; y = (t * (8 + (i % 5) * 3) + i * 11) % (FY + 3); g.fillStyle = 'rgba(255,255,255,' + (i % 3 ? .8 : .95) + ')'; var big = i % 4 === 0 ? 2 : 1; g.fillRect(Math.round(x), Math.round(y), big, big); }
           }
-          if (E.wind >= 15) {   // gust lines racing across, in a curl at the end
-            var ng = E.wind >= 22 ? 6 : 4;
-            for (i = 0; i < ng; i++) { var sp = 34 + E.wind * 2 + i * 4, ln = 7 + i % 3 * 2, gx = (t * sp + i * 23) % (W + ln * 2) - ln, gy = 6 + (i * 53 + hs % 9) % (FY - 14); g.fillStyle = 'rgba(235,242,255,.5)'; g.fillRect(Math.round(gx), gy, ln, 1); g.fillRect(Math.round(gx) + ln, gy - 1, 2, 1); g.fillStyle = 'rgba(235,242,255,.3)'; g.fillRect(Math.round(gx) - 3, gy + 1, ln - 2, 1); }
+          if (E.wind >= 15) {   // swirling gusts: each one a wavy ribbon that rolls forward and curls up into a little spiral at its head, fading in and out, every pass different (its height, size, speed, length and how hard it curls)
+            var ng = E.wind >= 22 ? 5 : 3, rn = function (a, b) { var v = Math.sin(a * 127.1 + b * 311.7 + (hs % 97)) * 43758.5453; return v - Math.floor(v); };
+            for (i = 0; i < ng; i++) {
+              var per = 2.4 + rn(i, 1) * 2.6, tt = t + rn(i, 2) * per, cn = Math.floor(tt / per), ph = (tt % per) / per, a1 = rn(i, 3 + cn), a2 = rn(i, 5 + cn), a3 = rn(i, 7 + cn);   // this pass's own dice
+              var hx = -12 + (W + 24) * ph, y0 = 5 + a1 * (FY - 16), amp = (1 + a2 * 2.2) * (E.wind >= 22 ? 1.3 : 1), L = 9 + Math.floor(a3 * 10), env = Math.sin(Math.PI * ph), wv = .35 + a3 * .3, rc = 1.5 + a2 * 1.6, dir2 = a1 > .5 ? 1 : -1, s2;
+              for (s2 = 0; s2 <= L; s2++) { var px = hx - s2 * 1.1, py = y0 + Math.sin(ph * 7 + s2 * wv) * amp * (1 - s2 / (L * 1.6)); g.fillStyle = 'rgba(236,243,255,' + (env * (.95 - .65 * s2 / L)).toFixed(2) + ')'; g.fillRect(Math.round(px), Math.round(py), 1, 1); }
+              var cxs = hx + rc, cys = y0 + Math.sin(ph * 7) * amp;   // the curl: a spiral winding in from the head of the ribbon
+              for (var an = 0; an < 4.6; an += .42) { var rr2 = rc * (1 - an / 5.4); g.fillStyle = 'rgba(236,243,255,' + (env * (.95 - an * .1)).toFixed(2) + ')'; g.fillRect(Math.round(cxs - Math.cos(an * dir2 + 3.14) * rr2), Math.round(cys + Math.sin(an * dir2 + 3.14) * rr2), 1, 1); }
+              if (a3 > .55) { g.fillStyle = 'rgba(236,243,255,' + (env * .35).toFixed(2) + ')'; for (s2 = 0; s2 < 6; s2++) g.fillRect(Math.round(hx - 4 - s2 * 1.3), Math.round(y0 + 3 + Math.sin(ph * 6 + s2 * .5) * amp * .6), 1, 1); }   // some carry a thin second strand under them
+            }
           }
           if (moving && !E.roof && (E.rain || E.snow)) { for (i = 0; i < 5; i++) { x = XS - 9 + ((Math.floor(t * 12) * 7 + i * 5) % 19); y = FY - 1 - ((Math.floor(t * 12) + i * 3) % 4); g.fillStyle = E.snow ? 'rgba(250,252,255,.9)' : 'rgba(190,225,255,.85)'; g.fillRect(x, y, 1, 1); } }   // spray kicked up while he moves
           if (E.sky === 'fog') { g.fillStyle = 'rgba(210,218,230,.22)'; g.fillRect(0, 0, W, H); }
