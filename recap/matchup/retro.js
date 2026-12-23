@@ -3346,7 +3346,7 @@
       [[a, sa, -1], [b, sb, 1]].forEach(function (r) { var x = W / 2 + r[2] * Math.round(120 * k); g.fillStyle = r[0][1] || '#ffd23f'; g.fillRect(x - 60, top + 70, 120, 3);
         text(g, String(r[0][0] || ''), x, top + 82, 2, '#ffffff', true); text(g, f1(r[1]), x, top + 106, 3, (r[1] > (r[2] < 0 ? sb : sa) + .05 ? '#ffd23f' : '#c8d0f0'), true); });
       if (u > .5) { var ld = Math.abs(sa - sb) < .05 ? 'ALL SQUARE' : (sa > sb ? a[0] : b[0]) + ' BY ' + f1(Math.abs(sa - sb)); text(g, String(ld).toUpperCase(), W / 2, top + 146, 2, '#ffffff', true); }
-      if (q.pq >= 1 && q.pq <= 3 && u > .75) {   // the change of ends, every quarter: a gold band opens from the middle, and each manager's arrow shows the way he goes now
+      if (q.pq >= 1 && q.pq <= 3 && u > .75 && !(S.hud && S.hud.q45)) {   // the change of ends, every quarter: a gold band opens from the middle, and each manager's arrow shows the way he goes now
         var e9 = Math.min(1, (u - .75) / .22), e9e = 1 - (1 - e9) * (1 - e9), bw8 = Math.round(340 * e9e), by8 = top + 160, o8 = fb.poss === a[0] ? -1 : 1, d8 = S.flip ? -1 : 1;   // (o8: the side with the ball; d8: the way it goes)
         g.fillStyle = '#0a0a12'; g.fillRect(W / 2 - bw8 / 2 - 2, by8 - 2, bw8 + 4, 30); g.fillStyle = '#ffd23f'; g.fillRect(W / 2 - bw8 / 2, by8, bw8, 26);
         if (e9 >= 1) {
@@ -4030,6 +4030,8 @@
       if (hn) L.push({ s: 'GO ' + hn.slice(0, 7), c: hc0 }, { s: hn.slice(0, 9) + '!', c: hc1 }, { s: hn.slice(0, 8) + ' NATION', c: hc0 }, { s: 'WE ARE ' + hn.slice(0, 6), c: hc1 });
       var tn = String(h.fkht || '').toUpperCase().replace(/[^A-Z0-9 '.&!-]/g, ' ').replace(/\s+/g, ' ').trim();   // and the team's own name, as he named it on Sleeper
       if (tn) { var tw = tn.split(' '); L.push({ s: tn.slice(0, 14), c: hc0 }, { s: 'GO ' + (tn.length <= 10 ? tn : tw[0].slice(0, 9)), c: hc1 }, { s: tn.slice(0, 11) + '!', c: hc0 }); if (tw.length > 1 && tw[0].length >= 3) L.push({ s: tw[0].slice(0, 12) + ' NATION', c: hc1 }); if (tn.length <= 12) L.push({ s: 'WE ARE ' + tn.slice(0, 6), c: hc0 }); }
+      var an = String(h.fkat || '').toUpperCase().replace(/[^A-Z0-9 '.&!-]/g, ' ').replace(/\s+/g, ' ').trim(); if (an) L.push({ s: an.slice(0, 14), c: '#ffffff' }, { s: 'GO ' + an.split(' ')[0].slice(0, 9), c: '#c8d0f0' });   // (the visitors' block came too)
+      if (tn) L.push({ s: tn.slice(0, 14), c: hc1 }, { s: tn.slice(0, 14), c: hc0 });   // (the home team's name is the sign you see most)
       L.push({ s: 'RUM BOWL', c: '#ffd23f' }, { s: 'DTF', c: '#ffffff' });
     }
     else { if (S.offT) L.push({ s: 'GO ' + S.offT, c: oc }); if (S.defT) L.push({ s: S.defT, c: dc }); }
@@ -4165,9 +4167,12 @@
     (S.benchT || []).forEach(function (B0) {   // whose bench is whose: a banner in his colours along the back of his team area, with his name on it
       var xa = Math.min(X(B0.a + BSH), X(B0.b + BSH)), xb = Math.max(X(B0.a + BSH), X(B0.b + BSH)),   /* (in the picture: the camera can be turned round) */ near = B0.y > 26, by = Math.round(Y(B0.y)) + 3,   /* just under the bench's feet (the benches are always on the near sideline) */ bw = Math.round(xb - xa), c0 = colors(B0.code), cc = B0.col || c0[0];
       if (bw < 20) return; B0.sx = [Math.round(xa), bw, Math.round(Y(B0.y)), cc, c0[1] || '#ffffff'];   // (the bench itself is drawn over his men's legs, after them)
-      var lab = String(B0.ab || '').toUpperCase().slice(0, 10), tc = lum(cc) > .55 ? '#111111' : '#ffffff', ox0 = X(B0.b + BSH), sw1 = lab.length * 6 + 8, sx0 = clamp(Math.round(ox0 - sw1 / 2), 2, W - sw1 - 2), sy0 = Math.round(Y(B0.y)) - 34;   // a sign on a post at the outer end of his bench: whose sideline this is
-      g.fillStyle = '#1a1a22'; g.fillRect(sx0 + Math.round(sw1 / 2), sy0 + 10, 1, 14); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(sx0 + 1, sy0 + 1, sw1, 11); g.fillStyle = cc; g.fillRect(sx0, sy0, sw1, 11); g.fillStyle = c0[1] || '#ffffff'; g.fillRect(sx0, sy0, sw1, 1); g.fillRect(sx0, sy0 + 10, sw1, 1);
+      var lab = String(B0.ab || '').toUpperCase().slice(0, 10), tc = lum(cc) > .55 ? '#111111' : '#ffffff', ox0 = X(B0.b + BSH), sy0 = Math.round(Y(B0.y)) - 34;
+      var hb = S.hud || {}, tnm = String((B0.code === hb.fkh ? hb.fkht : hb.fkat) || '').toUpperCase().replace(/[^A-Z0-9 '.&!-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 20).trim(), th = tnm ? 7 : 0;   // (the Fantasy Bowl: his team's name on Sleeper, small, under his own)
+      var sw1 = Math.max(lab.length * 6 + 8, tnm.length * 4 + 7), sx0 = clamp(Math.round(ox0 - sw1 / 2), 2, W - sw1 - 2); sy0 -= th * 2;   // (raised clear of his men's heads)   // a sign on a post at the outer end of his bench: whose sideline this is
+      g.fillStyle = '#1a1a22'; g.fillRect(sx0 + Math.round(sw1 / 2), sy0 + 10 + th, 1, 14 + th); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(sx0 + 1, sy0 + 1, sw1, 11 + th); g.fillStyle = cc; g.fillRect(sx0, sy0, sw1, 11 + th); g.fillStyle = c0[1] || '#ffffff'; g.fillRect(sx0, sy0, sw1, 1); g.fillRect(sx0, sy0 + 10 + th, sw1, 1);
       text(g, lab, sx0 + sw1 / 2, sy0 + 3, 1, tc, true);
+      if (tnm) { g.fillStyle = c0[1] || '#ffffff'; g.fillRect(sx0 + 2, sy0 + 10, sw1 - 4, 1); mini(g, tnm, Math.round(sx0 + sw1 / 2 - (tnm.length * 4 - 1) / 2), sy0 + 12, tc); }
     });
     if (S.hud && S.hud.drv0 && S.fkz && S.los != null && !S.posts && !(S.vf && t > S.vf.cut)) {   // the drive so far: his colour shaded from where it started up to the line, with how far it has come
       var dv = S.hud.drv0, xs = S.los - (dv.s - dv.y);
@@ -4491,7 +4496,7 @@
       }
     }
     if (S.fkz && S.hud && S.hud.fb && t >= 0 && !(S.vf && t > S.vf.cut) && !(S.pres != null && S.hud.poEnd && t > S.pres)) {   // who has the ball, always: his helmet, his name, and an arrow the way he is going (it changes each quarter)
-      var ga9 = g.globalAlpha, sn9 = S.snap != null ? S.snap : 0.6, fd9 = t < sn9 ? 1 : Math.max(0.3, 1 - (t - sn9) / 0.4);   // the tag dims once the ball is snapped, and gets out of the way of anyone coming into that corner
+      var ga9 = g.globalAlpha, sn9 = S.snap != null ? S.snap : 0.6, fd9 = t < sn9 ? 1 : Math.max(S.hud.q45 || S.hud.quick ? 0.75 : 0.3, 1 - (t - sn9) / 0.4);   // the tag dims once the ball is snapped, and gets out of the way of anyone coming into that corner
       var nr9 = S.actors && S.actors.some(function (a) { if (a.bench || a.reel || (a.tIn != null && t < a.tIn) || (a.tOut != null && t > a.tOut)) return false; var p9 = where(S, a, t); if (!p9) return false; var sx = X(p9.x), sy = Y(p9.y); return sx > W - 150 && sy < HH + 62; });
       S.tagA = Math.max(nr9 ? 0 : fd9, Math.min(fd9, (S.tagA != null ? S.tagA : 1) - 0.08)); if (nr9) S.tagA = Math.max(0, (S.tagA || 0) - 0.12); g.globalAlpha = ga9 * S.tagA;
       var pn9 = String(S.fkn && S.fkn[0] || '').toUpperCase().slice(0, 8) + ' BALL' + (S.hud.drv0 && S.hud.drv0.n ? ' \u00b7 DRIVE ' + S.hud.drv0.n : ''), hI = helmetIcon(S.fkz[0]), hw9 = hI && hI.width ? Math.round(hI.width * .5) : 0, hh9 = hI && hI.height ? Math.round(hI.height * .5) : 0, aw = 14, bw9 = hw9 + 6 + pn9.length * 6 + 6 + aw + 6, bx9 = W - 4 - bw9, by9 = HH + 3, oc9 = (colors(S.fkz[0]) || ['#ffd23f'])[0], dr9 = S.flip ? -1 : 1;
@@ -4616,7 +4621,7 @@
   try { var rp0 = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); if (rp0.v !== 3) rp0 = { v: 3 };   // the new defaults, once for everyone: 1x, TV view, Prime Vision on, the booth off
     if (spdOk(rp0.speed)) RP.speed = rp0.speed; RP.pv = rp0.pv !== false; RP.call = false; RP.voice = false; rpView(rp0.view || 'tv'); } catch (e) { rpView('tv'); }   // a first-time viewer starts at 1.5x on the clean picture; TV and Coach are one tap away
   function rpSave() { try { localStorage.setItem('dtf.rp', JSON.stringify({ v: 3, speed: RP.speed, view: RP.view, pv: RP.pv, call: RP.call, voice: RP.voice })); } catch (e) { /* private mode */ } try { window.dispatchEvent(new Event('dtf-rp')); } catch (e) { /* old browser */ } }
-  var RPACT = null;   // the replay on screen that the keyboard drives
+  var RPACT = null, RPW = { n: 0, t: 0 };   // the replay on screen that the keyboard drives; (RPW: when the overlay strip was last woken)
   function rpKey(e) {
     var a = RPACT; if (!a || !a.bar.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
     var tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
@@ -4664,8 +4669,8 @@
       bp._on = '#6fd6ff'; lab(bp, narrow ? 'PV' : 'PRIME', RP.pv); bp.setAttribute('aria-pressed', RP.pv ? 'true' : 'false');
       vb.forEach(function (b, i) { var on = VIEWS[i] === RP.view; lab(b, narrow && VIEWS[i] === 'coach' ? 'PRO' : VIEWN[VIEWS[i]], on); });
     }
-    var fTm = 0, fOn = true, fade = function (on) { fOn = on; bar.style.transition = 'opacity ' + (on ? '.15s' : '.6s'); bar.style.opacity = on ? 1 : 0; bar.style.pointerEvents = on ? '' : 'none'; if (bar._sk) { bar._sk.style.opacity = on ? .35 : 0; bar._sk.style.pointerEvents = on ? '' : 'none'; } };
-    var wake = function () { if (!fOn) fade(true); clearTimeout(fTm); fTm = setTimeout(function () { if ((hk && hk.paused && hk.paused()) || bar.matches(':hover') || (bar._sk && bar._sk.matches(':active'))) return wake(); fade(false); }, 2400); };   // the overlay options fade while the replay plays; a touch or a mouse move brings them back (paused: they stay)
+    var fTm = 0, fOn = true, fade0 = RPW.n++ > 0 && Date.now() - RPW.t > 2400, fade = function (on) { fOn = on; bar.style.transition = 'opacity ' + (on ? '.15s' : '.6s'); bar.style.opacity = on ? 1 : 0; bar.style.pointerEvents = on ? '' : 'none'; if (bar._sk) { bar._sk.style.opacity = on ? .35 : 0; bar._sk.style.pointerEvents = on ? '' : 'none'; } };
+    var wake = function () { RPW.t = Date.now(); if (!fOn) fade(true); clearTimeout(fTm); fTm = setTimeout(function () { if ((hk && hk.paused && hk.paused()) || bar.matches(':hover') || (bar._sk && bar._sk.matches(':active'))) return wake(); fade(false); }, 2400); };   // the overlay options fade while the replay plays; a touch or a mouse move brings them back (paused: they stay)
     ['pointermove', 'pointerdown', 'touchstart'].forEach(function (k) { par.addEventListener(k, wake, { passive: true }); }); bar._wake = wake;
     window.addEventListener('dtf-rp', paint); bar._off = function () { window.removeEventListener('dtf-rp', paint); clearTimeout(tTm); clearTimeout(fTm); ['pointermove', 'pointerdown', 'touchstart'].forEach(function (k) { par.removeEventListener(k, wake); }); bar.remove(); toast.remove(); if (RPACT === api) RPACT = null; };
     paint(); par.appendChild(bar); par.appendChild(toast); RPACT = api; bar._api = api;
@@ -4679,7 +4684,7 @@
       par.appendChild(sk); bar._sk = sk; bar._sync = function (tt) { if (document.activeElement !== sk && !sk.matches(':active')) sk.value = Math.round(clamp(tt / hk.max(), 0, 1) * 1000); };
       var off0 = bar._off; bar._off = function () { off0(); sk.remove(); };
     }
-    wake();
+    if (fade0) fade(false); else wake();
     return bar;
   }
   var PIC = null, PICG = null;   // the one offscreen picture every replay draws into
