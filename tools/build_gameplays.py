@@ -40,6 +40,18 @@ def ival(v, d=0):
 def tm(t): return FIX.get(t, t)
 
 
+def finals(ssn):
+    """data/games/scores_<season>.json: {game_id: [home, away]}, each game's final from its last play (the replay launcher shows them only on request)."""
+    out = {}
+    for f in sorted(os.listdir(OUT)):
+        m = re.match(r'^(%d_\d\d_[A-Z]+_[A-Z]+)\.json$' % ssn, f)
+        if not m: continue
+        try: P = json.load(open(os.path.join(OUT, f))).get('plays') or []
+        except Exception: continue
+        if P and P[-1].get('sc1'): out[m.group(1)] = P[-1]['sc1']
+    json.dump(out, open(os.path.join(OUT, 'scores_%d.json' % ssn), 'w'), separators=(',', ':'), sort_keys=True)
+
+
 def main():
     stamp = os.path.join(OUT, '.stamp')
     VERSION = 'v6'   # bump when the file format gains fields: one rebuild even if it already ran today
@@ -269,6 +281,7 @@ def main():
         for pid_ in sorted({k_ for e in plays for k_ in (e.get('st') or {}) if k_.isdigit()}): pl.setdefault(pid_, []).append([wk, aw + '@' + ho])
     if ssn == cur: json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), separators=(',', ':'), sort_keys=True)
     json.dump(index, open(os.path.join(OUT, 'index_%d.json' % ssn), 'w'), separators=(',', ':'), sort_keys=True)
+    finals(ssn)
     for v_ in pl.values(): v_.sort()
     json.dump(pl, open(os.path.join(OUT, 'pl_%d.json' % ssn), 'w'), separators=(',', ':'), sort_keys=True)
     built = sorted({int(f[6:10]) for f in os.listdir(OUT) if re.match(r'^index_\d{4}\.json$', f)}, reverse=True)

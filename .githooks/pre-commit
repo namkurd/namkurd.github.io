@@ -1,0 +1,5 @@
+#!/bin/sh
+# refuse a commit whose staged scripts have code stuck inside a // comment
+files=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(js|html)$' | grep -v '^data/')
+[ -z "$files" ] && exit 0
+exec python3 tools/check_hidden_code.py $files

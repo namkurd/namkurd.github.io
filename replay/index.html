@@ -21,6 +21,9 @@
   .hb:hover, .hb:focus-visible { background: #ffd23f; color: #0b0f2a; outline: none; } .hb:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
   .hb.mine { border-color: #6fe39a; } .hb .sc { opacity: .75; font-variant-numeric: tabular-nums; } .hb .w { color: #ffd23f; } .hb:hover .w, .hb:focus-visible .w { color: #0b0f2a; }
   .hb.big { padding: 16px; font-size: 17px; }
+  .nosc .hb .sc, .nosc .hb .fin, .nosc .grid .hb .fin { display: none; } .nosc .hb .vs { display: inline; } .hb .vs { display: none; opacity: .6; } .nosc .hb .w { color: inherit; }   /* scores hidden until asked for: the result keeps for the replay */
+  .sct { align-self: center; width: auto; padding: 6px 12px; font-size: 11px; border-color: #ffffff55; letter-spacing: .12em; }
+  .grid .hb .fin { display: block; font-size: 11px; opacity: .75; margin-top: 3px; font-variant-numeric: tabular-nums; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; } .grid .hb { padding: 10px 4px; font-size: 14px; }
   .yr { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; margin-top: 4px; }
   .yr span { font: 800 .72rem/1 var(--dtf-font); letter-spacing: .16em; color: #9fd0ff; text-shadow: 2px 2px 0 #000; margin-right: 4px; }
@@ -79,6 +82,12 @@
   function head(t, dim) { var h = document.createElement('div'); h.className = 'sub' + (dim ? ' dim' : ''); h.textContent = t; return h; }
   function say(t) { $('say').textContent = t; }
   function title(t, s2) { $('stepT').textContent = t + (s2 ? ' \u00b7 ' + s2 : ''); }
+  var SHOWSC = false; try { SHOWSC = localStorage.getItem('dtf.rrsc') === '1'; } catch (e) { /* private mode */ }
+  function scTog() {   // the scores stay hidden unless asked for, so a replay keeps its drama
+    var b = B('', function () { SHOWSC = !SHOWSC; try { localStorage.setItem('dtf.rrsc', SHOWSC ? '1' : '0'); } catch (e) { /* private mode */ } paint(); }, { cls: 'sct' });
+    var paint = function () { menu.classList.toggle('nosc', !SHOWSC); b.textContent = SHOWSC ? 'HIDE SCORES' : 'SHOW SCORES'; b.setAttribute('aria-pressed', SHOWSC ? 'true' : 'false'); };
+    paint(); return b;
+  }
   function focusFirst() { var b = menu.querySelector('.hb, input'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }
   function go(step, data, back) { if (!back && S.step !== step) S.hist.push({ step: S.step, data: S.data, sub: sub }); S.step = step; S.data = data; render(); }
   function back() { var h = S.hist.pop(); if (!h) { location.href = '/'; return; } S.step = h.step; S.data = h.data; sub = h.sub || ''; render(); }
@@ -127,7 +136,7 @@
       var w = S.data.w; title('Pick a matchup', 'Week ' + w + (yl ? ' \u00b7 ' + yl : '')); menu.appendChild(msg('Loading matchups\u2026'));
       var L = null, PO = null;
       yrP.then(function () { return Promise.all([lgP(S.yr), past() ? C.json(SLR + 'seasons/' + S.yr + '/playoffs.json').catch(function () { return {}; }) : {}]); }).then(function (r) { L = r[0]; PO = ((r[1] || {}).weeks || {})[w]; return C.json(API + '/league/' + L.id + '/matchups/' + w, { ttl: 60000 }); }).then(function (ms) {
-        if (S.step !== st) return; menu.innerHTML = ''; var by = {}, me = meUid();
+        if (S.step !== st) return; menu.innerHTML = ''; menu.appendChild(scTog()); var by = {}, me = meUid();
         (ms || []).forEach(function (x) { if (x.matchup_id != null) (by[x.matchup_id] = by[x.matchup_id] || []).push(x); });
         var nm = function (x) { var u = L.own[x.roster_id]; return (MG[u] || {}).name || (FM.users || {})[u] || ((FM.rosters || {})[S.yr] || {})[x.roster_id] || (L.us[u] || {}).display_name || ('Team ' + x.roster_id); }, pt = function (x) { return (x.points || 0).toFixed(1); };
         var list = Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).map(function (id) { var p = by[id].sort(function (a, b) { return a.roster_id - b.roster_id; }); return { id: id, a: p[0], b: p[1] }; }).filter(function (m) { return m.a && m.b; });
@@ -138,17 +147,17 @@
           var p = [m.a, m.b], wa = (p[0].points || 0) > (p[1].points || 0);
           if (fin.length && n === fin.length) menu.appendChild(head('The rest of the week', true));
           var mine = !!me && (L.own[p[0].roster_id] === me || L.own[p[1].roster_id] === me);
-          var b = B('', null, { href: '/recap/matchup/?week=' + w + '&m=' + m.id + yq('season') + '&rr=1' + (S.fb ? '&mode=fb' : ''), cls: mine ? 'mine' : '', html: '<span class="' + (wa ? 'w' : '') + '">' + esc(nm(p[0])) + '</span> <span class="sc">' + pt(p[0]) + ' \u2013 ' + pt(p[1]) + '</span> <span class="' + (wa ? '' : 'w') + '">' + esc(nm(p[1])) + '</span>',             aria: (m.final ? 'Championship: ' : '') + nm(p[0]) + ' ' + pt(p[0]) + ' versus ' + nm(p[1]) + ' ' + pt(p[1]) });
-          if (mine && !fin.length) menu.insertBefore(b, menu.firstChild); else menu.appendChild(b);
+          var b = B('', null, { href: '/recap/matchup/?week=' + w + '&m=' + m.id + yq('season') + '&rr=1' + (S.fb ? '&mode=fb' : ''), cls: mine ? 'mine' : '', html: '<span class="' + (wa ? 'w' : '') + '">' + esc(nm(p[0])) + '</span> <span class="sc">' + pt(p[0]) + ' \u2013 ' + pt(p[1]) + '</span><span class="vs">vs</span> <span class="' + (wa ? '' : 'w') + '">' + esc(nm(p[1])) + '</span>',             aria: (m.final ? 'Championship: ' : '') + nm(p[0]) + ' versus ' + nm(p[1]) });
+          if (mine && !fin.length) menu.insertBefore(b, menu.children[1] || null); else menu.appendChild(b);
         });
-        if (!menu.children.length) menu.appendChild(msg('No matchups that week.'));
+        if (menu.children.length < 2) menu.appendChild(msg('No matchups that week.'));
         focusFirst();
       }).catch(function () { menu.innerHTML = ''; menu.appendChild(msg('Couldn\u2019t load the matchups. Try again.')); });
     }
     else if (st === 'game' || st === 'pweek') {
       title(st === 'game' ? 'Pick a game' : 'Pick one of his games', st === 'game' ? 'Week ' + S.data.w + (yl ? ' \u00b7 ' + yl : '') : S.yr + ' season'); menu.appendChild(msg('Loading games\u2026'));
-      Promise.all([ixP(S.yr), st === 'pweek' ? plP(S.yr) : null, st === 'pweek' ? ptsP(S.yr) : null]).then(function (r) {
-        var ix = r[0], pl = r[1], pt = r[2] && S.data.pid ? r[2][S.data.pid] || {} : {}; if (S.step !== st) return; menu.innerHTML = '';
+      Promise.all([ixP(S.yr), st === 'pweek' ? plP(S.yr) : null, st === 'pweek' ? ptsP(S.yr) : null, C.json('/data/games/scores_' + S.yr + '.json').catch(function () { return {}; })]).then(function (r) {
+        var ix = r[0], pl = r[1], pt = r[2] && S.data.pid ? r[2][S.data.pid] || {} : {}, FS = r[3] || {}; if (S.step !== st) return; menu.innerHTML = ''; menu.appendChild(scTog());
         var list = [];
         if (st === 'game') Object.keys(ix[S.data.w] || {}).sort().forEach(function (k) { list.push([S.data.w, k]); });
         else if (pl && pl[S.data.pid]) pl[S.data.pid].slice().reverse().forEach(function (x) { if ((ix[x[0]] || {})[x[1]]) list.push(x); });   // the games he has a stat in, whoever he played for
@@ -157,7 +166,8 @@
         var gr = document.createElement('div'); gr.className = st === 'game' ? 'grid' : 'menu';
         list.forEach(function (x) {
           var lab = (st === 'pweek' ? 'Wk ' + x[0] + ' \u00b7 ' : '') + x[1].replace('@', ' @ '), pp = st === 'pweek' && pt[x[0]] != null ? pt[x[0]] : null;
-          gr.appendChild(B(lab, null, { grid: st === 'game', html: pp == null ? '' : esc(lab) + ' <span class="sc">\u00b7 ' + fp(pp) + ' pts</span>', aria: pp == null ? '' : lab + ', ' + fp(pp) + ' fantasy points', href: '/recap/game/?w=' + x[0] + '&g=' + encodeURIComponent(x[1]) + (S.data.pid ? '&p=' + encodeURIComponent(S.data.pid) : '') + yq('y') + '&rr=1' }));
+          var gid = (ix[x[0]] || {})[x[1]], f = gid && FS[gid], tm = x[1].split('@'), fin = f ? '<span class="fin">' + esc(tm[0]) + ' ' + f[1] + ' \u2013 ' + esc(tm[1]) + ' ' + f[0] + '</span>' : '';   // (the final, away first, shown on request)
+          gr.appendChild(B(lab, null, { grid: st === 'game', html: esc(lab) + (pp == null ? '' : ' <span class="sc">\u00b7 ' + fp(pp) + ' pts</span>') + fin, aria: lab, href: '/recap/game/?w=' + x[0] + '&g=' + encodeURIComponent(x[1]) + (S.data.pid ? '&p=' + encodeURIComponent(S.data.pid) : '') + yq('y') + '&rr=1' }));
         });
         menu.appendChild(gr); focusFirst();
       }).catch(function () { menu.innerHTML = ''; menu.appendChild(msg('No game replays for that season yet.')); });
@@ -186,12 +196,12 @@
     else if (st === 'pyear') {   // the seasons he has games in, with what he scored in each
       title(S.data.name || 'Player', 'Pick a season'); menu.appendChild(msg('Loading seasons\u2026'));
       yrP.then(function () { return Promise.all(YRS.map(function (y) { return Promise.all([plP(y), ptsP(y)]); })); }).then(function (r) {
-        if (S.step !== st) return; menu.innerHTML = ''; var any = false;
+        if (S.step !== st) return; menu.innerHTML = ''; menu.appendChild(scTog()); var any = false;
         YRS.forEach(function (y, n) {
           var gm = ((r[n][0] || {})[S.data.pid] || []), pt = (r[n][1] || {})[S.data.pid] || null; if (!gm.length) return; any = true;
           var tot = pt ? Object.keys(pt).reduce(function (a, w) { return a + pt[w]; }, 0) : null;
           var txt = y + ' \u00b7 ' + gm.length + ' game' + (gm.length === 1 ? '' : 's');
-          menu.appendChild(B(txt, function () { S.yr = y; loadCast(); sub = (S.data.name || '') + ' ' + y; go('pweek', { pid: S.data.pid, team: S.data.team }); }, { html: esc(txt) + (tot == null ? '' : ' <span class="sc">\u00b7 ' + fp(tot) + ' pts</span>'), aria: txt + (tot == null ? '' : ', ' + fp(tot) + ' fantasy points') }));
+          menu.appendChild(B(txt, function () { S.yr = y; loadCast(); sub = (S.data.name || '') + ' ' + y; go('pweek', { pid: S.data.pid, team: S.data.team }); }, { html: esc(txt) + (tot == null ? '' : ' <span class="sc">\u00b7 ' + fp(tot) + ' pts</span>'), aria: txt }));
         });
         if (!any) menu.appendChild(msg('No game replays for him yet.')); else focusFirst();
       }).catch(function () { menu.innerHTML = ''; menu.appendChild(msg('Couldn\u2019t load his seasons. Try again.')); });
