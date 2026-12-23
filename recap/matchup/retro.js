@@ -2122,6 +2122,25 @@
     if (S.reelT && hud.reel) { S.bench = S.bench || []; S.reelA = hud.reel.list.map(function (r) { if (r.lock) return null; var a = { o: true, bench: true, reel: 1, pos: r.k === 'qb' ? 'qb' : r.k === 'k' ? 'k' : r.k === 'def' ? 'lb' : r.k === 'run' ? 'rb' : 'wr', who: r.who || {}, fbCode: r.code, p: [[0, -80, -80]], fixed: 1 }; S.bench.push(a); return a; }); }   // the reel's men (kitted in their NFL uniforms like the sideline)
     if (hud && hud.fbEnd && !S.vf && S.actors.length) {   // the end of the game: nobody just stops. Safely ahead, the winners take a knee in victory formation and the clock runs out; in a close one the clock hits zero on the last play and they celebrate
       var FE = hud.fbEnd, winO = !hud.fk || hud.fk.o === FE.w, cel = ['cheer', 'dance', 'flex', 'point', 'cheer', 'clap'], sad = ['hips', 'stand', 'hips', 'kneel'];
+        var mingle = function (men, M0, MEND, cx0) {   // after the game, the handshake line: both teams and everybody off the bench walk out around the last play's spot and mingle in small groups, a few claps and pats among them
+          var mr = rng(hash('mingle' + (FE.n || '') + (S.name || ''))), skip = {};
+          S.poses.forEach(function (e) { if (e.p === 'laid' && e.t0 === -99) skip[S.bench.indexOf(e.a)] = 1; });
+          var crowdA = men.slice();
+          (S.bench || []).forEach(function (b, bi) { if (!skip[bi] && !b.reel && !b.ir && b.who && (b.who.name || b.who.nm || b.who.n)) crowdA.push(b); });
+          for (var j = crowdA.length - 1; j > 0; j--) { var k = Math.floor(mr() * (j + 1)), tmp = crowdA[j]; crowdA[j] = crowdA[k]; crowdA[k] = tmp; }
+          var nG = Math.max(4, Math.ceil(crowdA.length / 4)), cols = Math.ceil(nG / 3), cent = [];
+          for (var g0 = 0; g0 < nG; g0++) cent.push([cx0 - 9 + (g0 % cols) * (18 / Math.max(1, cols - 1)) + (mr() - .5) * 3, 12 + Math.floor(g0 / cols) * 14 + (mr() - .5) * 3]);
+          crowdA.forEach(function (a, i) {
+            var c0 = cent[i % nG], ang = (Math.floor(i / nG) * 1.9 + mr()) , rad = 1.3 + mr() * 0.8, p0 = where(S, a, M0), sx = p0.x + (a.bench && !a.fixed && S.bsh ? S.bsh : 0), sy = p0.y;
+            var tx = c0[0] + Math.cos(ang) * rad, ty = c0[1] + Math.sin(ang) * rad, ts = M0 + mr() * 0.7, tA = ts + Math.min(5.2, Math.hypot(tx - sx, ty - sy) / 2.6), path = a.p.filter(function (z) { return z[0] < M0; });
+            if (a.bench) a.fixed = true;
+            path.push([M0, sx, sy], [ts, sx, sy], [tA, tx, ty]);
+            for (var tt3 = tA + 0.9 + mr() * 0.7, n3 = 0; tt3 < MEND && n3 < 6; tt3 += 1.1 + mr() * 1.2, n3++) { path.push([tt3, tx + (mr() - .5) * 2.4, ty + (mr() - .5) * 2.4]); }   // a few steps around the group
+            path.push([MEND + 0.5, path[path.length - 1][1], path[path.length - 1][2]]); a.p = path;
+            S.poses = S.poses.filter(function (e) { return !(e.a === a && e.t1 > M0 + 0.01 && e.t0 >= M0 - 0.01) && !(e.a === a && e.a.bench && e.t1 > M0); });   // the bench's own scripted watching stops: he walks out
+            for (var q3 = tA + 0.3; q3 < MEND; q3 += 1.6 + mr() * 1.8) P(a, q3, q3 + 0.7, mr() < .5 ? 'clap' : mr() < .5 ? 'hips' : 'point', mr() < .5 ? 1 : -1);
+          });
+        };
       if (FE.mg >= 3) {
         var E0 = Math.max(S.end + 0.2, S.sting != null ? S.sting + 1.8 : 0), IN = E0 + 0.35, SN = E0 + 1.9, LX = 44;
         S.actors.forEach(function (a) { a.tOut = IN; }); S.texts.forEach(function (x) { if (x.until == null || x.until > IN) x.until = IN; });
@@ -2140,32 +2159,14 @@
         defV.forEach(function (a, i) { P(a, ZT + 0.2 + (i % 3) * 0.1, ZT + 1.5, sad[i % sad.length], -1); });
         S.texts.push({ t: E0 + 0.7, s: 'VICTORY FORMATION', until: SN + 0.9 }); S.texts.push({ t: ZT, s: 'FINAL', big: true, noNm: 1, until: ZT + 0.9 }); S.texts.push({ t: ZT + 0.9, s: FE.n + ' WINS!', big: true, noNm: 1, flash: true, col: lum(FE.c || '#ffd23f') > .3 ? FE.c : '#ffd23f' });
         S.vf = { t0: E0 + 0.5, t1: ZT, from: 38, wipe: E0, cut: IN }; S.down = null; S.end = ZT + 9.5;
-        // after the kneels, the handshake line: both teams and everybody off the bench walk out and mingle in small groups at midfield, a few claps and pats among them
-        (function () {
-          var M0 = ZT + 1.5, MEND = ZT + 9.2, mr = rng(hash('mingle' + (FE.n || '') + (S.name || ''))), skip = {};
-          S.poses.forEach(function (e) { if (e.p === 'laid' && e.t0 === -99) skip[S.bench.indexOf(e.a)] = 1; });
-          var crowdA = offV.concat(defV);
-          (S.bench || []).forEach(function (b, bi) { if (!skip[bi] && !b.reel && !b.ir && b.who && (b.who.name || b.who.nm || b.who.n)) crowdA.push(b); });
-          for (var j = crowdA.length - 1; j > 0; j--) { var k = Math.floor(mr() * (j + 1)), tmp = crowdA[j]; crowdA[j] = crowdA[k]; crowdA[k] = tmp; }
-          var nG = Math.max(4, Math.ceil(crowdA.length / 4)), cols = Math.ceil(nG / 3), cent = [];
-          for (var g0 = 0; g0 < nG; g0++) cent.push([LX - 15 + (g0 % cols) * (30 / Math.max(1, cols - 1)) + (mr() - .5) * 3, 12 + Math.floor(g0 / cols) * 14 + (mr() - .5) * 3]);
-          crowdA.forEach(function (a, i) {
-            var c0 = cent[i % nG], ang = (Math.floor(i / nG) * 1.9 + mr()) , rad = 1.3 + mr() * 0.8, p0 = where(S, a, M0), sx = p0.x + (a.bench && !a.fixed && S.bsh ? S.bsh : 0), sy = p0.y;
-            var tx = c0[0] + Math.cos(ang) * rad, ty = c0[1] + Math.sin(ang) * rad, ts = M0 + mr() * 0.7, tA = ts + Math.min(5.2, Math.hypot(tx - sx, ty - sy) / 2.6), path = a.p.filter(function (z) { return z[0] < M0; });
-            if (a.bench) a.fixed = true;
-            path.push([M0, sx, sy], [ts, sx, sy], [tA, tx, ty]);
-            for (var tt3 = tA + 0.9 + mr() * 0.7, n3 = 0; tt3 < MEND && n3 < 6; tt3 += 1.1 + mr() * 1.2, n3++) { path.push([tt3, tx + (mr() - .5) * 2.4, ty + (mr() - .5) * 2.4]); }   // a few steps around the group
-            path.push([MEND + 0.5, path[path.length - 1][1], path[path.length - 1][2]]); a.p = path;
-            S.poses = S.poses.filter(function (e) { return !(e.a === a && e.t1 > M0 + 0.01 && e.t0 >= M0 - 0.01) && !(e.a === a && e.a.bench && e.t1 > M0); });   // the bench's own scripted watching stops: he walks out
-            for (var q3 = tA + 0.3; q3 < MEND; q3 += 1.6 + mr() * 1.8) P(a, q3, q3 + 0.7, mr() < .5 ? 'clap' : mr() < .5 ? 'hips' : 'point', mr() < .5 ? 1 : -1);
-          });
-        })();
+        mingle(offV.concat(defV), ZT + 1.5, ZT + 9.2, LX);
       } else {   // too close to kneel: the last snap runs the clock out, and the winners celebrate where they are
         var T0 = Math.max(S.end - 0.3, S.sting != null ? S.sting + 1.8 : 0);   // (after the last score's sting has had its moment: the celebration never plays under it)
         S.texts.forEach(function (x) { if (x.until == null || x.until > T0 + 0.2) x.until = T0 + 0.2; });   // (the last play's callouts clear for FINAL)
-        S.actors.forEach(function (a, i) { var mine = a.o === winO; P(a, T0 + 0.25 + (i % 4) * 0.08, T0 + 3, mine ? cel[(i * 5 + 2) % cel.length] : sad[i % sad.length], mine ? (i % 2 ? 1 : -1) : -1); });
+        S.actors.forEach(function (a, i) { var mine = a.o === winO; P(a, T0 + 0.25 + (i % 4) * 0.08, T0 + 1.6, mine ? cel[(i * 5 + 2) % cel.length] : sad[i % sad.length], mine ? (i % 2 ? 1 : -1) : -1); });
         S.texts.push({ t: T0 + 0.3, s: 'FINAL', big: true, noNm: 1, until: T0 + 1.1 }); S.texts.push({ t: T0 + 1.1, s: FE.n + ' WINS!', big: true, noNm: 1, flash: true, col: lum(FE.c || '#ffd23f') > .3 ? FE.c : '#ffd23f' });
-        S.vf = { t0: S.end - 1.6, t1: T0 + 0.25, from: 6, cut: T0 + 0.2 }; S.end = T0 + 3;
+        var men9 = S.actors.filter(function (a) { return !a.tIn && !a.bench; }), lx9 = clamp(S.key ? where(S, S.key, Math.max(0, T0 - 0.2)).x : men9.reduce(function (m, a) { return m + where(S, a, Math.max(0, T0 - 0.2)).x; }, 0) / Math.max(1, men9.length), 24, 102);   // (around the man the last play was about, where the camera is)
+        S.vf = { t0: S.end - 1.6, t1: T0 + 0.25, from: 6, cut: T0 + 0.2 }; S.end = T0 + 9.4; mingle(men9, T0 + 1.6, T0 + 9.1, lx9);   // (the clock hit zero in a close one: they still shake hands, around where the last play ended)
       }
     }
     if (hud && hud.poEnd && !S.pres) { S.pres = S.end + 0.6; S.end += hud.poEnd.k === 'champ' ? 6 : 2.8; }   // the end of a playoff game: the trophy presentation (the final) or the winner moving on
