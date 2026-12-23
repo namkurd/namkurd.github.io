@@ -3021,7 +3021,9 @@
       if (near) { LN(shade(col, 1.2), rt[0] + SL * 1.1, rt[1] + .5, kn[0] + SL * .7, kn[1] - .5, 1); LN(k.stripe, rt[0], rt[1] + .5, kn[0], kn[1] - .5, 1); F(shade(col, 1.3), kn[0] - .5 + SL * .5, kn[1] - .5, 1, 1); }   // lit front, the side stripe, a knee pad
       else LN(shade(col, .78), rt[0] - SL, rt[1] + .5, kn[0] - SL * .6, kn[1], 1);
       if (near) { var tmx = (rt[0] + kn[0]) / 2, tmy = (rt[1] + kn[1]) / 2; LN(shade(col, .72), tmx - SL * 1.4, tmy - 1, kn[0] - SL * 1.1, kn[1] - .5, 1); F(shade(col, 1.35), tmx + SL * 1.2 - .5, tmy - .5, 1, 1); F(shade(SOCK, 1.3), cf[0] - .5, cf[1] - .5, 1, 1); F(shade(SOCK, .7), cf[0] + bkv[0] * .8 - .5, cf[1] + bkv[1] * .8 + .5, 1, 1); }   // the quad's bulge lit, the hamstring in shade, a lit calf
-      var shc = near ? SH : shade(SH, .7); F(shc, ft[0] - 1.5, ft[1] - 2, 4, 1); F(shc, ft[0] - 1.5, ft[1] - 1, 6, 1); F(shade(shc, .6), ft[0] - 1.5, ft[1], 6, 1);   // a low cleat with a pointed toe and a dark sole
+      var shc = near ? SH : shade(SH, .7);
+      if (pose === 'kneel' && Math.abs(a + b) > 75) { F(shade(shc, .6), ft[0] - 1.5, ft[1] - 3, 2, 3); F(shc, ft[0] - .5, ft[1] - 2, 1, 2); F(shc, ft[0] - 1.5 + SL, ft[1] - 1, 3, 1); F(shade(shc, .5), ft[0] - 1.5 + SL, ft[1], 3, 1); }   // a kneeling man's back foot: the heel up, the toe of the cleat tucked under and planted
+      else { F(shc, ft[0] - 1.5, ft[1] - 2, 4, 1); F(shc, ft[0] - 1.5, ft[1] - 1, 6, 1); F(shade(shc, .6), ft[0] - 1.5, ft[1], 6, 1); }   // a low cleat with a pointed toe and a dark sole
       if (near) F(shade(SH, lum(SH) > .5 ? .78 : 1.7), ft[0] + 1.5, ft[1] - 1, 2, 1);
       if (lk.spats) F(near ? '#f4f4ee' : '#c8c8c0', ft[0] - 1.5, ft[1] - 3, 4, 2);
 
@@ -4998,10 +5000,11 @@
     var W = 44, H = 46, FY = 41, g = cv.getContext('2d'), D = o.dir < 0 ? -1 : 1, it = { cv: cv, mode: '', t0: 0, seq: null, reps: 1, tot: 0, vis: true, dirty: true, then: null };
     cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
     var XS = W / 2, XL = D > 0 ? 33 : W - 33;   // where he stands, and where his feet are when he lies (the body stretches back from them)
-    function put(pose, x, ph, ball, t, face, glow) {
-      g.clearRect(0, 0, W, H); g.fillStyle = '#ffffff12'; g.fillRect(3, FY + 2, W - 6, 1);
+    function put(pose, x, ph, ball, t, face, glow, lift, noturf) {
+      g.clearRect(0, 0, W, H);
+      if (!noturf) { g.fillStyle = '#2c6b34'; g.fillRect(2, FY, W - 4, 3); g.fillStyle = '#3f8d49'; g.fillRect(2, FY, W - 4, 1); g.fillStyle = '#1f4d26'; g.fillRect(2, FY + 2, W - 4, 1); }   // a thin strip of grass under his feet, so a dark cleat or a knee shows
       if (glow) { var bx = x + D * 6, by = FY - 13, pr = 0.5 + 0.5 * Math.sin((t || 0) * 5), gr = g.createRadialGradient(bx, by, 0, bx, by, 9); gr.addColorStop(0, 'rgba(255,214,64,' + (0.75 + 0.2 * pr).toFixed(2) + ')'); gr.addColorStop(0.45, 'rgba(255,200,40,' + (0.32 + 0.2 * pr).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(255,200,40,0)'); g.fillStyle = gr; g.fillRect(bx - 10, by - 10, 20, 20); }
-      var f0 = FACE; FACE = face || null; try { player(g, x, FY, k, D, pose, t || 1, false, 0, ph || 0, !!ball); } finally { FACE = f0; }
+      var f0 = FACE; FACE = face || null; try { player(g, x, FY, k, D, pose, t || 1, false, lift || 0, ph || 0, !!ball); } finally { FACE = f0; }
       if (glow) { var kx = Math.round(x + D * 6) - 2, ky = FY - 14; g.fillStyle = '#7a3f17'; g.fillRect(kx, ky, 5, 3); g.fillStyle = '#a8602a'; g.fillRect(kx + 1, ky, 3, 1); g.fillStyle = '#ffffff'; g.fillRect(kx + 2, ky + 1, 1, 1); }   // the ball in his hand
     }
     // a first down: down on one knee with a fist thrown forward, flashing motion lines around it
@@ -5014,27 +5017,41 @@
       [[3, -4, 2, -2], [5, 0, 3, 0], [3, 4, 2, 2], [0, -6, 0, -4]].forEach(function (l) { g.fillRect(Math.round(hx + D * l[0] - (D < 0 ? 1 : 0)), hy + l[1], 2, 1); g.fillRect(Math.round(hx + D * l[2] - (D < 0 ? 1 : 0)), hy + l[3], 1, 1); });
       if (fl) { g.fillRect(ox + D * 2 - (D < 0 ? 1 : 0), oy - 1, 2, 3); }
     }
-    // on the bench: a long seat in his team's colours, him on it in profile with his legs hanging down (his upper body is drawn smaller and lower, his thighs lie along the seat)
+    // on the bench: a long seat in his team's colours with a back rest, him on it seen from behind (his number across his shoulders, the rest across the small of his back)
     var SEAT = null;
     function sit() {
       var oc = SEAT || (SEAT = document.createElement('canvas')); oc.width = W; oc.height = H; var og = oc.getContext('2d'); og.imageSmoothingEnabled = false;
-      var g0 = g; g = og; put('stand', XS - D * 3, 0, false, 0); g = g0;
+      var g0 = g; g = og; put('stand', XS, 0, false, 0, 'b', false, 0, true); g = g0;
       g.clearRect(0, 0, W, H);
       var top = FY - 7, c1 = pc[0], c2 = pc[1];
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(2, FY + 2, W - 4, 1);
+      g.fillStyle = '#2f6b34'; g.fillRect(2, FY + 1, W - 4, 2);
       g.fillStyle = '#2a2a30'; [5, 22, 38].forEach(function (lx) { g.fillRect(lx, top + 5, 1, FY + 2 - top - 5); });
-      g.drawImage(oc, 0, 0, W, FY - 11, 0, top - (FY - 11) + 2, W, FY - 11);   // head and shoulders down onto the seat
+      var dy = top - (FY - 11) + 2; g.drawImage(oc, 0, 0, W, FY - 11, 0, dy, W, FY - 11);   // head, shoulders and back, lowered onto the seat
+      // his lower legs hanging below the seat, a shoe at the end of each
+      [-5, 3].forEach(function (lx) { g.fillStyle = k.sock; g.fillRect(XS + lx, top + 5, 3, FY - top - 7); g.fillStyle = (k.look && k.look.shoe) || '#111111'; g.fillRect(XS + lx - 1, FY - 2, 5, 2); });
+      // the seat and the back rest (the back rest is in front of him from here, so it hides the small of his back)
       g.fillStyle = shade(c1, 1.25); g.fillRect(2, top, W - 4, 1); g.fillStyle = c1; g.fillRect(2, top + 1, W - 4, 2); g.fillStyle = shade(c1, .72); g.fillRect(2, top + 3, W - 4, 2); g.fillStyle = c2; g.fillRect(2, top + 4, W - 4, 1);
-      var hx = Math.round(XS - D * 3), kx = hx + D * 9;   // hip, knee
-      g.fillStyle = k.pants; g.fillRect(Math.min(hx, kx), top - 3, 10, 3);   // the thigh along the seat
-      g.fillStyle = shade(k.pants, 0.8); g.fillRect(Math.min(hx, kx), top - 1, 10, 1);
-      g.fillStyle = k.sock; g.fillRect(kx - (D < 0 ? 0 : 3) + (D < 0 ? -2 : 0), top, 3, FY - top - 2);   // the shin hanging down in front of the seat
-      g.fillStyle = (k.look && k.look.shoe) || '#111111'; g.fillRect(kx - (D < 0 ? 0 : 3) + (D < 0 ? -2 : 0) - (D > 0 ? 0 : 1), FY - 2, 5, 2);
+      g.fillStyle = shade(c1, 1.2); g.fillRect(4, top - 5, W - 8, 1); g.fillStyle = c1; g.fillRect(4, top - 4, W - 8, 2); g.fillStyle = shade(c1, .7); g.fillRect(4, top - 2, W - 8, 2); g.fillStyle = c2; g.fillRect(4, top - 3, W - 8, 1);
+      g.fillStyle = '#2a2a30'; g.fillRect(6, top, 2, 1); g.fillRect(W - 8, top, 2, 1);
+    }
+    // the medical tent for the injured: a small blue tent with a red cross over a cot, him flat on his back on it
+    function tent() {
+      g.clearRect(0, 0, W, H);
+      var top = 12, gy = FY + 1;
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(3, gy, W - 4, 2);
+      g.fillStyle = '#16305e'; g.fillRect(3, top + 6, W - 6, gy - top - 6); g.fillStyle = '#1d3f7a'; g.fillRect(3, top + 6, W - 6, 3);
+      g.fillStyle = '#2f6fd6'; g.fillRect(1, top + 4, 3, gy - top - 4); g.fillRect(W - 4, top + 4, 3, gy - top - 4);
+      g.fillStyle = '#4a8ef0'; g.fillRect(0, top + 1, W, 4); g.fillRect(3, top - 1, W - 6, 2); g.fillStyle = '#2a5fb8'; g.fillRect(0, top + 5, W, 1);
+      g.fillStyle = '#ffffff'; g.fillRect(W / 2 - 4, top - 1, 8, 6); g.fillStyle = '#d7263d'; g.fillRect(W / 2 - 1, top, 2, 4); g.fillRect(W / 2 - 3, top + 1, 6, 2);
+      g.fillStyle = '#5c604e'; g.fillRect(5, FY - 6, 1, 8); g.fillRect(W - 6, FY - 6, 1, 8);
+      g.fillStyle = '#8b9078'; g.fillRect(5, FY - 4, W - 10, 2); g.fillStyle = '#e8e8e0'; g.fillRect(D > 0 ? W - 15 : 6, FY - 6, 8, 2);
+      var f0 = FACE; FACE = null; try { player(g, XL - D * 2, FY, k, D, 'laid', 1, false, 4, 1, false); } finally { FACE = f0; }
     }
     function mode(m) { it.mode = m; it.t0 = performance.now(); it.dirty = true; if (!ICONS.length || ICONS.indexOf(it) < 0) ICONS.push(it); if (!ICONT) ICONT = requestAnimationFrame(iconTick); }
     it.draw = function (now) {
       var t = (now - it.t0) / 1000; if (L && !L.ok) it.dirty = true;
-      if (it.mode === 'lie') { if (it.dirty) { put('laid', XL, 1, false); it.dirty = false; } return; }   // on his back
+      if (it.mode === 'lie') { if (it.dirty) { tent(); it.dirty = false; } return; }   // injured: flat on his back on a cot in the medical tent
       if (it.mode === 'kneel') { if (it.dirty) { put('kneel', XS, 0, false, 0.1); it.dirty = false; } return; }
       if (it.mode === 'bench') { if (it.dirty) { sit(); it.dirty = false; } return; }   // on the team's bench, sitting and watching the game
       if (it.mode === 'stand') { if (it.dirty) { put('stand', XS, 0, false); it.dirty = false; } return; }
