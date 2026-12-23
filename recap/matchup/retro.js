@@ -3026,8 +3026,8 @@
       else LN(shade(col, .78), rt[0] - SL, rt[1] + .5, kn[0] - SL * .6, kn[1], 1);
       if (near) { var tmx = (rt[0] + kn[0]) / 2, tmy = (rt[1] + kn[1]) / 2; LN(shade(col, .72), tmx - SL * 1.4, tmy - 1, kn[0] - SL * 1.1, kn[1] - .5, 1); F(shade(col, 1.35), tmx + SL * 1.2 - .5, tmy - .5, 1, 1); F(shade(SOCK, 1.3), cf[0] - .5, cf[1] - .5, 1, 1); F(shade(SOCK, .7), cf[0] + bkv[0] * .8 - .5, cf[1] + bkv[1] * .8 + .5, 1, 1); }   // the quad's bulge lit, the hamstring in shade, a lit calf
       var shc = near ? SH : shade(SH, .7);
-      if (OUTL && lum(SH) < .35) { g.fillStyle = 'rgba(205,215,230,.55)'; if (kb) g.fillRect(Math.round(ft[0]) - 5, -4, 6, 5); else g.fillRect(Math.round(ft[0] - 2.5), Math.round(ft[1] - 3), 8, 5); }   // (a faint light rim round a dark cleat)
-      if (kb) { F(shc, Math.round(ft[0]) - 4, -3, 4, 2); F(shade(shc, 1.35), Math.round(ft[0]) - 3, -3, 2, 1); F(shade(shc, .5), Math.round(ft[0]) - 4, -1, 4, 1); }   // his back foot carries straight on from the shin, the cleat's sole (dark) on the ground
+      if (OUTL && lum(SH) < .35) { g.fillStyle = 'rgba(205,215,230,.55)'; if (kb) g.fillRect(Math.round(ft[0]) - 5, -8, 6, 8); else g.fillRect(Math.round(ft[0] - 2.5), Math.round(ft[1] - 3), 8, 5); }   // (a faint light rim round a dark cleat)
+      if (kb) { var fx = Math.round(ft[0]) - 3; F(shc, fx, -7, 3, 6); F(shade(shc, 1.35), fx + 1, -7, 2, 1); F(shade(shc, .5), fx - 1, -7, 1, 6); F(shade(shc, .75), fx, -2, 3, 1); }   // his back foot carries straight on from the shin, the foot at a right angle to the shin (a neutral ankle): the cleat stands up from the end of it, toe up, its sole (dark) to the back
       else { F(shc, ft[0] - 1.5, ft[1] - 2, 4, 1); F(shc, ft[0] - 1.5, ft[1] - 1, 6, 1); F(shade(shc, .6), ft[0] - 1.5, ft[1], 6, 1); }   // a low cleat with a pointed toe and a dark sole
       if (near) F(shade(SH, lum(SH) > .5 ? .78 : 1.7), ft[0] + 1.5, ft[1] - 1, 2, 1);
       if (lk.spats) F(near ? '#f4f4ee' : '#c8c8c0', ft[0] - 1.5, ft[1] - 3, 4, 2);
