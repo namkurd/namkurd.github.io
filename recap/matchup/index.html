@@ -887,12 +887,12 @@
       else if (/^\d+ yd field goal/.test(l)) c.fg++; else if (/^extra point/.test(l)) c.xp++; else if (/^interception$/.test(l)) c.int++;
       if (/^sack \(/.test(l)) c.sk++; if (/^interception \(/.test(l)) c.ti++; if (/forced fumble|fumble recovery/.test(l)) c.ff++; if (/-and-out|down stop/.test(l)) c.st++; });
     var L = [], pl = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 'S'); };
-    if (isDef(sid)) { if (c.sk) L.push(pl(c.sk, 'SACK')); if (c.ti) L.push(pl(c.ti, 'INT')); if (c.ff) L.push(c.ff + ' FF'); if (c.st) L.push(pl(c.st, 'STOP')); return { line: L.join(' \u00b7 ') || 'HOLDING FIRM', pts: c.pts, k: 'def' }; }
+    if (isDef(sid)) { if (c.sk) L.push(pl(c.sk, 'SACK')); if (c.ti) L.push(pl(c.ti, 'INT')); if (c.ff) L.push(c.ff + ' FF'); if (c.st) L.push(pl(c.st, 'STOP')); return { line: L.join(' \u00b7 ') || 'HOLDING FIRM', pts: c.pts, k: 'def', y: 0, py: 0 }; }
     if (c.pc) { L.push(c.py + ' PASS YDS'); if (c.ptd) L.push(c.ptd + ' TD'); if (c.int) L.push(c.int + ' INT'); }
     if (c.rec) { L.push(pl(c.rec, 'CATCH').replace('CATCHS', 'CATCHES') + ' ' + c.rey + ' YDS'); if (c.retd) L.push(c.retd + ' TD'); }
     if (c.ru && (!c.pc || c.ry >= 15 || c.rtd)) { L.push(c.ru + ' CAR ' + c.ry + ' YDS'); if (c.rtd) L.push(c.rtd + ' TD'); }   // (a quarterback's kneels and scrambles only when they add up to something)
     if (c.fg || c.xp) { L.push(pl(c.fg, 'FG')); if (c.xp) L.push(c.xp + ' XP'); }
-    return { line: L.slice(0, 4).join(' \u00b7 '), pts: c.pts, k: c.pc ? 'qb' : c.fg || c.xp ? 'k' : c.rec >= c.ru ? 'rec' : 'run' };
+    return { line: L.slice(0, 4).join(' \u00b7 '), pts: c.pts, k: c.pc ? 'qb' : c.fg || c.xp ? 'k' : c.rec >= c.ru ? 'rec' : 'run', y: c.ry + c.rey, py: c.py };   // (y: yards he gained with the ball; py: yards he threw for)
   }
   function fbKicks(out) {   // the long cuts: after a score the other manager gets it on a kickoff, run back to where the real kickoff after that real score was downed
     var first = out.filter(function (x) { return x.m.fb && x.m.fb.drv && !x.m.fail && x.m.fb.dpos === 0; })[0];
@@ -917,22 +917,27 @@
       prev = m;
     });
   }
+  // the drive so far: at the start of a drive (after its kickoff), the men of the manager with the ball who did something since his last drive on the screen,
+  // as the earlier snaps of this drive; their yards move the drive's start back, so the tracker shows how far it has come
   function fbReels(out) {
-    var sh = mode === 'fbq' || mode === 'fb3', seen = {}, seenT = {}, mx = mode === 'fbq' ? 3 : 2, firstR = { A: 1, B: 1 };
+    var sh = mode !== 'fba' && mode !== 'fbq', seen = {}, seenT = {}, mx = mode === 'fbq' ? 3 : 2;   // (the 45-second cut and every play: the opening drive's only)
     out.forEach(function (x, xi) {
-      var m = x.m; if (m.fail || !sh && xi) return;   // (the long cuts: only the opening, when the board already has points on it)
-      var T0 = Math.max(m.fb.T != null ? m.fb.T : 1e12, m.sec != null ? m.sec : -1e12), here = {}, flat = []; m.plays.forEach(function (q) { here[q.sid] = 1; });
-      [m.fb.off, m.fb.off === 'A' ? 'B' : 'A'].forEach(function (sd) {   // the side with the ball first, then the other
-        var T = sd === 'A' ? A : B, tm = fbTeam(sd);
-        var R = (T.st || []).filter(function (sid) { return !here[sid]; }).map(function (sid) { var sl = statLine(sid, T0 - 1, seenT[sid]); return { sid: sid, sl: sl, gain: sl.pts - (seen[sid] || 0) }; })
-          .filter(function (r) { return r.gain > 0.95 && r.sl.line; }).sort(function (a, b) { return b.gain - a.gain; }).slice(0, mx);
-        if (!R.length) return; R.forEach(function (r) { seen[r.sid] = r.sl.pts; seenT[r.sid] = T0 - 1; });
-        var hd = firstR[sd] ? (xi ? 'SO FAR' : 'BEFORE KICKOFF') : 'SINCE LAST DRIVE'; firstR[sd] = 0;   // (what his men did since his last time on the screen; their points are the day's)
-        var mg = String(tm.ab || '').toUpperCase().slice(0, 10);
-        R.forEach(function (r) { var w = isDef(r.sid) ? { tm: r.sid, name: (nameOf(r.sid) || r.sid) } : fbWho(r.sid); flat.push({ sid: r.sid, hd: hd, gain: Math.round(r.gain * 10) / 10, n: (isDef(r.sid) ? String(r.sid) + ' D/ST' : fbShort(r.sid)).toUpperCase(), line: r.sl.line, pts: Math.round(r.sl.pts * 10) / 10, k: r.sl.k, who: w, mg: mg, mc: tm.col, code: tm.code }); });
-        flat.push({ lock: 1, hd: hd, mg: mg, mc: tm.col, tot: (m.fb.s0 || [0, 0])[sd === 'A' ? 0 : 1] });
-      });
-      if (flat.length) m.fb.reel = flat;
+      var m = x.m; if (mode === 'fbq' || m.fail || (sh ? !(m.fb.drv && m.fb.dpos === 0) && xi : xi)) return;   // (the 45-second cut has no room for it: its plays)   // (every play: only the opening)
+      var T0 = Math.max(m.fb.T != null ? m.fb.T : 1e12, m.sec != null ? m.sec : -1e12), here = {}, flat = [], sd = m.fb.off; m.plays.forEach(function (q) { here[q.sid] = 1; });
+      var T = sd === 'A' ? A : B, tm = fbTeam(sd);
+      var R = (T.st || []).filter(function (sid) { return !here[sid] && !isDef(sid); }).map(function (sid) { var sl = statLine(sid, T0 - 1, seenT[sid]); return { sid: sid, sl: sl, gain: sl.pts - (seen[sid] || 0) }; })
+        .filter(function (r) { return r.gain > 0.95 && r.sl.line; }).sort(function (a, b) { return b.gain - a.gain; }).slice(0, mx);
+      if (!R.length) return; R.forEach(function (r) { seen[r.sid] = r.sl.pts; seenT[r.sid] = T0 - 1; });
+      var mg = String(tm.ab || '').toUpperCase().slice(0, 10), yds = 0, py = 0, tot = 0;
+      R.forEach(function (r) { var w = fbWho(r.sid); yds += r.sl.y || 0; py = Math.max(py, r.sl.py || 0); tot += r.gain; flat.push({ sid: r.sid, hd: 'ON THIS DRIVE', gain: Math.round(r.gain * 10) / 10, n: fbShort(r.sid).toUpperCase(), line: r.sl.line, pts: Math.round(r.sl.pts * 10) / 10, k: r.sl.k, who: w, mg: mg, mc: tm.col, code: tm.code }); });
+      yds = Math.max(yds, py);
+      var room = m.fb.drv ? 85 - m.fb.drv.ydl : 0, one = room > 0 && yds <= room && !flat.some(function (f) { return /\bTD\b/.test(f.line); });   // it fits in one drive: no touchdown in it, and the yards fit behind where the drive is now
+      if (!one) flat.forEach(function (f) { f.hd = 'SINCE LAST DRIVE'; });   // (more than one drive's worth: honestly, what his men did since his last drive on the screen)
+      flat.push({ lock: 1, hd: flat[0].hd, mg: mg, mc: tm.col, gain: Math.round(tot * 10) / 10, yds: one ? yds : 0 });
+      m.fb.reel = flat;
+      if (one && yds > 0) {   // the drive started that much further back (as far as the field allows)
+        var d0 = clamp(m.fb.drv.ydl + yds, m.fb.drv.ydl, 85), was = m.fb.drv0; out.slice(xi).some(function (y, k) { if (k && (!y.m.fb || y.m.fb.dpos === 0 || y.m.fb.off !== sd || y.m.fb.drv0 !== was)) return true; y.m.fb.drv0 = d0; return false; });
+      }
     });
   }
   function fbClose(out) {
@@ -1043,7 +1048,7 @@
     return { q: m.fb.q, pq: m.fb.pq, a: Object.assign(side(A), { ab: ta.ab, col: ta.col }), b: Object.assign(side(B), { ab: tb.ab, col: tb.col }) };
   }
   function fbScene(m, lab, offT, defT, to, hud) {   // a play of the Fantasy Bowl: both sides in their managers' kits, the game's own score bug
-    if (m.fb && hud && mode === 'fba') hud.quick = !to && !/\bTD\b|field goal|interception|fumble|safety|punt|blocked/i.test(lab || '') && m.plays.every(function (q) { return Math.abs(q.pts) < 4; }) && !((/(\d+) yd/.exec(lab || '') || [])[1] >= 25) ? (m.plays.every(function (q) { return Math.abs(q.pts) < 2; }) ? 2.3 : 2) : 1.2;   // (the smallest gains quickest)   // (the big moments keep their slow motion, a touch quicker)   // every play: the routine gains run quicker and without the slow motion, so the whole game fits in about a quarter of an hour
+    if (m.fb && hud && (mode === 'fba' || mode === 'fbq')) hud.quick = !to && !/\bTD\b|field goal|interception|fumble|safety|punt|blocked/i.test(lab || '') && m.plays.every(function (q) { return Math.abs(q.pts) < 4; }) && !((/(\d+) yd/.exec(lab || '') || [])[1] >= 25) ? (m.plays.every(function (q) { return Math.abs(q.pts) < 2; }) ? 2.3 : 2) : mode === 'fbq' ? 1.35 : 1.2; if (hud && hud.quick && mode === 'fbq') hud.q45 = 1;   // (the smallest gains quickest; the 45-second cut moves its big moments along more)   // (the big moments keep their slow motion, a touch quicker)   // every play: the routine gains run quicker and without the slow motion, so the whole game fits in about a quarter of an hour
     if (m.fb && hud) {
       var ta = fbTeam('A'), tb = fbTeam('B'), o = m.fb.off === 'A' ? ta : tb, d = m.fb.off === 'A' ? tb : ta;
       hud.fk = { o: o.code, d: d.code }; hud.fkDef = ((m.fb.off === 'A' ? B : A).st || []).filter(isDef)[0] || ''; hud.fkn = { o: o.ab, d: d.ab }; hud.fkh = ta.code; hud.fkhn = ta.ab;   // the left-hand team is at home: his field
@@ -1056,7 +1061,8 @@
       }   // the drive's spot and down, not the real play's (a touchdown's spot is its own)
       if (m.fb.wh) hud.wh = { first: !!m.fb.whFirst, q: m.fb.q, half: m.fb.q === 2 };   // the two-minute drill: the Witching Hour
       var used = {}; [hud.ids && hud.ids.main, hud.ids && hud.ids.mate, hud.real && hud.real.qb, hud.real && hud.real.rc && hud.real.rc[0]].forEach(function (x) { if (x) used[x] = 1; });
-      var who2 = fbWho; if (m.fb.inj) hud.inj = m.fb.inj; if (m.fb.q !== m.fb.pq && !(!m.fb.pq && fbIntroQ === m.fb.q)) { var gq = fbIntroGames(m.fb.q); hud.fbq = { q: m.fb.q, name: fbWindow(m.fb.q), pq: m.fb.pq, games: m.fb.pq ? gq.games : null, men: gq.men }; }
+      var who2 = fbWho; if (m.fb.inj) hud.inj = m.fb.inj; if (m.fb.q !== m.fb.pq && !(!m.fb.pq && fbIntroQ === m.fb.q) && mode !== 'fbq') {   // (the 45-second cut skips the quarter breaks: the scorebug's quarter turns over)
+      var gq = fbIntroGames(m.fb.q); hud.fbq = { q: m.fb.q, name: fbWindow(m.fb.q), pq: m.fb.pq, games: m.fb.pq ? gq.games : null, men: gq.men }; }
       else if (m.fb.poff && (m.fb.poff !== m.fb.off || m.fb.pk === 'score')) hud.fbPoss = { n: String(o.ab || '').toUpperCase().slice(0, 10), c: o.col, k: m.fb.pk === 'score' ? (m.fb.poff === m.fb.off ? 'BALL BACK' : 'KICKOFF') : m.fb.pk === 'to' ? 'TURNOVER' : '' };   // the ball changed hands: after a score it is the kickoff (or, when the scorers get it straight back, the ball back)   // the ball changed hands   // the first play of a quarter says so
       if (hud.fbPoss && hud.real && hud.real.dn > 1 && !/^D:/.test(hud.real.k || '')) hud.real = Object.assign({}, hud.real, { dn: 1, tg: Math.min(10, hud.real.ydl || 10) });   // a new possession starts on first down
       if (m.fbChg && !hud.fbq) {   // the ball changes hands: the card says how (all of it from the real snaps)
@@ -1134,10 +1140,10 @@
     });
     seq = merged.map(function (m) { m.group = m.n > 1; m.uid = 'm' + m.sec + ':' + m.who; return { m: m, dur: m.clips.length ? CLIPMAX : cardDur(m) }; });
     if (mode === 'quick' || mode === 'q3' || isFB()) {   // the 45-second cut (35 to 55) or the 3-minute cut (2:45 to 3:20): the plays that mattered most, in game order, until it runs that long
-      var goal = mode === 'fba' ? [1e6, 1e6] : mode === 'fb' ? [330, 420] : mode === 'fb3' ? [170, 210] : mode === 'q3' ? [170, 200] : [40, 55];   // the Fantasy Bowl: 45 seconds, 3 minutes, the full game (about five) or every play
+      var goal = mode === 'fba' ? [1e6, 1e6] : mode === 'fb' ? [330, 420] : mode === 'fb3' ? [170, 210] : mode === 'q3' ? [170, 200] : [42, 58];   // the Fantasy Bowl: 45 seconds, 3 minutes, the full game (about five) or every play
       var goal0 = goal.slice(); if (isFB() && mode !== 'fba') goal = goal.map(function (v) { return Math.round(v * (FBFIT[mode] || 0.8)); });   // (room for what is added in between: stalled drives, quarter breaks, the catch-up reels, punts and kickoffs)
       var spd = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5, worth = function (m) { return m.plays.reduce(function (a, p) { return Math.max(a, Math.abs(p.pts) + (/\bTD\b|touchdown/i.test(p.label) ? 6 : 0) + (/interception|fumble|safety|blocked/i.test(p.label) ? 8 : 0)); }, 0); };
-      var secsOf = function (x) { return rrSecs(x, spd); };
+      var secsOf = function (x) { return rrSecs(x, spd) * (mode === 'fbq' ? 0.72 : 1); };   // (the 45-second cut runs its plays quick once they are arranged: counted that way when picking)
       var tot = 0, keepQ = [];
       if (isFB() && mode !== 'fba') {   // the Fantasy Bowl: the plays have to add up to the game it really was. The side that lost gets the share of the screen its points earned
         // (a blowout is one side scoring while the other stalls; a close one goes back and forth), the swings in win chance count, and the loser's own setbacks
@@ -1169,6 +1175,7 @@
       seq = seq.filter(function (x) { return keepQ.indexOf(x) >= 0; }); quickSecs = Math.round(tot);
       if (isFB()) { fbLeadIns(); fbArrange(); quickSecs = Math.round(seq.reduce(function (t, s) { return t + rrSecs(s, spd); }, 0));   // (the label counts the cards too)
         if (mode !== 'fba' && quickSecs > goal0[1] && FBTRY < 5 && keepQ.length > 1) { FBFIT[mode] = (FBFIT[mode] || 0.8) * Math.max(0.6, (goal0[0] + goal0[1]) / 2 / quickSecs); FBTRY++; var rb = build(); FBTRY = 0; return rb; }   // too long once it is all in: pick less and arrange again
+        if (mode === 'fbq' && quickSecs < goal0[1] - 7 && FBTRY < 4 && (FBFIT[mode] || 0.8) < 2.2) { FBFIT[mode] = Math.min(2.2, (FBFIT[mode] || 0.8) * Math.min(1.5, (goal0[0] + goal0[1]) / 2 / Math.max(10, quickSecs))); FBTRY++; var rb2 = build(); FBTRY = 0; return rb2; }   // short once it is all in (its plays run quick): pick more
         FBTRY = 0; }
       mainN = seq.length; A.fin = fA; B.fin = fB; return;   // no league top 10 on this cut
     }
@@ -1204,7 +1211,7 @@
   // opened from Rum Bowl Replay: the matchup is already picked, so the pixel title card replaces the cover and asks which plays
   function curMuFinal() { var m = matchups.filter(function (x) { return x.id === mid; })[0]; return !!(m && m.final); }
   function isFB(md) { return /^fb/.test(md || mode); }   // the Fantasy Bowl at any length (fbq 45 sec, fb3 3 min, fb the game, fba every play)
-  function rrSecs(x, spd) { var sc = null; try { sc = retroOf(x.m, true, true); } catch (e) { sc = null; } return sc ? (sc.dur || sc.end) / (spd || 1.5) + (sc.noStop ? 0.35 : END_HOLD + 0.9) : 0; }   // how long one play runs as a pixel replay
+  function rrSecs(x, spd) { var sc = null; try { sc = retroOf(x.m, true, true); } catch (e) { sc = null; } return sc ? (sc.dur || sc.end) / (spd || 1.5) + (sc.noStop ? 0.35 : sc.hud && sc.hud.q45 && !sc.hud.fbEnd ? 0.7 : END_HOLD + 0.9) : 0; }   // how long one play runs as a pixel replay
   function rrTitle() {
     if (GMP && !GMR) { titled = true; GMP.then(function () { GMR = 1; titled = false; rrTitle(); }); return; }   // (the week's real games in first)
     titled = true; var keep = mode, est = {}, cs = getComputedStyle(document.documentElement);
@@ -1531,7 +1538,7 @@
     var sq = seq[i], fb = sq && !sq.reel && !sq.top && sq.W && sc.hud && fantasyBar(sq.m);   // the fantasy score inside the field, the same scoreboard Rumble Central's replays draw: shown when the page's own board is out of sight (a phone on its side, full screen)
     if (fb) { var pc1 = function (x) { return Math.max(1, Math.min(99, Math.round(x))); }; sc.hud.mu = { a: fb.an, b: fb.bn, ca: fb.ac, cb: fb.bc, sa: fb.a0, sb: fb.b0, sa2: fb.a1, sb2: fb.b1, pa: pc1(sq.W.pre), pb: 100 - pc1(sq.W.pre), pa2: pc1(sq.W.post), pb2: 100 - pc1(sq.W.post), off: !boardHidden() }; curMu = sc.hud.mu; }
     sc.endCard = true; sc.dur = (sc.dur || sc.end) + (sc.noStop ? 0 : END_HOLD);   // the play's card is drawn in the game: hold the last frame long enough to read it
-    whoopOn(i, sc); sfxAt(i, sc); retroIdx = i; retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; }, false, { hold: sc.noStop ? 0.25 : END_HOLD + 0.5, onDone: function () { if (idx === i && !paused) go(i + 1); } });   // the replay says when it is done: right at any speed, after a pause, a rewind or a replay
+    whoopOn(i, sc); sfxAt(i, sc); retroIdx = i; retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; }, false, { hold: sc.noStop ? 0.25 : sc.hud && sc.hud.q45 && !sc.hud.fbEnd ? 0.35 : END_HOLD + 0.5, onDone: function () { if (idx === i && !paused) go(i + 1); } });   // the replay says when it is done: right at any speed, after a pause, a rewind or a replay
     if (seq[i] && seq[i].tick) seq[i].tick((sc.scoreT || sc.end * .6) / (sc.tempo || 1) + 0.3);
     var sd = seq[i]; if (sd) sd.dur = Math.max(RETRO, (sc.dur || sc.end) / (DTFRetro.speed ? DTFRetro.speed() : 1) + 0.5);   // an estimate, for the reel's running time; the replay itself moves the reel on
   }
