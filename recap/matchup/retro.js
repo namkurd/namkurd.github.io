@@ -2568,6 +2568,42 @@
   var POSE0 = '', OFFC = null, OFFS = null, OFFF = null, OFFG = null, DUSTQ = null, MASKQ = null, LEANS = { lunge: ['run', .6], hit: ['stagger', -.55], trip: ['stagger', .55], fade: ['throw', -.42], brace: ['stagger', -.3] };
   // every player is drawn to a small buffer, given a clean one-pixel ink outline (the thing that makes pixel art read as a character), then
   // stamped onto the field, scaled by his real build when it is not the default
+  // the referee: in the backfield behind the play, trailing the ball at a distance, and at the whistle he comes in toward the spot and gives the signal
+  // (touchdown: both arms straight up; first down: an arm pointed the way the offense is going; incomplete: arms crossing and uncrossing low)
+  function refAt(S, t) {
+    if (S.posts || S.los == null || S.snap == null || (S.hud && S.hud.live0) || S.koA && t < 0) return null;
+    var side = S._refS || (S._refS = (hash(S.name || 'r') % 2 ? 1 : -1)), sp = function (tt) { var b = ballAt(S, Math.max(S.snap, tt)); if (!b) return null; var bx = tt < S.snap + 0.4 ? S.los : b.x;
+      return { x: Math.min(bx - 7.5, Math.max(S.los - 13, bx - 11)), y: clamp((tt < S.snap + 0.4 ? 26.65 : b.y) + side * 6.5, 3, 50.3) }; };
+    var wt = S.tdT != null ? S.tdT : S.down ? S.down.t : S.tkT != null ? S.tkT : null, lag = 0.55, a = refAtRaw(S, t, sp, wt, lag, side); if (!a) return null;
+    var p0 = refAtRaw(S, t - 0.1, sp, wt, lag, side), mv = p0 && Math.hypot(a.x - p0.x, a.y - p0.y) > 0.12, sig = null;
+    if (wt != null && t > wt + 0.9) { var fdT = (S.texts || []).some(function (x) { return x.s === 'FIRST DOWN!'; }); sig = S.tdT != null ? 'td' : /^INCOMPLETE/.test(S.name || '') ? 'inc' : fdT ? 'first' : null; }
+    return { x: a.x, y: a.y, mv: mv, dir: mv && p0 ? (a.x >= p0.x ? 1 : -1) : 1, sig: sig };
+  }
+  function refAtRaw(S, t, sp, wt, lag, side) {
+    var a = sp(t - lag); if (!a) return null; if (t < S.snap) return { x: S.los - 12, y: 26.65 + side * 5 };
+    if (wt != null && t > wt + lag) { var w0 = sp(wt), b2 = ballAt(S, wt) || w0, k = clamp((t - wt - lag) / 0.9, 0, 1); return { x: w0.x + (b2.x - 5.5 - w0.x) * k * 0.75, y: w0.y + (b2.y + side * 5 - w0.y) * k * 0.75 }; }
+    return a;
+  }
+  function drawRef(g, x, y, dir, R, t) {   // a small striped official: black cap, white knickers, black socks, the shirt in black and white stripes
+    var X0 = Math.round(x), Y0 = Math.round(y), D = dir >= 0 ? 1 : -1, run = R.mv, ph = Math.floor(t * 9) % 2, sig = R.sig;
+    var SK = '#b8835a', BLK = '#15151c', WH = '#f2f2ee', INK = '#0d1018';
+    var shapes = [];   // [colour, dx, dy, w, h] in his own pixels, facing right
+    var lg0 = run ? (ph ? -2 : 2) : -1, lg1 = run ? (ph ? 2 : -2) : 1;
+    shapes.push([BLK, lg0 - 1, -1, 3, 1], [BLK, lg1, -1, 3, 1]);   // shoes
+    shapes.push([BLK, lg0, -8, 2, 7], [BLK, lg1, -8, 2, 7]);   // socks
+    shapes.push([WH, -2, -12, 5, 4]);   // knickers
+    for (var c = 0; c < 6; c++) shapes.push([c % 2 ? BLK : WH, -3 + c, -21, 1, 9]);   // the striped shirt
+    var arm = function (ax, ay, ex, ey) { var n = Math.max(Math.abs(ex - ax), Math.abs(ey - ay)); for (var i = 0; i <= n; i++) { var u = n ? i / n : 0; shapes.push([i % 2 ? BLK : WH, Math.round(ax + (ex - ax) * u), Math.round(ay + (ey - ay) * u), 1, 1]); } shapes.push([SK, ex, ey, 1, 1]); };
+    if (sig === 'td') { arm(-3, -21, -3, -29); arm(2, -21, 2, -29); }
+    else if (sig === 'first') { arm(-3, -20, -4, -13); arm(2, -20, 8, -20); }
+    else if (sig === 'inc') { var sw = Math.floor(t * 4) % 2; arm(-3, -20, sw ? 3 : -7, -15); arm(2, -20, sw ? -4 : 7, -15); }
+    else { var s2 = run ? (ph ? 2 : -2) : 0; arm(-3, -20, -4 - s2, -13); arm(2, -20, 3 + s2, -13); }
+    shapes.push([SK, -2, -26, 4, 5], [SK, 1, -25, 2, 1]);   // the head, the nose toward where he faces
+    shapes.push([BLK, -3, -28, 6, 2], [BLK, 2, -27, 3, 1]);   // the cap and its brim
+    var F2 = function (c, dx, dy, w, h, o) { g.fillStyle = c; g.fillRect(X0 + (D > 0 ? dx : -dx - w) - o, Y0 + dy - o, w + 2 * o, h + 2 * o); };
+    shapes.forEach(function (q) { F2(INK, q[1], q[2], q[3], q[4], 1); });   // a one-pixel outline round the whole figure
+    shapes.forEach(function (q) { F2(q[0], q[1], q[2], q[3], q[4], 0); });
+  }
   function shadowAt(g, x, y) {   // the shadow, under every sprite (laid first, in its own pass, so no man's shadow ever falls across another man's legs)
     g.fillStyle = '#00000030'; g.fillRect(Math.round(x) - 5, Math.round(y) - 1, 11, 3); g.fillStyle = '#0000003c'; g.fillRect(Math.round(x) - 4, Math.round(y), 9, 2); g.fillStyle = '#00000022'; g.fillRect(Math.round(x) - 3, Math.round(y) + 2, 7, 1);
   }
@@ -2730,7 +2766,7 @@
     var cx = Math.round(x), bp = pose === 'back', run = pose === 'run' || bp, rdy = pose === 'ready' || bp;
     var th = GAIT ? GAIT.d * (bp ? 3.6 : 2.5) * (GAIT.sf || 1) : t * (bp ? 15 : 21), gv = GAIT ? clamp(GAIT.v / 8, 0, 1.15) : 1, amp = bp ? .5 : .55 + .45 * Math.min(1, gv);
     var s1 = run ? Math.sin(th) : 0, bob = run ? Math.round(Math.abs(Math.cos(th)) * (bp ? .5 : 1)) : 0, br = pose === 'stand' && Math.floor(t * 2) % 2 ? 1 : 0;
-    var bw = Math.round(BK * 1.5), hy = y - 13 + (rdy ? 2 : 0) - bob, sy = hy - 11 + (rdy ? 1 : 0) + br;   // hy: the hips; sy: the top of the shoulders
+    var bw = Math.round(BK * 1.5), hy = y - 14 + (rdy ? 2 : 0) - bob, sy = hy - 12 + (rdy ? 1 : 0) + br;   // hy: the hips; sy: the top of the shoulders (a row longer in the leg and the torso than the side view's rows: seen square on, a man's width makes him read shorter, so he is given the height back)
     var PANT = k.pants, PL = shade(PANT, 1.16), PD = shade(PANT, .76), STR = k.stripe || shade(PANT, .6), SHI = k.shirt, SL = shade(SHI, 1.2), SD = shade(SHI, .74), SDD = shade(SHI, .6);
     // ---- legs: each from its own hip; the one driving comes toward the camera (front: the knee rises, the pad catches the light) or kicks up behind him (back: the sole shows)
     var leg = function (side, u) {   // side -1 = screen left; u 0..1 how far this leg is off the ground
@@ -2750,7 +2786,7 @@
     var uL = run ? Math.max(0, s1) * amp : 0, uR = run ? Math.max(0, -s1) * amp : 0;
     // ---- arms: the shoulder under the cap of the pads, the sleeve, the forearm and the hand; side -1 screen left. sw: the swing (+ toward the camera)
     var sdOf = function (side) { return (fr ? side < 0 : side > 0) ? 'right' : 'left'; }, gear = function (n, side) { var v = lk[n + (sdOf(side) === 'left' ? 'L' : 'R')]; return v === undefined ? lk[n] : v; };
-    var pw = 8 + bw, AW = BK > .6 ? 3 : 2;
+    var pw = 7 + bw, AW = BK > .6 ? 3 : 2;   // (the pads a column narrower each side than they once were: square on he was reading as squat)
     var armPts = function (side, sw) {   // shoulder, elbow, hand
       var shx = cx + side * (pw - 1), shy = sy + 2, elx = shx + side * (rdy ? 1 : 0), ely = sy + 6, hx, hy2;
       if (rdy) { elx = shx + side; ely = sy + 6; hx = cx + side * 3; hy2 = sy + 9; }   // ready: elbows out, hands in front of his thighs, ready to punch or shed
@@ -4381,8 +4417,10 @@
     if (RP.pv && S.pv && !S.posts) primeVision(g, S, t, X, Y);   // the passer's pocket and his eyes, laid on the grass under everyone
     var relB = (function () { var h = S.ball.hold.filter(function (z) { return z[2] && z[2].pos === 'qb' && z[2].o; })[0]; return h ? h[1] : S.end; })();
     list.forEach(function (q) { var r0 = poseAt(S, q.a, t); if (!(r0 && /^(down|dive|pile|pile2|rise|rise2|risef|riseb|riseh|fall|fallf|laid|laidf|laidh)$/.test(r0.p))) shadowAt(g, X(q.x), Y(q.y)); });   // every standing man's shadow first
+    var REF = refAt(S, t), listD = list; if (REF) { var rq = { ref: REF, x: REF.x, y: REF.y, sy: Y(REF.y), i: -1 }; shadowAt(g, X(REF.x), Y(REF.y)); listD = list.slice(); var ri = 0; while (ri < listD.length && listD[ri].sy <= rq.sy) ri++; listD.splice(ri, 0, rq); }
     NOSH = true;
-    list.forEach(function (q) {
+    listD.forEach(function (q) {
+      if (q.ref) { drawRef(g, X(q.x), Y(q.y), FX ? -q.ref.dir : q.ref.dir, q.ref, t); return; }
       var vx = q.mv ? where(S, q.a, t + 0.06).x - where(S, q.a, t - 0.06).x : 0, turned = !q.a.o && vx > 0.6, pose = t < (S.snap || 0) + 0.25 && !S.posts && !q.mv ? (/^(ol|dl|te)$/.test(q.a.pos || '') ? (t < S.snap * .72 ? 'ready' : q.a.pos === 'dl' ? (edgeOf(S, q.a) ? 'edgeset' : 'four') : 'crouch') : q.a.pos === 'qb' && q.a.o ? 'stand' : q.a.o && q.a.pos === 'wr' && t >= S.snap * .72 ? 'wrset' : 'ready') : q.mv ? (turned ? 'run' : vx * (q.a.o ? 1 : -1) < -0.25 ? 'back' : 'run') : 'stand';
       var lift = 0, ph = 0;
       var pd = 0, toeF = false, pfc = null; S.poses.forEach(function (e) { if (e.a === q.a && t >= e.t0 && t < e.t1) { if (/^rise/.test(e.p)) riseFix(S, e); toeF = !!e.toe; pfc = e.fc || null; pose = e._rp || e.p; pd = e._rd != null ? e._rd : e.d; ph = (t - e.t0) / Math.max(.01, e.t1 - e.t0); if (pose === 'leap') lift = Math.round(Math.sin(Math.PI * (t - e.t0) / (e.t1 - e.t0)) * 6 * (e.hi || 1)); if (pose === 'down') ph = Math.max(.001, (t - e.t0) / 0.3); } });
@@ -4950,7 +4988,7 @@
     '3rd_down.mp3': [1.2, 'snap', 3.89], 'fumble.mp3': [0.35, 'fum', 0.89], 'fumble_2.mp3': [0.1, 'fum', 2.27], 'fumble_loose_ball.mp3': [0.05, 'fum', 1.13], 'intercepted.mp3': [0.4, 'int', 1.2], 'interception.mp3': [0.05, 'int', 4.22], 'interception2.mp3': [0.05, 'int', 0.91],
     'idea_interception.mp3': [0.5, 'int', 4.15], 'sack.mp3': [0.45, 'sack', 6.06], 'lose_a_guy_sack.mp3': [0.45, 'sack', 6.06], 'defense.mp3': [0.2, 'stop', 2.57], 'field_goal_good.mp3': [0.85, 'fg', 6.41], 'field_goal_miss.mp3': [0.05, 'fg', 1.12], 'nogood_kick.mp3': [0.3, 'fg', 3.68],
     'raiders.mp3': [0.15, 'after', 1.44], 'buffalo_bills.mp3': [0.1, 'after', 4.7], 'great_guy.mp3': [0.5, 'after', 4.13] };
-  window.DTFRetro = { _head: function (v) { HEADT = v || null; }, _men: function () { return drawMen.apply(null, arguments); }, _where: function (S, a, t) { return where(S, a, t); }, _round: function (on) { NOROUND = !on; }, _ballAt: function (S, t) { return ballAt(S, t); }, _dbg: function (S, t) { var a = holdAt(S.ball, t); return { a: a && a.pos, w: a && where(S, a, t), cp: a && carryPt(S, a, t), pose: a && poseAt(S, a, t), hw: handAt(S, t) }; }, _pose: function (g, x, y, k, dir, pose, ph, lift, t, ball) { player(g, x, y, k, dir, pose, t || 1, false, lift || 0, ph, !!ball); }, fbTeam: function (code, e) { if (!e || !e.colors) return; TEAMC[code] = [e.colors[0], e.colors[1] || '#ffffff']; HELM[code] = e.colors[0]; TINI[code] = e.ini || ''; if (e.decal) FBTS[code] = e; else delete FBTS[code]; if (e.logo && !(LOGOS[code] && LOGOS[code].src === e.logo)) { var L = LOGOS[code] = { ok: false, cbs: [], img: new Image(), big: {}, src: e.logo }; L.img.onload = function () { L.ok = true; L.cbs.forEach(function (f) { try { f(); } catch (x) { /* gone */ } }); L.cbs = []; }; L.img.src = e.logo; } Object.keys(HELMC).forEach(function (k) { if (k.indexOf(code) === 0) delete HELMC[k]; }); }, _pfb: function (g, x, y, k, dir, pose, t, face, ball, ph) { FACE = face || null; GAIT = null; player(g, x, y, k, dir, pose, t, false, 0, ph || 0, !!ball); FACE = null; }, _boothReset: function () { BOOTH.n = 0; BOOTH.last = null; BOOTH.used = {}; BOOTH.said = {}; BOOTH.lead = null; }, onVo: function (f) { VO.duck.push(f); }, voStop: voStop, _voKey: voKey, _vo: VO, pxLab: pxLab, PXBTN: PXBTN, _call: function (S) { return callOf(S); }, _routes: function () { return { CONC: CONC, PLAYRT: PLAYRT, RTAL: RTAL }; }, _helm: helmetCanvas, _bs: buildScale, _v2: function (b) { V2 = !!b; }, _gait: function (o) { GAIT = o; }, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; var k0 = { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; return arguments[4] && ALTS[tm + ':' + arguments[4]] ? dressAlt(k0, true, ALTS[tm + ':' + arguments[4]], null, pc) : k0; }, _alts: function () { return ALTS; }, _altwk: ALTWK, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, text: text, colors: colors, setData: function (d) { DATA = d; voLoad(); }, ready: READY, rat: function (sid) { return RATS && RATS[sid] || null; }, rats: function () { return RATS || {}; }, scene: scene, play: play,
+  window.DTFRetro = { _head: function (v) { HEADT = v || null; }, _face: function (v) { FACE = v || null; }, _men: function () { return drawMen.apply(null, arguments); }, _where: function (S, a, t) { return where(S, a, t); }, _round: function (on) { NOROUND = !on; }, _ballAt: function (S, t) { return ballAt(S, t); }, _dbg: function (S, t) { var a = holdAt(S.ball, t); return { a: a && a.pos, w: a && where(S, a, t), cp: a && carryPt(S, a, t), pose: a && poseAt(S, a, t), hw: handAt(S, t) }; }, _pose: function (g, x, y, k, dir, pose, ph, lift, t, ball) { player(g, x, y, k, dir, pose, t || 1, false, lift || 0, ph, !!ball); }, fbTeam: function (code, e) { if (!e || !e.colors) return; TEAMC[code] = [e.colors[0], e.colors[1] || '#ffffff']; HELM[code] = e.colors[0]; TINI[code] = e.ini || ''; if (e.decal) FBTS[code] = e; else delete FBTS[code]; if (e.logo && !(LOGOS[code] && LOGOS[code].src === e.logo)) { var L = LOGOS[code] = { ok: false, cbs: [], img: new Image(), big: {}, src: e.logo }; L.img.onload = function () { L.ok = true; L.cbs.forEach(function (f) { try { f(); } catch (x) { /* gone */ } }); L.cbs = []; }; L.img.src = e.logo; } Object.keys(HELMC).forEach(function (k) { if (k.indexOf(code) === 0) delete HELMC[k]; }); }, _pfb: function (g, x, y, k, dir, pose, t, face, ball, ph) { FACE = face || null; GAIT = null; player(g, x, y, k, dir, pose, t, false, 0, ph || 0, !!ball); FACE = null; }, _boothReset: function () { BOOTH.n = 0; BOOTH.last = null; BOOTH.used = {}; BOOTH.said = {}; BOOTH.lead = null; }, onVo: function (f) { VO.duck.push(f); }, voStop: voStop, _voKey: voKey, _vo: VO, pxLab: pxLab, PXBTN: PXBTN, _call: function (S) { return callOf(S); }, _routes: function () { return { CONC: CONC, PLAYRT: PLAYRT, RTAL: RTAL }; }, _helm: helmetCanvas, _bs: buildScale, _v2: function (b) { V2 = !!b; }, _gait: function (o) { GAIT = o; }, _kit: function (tm, home, sk, no) { var pc = colors(tm), hm = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : home ? '#e6e6e6' : pc[0]; var k0 = { sock: pc[0], tm: tm, shirt: home ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: home ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[sk], no: no, logo: LOGOS[tm], look: lookOf({ name: tm + no }, tm, 'wr', no, sk, pc) }; return arguments[4] && ALTS[tm + ':' + arguments[4]] ? dressAlt(k0, true, ALTS[tm + ':' + arguments[4]], null, pc) : k0; }, _alts: function () { return ALTS; }, _altwk: ALTWK, _helmet: helmetIcon, _helmetS: function (t) { return helmetCanvas(t, false); }, _player: player, sprite: sprite, text: text, colors: colors, setData: function (d) { DATA = d; voLoad(); }, ready: READY, rat: function (sid) { return RATS && RATS[sid] || null; }, rats: function () { return RATS || {}; }, scene: scene, play: play,
     // the sound bites land on the same moments on every page (the reel, the game viewer, the weekly recap): the third-down call on the snap, "all the way"
     // and the big-gain calls once he is running after the catch (and the touchdown call as he gets there), everything else as the play is decided.
     // fire(file) is the page's own player (it checks that the play is still on and the sound is up); tdFile is the touchdown call for a long score
