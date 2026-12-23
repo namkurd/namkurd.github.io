@@ -5033,12 +5033,11 @@
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(3, FY + 1, W - 6, 2);   // its shadow
       // the two steel legs: a post with a foot bar, set in from each end
       [5, W - 9].forEach(function (lx) { g.fillStyle = '#8d96a3'; g.fillRect(lx + 1, top + 3, 3, FY - top - 3); g.fillStyle = '#c9d0da'; g.fillRect(lx + 1, top + 3, 1, FY - top - 3); g.fillStyle = '#5d6672'; g.fillRect(lx + 3, top + 3, 1, FY - top - 3); g.fillStyle = '#aab2be'; g.fillRect(lx - 1, FY - 1, 7, 2); g.fillStyle = '#5d6672'; g.fillRect(lx - 1, FY + 1, 7, 1); });
-      // the plank's top surface first, then him sitting on it (his seat covers the near part of it), then the plank's thick front edge over his hips
-      g.fillStyle = '#e4e9f0'; g.fillRect(1, top - 2, W - 2, 1); g.fillStyle = '#c3cad5'; g.fillRect(1, top - 1, W - 2, 3);
-      var dy = top - (FY - 9) + 3; g.drawImage(oc, 0, 0, W, FY - 9, 0, dy, W, FY - 9);   // head, shoulders and back, lowered so his hips are on the plank
-      g.fillStyle = k.pants; g.fillRect(XS - 6, top - 1, 12, 3); g.fillStyle = shade(k.pants, .75); g.fillRect(XS - 6, top + 1, 12, 1);   // his seat spreading on the plank
-      [-5, 3].forEach(function (lx) { g.fillStyle = k.sock; g.fillRect(XS + lx, top + 3, 3, FY - top - 5); g.fillStyle = shade(k.sock, .7); g.fillRect(XS + lx + 2, top + 3, 1, FY - top - 5); g.fillStyle = 'rgba(205,215,230,.6)'; g.fillRect(XS + lx - 2, FY - 3, 7, 4); g.fillStyle = (k.look && k.look.shoe) || '#111111'; g.fillRect(XS + lx - 1, FY - 2, 5, 2); });   // his lower legs hanging below, a shoe (with a faint rim) at the end of each
-      g.fillStyle = '#c3cad5'; g.fillRect(1, top + 2, W - 2, 1); g.fillStyle = '#8d96a3'; g.fillRect(1, top + 3, W - 2, 1); g.fillStyle = '#5d6672'; g.fillRect(1, top + 4, W - 2, 1);   // the front edge of the plank
+      // the plank's top surface first (a thin light band), then him sitting on it, then the plank's thin front edge over the bottom of his seat
+      g.fillStyle = '#dfe5ee'; g.fillRect(1, top - 1, W - 2, 1); g.fillStyle = '#c3cad5'; g.fillRect(1, top, W - 2, 1);
+      var dy = top - (FY - 9) + 2; g.drawImage(oc, 0, 0, W, FY - 9, 0, dy, W, FY - 9);   // head, shoulders and back, lowered so his hips are on the plank
+      [-4, 1].forEach(function (lx) { g.fillStyle = k.sock; g.fillRect(XS + lx, top + 3, 3, FY - top - 5); g.fillStyle = shade(k.sock, .7); g.fillRect(XS + lx + 2, top + 3, 1, FY - top - 5); g.fillStyle = 'rgba(205,215,230,.6)'; g.fillRect(XS + lx - 1, FY - 3, 5, 4); g.fillStyle = (k.look && k.look.shoe) || '#111111'; g.fillRect(XS + lx, FY - 2, 3, 2); });   // his lower legs hanging below, a narrow shoe (with a faint rim) at the end of each
+      g.fillStyle = '#c3cad5'; g.fillRect(1, top + 1, W - 2, 1); g.fillStyle = '#8d96a3'; g.fillRect(1, top + 2, W - 2, 1); g.fillStyle = '#5d6672'; g.fillRect(1, top + 3, W - 2, 1);   // the front edge of the plank
     }
     // the medical tent for the injured: a small blue tent with a red cross over a cot, him flat on his back on it
     function tent() {
