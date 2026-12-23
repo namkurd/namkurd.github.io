@@ -5024,7 +5024,7 @@
       var oc = SEAT || (SEAT = document.createElement('canvas')); oc.width = W; oc.height = H; var og = oc.getContext('2d'); og.imageSmoothingEnabled = false;
       var g0 = g; g = og; put('stand', XS, 0, false, 0, 'b', false, 0, true); g = g0;
       g.clearRect(0, 0, W, H);
-      var top = FY - 7, c1 = pc[0], c2 = pc[1];
+      var top = FY - 7, c1 = o.seat ? o.seat[0] : pc[0], c2 = o.seat ? o.seat[1] : pc[1];   // the seat is the colour of the manager who benched him, when given
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(2, FY + 2, W - 4, 1);
       g.fillStyle = '#2f6b34'; g.fillRect(2, FY + 1, W - 4, 2);
       g.fillStyle = '#2a2a30'; [5, 22, 38].forEach(function (lx) { g.fillRect(lx, top + 5, 1, FY + 2 - top - 5); });
