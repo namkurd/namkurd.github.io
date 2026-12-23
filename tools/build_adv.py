@@ -194,6 +194,15 @@ def main():
         if s['p']:
             json.dump(s, open(os.path.join(HUB, 'data', 'adv', '%d.json' % y), 'w'), separators=(',', ':'))
             json.dump(w, open(os.path.join(HUB, 'data', 'advw', '%d.json' % y), 'w'), separators=(',', ':'))
+            pressure(y, w)
+
+
+def pressure(y, w):   # data/pressure.json: each defense's pressures, dropbacks faced, sacks and QB hits by week (PFR and play-by-play), small enough for every replay to load
+    f = os.path.join(HUB, 'data', 'pressure.json')
+    try: out = json.load(open(f))
+    except Exception: out = {}
+    out[str(y)] = {t: {wk: [int(v.get('ppr', 0)), int(v.get('dp', 0)), int(v.get('dsk', 0)), int(v.get('dqh', 0))] for wk, v in wks.items() if v.get('dp')} for t, wks in w['p'].items() if not t.isdigit() and isinstance(wks, dict)}
+    json.dump(out, open(f, 'w'), separators=(',', ':'), sort_keys=True)
 
 
 if __name__ == '__main__': main()

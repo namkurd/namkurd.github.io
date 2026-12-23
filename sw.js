@@ -2,7 +2,7 @@
 // stale-while-revalidate (answer from the cache at once, refresh it in the background, so the next open has the new copy);
 // the other data files stay network-first so live numbers are never stale. Sleeper's own API is cross-origin and never touched here.
 // Bump V on every change to the shell.
-const V = 1535, SHELL = 'dtf-shell-v' + V, PAGES = 'dtf-pages-v' + V, DATA = 'dtf-data-v' + V;
+const V = 1536, SHELL = 'dtf-shell-v' + V, PAGES = 'dtf-pages-v' + V, DATA = 'dtf-data-v' + V;
 const PRECACHE = ['/', '/offline.html', '/404.html', '/tools.json', '/manifest.webmanifest', '/shell/nav.js', '/shell/core.js',
   '/shell/tokens.css', '/shell/skeleton.css', '/shell/icons/tools/rumbles.svg', '/shell/icons/tools/recordbook.svg', '/shell/icons/tools/h2h.svg', '/shell/icons/tools/lifetime.svg', '/shell/icons/tools/trades.svg', '/shell/icons/tools/fab.svg', '/shell/icons/tools/auction.svg', '/shell/icons/tools/rulebook.svg', '/shell/icons/icon-192.png', '/shell/icons/icon-512.png', '/shell/icons/favicon.svg'];
 const MAX_BYTES = 4 * 1024 * 1024;   // FAB's data.json is ~1.7MB; a data file bigger than this is not kept offline

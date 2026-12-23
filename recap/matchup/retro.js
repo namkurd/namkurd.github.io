@@ -407,10 +407,11 @@
   // the Madden NFL 26 team playbooks (data/playbooks.json): each offence's own formations and plays, picked to fit what the charting knows of the real play
   // the ratings every replay uses, whichever page it is on: the players' cards (data/ratings.json), each defense's men and each team's units. Loaded here once;
   // READY settles when they are in (or after a few seconds without them), so a page can wait for it before it builds plays and every play is built the same way
-  var RATS = null, READY = typeof fetch === 'function' ? Promise.race([Promise.all([
+  var RATS = null, PRESS = null, READY = typeof fetch === 'function' ? Promise.race([Promise.all([
       fetch('/data/ratings.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { RATS = j || {}; }).catch(function () { RATS = {}; }),
       fetch('/data/def_players.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) DEFP = j; }).catch(function () {}),
-      fetch('/data/team_ratings.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) TRAT = j; }).catch(function () {})]),
+      fetch('/data/team_ratings.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) TRAT = j; }).catch(function () {}),
+      fetch('/data/pressure.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) PRESS = j; }).catch(function () {})]),
     new Promise(function (res) { setTimeout(res, 5000); })]) : Promise.resolve();
   var MB = null; if (typeof fetch === 'function') fetch('/data/playbooks.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.teams && j.plays) MB = j; }).catch(function () {});
   var PAGESALT = Math.floor(Math.random() * 1e9);   // every reload re-rolls the formations, packages and concepts
@@ -533,6 +534,15 @@
     var S = { kind: K && K.k, actors: [], ball: [], texts: [], poses: [], fx: [], name: 'PLAY', off: colors(offT), def: colors(defT), end: 3.2, hud: hud || null, td: !!K.td || K.k === 'fg', offT: offT, defT: defT, dec: DEC };
     S.rebuild = function () { return scene(lab, offT, defT, ourIsDef, hud, Math.floor(Math.random() * 1e9)); };
     var RL = hud && hud.real || null; S.real = RL;
+    if (RL && RL.pr == null && !RL.hit && K && (K.k === 'pass' || K.k === 'int') && !K.two) (function () {   // the play-level pressure charting is empty this season, so each pass gets the chance its defense really brought pressure that week (PFR pressures per dropback), weighted toward the plays that went wrong
+      var d = new Date(), yr = String(hud.yr || (d.getMonth() < 6 ? d.getFullYear() - 1 : d.getFullYear())), dt = RL.o && RL.ho && RL.aw ? (RL.o === RL.ho ? RL.aw : RL.ho) : defT, T = PRESS && PRESS[yr] && PRESS[yr][dt], wk = T && hud.wk && T[String(hud.wk)];
+      var rate = wk && wk[1] >= 12 ? wk[0] / wk[1] : T ? (function () { var a = 0, b = 0; Object.keys(T).forEach(function (k) { a += T[k][0]; b += T[k][1]; }); return b ? a / b : .225; })() : .225;
+      var f = K.inc ? 1.7 : K.k === 'int' ? 1.6 : 0.75, ay = RL.ay != null ? RL.ay : 8, yd = RL.y != null ? RL.y : K.y || 0;
+      if (RL.iw) f *= K.k === 'int' ? 1.2 : 1.6; if (RL.ta) f *= 2.6; if (RL.oop) f *= 1.6; if (RL.scr) f *= 1.8; if (RL.ctb) f *= 1.35; if (RL.bl >= 2) f *= 1.3; else if (RL.bl === 1) f *= 1.12; if (RL.nr >= 5) f *= 1.15;
+      if (RL.screen || ay <= 0) f *= 0.3; else if (ay <= 3) f *= 0.65; if (RL.pa) f *= 1.1; if (!K.inc && K.k === 'pass') { if (yd <= 3) f *= 1.4; else if (yd >= 25) f *= 0.8; }
+      var p = clamp(rate * f, 0, .7), r = rng(hash(lab + '|pr|' + (RL.c || '') + (RL.q || '') + (RL.ydl || '')))();
+      S.prEst = p; if (r < p) { RL = Object.assign({}, RL, { pr: 1 }); S.real = RL; }
+    })();
     // what the record says happened, in words: the play-by-play description and any highlight clip's title ("one-handed grab", "pass tipped at line")
     var EV = ((RL && RL.desc) || '') + ' | ' + ((hud && hud.txt) || '') + (RL && RL.tip ? ' | tipped' : '') + (RL && RL.bat ? ' | batted at line' : '');
     var EVf = function (re) { return re.test(EV); }; S.vis = hud && hud.l ? String(hud.l).split('@')[0].trim() : null;
