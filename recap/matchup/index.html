@@ -618,6 +618,7 @@
     return (oT.st || []).filter(function (sid) { var g = gameOf(sid); return !on[sid] && !isDef(sid) && g.game && g.team === m.fb.nfl && fbInQ(g.game, m.fb.q) && /^(WR|TE|RB)$/.test((NM[sid] || [])[1] || ''); });
   }
   function fbMixed(m) { var sides = {}; m.plays.forEach(function (q) { if (!isDef(q.sid)) sides[q.side] = 1; }); return !!(m.fb.shared || sides.A && sides.B || fbMates(m).length); }   // both managers have men in this huddle
+  function fbOppStarter(sid) { var oT = fbViewer() === 'A' ? B : A; return !!(sid && oT && !isDef(sid) && (oT.st || []).some(function (x) { return String(x) === String(sid); })); }   // one of the other manager's starters this week: the only men drawn red
   function fbOwner(sid) { return sid && A && A.ids && A.ids[sid] ? 'A' : sid && B && B.ids && B.ids[sid] ? 'B' : null; }
   // the game clock: each quarter's plays run down from 15:00 in step with when they really happened in its window. In the 2nd and the 4th, the plays bunched
   // at the end of the window are the two-minute drill: THE WITCHING HOUR, when the scoring comes in a rush; they share the last two minutes
@@ -882,6 +883,13 @@
     return { line: L.slice(0, 4).join(' \u00b7 '), pts: c.pts, k: c.pc ? 'qb' : c.fg || c.xp ? 'k' : c.rec >= c.ru ? 'rec' : 'run' };
   }
   function fbKicks(out) {   // the long cuts: after a score the other manager gets it on a kickoff, run back to where the real kickoff after that real score was downed
+    var first = out.filter(function (x) { return x.m.fb && x.m.fb.drv && !x.m.fail && x.m.fb.dpos === 0; })[0];
+    if (first && first === out[0]) (function (m) {   // every cut opens with the kickoff, run back to where his real drive started; the field then shows how far it has come
+      var k = pbpFind(m.plays[0], m.game), P = k >= 0 && GAMES[m.game] && GAMES[m.game].plays, rs = null, kd = null;
+      if (P) { var o = P[k].o, z, st = k; for (z = k - 1; z >= 0 && z > k - 40; z--) { var x = P[z]; if (x.t === 'ko') { var km = /\d+-([A-Z][\w.'-]*) kicks/.exec(x.desc || ''); kd = { kk: km ? km[1].replace(/^[A-Z]\./, '') : '', y: x.y, ry: x.ry, rt: (x.rt || [])[1] ? String(x.rt[1]).replace(/^[A-Z]\./, '') : '', tb: /touchback/i.test(x.desc || '') }; break; } if (/^(xp|pen)$/.test(x.t || '')) continue; if (x.o !== o) break; if (x.ydl != null) st = z; } rs = P[st] && P[st].ydl; if (!kd) rs = null; }   // (the real kickoff only when the real drive began with one)
+      var ks = Math.max(rs != null ? rs : 65, m.fb.drv.ydl); m.fb.ko = 1; m.fb.koS = ks; m.fb.koD = kd && rs === ks ? kd : null; m.fb.drv0 = ks;
+      var ds0 = ks; out.slice(1).some(function (y) { if (!y.m.fb || y.m.fb.off !== m.fb.off || !y.m.fb.dpos || y.m.fbChg) return true; y.m.fb.drv0 = ds0; return false; });
+    })(first.m);
     if (mode !== 'fb' && mode !== 'fba') return; var prev = null, ds = null;
     out.forEach(function (x) {
       var m = x.m;
@@ -898,10 +906,10 @@
     });
   }
   function fbReels(out) {
-    if (mode !== 'fbq' && mode !== 'fb3') return; var seen = {}, mx = mode === 'fbq' ? 3 : 2;
+    var sh = mode === 'fbq' || mode === 'fb3', seen = {}, mx = mode === 'fbq' ? 3 : 2;
     out.forEach(function (x, xi) {
-      var m = x.m; if (m.fail) return;
-      var T0 = m.fb.T != null ? m.fb.T : 1e12, here = {}, flat = []; m.plays.forEach(function (q) { here[q.sid] = 1; });
+      var m = x.m; if (m.fail || !sh && xi) return;   // (the long cuts: only the opening, when the board already has points on it)
+      var T0 = Math.max(m.fb.T != null ? m.fb.T : 1e12, m.sec != null ? m.sec : -1e12), here = {}, flat = []; m.plays.forEach(function (q) { here[q.sid] = 1; });
       [m.fb.off, m.fb.off === 'A' ? 'B' : 'A'].forEach(function (sd) {   // the side with the ball first, then the other
         var T = sd === 'A' ? A : B, tm = fbTeam(sd);
         var R = (T.st || []).filter(function (sid) { return !here[sid]; }).map(function (sid) { var sl = statLine(sid, T0 - 1); return { sid: sid, sl: sl, gain: sl.pts - (seen[sid] || 0) }; })
@@ -1044,7 +1052,7 @@
       }
       var vw = fbViewer(), FX = m.fb;   // the score and the clock, read together: a close game late is a close game
       hud.fbx = { close: !!FX.close, lch: !!FX.lch, tie: !!FX.tie, two: !!FX.two, win: !!FX.winner, drill: !!FX.drill, lead: FX.s1[0] > FX.s1[1] ? ta.ab : FX.s1[1] > FX.s1[0] ? tb.ab : '', fail: !!m.fail };
-      if (m.fb.off !== vw) ['main', 'mate', 'qb'].forEach(function (k) { if (hud.ppl && hud.ppl[k]) hud.ppl[k].opp = true; });   // the other manager's men: always red
+      ['main', 'mate', 'qb'].forEach(function (k) { if (hud.ppl && hud.ppl[k]) hud.ppl[k] = Object.assign({}, hud.ppl[k], { opp: fbOppStarter(hud.ids && hud.ids[k]) }); });   // red only for the other manager's starters: not his bench, not a man nobody rostered, not the stand-in quarterback
       var PT = poTier(); hud.po = !!PT; if (PT) hud.poT = PT;   // a playoff game: the stadium dresses for it
       if (PT && m === (seq[seq.length - 1] || {}).m && (A.fin != null || B.fin != null)) {   // the last play of a playoff game: the winner moves on (the final: the trophy is handed over)
         var wA = (A.fin || 0) >= (B.fin || 0), wt = wA ? ta : tb; hud.poEnd = { k: PT.k, n: String(wt.ab || '').toUpperCase(), c: wt.col, code: wt.code, s: [A.fin || 0, B.fin || 0], a: ta.ab, b: tb.ab, yr: PT.yr };
@@ -1480,12 +1488,12 @@
     var offTm = (/interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def) ? other : mine, qbId = rl0 && rl0.qb, qbNm = rl0 && rl0.qn;
     if (!qbId) { var cnt = {}; Object.keys(RP).forEach(function (k) { (RP[k] || []).forEach(function (e) { if (e && e.o === offTm && e.qb) { cnt[e.qb] = (cnt[e.qb] || 0) + 1; PNM[e.qb] = PNM[e.qb] || e.qn; } }); }); qbId = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; })[0]; }
     if (qbId) ppl.qb = real(qbId, qbNm);
-    if (isFB() && m.fb && fbMixed(m)) [['main', p.sid], ['mate', mate && mate.sid || rl0 && rl0.rc && rl0.rc[0] !== p.sid && rl0.rc[0] || rl0 && rl0.qb], ['qb', qbId]].forEach(function (r) { var o = fbOwner(r[1]); if (ppl[r[0]] && o && o !== fbViewer()) ppl[r[0]] = Object.assign({}, ppl[r[0]], { opp: true }); });   // the other manager's man in the watcher's huddle: root against him   // the team's real quarterback in every replay, whoever the play is for: same skin, number and build each time
+    if (isFB() && m.fb && fbMixed(m)) [['main', p.sid], ['mate', mate && mate.sid || rl0 && rl0.rc && rl0.rc[0] !== p.sid && rl0.rc[0] || rl0 && rl0.qb], ['qb', qbId]].forEach(function (r) { if (ppl[r[0]] && fbOppStarter(r[1])) ppl[r[0]] = Object.assign({}, ppl[r[0]], { opp: true }); });   // the other manager's man in the watcher's huddle: root against him   // the team's real quarterback in every replay, whoever the play is for: same skin, number and build each time
     if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = real(x[0], x[1]); });   // the players who really made the tackle
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
     var ownerT = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, endc = { who: ownerT && ownerT.name || '', name: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), lab: p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s*\(([^)]+)\)/, ' by $1').replace(/\s+/g, ' ').trim(), td: /\bTD\b|touchdown/i.test(p.label), link: (tdWith(p) || '').replace(/[^A-Za-z0-9'\-. ]+/g, ' '), pts: sgn(p.pts).replace('\u2212', '-'), neg: p.pts < 0, cum: '', fb: p.cum != null ? (p.cum - p.pts).toFixed(1) : null, fa: p.cum != null ? p.cum.toFixed(1) : null, photo: shot(p.sid), def: def, pos: String((NM[p.sid] || [])[1] || '').toLowerCase(), wt: (PXB[p.sid] || [])[1] };
     if (CP) endc.link = nameOf(CP.qb).replace(/[^A-Za-z0-9'\-. ]+/g, ' ') + ' +' + CP.pts.toFixed(2);   // from his quarterback, and what the throw was worth to him   // the end-of-play card drawn in the game itself
-    return fbScene(m, p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, po: week >= 15, wk: week, wx: isFB() && m.fb ? fbWx(m.fb.q) || wxFor(g.game) : wxFor(g.game), real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', endc: endc, nm: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
+    return fbScene(m, p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, po: week >= 15, wk: week, wx: isFB() && m.fb ? fbWx(m.fb.q) || wxFor(g.game) : wxFor(g.game), real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid || rl0 && rl0.rc && rl0.rc[0] !== p.sid && rl0.rc[0] || rl0 && rl0.qb, qb: qbId }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', endc: endc, nm: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
   }
   // how long the reel will run: clips play at their own speed; a Rum Bowl Replay runs its own length (squeezed to fit its slot in your game) at the replay speed.
   // fixed = seconds that don't change with the speed (clips, cards), rr = Rum Bowl Replay seconds at 1x

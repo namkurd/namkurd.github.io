@@ -1140,7 +1140,7 @@
       S.cue = { yac: tc + (yacN >= 3 ? 0.35 : 0.1) };   // the sound board's call on the run after the catch lands once he is really running
       if (K.td) { tdText(te + 0.05, null, K.two); celebrate(wr, dvC ? te + 0.85 : te, S.ball); if (ctyp === 'toe' || dvC) slow(tc - 0.3, tc + 0.35, 0.4); else slow(te - 0.5, te, 0.5); } else { S.texts.push({ t: te + 0.05, s: yacN >= 2 ? y + ' YD (+' + yacN + ' YAC)' : y + ' YD CATCH', big: true, res: true }); if (ctyp === 'toe' || dvC) slow(tc - 0.3, tc + 0.35, 0.4); else slow(tc - 0.2, tc + 0.2, 0.55); if (!K.inc) bigCheer(wr, te, y); }
       var fd1 = firstDown(y, te + 0.45); if (S.obT && fd1) { var fx0 = S.texts.filter(function (x) { return x.s === 'FIRST DOWN!'; })[0]; if (fx0) fx0.t = te + 0.75; }   // out of bounds is called as he crosses; the first down after it
-      S.end = te + (K.td ? 1.5 : S.obT ? (fd1 ? 1.55 : 1.0) : fd1 ? 1.35 : 0.8);   // no dead time after he steps out S.key = wr; S.keyEnd = te;
+      S.end = te + (K.td ? 1.5 : S.obT ? (fd1 ? 1.55 : 1.0) : fd1 ? 1.35 : 0.8); S.key = wr; S.keyEnd = te;   // no dead time after he steps out
       S.name = (playAct ? 'PLAY ACTION ' : '') + (tight && !K.inc ? 'CONTESTED ' : '') + { screen: 'SCREEN PASS', flat: 'FLAT ROUTE', angle: 'ANGLE ROUTE', slant: 'SLANT', out: 'OUT ROUTE', curl: 'CURL ROUTE', dig: 'DIG ROUTE', post: 'POST ROUTE', cross: 'CROSSER', corner: 'CORNER ROUTE', wheel: 'WHEEL ROUTE', go: y >= 40 ? 'BOMB' : 'GO ROUTE' }[rt];
       S.formation = bk ? bookLab(bk) : (FORMLAB[form] || (shot ? 'SHOTGUN TWINS' : 'UNDER CENTER')) + ' ' + (twoTE ? '12' : '11') + ' - ' + { back: 'BACK', inline: 'TIGHT END', slot: 'SLOT', wide: 'WIDE' }[algn] + ' / ' + String(S.concept).replace('postwheel', 'post-wheel').toUpperCase();
       }
@@ -2067,7 +2067,7 @@
     else if (S.hud && S.hud.wh && S.hud.wh.first && S.hud.fb) { S.intro = 2.9; S.whcard = 1; }
     if (S.hud && S.hud.ko && S.hud.fb && S.hud.ko.st != null) { S.koT = 2.5; S.intro += S.koT; }   // the kickoff after a score, before the first snap of the drive
     if (S.hud && S.hud.reel && S.hud.reel.list && S.hud.reel.list.length) {   // the catch-up reel, after any card and before the snap
-      var RLs = S.hud.reel.list, rt0 = 0.15; var qk = S.hud.reel.quick; RLs.forEach(function (r) { r.t0 = rt0; r.d = r.lock ? (qk ? 0.6 : 0.75) : (qk ? 0.7 : 0.85); rt0 += r.d; });   // (quicker in the 45-second cut) S.reelT = rt0 + 0.15; S.intro += S.reelT;
+      var RLs = S.hud.reel.list, rt0 = 0.15; var qk = S.hud.reel.quick; RLs.forEach(function (r) { r.t0 = rt0; r.d = r.lock ? (qk ? 0.6 : 0.75) : (qk ? 0.7 : 0.85); rt0 += r.d; });   S.reelT = rt0 + 0.15; S.intro += S.reelT;   // (quicker in the 45-second cut)
     }
     if (S.hud && S.hud.fb && (S.tdT != null || S.fgX) && S.hud.fb.s1 && S.hud.fb.s0 && Math.max(Math.abs(S.hud.fb.s1[0] - S.hud.fb.s0[0]), Math.abs(S.hud.fb.s1[1] - S.hud.fb.s0[1])) >= 2.5) { S.sting = S.end; S.end += 1.5; }   // a score: the scoreboard gets a beat of its own before the next snap   // the two-minute warning, and the Witching Hour begins   // a new Fantasy Bowl quarter: the break card first (the score after the last one, then the window of games ahead)
     // getting up: a man who went down on a play that wasn't a score doesn't lie there until it fades: tacklers push themselves up off the pile one after
@@ -3554,6 +3554,7 @@
   function cardT(S) { return S.cardT != null ? S.cardT : S.scoreT != null ? S.scoreT + 0.5 : S.end * .75; }   // when the end-of-play card comes up (after an injury, once the backup is on)
   function endCard(g, S, t) {
     var E = S.hud && S.hud.endc, t0 = cardT(S); if (!E || !S.endCard || t < t0) return false; if (S.pres != null && S.hud.poEnd && t > S.pres - 0.1) return false;   // (the playoff ending has the stage)
+    if (S.vf && S.hud.fbEnd && t > S.vf.cut) return false;   // (and the final whistle: the last play's card gives way to FINAL and the celebration)
     var HHc = S.hud && S.hud.sc ? 22 : 12, k = clamp((t - t0) / 0.22 + (S.postT || 0) * 5, 0, 1), ph = 86, pw = W - 24, py = Math.round(HHc + (H - 11 - HHc - ph) / 2) + 6, px = Math.round(12 - W * (1 - k) * (1 - k)), at = t + (S.postT || 0);
     g.fillStyle = '#000000aa'; g.fillRect(px + 3, py + 3, pw, ph);
     g.fillStyle = '#0c1a3ef2'; g.fillRect(px, py, pw, ph); g.fillStyle = '#ffffff'; g.fillRect(px, py, pw, 2); g.fillRect(px, py + ph - 2, pw, 2); g.fillRect(px, py, 2, ph); g.fillRect(px + pw - 2, py, 2, ph);
@@ -4009,8 +4010,8 @@
   function draw(g, S, t) {
     FID++;
     var HH = S.hud && S.hud.sc ? 22 : 12, F, b, X, Y;
-    if (t < 0 && S.reelT && t >= -S.reelT) { draw(g, S, 0); drawReel(g, S, t + S.reelT); }
-    else if (t < 0 && S.koT && t >= -S.koT) { draw(g, S, 0); drawKO(g, S, t + S.koT); }
+    if (t < 0 && S.koT && t >= -S.koT) { draw(g, S, 0); drawKO(g, S, t + S.koT); }   // the kickoff leads straight into the first snap of the drive
+    else if (t < 0 && S.reelT && t >= -S.reelT - (S.koT || 0)) { draw(g, S, 0); drawReel(g, S, t + S.reelT + (S.koT || 0)); }   // the day so far, just before it
     else if (t < 0) { var I0 = S.intro, RT = (S.reelT || 0) + (S.koT || 0); S.intro = I0 - RT; t += RT; if (S.qcard) drawQCard(g, S, t); else if (S.whcard) drawWHCard(g, S, t); else if (S.pcard || S.twocard) { draw(g, S, 0); drawPCard(g, S, t); } else drawBoard(g, S, t); t -= RT; S.intro = I0; }
     else {
     if (!S.fieldImg) S.fieldImg = field(S);
