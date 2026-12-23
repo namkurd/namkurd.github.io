@@ -415,7 +415,7 @@
   }
   window.addEventListener('message', function (e) {   // the matchup recap inside the page reports in
     if (e.origin !== location.origin || !e.data || !cur || cur.type !== 'matchup') return; var c = e.data.dtfMatchup;
-    if (c === 'ready') { cur.dur = Math.max(40, e.data.secs || e.data.n * 4.6); if (paused()) applyPause(); }
+    if (c === 'ready') { cur.dur = Math.max(40, e.data.secs || e.data.n * 4.6); if (cur.fb) { cur.me = !!e.data.own; $('ttl').textContent = cur.me ? 'Your Rum Bowl' : 'Rum Bowl of the week'; } if (paused()) applyPause(); }
     else if (c === 'prog') { var f = e.data.n ? e.data.i / e.data.n : 0; elapsed = f * cur.dur; var b = $('bars').children[idx]; if (b) b.firstChild.style.width = Math.min(100, f * 100) + '%'; clock(); }
     else if (c === 'sfx' && typeof e.data.src === 'string' && /^\/audio\/[\w\/.-]+\.mp3$/.test(e.data.src)) {   // a sound bite from the matchup reel, played here where the browser lets sound play
       if (muted || paused()) return; var ma2 = MUSIC.a, back = function () { if (MUSIC.a === ma2 && ma2 && !muted) mFade(ma2, mVol(), 700); };
@@ -443,7 +443,7 @@
         rest = list.filter(function (x) { return ['intro', 'clips', 'finals'].indexOf(x.type) < 0; }), pr = ['slack', 'pod', 'game', 'trades', 'race', 'clinch', 'standings', 'shotguns', 'records', 'lifetime'],
         rk = function (x) { var k = pr.indexOf(x.type); return k < 0 ? 99 : k; };
     rest = rest.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return rk(a.x) - rk(b.x) || a.i - b.i; }).map(function (o) { return o.x; });   // the fastest two minutes, then the league, the chat and the pod, then the numbers
-    var gw = list.filter(function (x) { return x.type === 'game'; })[0], fbw = [{ type: 'matchup', fb: 1, dur: 50, m: meName() ? null : gw && [gw.w, gw.l].filter(Boolean).join(',') }];   // first after Watch: the watcher's own Rum Bowl, the 45-second cut (kickoff and all); nobody picked, the game of the week's
+    var gw = list.filter(function (x) { return x.type === 'game'; })[0], fbw = [{ type: 'matchup', fb: 1, dur: 50, m: gw && [gw.w, gw.l].filter(Boolean).join(','), me: !!meName() }];   // (the page plays his own game when he has one this week: in the playoffs, only if he is still playing and not on a bye)   // first after Watch: the watcher's own Rum Bowl, the 45-second cut (kickoff and all); nobody picked, the game of the week's
     return it.concat(fbw, [{ type: 'matchup', dur: 90 }], fin, rest, cl);
   }
   function meName() { try { var m = JSON.parse(localStorage.getItem('dtf.me') || 'null'); return m && m.name || ''; } catch (e) { return ''; } }
@@ -585,7 +585,7 @@
     if (i >= segs.length) { finish(); return; }
     idx = i; cur = segs[i]; elapsed = 0;
     markBars(); try { history.replaceState(null, '', location.pathname + location.search + '#' + i); } catch (e) { /* file view */ }
-    $('ttl').textContent = (cur.fb ? (cur.m != null ? 'Rum Bowl of the week' : 'Your Rum Bowl') : NAMES[cur.type]) || ('Week ' + D.week + ' recap'); if (cur.type !== 'matchup') voPlay(cur.type);
+    $('ttl').textContent = (cur.fb ? (cur.me ? 'Your Rum Bowl' : 'Rum Bowl of the week') : NAMES[cur.type]) || ('Week ' + D.week + ' recap'); if (cur.type !== 'matchup') voPlay(cur.type);
     var seg = $('seg'); seg.className = 'seg t-' + cur.type + (cur.type === 'play' ? ' play' : cur.type === 'intro' ? ' intro' : ''); seg.innerHTML = render(cur); fit();
     seg.style.animation = 'none'; void seg.offsetWidth; seg.style.animation = '';
     [].forEach.call(seg.querySelectorAll('.wpb .a, .trk i, .axis i, .hb i'), function (a) { requestAnimationFrame(function () { requestAnimationFrame(function () { a.classList.add('go'); }); }); });
@@ -767,7 +767,7 @@
     return '<div class="sit in"' + ds(2) + '><span><b>' + esc(si.team) + '</b> ' + (si.at ? '@' : 'vs') + ' <b>' + esc(si.opp) + '</b></span><s>' + q + ' ' + esc(si.clock) + '</s><span>' + si.tm + '–' + si.op + '</span>' + (et ? '<span>' + esc(et.replace(/ ([AP])M$/, function (m, x) { return x.toLowerCase(); })) + '</span>' : '') + '</div>';
   }
   function render(s) {
-    if (s.type === 'matchup' && s.fb) return '<iframe id="mfr" title="The Rum Bowl, the 45-second cut" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&mode=fbq&week=' + encodeURIComponent(D.week) + (s.m != null ? '&mgr=' + encodeURIComponent(s.m) : '') + '"></iframe>';
+    if (s.type === 'matchup' && s.fb) return '<iframe id="mfr" title="The Rum Bowl, the 45-second cut" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&mode=fbq&week=' + encodeURIComponent(D.week) + (s.m ? '&mgr=' + encodeURIComponent(s.m) : '') + '&fbpick=1' + '"></iframe>';
     if (s.type === 'matchup') return '<iframe id="mfr" title="Your matchup highlights" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&reel=1&tier=' + HOW.tier + '&week=' + encodeURIComponent(D.week) + '"></iframe>';
     if (s.type === 'intro') {
       var ids = []; raw.forEach(function (x) { if (x.type === 'clips' && !x.turn) x.cands.forEach(function (c) { if (c.clip && ids.indexOf(c.clip.id) < 0 && ids.length < 10) ids.push(c.clip.id); }); });
@@ -997,7 +997,7 @@
   $('ttl').onclick = function () {
     var sh = $('sheet'); if (!sh.hidden) { sh.hidden = true; return; }
     var list = full ? segs : raw.filter(function (x) { return x.type !== 'clips'; });
-    sh.innerHTML = list.map(function (s, i) { return '<button type="button" data-i="' + i + '" class="' + (i === idx ? 'on' : '') + '"><small>' + (i + 1) + '</small>' + esc(s.type === 'play' ? (s.turn ? 'Turning point' : '#' + s.rank + ' ' + s.title) : s.fb ? (s.m != null ? 'Rum Bowl of the week' : 'Your Rum Bowl') : (NAMES[s.type] || s.title || '')) + '</button>'; }).join('');
+    sh.innerHTML = list.map(function (s, i) { return '<button type="button" data-i="' + i + '" class="' + (i === idx ? 'on' : '') + '"><small>' + (i + 1) + '</small>' + esc(s.type === 'play' ? (s.turn ? 'Turning point' : '#' + s.rank + ' ' + s.title) : s.fb ? (s.me ? 'Your Rum Bowl' : 'Rum Bowl of the week') : (NAMES[s.type] || s.title || '')) + '</button>'; }).join('');
     sh.hidden = false;
   };
   $('sheet').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; $('sheet').hidden = true; ended = false; if (!started) begin(Number(b.dataset.i)); else go(Number(b.dataset.i)); });

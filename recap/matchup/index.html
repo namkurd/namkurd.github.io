@@ -479,14 +479,23 @@
       matchups = Object.keys(by).map(function (k) { var p = by[k].sort(function (a, b) { return a.roster_id - b.roster_id; }); return { id: +k, a: p[0], b: p[1] }; }).filter(function (m) { return m.a && m.b; });
       matchups.sort(function (x, y) { return x.id - y.id; });
       if (window.DTFRR) matchups = DTFRR.finals(((r[3] || {}).weeks || {})[w], matchups, r[2], function (rid) { return teamOf(rid).name; });   // a three-team final: every pair of finalists
+      var poRd = POB.start && w >= POB.start ? w - POB.start + 1 : 0, poG = [];   // the playoffs: this round's real games come from Sleeper's winners bracket (its weekly pairings do not follow the bracket)
+      if (poRd && !(r[3] || {}).weeks) POB.br.filter(function (x) { return x.r === poRd && x.t1 && x.t2; }).forEach(function (bx, i) {
+        var ea = r[2].filter(function (e) { return e.roster_id === bx.t1; })[0], eb = r[2].filter(function (e) { return e.roster_id === bx.t2; })[0]; if (!ea || !eb) return;
+        var p2 = [ea, eb].sort(function (a, b) { return a.roster_id - b.roster_id; }), same = matchups.filter(function (m) { return m.a.roster_id === p2[0].roster_id && m.b.roster_id === p2[1].roster_id; })[0];
+        if (same) { same.po = 1; poG.push(same); return; } var nm2 = { id: 200 + i, a: p2[0], b: p2[1], po: 1 }; matchups.unshift(nm2); poG.push(nm2); });
       var want = parseInt(q('m'), 10), me = meRoster();
-      var mg = String(q('mgr') || '').toLowerCase().split(','), nmOf = function (x) { return String(teamOf(x.roster_id).name || '').toLowerCase(); }, byName = mg[0] ? matchups.filter(function (m) { return mg.every(function (n) { return [nmOf(m.a), nmOf(m.b)].some(function (v) { return v === n || v.length >= 3 && (n.indexOf(v) === 0 || v.indexOf(n) === 0); }); }); })[0] : null;   // (a short name matches its long form: Chris, Christian)
-      if (!byName && mg[0]) byName = matchups.filter(function (m) { return [nmOf(m.a), nmOf(m.b)].some(function (v) { return v === mg[0] || v.length >= 3 && (mg[0].indexOf(v) === 0 || v.indexOf(mg[0]) === 0); }); })[0] || null;   // (no such pairing on Sleeper: the game the first one really played)   // (both names given: the right pair even in a three-team final)   // (mgr=: the matchup a manager played in, by name: the weekly recap's game of the week)
+      var meG = (poRd ? poG : matchups).filter(function (m) { return m.a.roster_id === me || m.b.roster_id === me; })[0] || null;   // his own game (in the playoffs: only if he is playing in the bracket this week)
+      var mg = String(q('mgr') || '').toLowerCase().split(','), nmOf = function (x) { return String(teamOf(x.roster_id).name || '').toLowerCase(); }, cand = poRd && poG.length ? poG : matchups, byName = mg[0] ? cand.filter(function (m) { return mg.every(function (n) { return [nmOf(m.a), nmOf(m.b)].some(function (v) { return v === n || v.length >= 3 && (n.indexOf(v) === 0 || v.indexOf(n) === 0); }); }); })[0] : null;   // (a short name matches its long form: Chris, Christian)
+      if (!byName && mg[0]) byName = cand.filter(function (m) { return [nmOf(m.a), nmOf(m.b)].some(function (v) { return v === mg[0] || v.length >= 3 && (mg[0].indexOf(v) === 0 || v.indexOf(mg[0]) === 0); }); })[0] || null;   // (no such pairing on Sleeper: the game the first one really played)   // (both names given: the right pair even in a three-team final)   // (mgr=: the matchup a manager played in, by name: the weekly recap's game of the week)
+      if (q('fbpick') === '1' && !byName && poG.length) byName = poG.slice().sort(function (x, y) { return Math.abs(x.a.points - x.b.points) - Math.abs(y.a.points - y.b.points); })[0];   // (the playoffs, no such game: the closest bracket game)
+      if (q('fbpick') === '1' && meG) byName = meG;   // (the weekly recap's Rum Bowl: his own game first; eliminated or on a bye, the game of the week)
       var pick = byName || matchups.filter(function (m) { return m.id === want; })[0] || matchups.filter(function (m) { return m.a.roster_id === me || m.b.roster_id === me; })[0] || matchups[0];
-      if (!pick) throw new Error('no matchups in week ' + w);
+      if (!pick) throw new Error('no matchups in week ' + w); FBOWN = !!meG && pick === meG;
       choose(pick.id);
     });
   }
+  var FBOWN = false;   // (the matchup on screen is the watcher's own)
   function meRoster() {
     try { var me = JSON.parse(localStorage.getItem('dtf.me') || 'null'); if (!me) return 0; var m = managers.filter(function (x) { return x.id === me.id; })[0]; if (!m) return 0; if (!YR) return m.roster_id; for (var k in rosters) if (rosters[k].owner_id === m.sleeper_user_id) return +k; return 0; } catch (e) { return 0; }
   }
@@ -529,7 +538,7 @@
       var est = {}; TIERS.forEach(function (t) { buildReel(id, t); est[t] = reelSecs(); }); tell({ dtfMatchup: 'est', tiers: est }); return;
     }
     if (REEL) buildReel(id); drawCover(); drawBoard(0, 0); drawWorm();
-    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? (function () { var e = reelSecs(); return e.fixed + e.rr / (DTFRetro.speed ? DTFRetro.speed() : 1); })() : isFB() ? quickSecs : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
+    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? (function () { var e = reelSecs(); return e.fixed + e.rr / (DTFRetro.speed ? DTFRetro.speed() : 1); })() : isFB() ? quickSecs : 0, own: FBOWN }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
     var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
   }
   // ------------------------------------------------------------------ the Fantasy Bowl: the matchup as one game

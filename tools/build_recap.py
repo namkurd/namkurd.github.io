@@ -461,9 +461,28 @@ def build(week, src, asof):
     weekly = (hist['weekly'].get(str(week)) or {})
     segs = []
 
-    # ---- the week's real head-to-head games
+    # ---- the week's real head-to-head games (in the playoffs: the winners' bracket games of this round, since Sleeper's weekly pairings do not follow the bracket)
     games, seen = [], set()
-    for rid, d in weekly.items():
+    po = None
+    try:
+        import urllib.request
+        lid = (load('league.json') or {}).get('league_id')
+        ua = {'User-Agent': 'dtf-club-hub'}
+        st = int((json.load(urllib.request.urlopen(urllib.request.Request('https://api.sleeper.app/v1/league/%s' % lid, headers=ua), timeout=30)).get('settings') or {}).get('playoff_week_start') or 0)
+        if st and week >= st:
+            br = json.load(urllib.request.urlopen(urllib.request.Request('https://api.sleeper.app/v1/league/%s/winners_bracket' % lid, headers=ua), timeout=30))
+            po = [(m['t1'], m['t2']) for m in br if m.get('r') == week - st + 1 and m.get('t1') and m.get('t2')]
+    except Exception as e:
+        print('playoff round: %s' % e, file=sys.stderr)
+    if po:
+        for t1, t2 in po:
+            d1, d2 = weekly.get(str(t1)) or {}, weekly.get(str(t2)) or {}
+            if d1.get('points') is None or d2.get('points') is None or t1 not in names or t2 not in names:
+                continue
+            a, b = (t1, t2) if d1['points'] >= d2['points'] else (t2, t1)
+            w, l = max(d1['points'], d2['points']), min(d1['points'], d2['points'])
+            games.append({'w': names[a], 'l': names[b], 'ws': round(w, 2), 'ls': round(l, 2), 'margin': round(w - l, 2), 'po': True})
+    for rid, d in ([] if po else weekly.items()):
         rid = int(rid); opp = d.get('opponent_roster_id')
         if opp is None or d.get('opponent_points') is None:
             continue   # a playoff bye: no game
