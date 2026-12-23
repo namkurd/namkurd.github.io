@@ -35,7 +35,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--dry-run', action='store_true'); ap.add_argument('--wait', type=int, default=540, help='seconds to wait per run')
     args = ap.parse_args()
     hist = bf.source(None, 'SleeperLiveRumbles', 'rumbles_history.json')
-    wc = hist.get('weeks_completed'); week = int(max(wc) if isinstance(wc, list) and wc else wc or 0)
+    wc = hist.get('weeks_completed'); week = int(max(list(wc) + [int(k) for k in (hist.get('extra_weekly') or {})]) if isinstance(wc, list) and wc else wc or 0)   # (a finished playoff week counts: it sits in extra_weekly)
     if not week:
         print('no finished week yet'); return
     todo = behind(week)

@@ -42,7 +42,7 @@ def plan(base):
         timeline = set(get_json(root + '/wp_timeline/index.json').get('weeks', []))
     except Exception:
         timeline = set()
-    done = {int(w) for w in hist.get('weeks_completed', [])}
+    done = {int(w) for w in list(hist.get('weeks_completed', [])) + list((hist.get('extra_weekly') or {}).keys())}   # (the counted weeks and the finished playoff weeks, which Rumble Central keeps apart in extra_weekly)
     have = set(int(w) for w in load_cache(season)['weeks'])
     return season, sorted((done & timeline) - have)
 
