@@ -5,6 +5,40 @@
  ],
  "episodes": [
   {
+   "ep": 49,
+   "topic": "All-Time Dumb Sports Plays",
+   "drafters": [
+    "Ankit",
+    "Steven",
+    "Joe"
+   ],
+   "winners": [
+    {
+     "name": "Joe",
+     "guest": true
+    }
+   ]
+  },
+  {
+   "ep": 50,
+   "topic": "Numbers Between 1 and 100",
+   "drafters": [
+    "Steven",
+    "Ankit",
+    "Alex"
+   ],
+   "winners": [
+    {
+     "name": "Steven",
+     "guest": false
+    },
+    {
+     "name": "Ankit",
+     "guest": false
+    }
+   ]
+  },
+  {
    "ep": 52,
    "topic": "All-Time Backup QBs",
    "drafters": [
@@ -46,10 +80,27 @@
     "Joe",
     "Steven"
    ],
-   "winners": []
+   "winners": [
+    {
+     "name": "Joe",
+     "guest": true
+    }
+   ]
   }
  ],
  "standings": [
+  {
+   "name": "Joe",
+   "wins": 2,
+   "hostWins": 0,
+   "host": false
+  },
+  {
+   "name": "Steven",
+   "wins": 2,
+   "hostWins": 2,
+   "host": true
+  },
   {
    "name": "Aidan",
    "wins": 1,
@@ -57,19 +108,19 @@
    "host": false
   },
   {
+   "name": "Ankit",
+   "wins": 1,
+   "hostWins": 1,
+   "host": true
+  },
+  {
    "name": "Jake",
    "wins": 1,
    "hostWins": 0,
    "host": false
-  },
-  {
-   "name": "Steven",
-   "wins": 1,
-   "hostWins": 1,
-   "host": true
   }
  ],
- "hostWins": 1,
- "guestWins": 2,
- "generatedAt": "2026-12-19T06:32:05Z"
+ "hostWins": 3,
+ "guestWins": 4,
+ "generatedAt": "2026-12-23T13:12:23Z"
 }
