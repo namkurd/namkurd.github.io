@@ -4028,6 +4028,8 @@
     if (h.fkn) {   // the Fantasy Bowl: the stands are the home manager's, so the signs are about his team (never the NFL teams in the real game)
       var hn = String(h.fkhn || '').toUpperCase(), hcs = h.fkh ? colors(h.fkh) : null, hc0 = hcs && lum(hcs[0]) > .12 ? hcs[0] : hcs && hcs[1] || '#ffd23f', hc1 = hcs && hcs[1] && lum(hcs[1]) > .12 ? hcs[1] : '#ffffff';
       if (hn) L.push({ s: 'GO ' + hn.slice(0, 7), c: hc0 }, { s: hn.slice(0, 9) + '!', c: hc1 }, { s: hn.slice(0, 8) + ' NATION', c: hc0 }, { s: 'WE ARE ' + hn.slice(0, 6), c: hc1 });
+      var tn = String(h.fkht || '').toUpperCase().replace(/[^A-Z0-9 '.&!-]/g, ' ').replace(/\s+/g, ' ').trim();   // and the team's own name, as he named it on Sleeper
+      if (tn) { var tw = tn.split(' '); L.push({ s: tn.slice(0, 14), c: hc0 }, { s: 'GO ' + (tn.length <= 10 ? tn : tw[0].slice(0, 9)), c: hc1 }, { s: tn.slice(0, 11) + '!', c: hc0 }); if (tw.length > 1 && tw[0].length >= 3) L.push({ s: tw[0].slice(0, 12) + ' NATION', c: hc1 }); if (tn.length <= 12) L.push({ s: 'WE ARE ' + tn.slice(0, 6), c: hc0 }); }
       L.push({ s: 'RUM BOWL', c: '#ffd23f' }, { s: 'DTF', c: '#ffffff' });
     }
     else { if (S.offT) L.push({ s: 'GO ' + S.offT, c: oc }); if (S.defT) L.push({ s: S.defT, c: dc }); }
