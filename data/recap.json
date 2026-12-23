@@ -2,11 +2,11 @@
  "schema": 1,
  "season": 2026,
  "week": 15,
- "seconds": 147,
+ "seconds": 165,
  "segments": [
   {
    "type": "intro",
-   "dur": 7,
+   "dur": 6,
    "week": 15,
    "season": 2026,
    "title": "Week 15 recap",
@@ -18,10 +18,6 @@
     {
      "k": "Game",
      "t": "Jake beats Haan by 13.8"
-    },
-    {
-     "k": "Shotgun",
-     "t": "Christian"
     }
    ],
    "id": 0
@@ -2179,22 +2175,50 @@
    "id": 5
   },
   {
-   "type": "shotguns",
-   "dur": 8,
-   "title": "Shotgun watch",
-   "new": [
+   "type": "pod",
+   "dur": 20,
+   "title": "The podcast",
+   "ep": 58,
+   "name": "The Von Miller Episode",
+   "quote": "Williams going up against Jacksonville, which is a weird kind of cannibalizing matchup with Lawrence. Um is is he going to ride Pat Bryant again? Is he going to ride the MS again? Uh there just so many questions with him. I think…",
+   "at": 1322,
+   "url": "https://www.youtube.com/watch?v=wWFRXYGnB7c&t=1322s",
+   "hits": [
+    "Ben",
+    "Bryant",
+    "Stephanie",
+    "Williams"
+   ],
+   "vid": "wWFRXYGnB7c",
+   "coin": null,
+   "takes": [
     {
-     "m": "Christian",
-     "player": "Tucker Kraft",
-     "short": "T. Kraft",
-     "pos": "TE",
-     "wk": 15
+     "topic": "Jake for manager of the year",
+     "quote": "together circumstance after circumstance adversity after adversity. Jake for manager of the year.",
+     "at": 587
+    },
+    {
+     "topic": "Steven picks Jake",
+     "quote": "them against each other. Um, so I have to go with the J. I'm gonna select Jake and we're gonna lock it in",
+     "at": 991
+    },
+    {
+     "topic": "Jake's run will run out",
+     "quote": "That's what this is. But then you run into North Carolina and you get your ass handed to you. And eventually I just think this is going to happen to Jake.",
+     "at": 1292
     }
    ],
+   "id": 6
+  },
+  {
+   "type": "shotguns",
+   "dur": 7,
+   "title": "Shotgun watch",
+   "new": [],
    "owed": [
     {
      "m": "Christian",
-     "n": 4,
+     "n": 3,
      "shots": [
       {
        "m": "Christian",
@@ -2216,13 +2240,6 @@
        "short": "J. Johnson",
        "pos": "TE",
        "wk": 11
-      },
-      {
-       "m": "Christian",
-       "player": "Tucker Kraft",
-       "short": "T. Kraft",
-       "pos": "TE",
-       "wk": 15
       }
      ],
      "oldest": 6
@@ -2362,7 +2379,7 @@
     }
    ],
    "week": 15,
-   "id": 6
+   "id": 7
   },
   {
    "type": "lifetime",
@@ -2436,7 +2453,7 @@
     }
    ],
    "head": "Steven climbs 1 in career h2h wins",
-   "id": 7
+   "id": 8
   },
   {
    "type": "coming",
@@ -2468,9 +2485,9 @@
     }
    ],
    "byes": [],
-   "id": 8
+   "id": 9
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=15",
- "generatedAt": "2026-12-23T10:33:27Z"
+ "generatedAt": "2026-12-23T13:22:52Z"
 }

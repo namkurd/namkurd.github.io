@@ -67,7 +67,29 @@ class Done(set):
         return set.__contains__(self, k) or (isinstance(k, str) and k.split('-')[0].isdigit() and int(k.split('-')[0]) in self.seasons)
 
 
-def build(facts, names, managers, season, done, out_qbs=frozenset()):
+def playoff_rosters(league_id):
+    """{week: {roster ids with a winners' bracket game that week}} for this season's playoff weeks. Only those teams can earn a Shotgun then:
+    a team that is eliminated (or on a bye) has no game to lose, so its lineup's zeros do not count. {} if Sleeper can't be read."""
+    try:
+        import urllib.request
+        ua = {'User-Agent': 'dtf-club-hub'}
+        get = lambda u: json.load(urllib.request.urlopen(urllib.request.Request(u, headers=ua), timeout=30))
+        st = int((get('https://api.sleeper.app/v1/league/%s' % league_id).get('settings') or {}).get('playoff_week_start') or 0)
+        if not st:
+            return {}
+        out = {}
+        for m in get('https://api.sleeper.app/v1/league/%s/winners_bracket' % league_id) or []:
+            if m.get('r') and m.get('t1') and m.get('t2') and m.get('p') in (None, 1):   # (a placement game, 3rd or 5th place, is for teams already out of it)
+                out.setdefault(st + int(m['r']) - 1, set()).update((int(m['t1']), int(m['t2'])))
+        last = max(out) if out else st
+        for w in range(st, last + 1):
+            out.setdefault(w, set())
+        return out
+    except Exception as e:
+        print('playoff bracket unavailable (%s); counting every team' % e, file=sys.stderr); return {}
+
+
+def build(facts, names, managers, season, done, out_qbs=frozenset(), alive=None):
     """-> shotguns.json content. managers: [{'name', 'roster_id', 'id'}]"""
     by_roster = {int(m['roster_id']): m for m in managers}
     rows = {rid: [] for rid in by_roster}
@@ -79,6 +101,8 @@ def build(facts, names, managers, season, done, out_qbs=frozenset()):
         through = max(through, w)
         for rid, t in wk['teams'].items():
             if int(rid) not in by_roster:
+                continue
+            if alive and w in alive and int(rid) not in alive[w]:        # the playoffs: eliminated or on a bye, no game, no Shotgun
                 continue
             for pid, pts in t.get('shot') or []:
                 if pid == '0' or (len(pid) <= 3 and pid.isalpha()):        # an empty slot / a defense
@@ -98,7 +122,7 @@ def build(facts, names, managers, season, done, out_qbs=frozenset()):
             'generatedAt': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
 
 
-def build_all(facts, names, season, done, out_qbs):
+def build_all(facts, names, season, done, out_qbs, alive=None):
     """-> shotguns_all.json content: every season in the Record Book's cache, by roster id, for the Shotguns tab in FAB & Sit/Start (which joins the
     roster ids to managers itself). Only this season has an in-game injury log, so only it gets the ruled-out exemption."""
     seasons = {}
@@ -107,6 +131,8 @@ def build_all(facts, names, season, done, out_qbs):
         sx = seasons.setdefault(str(s), {'through': 0, 'rosters': {}})
         sx['through'] = max(sx['through'], w)
         for rid, t in wk['teams'].items():
+            if s == season and alive and w in alive and int(rid) not in alive[w]:
+                continue
             for pid, pts in t.get('shot') or []:
                 if pid == '0' or (len(pid) <= 3 and pid.isalpha()):
                     continue
@@ -150,8 +176,9 @@ def main():
         except Exception as e:
             print('injury data unavailable (%s); counting every 0-or-less starter who played' % e, file=sys.stderr); out_qbs = frozenset()
         facts, names = fetch('facts.json', args.src), fetch('names.json', args.src)
-        out = build(facts, names, managers, season, done, out_qbs)
-        if write_if_changed(os.path.join(HUB, 'shotguns_all.json'), build_all(facts, names, season, done, out_qbs), 'shotguns_all'):
+        alive = playoff_rosters(league.get('league_id')) if league.get('league_id') else {}
+        out = build(facts, names, managers, season, done, out_qbs, alive)
+        if write_if_changed(os.path.join(HUB, 'shotguns_all.json'), build_all(facts, names, season, done, out_qbs, alive), 'shotguns_all'):
             print('shotguns_all: written')
     except Exception as e:
         print('shotguns: %s; keeping shotguns.json' % e, file=sys.stderr); return

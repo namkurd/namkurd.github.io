@@ -793,7 +793,7 @@
   }
   function render(s) {
     if (s.type === 'matchup' && s.fb) return '<iframe id="mfr" title="The Rum Bowl, the 45-second cut" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&mode=fbq&week=' + encodeURIComponent(D.week) + (s.m ? '&mgr=' + encodeURIComponent(s.m) : '') + '&fbpick=1' + '"></iframe>';
-    if (s.type === 'matchup') return '<iframe id="mfr" title="Your matchup highlights" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&reel=1&tier=' + HOW.tier + '&week=' + encodeURIComponent(D.week) + '"></iframe>';
+    if (s.type === 'matchup') return '<iframe id="mfr" title="Your matchup highlights" allow="autoplay; encrypted-media; fullscreen" src="/recap/matchup/?embed=1&reel=1&tier=video&week=' + encodeURIComponent(D.week) + '"></iframe>';
     if (s.type === 'intro') {
       var ids = []; raw.forEach(function (x) { if (x.type === 'clips' && !x.turn) x.cands.forEach(function (c) { if (c.clip && ids.indexOf(c.clip.id) < 0 && ids.length < 10) ids.push(c.clip.id); }); });
       var tiles = ids.map(function (id, i) { var a = (i * 137.5) % 360, r = 110 + (i % 4) * 32, d = -(i * 12 / Math.max(ids.length, 1));

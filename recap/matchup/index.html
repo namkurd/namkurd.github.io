@@ -546,6 +546,7 @@
       var est = {}; TIERS.forEach(function (t) { buildReel(id, t); est[t] = reelSecs(); }); tell({ dtfMatchup: 'est', tiers: est }); return;
     }
     if (REEL) buildReel(id); drawCover(); drawBoard(0, 0); drawWorm();
+    if (INREC && REEL && !seq.length && !started) { setTimeout(function () { tell({ dtfMatchup: 'done' }); }, 50); return; }   // (no videos this week: the recap moves straight on)
     if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? (function () { var e = reelSecs(); return e.fixed + e.rr / (DTFRetro.speed ? DTFRetro.speed() : 1); })() : isFB() ? quickSecs : 0, own: FBOWN }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
     var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
   }
@@ -1657,7 +1658,7 @@
     league.sort(function (x, y) { return y.rank - x.rank; }).forEach(function (c) { var key = c.e[1] + ':' + c.e[0]; if (top.length < (tier === 'big' ? 5 : 10) && !used[key] && !top.some(function (q) { return q.e[1] === c.e[1]; })) { used[key] = 1; top.push(c); } });
     var seenG = {}; seq.forEach(function (x) { if (x.reel) seenG[x.reel.gi] = 1; });
     top.sort(function (x, y) { return x.rank - y.rank; }).forEach(function (c) { push(c.g, c.gi, c.ta, c.tb, c.own, c.e, seenG[c.gi] ? 1 : 0); seenG[c.gi] = 1; });   // a countdown: number ten first, the week's biggest play last
-    if (tier === 'video') { var vs = seq.filter(function (x) { return x.m.clips.length; }); if (vs.length) seq = vs; }   // "video clips only": drop the pixel replays and score cards (unless nothing has a clip, then keep the reel whole)
+    if (tier === 'video') { var vs = seq.filter(function (x) { return x.m.clips.length; }); if (vs.length || INREC) seq = vs; }   // (in the weekly recap: the real videos only, one after another, never a pixel replay among them)   // "video clips only": drop the pixel replays and score cards (unless nothing has a clip, then keep the reel whole)
   }
 
   // ---- the soundboard: Berman-style calls laid over the plays (files in /audio/sfx/, listed in manifest.json; no files, no calls)

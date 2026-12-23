@@ -1,27 +1,22 @@
 {
- "sig": "IlC4yTSqzQ8:640",
+ "sig": "wWFRXYGnB7c:648",
  "notes": {
-  "coin": {
-   "winner": "Jake",
-   "reason": "his question that set off the betting-odds breakdown, awarded as a charity donation this week",
-   "quote": "Jake, uh, congratulations on your donation. You're supporting a great cause",
-   "at": 4292
-  },
+  "coin": null,
   "takes": [
    {
-    "topic": "Stephanie picks Ryan",
-    "quote": "So I'm going to pick playing Ryan in my matchup. I don't think that's a surprise. I don't think it should be a surprise.",
-    "at": 1165
+    "topic": "Jake for manager of the year",
+    "quote": "together circumstance after circumstance adversity after adversity. Jake for manager of the year.",
+    "at": 587
    },
    {
-    "topic": "Dark money in the league",
-    "quote": "there's definitely some outside influence leading to these sorts of decisions in the league. Dark money infiltrating. There's dark money in this league.",
-    "at": 2320
+    "topic": "Stephen picks Jake",
+    "quote": "them against each other. Um, so I have to go with the J. I'm gonna select Jake and we're gonna lock it in",
+    "at": 991
    },
    {
-    "topic": "Best betting value is Haan",
-    "quote": "I do think that the best value is Rohan. Uh, I look at this, I see him playing Jake this week. I don't think he should be concerned about that at all.",
-    "at": 2640
+    "topic": "Jake's run will run out",
+    "quote": "That's what this is. But then you run into North Carolina and you get your ass handed to you. And eventually I just think this is going to happen to Jake.",
+    "at": 1292
    }
   ]
  }

@@ -1,6 +1,40 @@
 {
  "videoId": "wWFRXYGnB7c",
- "tried": "2026-12-23T04:12:24.548432+00:00",
- "card": null,
+ "tried": "2026-12-23T13:22:52.603872+00:00",
+ "card": {
+  "type": "pod",
+  "dur": 9,
+  "title": "From the pod",
+  "ep": 58,
+  "name": "The Von Miller Episode",
+  "quote": "Williams going up against Jacksonville, which is a weird kind of cannibalizing matchup with Lawrence. Um is is he going to ride Pat Bryant again? Is he going to ride the MS again? Uh there just so many questions with him. I think…",
+  "at": 1322,
+  "url": "https://www.youtube.com/watch?v=wWFRXYGnB7c&t=1322s",
+  "hits": [
+   "Ben",
+   "Bryant",
+   "Stephanie",
+   "Williams"
+  ],
+  "vid": "wWFRXYGnB7c",
+  "coin": null,
+  "takes": [
+   {
+    "topic": "Jake for manager of the year",
+    "quote": "together circumstance after circumstance adversity after adversity. Jake for manager of the year.",
+    "at": 587
+   },
+   {
+    "topic": "Steven picks Jake",
+    "quote": "them against each other. Um, so I have to go with the J. I'm gonna select Jake and we're gonna lock it in",
+    "at": 991
+   },
+   {
+    "topic": "Jake's run will run out",
+    "quote": "That's what this is. But then you run into North Carolina and you get your ass handed to you. And eventually I just think this is going to happen to Jake.",
+    "at": 1292
+   }
+  ]
+ },
  "sig": "wWFRXYGnB7c:648"
 }
