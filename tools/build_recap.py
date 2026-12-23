@@ -465,6 +465,8 @@ def build(week, src, asof):
     games, seen = [], set()
     for rid, d in weekly.items():
         rid = int(rid); opp = d.get('opponent_roster_id')
+        if opp is None or d.get('opponent_points') is None:
+            continue   # a playoff bye: no game
         if (opp, rid) in seen:
             continue
         seen.add((rid, opp))
