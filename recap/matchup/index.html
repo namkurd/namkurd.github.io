@@ -527,7 +527,7 @@
       var est = {}; TIERS.forEach(function (t) { buildReel(id, t); est[t] = reelSecs(); }); tell({ dtfMatchup: 'est', tiers: est }); return;
     }
     if (REEL) buildReel(id); drawCover(); drawBoard(0, 0); drawWorm();
-    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? (function () { var e = reelSecs(); return e.fixed + e.rr / (DTFRetro.speed ? DTFRetro.speed() : 1); })() : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
+    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? (function () { var e = reelSecs(); return e.fixed + e.rr / (DTFRetro.speed ? DTFRetro.speed() : 1); })() : isFB() ? quickSecs : 0 }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
     var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
   }
   // ------------------------------------------------------------------ the Fantasy Bowl: the matchup as one game
