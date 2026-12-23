@@ -474,8 +474,8 @@
     ADV = {}; fetch('/data/advw/' + (league && league.season || new Date().getFullYear()) + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { ADV = (d && d.p) || {}; }).catch(function () {});   // Next Gen, per player per week
     RP = {}; if (!YR) fetch('/data/realplays/w' + w + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { RP = d || {}; }).catch(function () {});
     week = w; $('cwk').textContent = (YR ? YR + ' \u00b7 ' : '') + 'Week ' + w; $('cst').textContent = 'Loading week ' + w + '\u2026'; $('go').disabled = true;
-    return Promise.all([get(SB + 'wp_timeline/week_' + w + '.json'), get(SB + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w), YR ? get(SB + 'playoffs.json').catch(function () { return {}; }) : {}, window.DTFRetro && DTFRetro.ready, get(API + '/league/' + league.league_id).catch(function () { return {}; }), get(API + '/league/' + league.league_id + '/winners_bracket').catch(function () { return []; }), get(SB + 'rumbles_history.json').catch(function () { return {}; })]).then(function (r) {
-      POW = ((r[3] || {}).weeks || {})[w] || null; POB = { start: +(((r[5] || {}).settings || {}).playoff_week_start || 0), br: r[6] || [] };   // the playoffs: this week's round, from the season's own record or Sleeper's bracket   // (the replay engine's ratings in before any play is built)
+    return Promise.all([get(SB + 'wp_timeline/week_' + w + '.json'), get(SB + 'wp_clips/week_' + w + '.json').catch(function () { return { clips: {} }; }), get(API + '/league/' + league.league_id + '/matchups/' + w), YR ? get(SB + 'playoffs.json').catch(function () { return {}; }) : {}, window.DTFRetro && DTFRetro.ready, get(API + '/league/' + league.league_id).catch(function () { return {}; }), get(API + '/league/' + league.league_id + '/winners_bracket').catch(function () { return []; }), get(SB + 'rumbles_history.json').catch(function () { return {}; }), get(API + '/league/' + league.league_id + '/losers_bracket').catch(function () { return []; })]).then(function (r) {
+      POW = ((r[3] || {}).weeks || {})[w] || null; POB = { start: +(((r[5] || {}).settings || {}).playoff_week_start || 0), br: r[6] || [], lb: r[8] || [] };   // the playoffs: this week's round, from the season's own record or Sleeper's bracket   // (the replay engine's ratings in before any play is built)
       QBA = ((r[r.length - 1] || {}).qb_adjustments || []);   // the league's own QB-rule adjustments for the season (the Rumbles standings use these)
       TL = r[0]; CL = RRM ? {} : r[1].clips || {};   // Rum Bowl Replay is the pixel game only: no clips
       if (RRM) gmLoad(w);   // every snap of the week's games: the Fantasy Bowl's possessions, downs and weather
@@ -555,7 +555,13 @@
   // The left-hand team (A) is the home side: the field, the end zones and midfield are his. The quarters follow the week's kickoff windows: Thursday to early Sunday is the 1st, the Sunday 1 o'clock games the 2nd, the 4 o'clock games the 3rd,
   // Sunday and Monday night the 4th. The score is the fantasy score, so it ends exactly as the matchup did. Whoever's player made the play has the ball.
   var POW = null, POB = null;
-  function poTier() {   // -> { k: 'champ' | 'semi' | 'quarter' | 'third', label, yr } when this matchup is a playoff game (the winners' bracket only)
+  function poTier() {   // the winners' bracket first; else the consolation bracket (the NIT: the managers who are out)
+    var w = poTierW(); if (w) return w;
+    if (!A || !B || !POB || !POB.start || week < POB.start || !(POB.lb || []).length) return null;
+    var rd = week - POB.start + 1, ra = +A.rid, rb = +B.rid, bg = POB.lb.filter(function (x) { return x.r === rd && ((x.t1 === ra && x.t2 === rb) || (x.t1 === rb && x.t2 === ra)); })[0]; if (!bg) return null;
+    return { k: bg.p === 1 ? 'champ' : bg.p === 3 ? 'third' : 'quarter', label: 'NIT CHAMPIONSHIP PLAYOFFS', nit: 1, yr: String(YR || (league && league.season) || '') };
+  }
+  function poTierW() {   // -> { k: 'champ' | 'semi' | 'quarter' | 'third', label, yr } when this matchup is a playoff game (the winners' bracket only)
     if (!A || !B) return null; var yr = String(YR || (league && league.season) || ''), nA = String(A.name || ''), nB = String(B.name || '');
     if (POW && POW.games) {
       var g = POW.games.filter(function (x) { return (x.w === nA && x.l === nB) || (x.w === nB && x.l === nA); })[0]; if (!g) return null;
@@ -1095,7 +1101,7 @@
       ['main', 'mate', 'qb'].forEach(function (k) { if (hud.ppl && hud.ppl[k]) hud.ppl[k] = Object.assign({}, hud.ppl[k], { opp: fbOppStarter(hud.ids && hud.ids[k]) }); });   // red only for the other manager's starters: not his bench, not a man nobody rostered, not the stand-in quarterback
       var PT = poTier(); hud.po = !!PT; if (PT) hud.poT = PT;   // a playoff game: the stadium dresses for it
       if (PT && m === (seq[seq.length - 1] || {}).m && (A.fin != null || B.fin != null)) {   // the last play of a playoff game: the winner moves on (the final: the trophy is handed over)
-        var wA = (A.fin || 0) >= (B.fin || 0), wt = wA ? ta : tb; hud.poEnd = { k: PT.k, n: String(wt.ab || '').toUpperCase(), c: wt.col, code: wt.code, s: [A.fin || 0, B.fin || 0], a: ta.ab, b: tb.ab, yr: PT.yr };
+        var wA = (A.fin || 0) >= (B.fin || 0), wt = wA ? ta : tb; hud.poEnd = { k: PT.k, n: String(wt.ab || '').toUpperCase(), c: wt.col, code: wt.code, s: [A.fin || 0, B.fin || 0], a: ta.ab, b: tb.ab, yr: PT.yr, nit: PT.nit };
       }
       if (m === (seq[seq.length - 1] || {}).m && (A.fin != null || B.fin != null) && /^fb/.test(mode || 'fb')) {   // the last play of the game: the winners run out the clock (victory formation and a kneel when it is safe, a celebration as it hits zero when it was close)
         var wA2 = (A.fin || 0) >= (B.fin || 0), w2 = wA2 ? ta : tb, l2 = wA2 ? tb : ta; hud.fbEnd = { w: w2.code, l: l2.code, n: String(w2.ab || '').toUpperCase(), c: w2.col, mg: window.__fbCloseTest ? 1 : Math.abs((A.fin || 0) - (B.fin || 0)) };   /* (__fbCloseTest: for tests) */
