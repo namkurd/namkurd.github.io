@@ -1,7 +1,5 @@
 {
  "week": 15,
- "ready": false,
- "waiting": [
-  "Lifetime standings (through week 14, needs 15)"
- ]
+ "ready": true,
+ "waiting": []
 }

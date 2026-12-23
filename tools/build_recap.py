@@ -465,6 +465,8 @@ def build(week, src, asof):
     games, seen = [], set()
     for rid, d in weekly.items():
         rid = int(rid); opp = d.get('opponent_roster_id')
+        if opp is None or d.get('opponent_points') is None:
+            continue   # a playoff bye: no game
         if (opp, rid) in seen:
             continue
         seen.add((rid, opp))
@@ -839,8 +841,10 @@ def readiness(week, src):
 
     def lifetime():
         rows = bf.source(src, 'sleepersheet', 'data/standings.json')['seasons']
-        wp = next((x.get('weeks_played', 0) for x in rows if x.get('season') == season), 0)
-        return wp >= week, wp
+        row = next((x for x in rows if x.get('season') == season), {})
+        wp = row.get('weeks_played', 0)
+        need = min(week, row.get('weeks_total') or week)   # Lifetime counts regular-season weeks only: a playoff week needs the whole regular season
+        return wp >= need, wp
     has('Lifetime standings', lifetime)
 
     def record_book():
