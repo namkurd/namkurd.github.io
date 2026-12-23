@@ -4996,24 +4996,44 @@
     var W = 44, H = 46, FY = 41, g = cv.getContext('2d'), D = o.dir < 0 ? -1 : 1, it = { cv: cv, mode: '', t0: 0, seq: null, reps: 1, tot: 0, vis: true, dirty: true, then: null };
     cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
     var XS = W / 2, XL = D > 0 ? 33 : W - 33;   // where he stands, and where his feet are when he lies (the body stretches back from them)
-    function put(pose, x, ph, ball, t) { g.clearRect(0, 0, W, H); g.fillStyle = '#ffffff12'; g.fillRect(3, FY + 2, W - 6, 1); player(g, x, FY, k, D, pose, t || 1, false, 0, ph || 0, !!ball); }
+    function put(pose, x, ph, ball, t, face, glow) {
+      g.clearRect(0, 0, W, H); g.fillStyle = '#ffffff12'; g.fillRect(3, FY + 2, W - 6, 1);
+      if (glow) { var bx = x + D * 6, by = FY - 13, pr = 0.5 + 0.5 * Math.sin((t || 0) * 5), gr = g.createRadialGradient(bx, by, 0, bx, by, 9); gr.addColorStop(0, 'rgba(255,214,64,' + (0.75 + 0.2 * pr).toFixed(2) + ')'); gr.addColorStop(0.45, 'rgba(255,200,40,' + (0.32 + 0.2 * pr).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(255,200,40,0)'); g.fillStyle = gr; g.fillRect(bx - 10, by - 10, 20, 20); }
+      var f0 = FACE; FACE = face || null; try { player(g, x, FY, k, D, pose, t || 1, false, 0, ph || 0, !!ball); } finally { FACE = f0; }
+      if (glow) { var kx = Math.round(x + D * 6) - 2, ky = FY - 14; g.fillStyle = '#7a3f17'; g.fillRect(kx, ky, 5, 3); g.fillStyle = '#a8602a'; g.fillRect(kx + 1, ky, 3, 1); g.fillStyle = '#ffffff'; g.fillRect(kx + 2, ky + 1, 1, 1); }   // the ball in his hand
+    }
+    // a first down: down on one knee with a fist thrown forward, flashing motion lines around it
+    function firstDown(x, t) {
+      put('kneel', x, 0, false, 0.1);
+      var sh = [x + D * 3, FY - 12], hx = sh[0] + D * 9, hy = sh[1] - 8, fl = Math.floor(t * 8) % 2;
+      g.fillStyle = k.shirt; for (var q = 0; q < 6; q++) g.fillRect(Math.round(sh[0] + D * q * 1.5) - (D < 0 ? 1 : 0), Math.round(sh[1] - q * 1.3), 2, 2);
+      g.fillStyle = k.skin || '#c68642'; g.fillRect(hx - (D < 0 ? 2 : 0), hy - 1, 3, 3);
+      g.fillStyle = fl ? '#ffe45c' : '#ffffff'; var ox = hx + D * 4, oy = hy;
+      [[3, -4, 2, -2], [5, 0, 3, 0], [3, 4, 2, 2], [0, -6, 0, -4]].forEach(function (l) { g.fillRect(Math.round(hx + D * l[0] - (D < 0 ? 1 : 0)), hy + l[1], 2, 1); g.fillRect(Math.round(hx + D * l[2] - (D < 0 ? 1 : 0)), hy + l[3], 1, 1); });
+      if (fl) { g.fillRect(ox + D * 2 - (D < 0 ? 1 : 0), oy - 1, 2, 3); }
+    }
     function mode(m) { it.mode = m; it.t0 = performance.now(); it.dirty = true; if (!ICONS.length || ICONS.indexOf(it) < 0) ICONS.push(it); if (!ICONT) ICONT = requestAnimationFrame(iconTick); }
     it.draw = function (now) {
       var t = (now - it.t0) / 1000;
-      if (it.mode === 'lie') { if (it.dirty) { put('laid', XL, 1, false); it.dirty = false; } return; }
+      if (it.mode === 'lie') { if (it.dirty) { put('laid', XL, 1, false); it.dirty = false; } return; }   // on his back
+      if (it.mode === 'kneel') { if (it.dirty) { put('kneel', XS, 0, false, 0.1); it.dirty = false; } return; }
+      if (it.mode === 'bench') { if (it.dirty) { put('stand', XS, 0, false, 0, 'b'); it.dirty = false; } return; }   // on the sideline, his back to us
       if (it.mode === 'stand') { if (it.dirty) { put('stand', XS, 0, false); it.dirty = false; } return; }
-      if (it.mode === 'rise') { var ph = Math.min(1, t / 1.0); put('riseb', XL + (XS - XL) * ph, ph, false, t); if (t >= 1.0) { it.mode = 'stand'; it.dirty = true; } return; }
+      if (it.mode === 'field') { put('stand', XS, 0, true, now / 1000, null, true); return; }   // his team has the ball: it is in his hand, glowing
+      if (it.mode === 'rise') { if (t < 0.45) put('kneel', XS, 0, false, 0.1); else if (t < 0.7) put('stagger', XS, 0.5, false, t); else { it.mode = it.then2 || 'stand'; it.dirty = true; } return; }
       if (it.mode === 'act') {
         var u = t % it.tot, n = Math.floor(t / it.tot);
-        if (n >= it.reps) { it.mode = 'stand'; it.dirty = true; if (it.then) { var f = it.then; it.then = null; f(); } return; }
+        if (n >= it.reps) { it.mode = it.back || 'stand'; it.dirty = true; if (it.then) { var f = it.then; it.then = null; f(); } return; }
         var i = 0, sg; while (i < it.seq.length - 1 && u > it.seq[i][1]) { u -= it.seq[i][1]; i++; } sg = it.seq[i];
-        var ph2 = Math.min(1, u / sg[1]), x0 = sg[2] != null ? sg[2] : XS, x1 = sg[3] != null ? sg[3] : x0;
-        put(sg[0], Math.round(D * (x0 + (x1 - x0) * ph2) + (D > 0 ? 0 : W)), ph2, sg[4], t);
+        var ph2 = Math.min(1, u / sg[1]), x0 = sg[2] != null ? sg[2] : XS, x1 = sg[3] != null ? sg[3] : x0, xx = Math.round(D * (x0 + (x1 - x0) * ph2) + (D > 0 ? 0 : W));
+        if (sg[0] === 'fd') firstDown(xx, u); else put(sg[0], xx, ph2, sg[4], t);
       }
     };
-    it.lie = function () { mode('lie'); }; it.stand = function () { mode('stand'); }; it.rise = function () { mode('rise'); };
-    // seq: [[pose, seconds, x from, x to (0 = left edge ... 1 = right edge of his lane), ball?], ...], played reps times, then he stands again
-    it.act = function (seq, reps, then) { it.seq = seq.map(function (sg) { return [sg[0], sg[1], sg[2] != null ? 8 + sg[2] * (W - 16) : null, sg[3] != null ? 8 + sg[3] * (W - 16) : null, sg[4]]; }); it.tot = it.seq.reduce(function (a, sg) { return a + sg[1]; }, 0); it.reps = Math.max(1, reps || 1); it.then = then || null; mode('act'); };
+    // lie: on his back (hurt, on IR); kneel: not playing; bench: on the sideline; stand: in a game; field: in a game with the ball; rise: kneeling to standing
+    ['lie', 'kneel', 'bench', 'stand', 'field'].forEach(function (m) { it[m] = function () { mode(m); }; });
+    it.rise = function (to) { it.then2 = to || 'stand'; mode('rise'); };
+    // seq: [[pose, seconds, x from, x to (0 = left edge ... 1 = right edge of his lane), ball?], ...], played reps times, then back to `back` (default: standing); 'fd' is the first-down gesture
+    it.act = function (seq, reps, then, back) { it.seq = seq.map(function (sg) { return [sg[0], sg[1], sg[2] != null ? 8 + sg[2] * (W - 16) : null, sg[3] != null ? 8 + sg[3] * (W - 16) : null, sg[4]]; }); it.tot = it.seq.reduce(function (a, sg) { return a + sg[1]; }, 0); it.reps = Math.max(1, reps || 1); it.then = then || null; it.back = back || null; mode('act'); };
     it.stop = function () { var i = ICONS.indexOf(it); if (i >= 0) ICONS.splice(i, 1); if (it.io) it.io.disconnect(); };
     if (window.IntersectionObserver) { it.io = new IntersectionObserver(function (es) { es.forEach(function (e) { it.vis = e.isIntersecting; if (it.vis) it.dirty = true; }); }); it.io.observe(cv); }
     return it;
