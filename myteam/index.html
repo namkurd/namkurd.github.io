@@ -274,10 +274,23 @@
     var L = T[team] || T[team === 'WSH' ? 'WAS' : team === 'WAS' ? 'WSH' : team === 'JAC' ? 'JAX' : team === 'JAX' ? 'JAC' : team]; if (!L || !L.length) return null;
     return L.reduce(function (a, r) { return !a || (r[3] || 0) > (a[3] || 0) ? r : a; }, null);
   }
+  /* the conditions of each game that week, from Sleeper's scoreboard (roof, rain / snow strength, wind, sky, kickoff), keyed by team: the sprites show them */
+  function rbScores(w) {
+    var c = RB.sc || (RB.sc = {}); if (c[w]) return c[w];
+    return c[w] = jget('https://api.sleeper.app/scores/nfl/regular/' + D.season + '/' + w).then(function (arr) {
+      var m = {}; (Array.isArray(arr) ? arr : []).forEach(function (gm) {
+        var md = gm && gm.metadata || {}, ty = String(md.stadium_details && md.stadium_details.type || '').toLowerCase(), dome = ty !== '' && ty !== 'outdoor', ds = String(md.forecast_description || '').toLowerCase(), mph = Number(md.forecast_wind_speed) || 0;
+        var ms = typeof gm.start_time === 'number' ? gm.start_time : Date.parse(md.date_time || gm.date_time || '') || 0, hm = md.home_team || gm.home_team, aw = md.away_team || gm.away_team;
+        var e = { roof: dome ? 1 : 0, rain: dome ? 0 : /thunderstorm|heavy|moderate/.test(ds) && /rain|drizzle|storm/.test(ds) ? 2 : /rain|drizzle/.test(ds) ? 1 : 0, snow: dome ? 0 : /snow|sleet/.test(ds) ? (/light/.test(ds) ? 1 : 2) : 0, wind: mph, ms: ms, venue: hm, sky: /fog|mist|haze/.test(ds) ? 'fog' : /overcast|broken|cloud/.test(ds) && !/few|scattered/.test(ds) ? 'cloud' : /few|scattered/.test(ds) ? 'part' : 'clear' };
+        if (hm) m[hm] = e; if (aw) m[aw] = e;
+      }); return m;
+    }).catch(function () { return {}; });
+  }
   function rbMount() {
     if (!RB.on) return;
     var nodes = [].slice.call(document.querySelectorAll('.rbi[data-pid]:not([data-done])')); if (!nodes.length) return;
-    rbLoad().then(function (L) {
+    Promise.all([rbLoad(), rbScores(D.cur.w)]).then(function (res) {
+      var L = res[0], SC = res[1] || {};
       var R = window.DTFRetro; if (!R || !R.icon) return; var w = D.cur.w, now = Date.now();
       nodes.forEach(function (n) {
         if (!n.isConnected) return; n.setAttribute('data-done', '1');
@@ -288,7 +301,7 @@
           if (bd) { nm = bd[12] || bd[0]; no = bd[2]; b = [bd[10], bd[11]]; lp = bd[1] === 'db' ? 'cb' : bd[1]; sk = [0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][String(nm).split('').reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 7) % 11]; }
         }
         var cv = document.createElement('canvas'); n.appendChild(cv);
-        var it = R.icon(cv, { team: team, home: g ? !!g[1] : true, opp: g ? g[0] : '', wk: w, yr: Number(D.season) || undefined, name: nm, no: no, skin: sk, ht: b[0], wt: b[1], pos: lp, look: L.lk[String(nm).toLowerCase()], dir: 1 });
+        var it = R.icon(cv, { team: team, home: g ? !!g[1] : true, opp: g ? g[0] : '', wk: w, yr: Number(D.season) || undefined, env: SC[team] || null, name: nm, no: no, skin: sk, ht: b[0], wt: b[1], pos: lp, look: L.lk[String(nm).toLowerCase()], dir: 1 });
         var is0 = String(p.injury_status || '').toLowerCase(), out = is0 === 'out', nir = is0 === 'ir' || is0 === 'pup', ko = g ? etMs(g[5], g[6]) : null, live = ko != null && w === D.nowWeek && now >= ko && now < ko + 3.5 * 3600e3;
         var base = slot === 'ir' ? (out || nir ? 'lie' : 'tentsit') : nir ? 'lie' : slot === 'bn' ? (out ? 'flat' : 'bench') : out ? 'lie' : live ? 'stand' : 'kneel';   // NFL-IR (or out) in the IR slot: on a cot in the tent; in the IR slot but only questionable and the like: sitting up in the tent; IR-listed anywhere else: on a cot in the tent; out on the bench: flat; out in the lineup: on a cot
         n._it = it; var r = RB.reg[pid] || (RB.reg[pid] = { pts: null, lastT: null, q: [], playing: false }); r.it = it; r.n = n; r.playing = false; r.base = 'stand'; r.pos = pos;
