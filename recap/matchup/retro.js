@@ -5090,7 +5090,7 @@
       g.fillStyle = '#f1f2ee'; g.fillRect(3, my + 0, W - 6, 1);   // (the sheet's edge in front of him)
     }
     function mode(m) { it.mode = m; it.t0 = performance.now(); it.dirty = true; if (!ICONS.length || ICONS.indexOf(it) < 0) ICONS.push(it); if (!ICONT) ICONT = requestAnimationFrame(iconTick); }
-    var snapPose = /^(dl|de|dt|edge|lb|cb|db|s|ss|fs|sf|def|ilb|olb|mlb|nt)$/.test(String(o.pos || '').toLowerCase()) ? 'edgeset' : ({ qb: 'gun', wr: 'wrset', rb: 'crouch', fb: 'crouch', te: 'set', k: 'stand', p: 'stand' })[String(o.pos || '').toLowerCase()] || 'ready';   // defense on the edge, a quarterback in the gun, a receiver on the line, a back crouched, a tight end in his stance
+    var snapPose = /^(dl|de|dt|edge|lb|cb|db|s|ss|fs|sf|def|ilb|olb|mlb|nt)$/.test(String(o.pos || '').toLowerCase()) ? 'ready' : ({ qb: 'gun', wr: 'wrset', rb: 'crouch', fb: 'crouch', te: 'set', k: 'stand', p: 'stand' })[String(o.pos || '').toLowerCase()] || 'ready';   // defense in the safety's ready stance, a quarterback in the gun, a receiver on the line, a back crouched, a tight end in his stance
     it.draw = function (now) {
       var t = (now - it.t0) / 1000; if (L && !L.ok) it.dirty = true;
       if (it.mode === 'lie') { if (it.dirty) { tent(); it.dirty = false; } return; }   // injured: flat on his back on a cot in the medical tent
