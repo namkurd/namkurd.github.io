@@ -4967,8 +4967,10 @@
   }
   // a little animated mascot of one player: his team's colours, number, skin tone and build, looping through a run, a catch and a celebration
   function sprite(cv, o) {
-    var tm = o.team || '', pc = colors(tm), home = HELM[tm] || pc[0], pants = lum(pc[1]) > .5 ? pc[1] : '#e6e6e6', L = tm ? logo(tm) : null;
-    var k = { sock: pc[0], tm: tm, shirt: pc[0], helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: lum(pc[0]) > .7 ? '#111111' : '#ffffff', skin: SKIN[o.skin != null ? o.skin : 2], no: o.no != null ? o.no : 1, realNo: o.no != null, logo: L, bs: buildScale({ ht: o.ht, wt: o.wt }, o.pos), look: lookOf({ name: o.name, look: o.look }, tm, o.pos, o.no, o.skin != null ? o.skin : 2, pc) };
+    // his own team's uniform for that week's game: its colour at home, white away, an alternate when one was on record (the same dressing as the replays)
+    var tm = o.team || '', pc = colors(tm), hm = HELM[tm] || pc[0], off = o.home !== false, pants = lum(pc[1]) > .5 ? pc[1] : off ? '#e6e6e6' : pc[0], L = tm ? logo(tm) : null;
+    var k = { sock: pc[0], tm: tm, shirt: off ? pc[0] : '#f2f2f2', helmet: hm, stripe: lum(hm) > .6 ? pc[0] : pc[1], pants: pants, num: off ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[o.skin != null ? o.skin : 2], no: o.no != null ? o.no : 1, realNo: o.no != null, logo: L, bs: buildScale({ ht: o.ht, wt: o.wt }, o.pos), look: lookOf({ name: o.name, look: o.look }, tm, o.pos, o.no, o.skin != null ? o.skin : 2, pc) };
+    try { var hudA = o.wk ? { wk: o.wk, yr: o.yr } : null; dressAlt(k, off, altFor(tm, hudA), o.opp ? altFor(o.opp, hudA) : null, pc); } catch (e) { /* the plain uniform */ }
     var g = cv.getContext('2d'), live = true, raf = 0, t0 = performance.now(), cyc = o.td ? [['run', 1.1], ['catch', .7], ['point', 1.4], ['dance', 1.4], ['flex', 1.1]] : [['run', 1.4], ['catch', .8], ['stand', .7], ['run', 1.0], ['cheer', 1.0]];
     var tot = cyc.reduce(function (a, c) { return a + c[1]; }, 0);
     cv.width = 44; cv.height = 52; g.imageSmoothingEnabled = false;
@@ -5012,12 +5014,29 @@
       [[3, -4, 2, -2], [5, 0, 3, 0], [3, 4, 2, 2], [0, -6, 0, -4]].forEach(function (l) { g.fillRect(Math.round(hx + D * l[0] - (D < 0 ? 1 : 0)), hy + l[1], 2, 1); g.fillRect(Math.round(hx + D * l[2] - (D < 0 ? 1 : 0)), hy + l[3], 1, 1); });
       if (fl) { g.fillRect(ox + D * 2 - (D < 0 ? 1 : 0), oy - 1, 2, 3); }
     }
+    // on the bench: a long seat in his team's colours, him on it in profile with his legs hanging down (his upper body is drawn smaller and lower, his thighs lie along the seat)
+    var SEAT = null;
+    function sit() {
+      var oc = SEAT || (SEAT = document.createElement('canvas')); oc.width = W; oc.height = H; var og = oc.getContext('2d'); og.imageSmoothingEnabled = false;
+      var g0 = g; g = og; put('stand', XS - D * 3, 0, false, 0); g = g0;
+      g.clearRect(0, 0, W, H);
+      var top = FY - 7, c1 = pc[0], c2 = pc[1];
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(2, FY + 2, W - 4, 1);
+      g.fillStyle = '#2a2a30'; [5, 22, 38].forEach(function (lx) { g.fillRect(lx, top + 5, 1, FY + 2 - top - 5); });
+      g.drawImage(oc, 0, 0, W, FY - 11, 0, top - (FY - 11) + 2, W, FY - 11);   // head and shoulders down onto the seat
+      g.fillStyle = shade(c1, 1.25); g.fillRect(2, top, W - 4, 1); g.fillStyle = c1; g.fillRect(2, top + 1, W - 4, 2); g.fillStyle = shade(c1, .72); g.fillRect(2, top + 3, W - 4, 2); g.fillStyle = c2; g.fillRect(2, top + 4, W - 4, 1);
+      var hx = Math.round(XS - D * 3), kx = hx + D * 9;   // hip, knee
+      g.fillStyle = k.pants; g.fillRect(Math.min(hx, kx), top - 3, 10, 3);   // the thigh along the seat
+      g.fillStyle = shade(k.pants, 0.8); g.fillRect(Math.min(hx, kx), top - 1, 10, 1);
+      g.fillStyle = k.sock; g.fillRect(kx - (D < 0 ? 0 : 3) + (D < 0 ? -2 : 0), top, 3, FY - top - 2);   // the shin hanging down in front of the seat
+      g.fillStyle = (k.look && k.look.shoe) || '#111111'; g.fillRect(kx - (D < 0 ? 0 : 3) + (D < 0 ? -2 : 0) - (D > 0 ? 0 : 1), FY - 2, 5, 2);
+    }
     function mode(m) { it.mode = m; it.t0 = performance.now(); it.dirty = true; if (!ICONS.length || ICONS.indexOf(it) < 0) ICONS.push(it); if (!ICONT) ICONT = requestAnimationFrame(iconTick); }
     it.draw = function (now) {
-      var t = (now - it.t0) / 1000;
+      var t = (now - it.t0) / 1000; if (L && !L.ok) it.dirty = true;
       if (it.mode === 'lie') { if (it.dirty) { put('laid', XL, 1, false); it.dirty = false; } return; }   // on his back
       if (it.mode === 'kneel') { if (it.dirty) { put('kneel', XS, 0, false, 0.1); it.dirty = false; } return; }
-      if (it.mode === 'bench') { if (it.dirty) { put('stand', XS, 0, false, 0, 'b'); it.dirty = false; } return; }   // on the sideline, his back to us
+      if (it.mode === 'bench') { if (it.dirty) { sit(); it.dirty = false; } return; }   // on the team's bench, sitting and watching the game
       if (it.mode === 'stand') { if (it.dirty) { put('stand', XS, 0, false); it.dirty = false; } return; }
       if (it.mode === 'field') { put('stand', XS, 0, true, now / 1000, null, true); return; }   // his team has the ball: it is in his hand, glowing
       if (it.mode === 'rise') { if (t < 0.45) put('kneel', XS, 0, false, 0.1); else if (t < 0.7) put('stagger', XS, 0.5, false, t); else { it.mode = it.then2 || 'stand'; it.dirty = true; } return; }
