@@ -34,6 +34,15 @@
     if (!TROPHY.ok && cb) TROPHY.cbs.push(cb);
     return TROPHY;
   }
+  var COOKIE = null;   // the chocolate chip cookie: the logo of the NIT, the consolation bracket for the managers who are out (the trophy's stand-in)
+  function cookie() {
+    if (COOKIE) return COOKIE; var c = document.createElement('canvas'); c.width = c.height = 16; var q = c.getContext('2d'), x, y;
+    for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) { var d = Math.hypot(x + .5 - 8, y + .5 - 8) + ((x * 7 + y * 3) % 5 === 0 ? .35 : 0); if (d > 7.8) continue; q.fillStyle = d > 6.6 ? '#9c5f27' : (x + y < 14 && d < 5.2) ? '#e2a95a' : '#cf9143'; q.fillRect(x, y, 1, 1); }
+    q.fillStyle = '#3a1f10'; [[4, 4, 2, 2], [9, 3, 2, 2], [11, 7, 2, 2], [5, 8, 2, 2], [8, 11, 2, 2], [3, 11, 1, 2], [12, 11, 1, 1], [7, 6, 1, 1]].forEach(function (k) { q.fillRect(k[0], k[1], k[2], k[3]); });
+    q.fillStyle = '#6a3c1c'; [[4, 6, 2, 1], [9, 5, 2, 1], [11, 9, 2, 1], [5, 10, 2, 1], [8, 13, 2, 1]].forEach(function (k) { q.fillRect(k[0], k[1], k[2], k[3]); });   // the chips' shadows
+    return COOKIE = { ok: true, cbs: [], img: c, big: null, cookie: 1 };
+  }
+  function ptro(S, cb) { return S && S.hud && S.hud.poT && S.hud.poT.nit ? cookie() : trophy(cb); }   // the field's emblem: the trophy, or the cookie in the NIT
   function chunky(L, px, up) {   // the logo squeezed to px pixels and blown back up with hard edges
     var key = px + 'x' + up; if (L.big[key]) return L.big[key];
     var c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(L.img, 0, 0, px, px);
@@ -2438,11 +2447,11 @@
     [[0, S.fkz ? S.homeN || S.fkn[S.flip ? 1 : 0] : S.home || (S.flip ? S.defT : S.offT), -Math.PI / 2], [110, S.fkz ? S.homeN || S.fkn[S.flip ? 0 : 1] : S.home || (S.flip ? S.offT : S.defT), Math.PI / 2]].forEach(function (z) {   // the team's name painted in its end zone, with its logo either side
       var nm = String(z[1] || ''), tw = nm.length * 6 + 2, tcv = document.createElement('canvas'); tcv.width = tw; tcv.height = 7; text(tcv.getContext('2d'), nm, tw / 2, 1, 1, '#ffffffe6', true, true);
       g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, (Y(0) + Y(53.3)) / 2); g.rotate(z[2]); g.imageSmoothingEnabled = false; g.scale(4.5, 4.5); g.drawImage(tcv, -tw / 2, -3.5); g.restore();
-      var PT1 = S.hud && S.hud.poT, TRz = PT1 && trophy(function () { S.fieldImg = null; });
+      var PT1 = S.hud && S.hud.poT, TRz = PT1 && ptro(S, function () { S.fieldImg = null; });
       if (PT1 && TRz && TRz.ok) {   // in the playoffs the end zone carries the round, and in the final the trophy either side of the name
-        var sub = PT1.k === 'champ' ? (PT1.yr ? PT1.yr + ' ' : '') + 'DTF CLUB CHAMPIONSHIP' : 'DTF CLUB ' + PT1.label, sw = sub.length * 6 + 2, scv = document.createElement('canvas'); scv.width = sw; scv.height = 7; text(scv.getContext('2d'), sub, sw / 2, 1, 1, PT1.k === 'champ' ? '#ffe27a' : '#ffffffd0', true, true);
+        var sub = PT1.nit ? 'NIT CHAMPIONSHIP PLAYOFFS' : PT1.k === 'champ' ? (PT1.yr ? PT1.yr + ' ' : '') + 'DTF CLUB CHAMPIONSHIP' : 'DTF CLUB ' + PT1.label, sw = sub.length * 6 + 2, scv = document.createElement('canvas'); scv.width = sw; scv.height = 7; text(scv.getContext('2d'), sub, sw / 2, 1, 1, PT1.k === 'champ' ? '#ffe27a' : '#ffffffd0', true, true);
         g.save(); g.translate(X(z[0]) + (X(z[0] + 10) - X(z[0])) * (z[0] ? 0.82 : 0.18), (Y(0) + Y(53.3)) / 2); g.rotate(z[2]); g.imageSmoothingEnabled = false; g.scale(1.6, 1.6); g.drawImage(scv, -sw / 2, -3.5); g.restore();
-        if (PT1.k === 'champ') { var tc3 = document.createElement('canvas'); tc3.width = 7; tc3.height = 13; tc3.getContext('2d').drawImage(TRz.img, 0, 0, 7, 13); [8.5, 44.8].forEach(function (yy) { g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, Y(yy)); g.rotate(z[2]); g.imageSmoothingEnabled = false; g.globalAlpha = .9; g.drawImage(tc3, -10.5, -19.5, 21, 39); g.restore(); }); }
+        if (PT1.k === 'champ') { var tw3 = TRz.cookie ? 13 : 7, tc3 = document.createElement('canvas'); tc3.width = tw3; tc3.height = 13; tc3.getContext('2d').drawImage(TRz.img, 0, 0, tw3, 13); [8.5, 44.8].forEach(function (yy) { g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, Y(yy)); g.rotate(z[2]); g.imageSmoothingEnabled = false; g.globalAlpha = .9; g.drawImage(tc3, -tw3 * 1.5, -19.5, tw3 * 3, 39); g.restore(); }); }
       }
       var L = S.fkz ? null : LOGOS[z[1]]; if (L && L.ok) [7.5, 45.8].forEach(function (yy) { var im = chunky(L, 24, 2); g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, Y(yy)); g.rotate(z[2]); g.drawImage(im, -im.width / 2, -im.height / 2); g.restore(); });   // turned with the wordmark, like the paint
     });
@@ -2454,10 +2463,10 @@
     for (yd = 10; yd <= 110; yd += 5) g.fillRect(X(yd), Y(0), yd % 10 ? 1 : 2, Y(53.3) - Y(0));
     for (yd = 11; yd < 110; yd++) if (yd % 5) [[0.5, 2], [23.3, 3], [29.4, 3], [52.5, 2]].forEach(function (h) { g.fillRect(X(yd), Y(h[0]), 1, h[1]); });
     [35, 85].forEach(function (q) {   // the quarter-field logos sit on each side of the field at the 25s, between the numbers and the hash marks, not down the middle; in the playoffs the DTF club trophy is that logo
-      var L = S.home && LOGOS[S.home], TR = S.hud && S.hud.po && trophy(function () { S.fieldImg = null; });
+      var L = S.home && LOGOS[S.home], TR = S.hud && S.hud.po && ptro(S, function () { S.fieldImg = null; });
       if (S.fkz && !(S.hud && S.hud.poT)) { fbTiles(S, q, X, Y, g); return; }   // the Fantasy Bowl: the hub's other tiles, a different few each game (a playoff game: the trophy)
       if (S.hud && S.hud.po) { if (TR && TR.ok) {
-        if (!TR.big) { var tc2 = document.createElement('canvas'); tc2.width = 9; tc2.height = 17; tc2.getContext('2d').drawImage(TR.img, 0, 0, 9, 17); var up = document.createElement('canvas'); up.width = 27; up.height = 51; var ug = up.getContext('2d'); ug.imageSmoothingEnabled = false; ug.drawImage(tc2, 0, 0, 27, 51); TR.big = up; }
+        if (!TR.big) { var tw2 = TR.cookie ? 17 : 9, tc2 = document.createElement('canvas'); tc2.width = tw2; tc2.height = 17; tc2.getContext('2d').drawImage(TR.img, 0, 0, tw2, 17); var up = document.createElement('canvas'); up.width = tw2 * 3; up.height = 51; var ug = up.getContext('2d'); ug.imageSmoothingEnabled = false; ug.drawImage(tc2, 0, 0, tw2 * 3, 51); TR.big = up; }
         var CH = S.hud.poT && S.hud.poT.k === 'champ'; [15.5, 37.8].forEach(function (yy) { if (CH) { g.globalAlpha = .45; g.fillStyle = '#e8c14a'; for (var ra = 0; ra < 360; ra += 4) { var rr0 = ra * Math.PI / 180; g.fillRect(Math.round(X(q) + Math.cos(rr0) * 22), Math.round(Y(yy) + Math.sin(rr0) * 30), 2, 2); } } g.globalAlpha = .85; g.drawImage(TR.big, X(q) - TR.big.width / 2, Y(yy) - TR.big.height / 2); }); g.globalAlpha = 1;   // (in the final, a gold ring round it)
       } }
       else if (L && L.ok) { var im = chunky(L, 15, 2); g.globalAlpha = .42; [15.5, 37.8].forEach(function (yy) { g.drawImage(im, X(q) - im.width / 2, Y(yy) - im.height / 2); }); g.globalAlpha = 1; }
@@ -3438,12 +3447,12 @@
     }
     var dk = Math.min(1, u / 0.8); g.globalAlpha = ga * dk * 0.72; g.fillStyle = '#04050c'; g.fillRect(0, HH, W, H - HH - 11); g.globalAlpha = ga;
     var sp = g.createRadialGradient ? g.createRadialGradient(W / 2, H / 2 + 10, 4, W / 2, H / 2 + 10, 120) : null; if (sp) { sp.addColorStop(0, 'rgba(255,240,190,' + (0.35 * dk) + ')'); sp.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = sp; g.fillRect(0, HH, W, H - HH - 11); }   // a spotlight on the stage
-    var TR = trophy(); if (TR && TR.ok) { var rise = Math.min(1, Math.max(0, (u - 0.4) / 0.9)), th = 92, tw = Math.round(th * TR.img.width / Math.max(1, TR.img.height)), ty = Math.round(H / 2 + 6 - th / 2 + (1 - rise) * 30); g.imageSmoothingEnabled = false; g.globalAlpha = ga * rise;
+    var TR = P.nit ? cookie() : trophy(); if (TR && TR.ok) { var rise = Math.min(1, Math.max(0, (u - 0.4) / 0.9)), th = 92, tw = Math.round(th * TR.img.width / Math.max(1, TR.img.height)), ty = Math.round(H / 2 + 6 - th / 2 + (1 - rise) * 30); g.imageSmoothingEnabled = false; g.globalAlpha = ga * rise;
       g.fillStyle = 'rgba(255,226,122,.25)'; g.fillRect(W / 2 - tw / 2 - 6, ty + th - 4, tw + 12, 5); g.drawImage(TR.img, Math.round(W / 2 - tw / 2), ty, tw, th);
       if (Math.floor(u * 3) % 2 === 0) { g.fillStyle = '#ffffff'; g.fillRect(Math.round(W / 2 + tw / 4), ty + 10, 1, 5); g.fillRect(Math.round(W / 2 + tw / 4) - 2, ty + 12, 5, 1); }   // a glint
       g.globalAlpha = ga; }
     if (u > 0.9) { var k1 = Math.min(1, (u - 0.9) / 0.3); g.globalAlpha = ga * k1;
-      textOutlined(g, (P.yr ? P.yr + ' ' : '') + 'DTF CLUB CHAMPIONS', W / 2, HH + 26, 2, '#ffe27a'); textOutlined(g, P.n.slice(0, 12), W / 2, HH + 44, 4, '#ffffff');
+      textOutlined(g, P.nit ? 'NIT CHAMPIONS' : (P.yr ? P.yr + ' ' : '') + 'DTF CLUB CHAMPIONS', W / 2, HH + 26, 2, '#ffe27a'); textOutlined(g, P.n.slice(0, 12), W / 2, HH + 44, 4, '#ffffff');
       text(g, String(P.a).toUpperCase() + ' ' + f1(P.s[0]) + '   ' + String(P.b).toUpperCase() + ' ' + f1(P.s[1]), W / 2, H - 34, 2, '#ffffff', true, true); g.globalAlpha = ga; }
     confetti(g, u, [c1, c2, '#e8c14a', '#ffffff', c1, '#e8c14a'], 140, HH);
   }
@@ -3504,7 +3513,7 @@
     var gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, '#0b0f2a'); gr.addColorStop(1, '#1a1240'); g.fillStyle = gr; g.fillRect(0, top, W, bot - top);
     g.fillStyle = '#ffffff10'; for (var sl = top + 1; sl < bot; sl += 2) g.fillRect(0, sl, W, 1);
     var wipe = u < 0.18 ? 1 - u / 0.18 : 0; if (wipe) { g.fillStyle = '#ffd23f'; g.fillRect(0, top, Math.round(W * wipe), bot - top); }
-    if (S.hud.poT) { var pl0 = (S.hud.poT.yr ? S.hud.poT.yr + ' ' : '') + 'DTF CLUB ' + S.hud.poT.label; g.fillStyle = S.hud.poT.k === 'champ' ? '#e8c14a' : '#c8d0f0'; g.fillRect(0, top + 3, W, 1); g.fillRect(0, top + 15, W, 1); text(g, pl0, W / 2, top + 6, 1, S.hud.poT.k === 'champ' ? '#ffe27a' : '#ffffff', true); }   // the playoffs: the round across the top of every break
+    if (S.hud.poT) { var pl0 = S.hud.poT.nit ? 'NIT CHAMPIONSHIP PLAYOFFS' : (S.hud.poT.yr ? S.hud.poT.yr + ' ' : '') + 'DTF CLUB ' + S.hud.poT.label; g.fillStyle = S.hud.poT.k === 'champ' ? '#e8c14a' : '#c8d0f0'; g.fillRect(0, top + 3, W, 1); g.fillRect(0, top + 15, W, 1); text(g, pl0, W / 2, top + 6, 1, S.hud.poT.k === 'champ' ? '#ffe27a' : '#ffffff', true); }   // the playoffs: the round across the top of every break
     if (u < 1.35) {   // the quarter that just ended, and the score
       var a = fb.a, b = fb.b, sa = (fb.s0 || [0, 0])[0], sb = (fb.s0 || [0, 0])[1], f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, k = Math.min(1, u / .3);
       text(g, q.pq === 2 ? 'HALFTIME' : 'END OF THE ' + (QN[q.pq] || '') + ' QUARTER', W / 2, top + 30, 2, '#9fd0ff', true);
