@@ -2122,6 +2122,25 @@
     if (S.reelT && hud.reel) { S.bench = S.bench || []; S.reelA = hud.reel.list.map(function (r) { if (r.lock) return null; var a = { o: true, bench: true, reel: 1, pos: r.k === 'qb' ? 'qb' : r.k === 'k' ? 'k' : r.k === 'def' ? 'lb' : r.k === 'run' ? 'rb' : 'wr', who: r.who || {}, fbCode: r.code, p: [[0, -80, -80]], fixed: 1 }; S.bench.push(a); return a; }); }   // the reel's men (kitted in their NFL uniforms like the sideline)
     if (hud && hud.fbEnd && !S.vf && S.actors.length) {   // the end of the game: nobody just stops. Safely ahead, the winners take a knee in victory formation and the clock runs out; in a close one the clock hits zero on the last play and they celebrate
       var FE = hud.fbEnd, winO = !hud.fk || hud.fk.o === FE.w, cel = ['cheer', 'dance', 'flex', 'point', 'cheer', 'clap'], sad = ['hips', 'stand', 'hips', 'kneel'];
+        var mingle = function (men, M0, MEND, cx0) {   // after the game, the handshake line: both teams and everybody off the bench walk out around the last play's spot and mingle in small groups, a few claps and pats among them
+          var mr = rng(hash('mingle' + (FE.n || '') + (S.name || ''))), skip = {};
+          S.poses.forEach(function (e) { if (e.p === 'laid' && e.t0 === -99) skip[S.bench.indexOf(e.a)] = 1; });
+          var crowdA = men.slice();
+          (S.bench || []).forEach(function (b, bi) { if (!skip[bi] && !b.reel && !b.ir && b.who && (b.who.name || b.who.nm || b.who.n)) crowdA.push(b); });
+          for (var j = crowdA.length - 1; j > 0; j--) { var k = Math.floor(mr() * (j + 1)), tmp = crowdA[j]; crowdA[j] = crowdA[k]; crowdA[k] = tmp; }
+          var nG = Math.max(4, Math.ceil(crowdA.length / 4)), cols = Math.ceil(nG / 3), cent = [];
+          for (var g0 = 0; g0 < nG; g0++) cent.push([cx0 - 9 + (g0 % cols) * (18 / Math.max(1, cols - 1)) + (mr() - .5) * 3, 12 + Math.floor(g0 / cols) * 14 + (mr() - .5) * 3]);
+          crowdA.forEach(function (a, i) {
+            var c0 = cent[i % nG], ang = (Math.floor(i / nG) * 1.9 + mr()) , rad = 1.3 + mr() * 0.8, p0 = where(S, a, M0), sx = p0.x + (a.bench && !a.fixed && S.bsh ? S.bsh : 0), sy = p0.y;
+            var tx = c0[0] + Math.cos(ang) * rad, ty = c0[1] + Math.sin(ang) * rad, ts = M0 + mr() * 0.7, tA = ts + Math.min(5.2, Math.hypot(tx - sx, ty - sy) / 2.6), path = a.p.filter(function (z) { return z[0] < M0; });
+            if (a.bench) a.fixed = true;
+            path.push([M0, sx, sy], [ts, sx, sy], [tA, tx, ty]);
+            for (var tt3 = tA + 0.9 + mr() * 0.7, n3 = 0; tt3 < MEND && n3 < 6; tt3 += 1.1 + mr() * 1.2, n3++) { path.push([tt3, tx + (mr() - .5) * 2.4, ty + (mr() - .5) * 2.4]); }   // a few steps around the group
+            path.push([MEND + 0.5, path[path.length - 1][1], path[path.length - 1][2]]); a.p = path;
+            S.poses = S.poses.filter(function (e) { return !(e.a === a && e.t1 > M0 + 0.01 && e.t0 >= M0 - 0.01) && !(e.a === a && e.a.bench && e.t1 > M0); });   // the bench's own scripted watching stops: he walks out
+            for (var q3 = tA + 0.3; q3 < MEND; q3 += 1.6 + mr() * 1.8) P(a, q3, q3 + 0.7, mr() < .5 ? 'clap' : mr() < .5 ? 'hips' : 'point', mr() < .5 ? 1 : -1);
+          });
+        };
       if (FE.mg >= 3) {
         var E0 = Math.max(S.end + 0.2, S.sting != null ? S.sting + 1.8 : 0), IN = E0 + 0.35, SN = E0 + 1.9, LX = 44;
         S.actors.forEach(function (a) { a.tOut = IN; }); S.texts.forEach(function (x) { if (x.until == null || x.until > IN) x.until = IN; });
@@ -2136,16 +2155,18 @@
         ub.concat([deep]).forEach(function (a) { P(a, SN, ZT, 'stand', 1); });
         P(qbV, SN, SN + 0.2, 'uc', 1); P(qbV, SN + 0.2, ZT + 0.1, 'kneel', 1); P(qbV, ZT + 0.1, ZT + 0.4, 'riseb', 1);
         defV.forEach(function (a, i) { P(a, SN, SN + 0.5, i < 4 ? 'set' : 'ready', -1); P(a, SN + 0.5, ZT, 'stand', -1); });
-        offV.forEach(function (a, i) { var z = ZT + 0.12 + (i % 4) * 0.07; P(a, a === qbV ? ZT + 0.4 : z, ZT + 3, cel[(i * 3 + 1) % cel.length], i % 2 ? 1 : -1); });   // the clock hits zero: helmets up, hugs, a dance
-        defV.forEach(function (a, i) { P(a, ZT + 0.2 + (i % 3) * 0.1, ZT + 3, sad[i % sad.length], -1); });
+        offV.forEach(function (a, i) { var z = ZT + 0.12 + (i % 4) * 0.07; P(a, a === qbV ? ZT + 0.4 : z, ZT + 1.5, cel[(i * 3 + 1) % cel.length], i % 2 ? 1 : -1); });   // the clock hits zero: helmets up, hugs, a dance
+        defV.forEach(function (a, i) { P(a, ZT + 0.2 + (i % 3) * 0.1, ZT + 1.5, sad[i % sad.length], -1); });
         S.texts.push({ t: E0 + 0.7, s: 'VICTORY FORMATION', until: SN + 0.9 }); S.texts.push({ t: ZT, s: 'FINAL', big: true, noNm: 1, until: ZT + 0.9 }); S.texts.push({ t: ZT + 0.9, s: FE.n + ' WINS!', big: true, noNm: 1, flash: true, col: lum(FE.c || '#ffd23f') > .3 ? FE.c : '#ffd23f' });
-        S.vf = { t0: E0 + 0.5, t1: ZT, from: 38, wipe: E0, cut: IN }; S.down = null; S.end = ZT + 3;
+        S.vf = { t0: E0 + 0.5, t1: ZT, from: 38, wipe: E0, cut: IN }; S.down = null; S.end = ZT + 9.5;
+        mingle(offV.concat(defV), ZT + 1.5, ZT + 9.2, LX);
       } else {   // too close to kneel: the last snap runs the clock out, and the winners celebrate where they are
         var T0 = Math.max(S.end - 0.3, S.sting != null ? S.sting + 1.8 : 0);   // (after the last score's sting has had its moment: the celebration never plays under it)
         S.texts.forEach(function (x) { if (x.until == null || x.until > T0 + 0.2) x.until = T0 + 0.2; });   // (the last play's callouts clear for FINAL)
-        S.actors.forEach(function (a, i) { var mine = a.o === winO; P(a, T0 + 0.25 + (i % 4) * 0.08, T0 + 3, mine ? cel[(i * 5 + 2) % cel.length] : sad[i % sad.length], mine ? (i % 2 ? 1 : -1) : -1); });
+        S.actors.forEach(function (a, i) { var mine = a.o === winO; P(a, T0 + 0.25 + (i % 4) * 0.08, T0 + 1.6, mine ? cel[(i * 5 + 2) % cel.length] : sad[i % sad.length], mine ? (i % 2 ? 1 : -1) : -1); });
         S.texts.push({ t: T0 + 0.3, s: 'FINAL', big: true, noNm: 1, until: T0 + 1.1 }); S.texts.push({ t: T0 + 1.1, s: FE.n + ' WINS!', big: true, noNm: 1, flash: true, col: lum(FE.c || '#ffd23f') > .3 ? FE.c : '#ffd23f' });
-        S.vf = { t0: S.end - 1.6, t1: T0 + 0.25, from: 6, cut: T0 + 0.2 }; S.end = T0 + 3;
+        var men9 = S.actors.filter(function (a) { return !a.tIn && !a.bench; }), lx9 = clamp(S.key ? where(S, S.key, Math.max(0, T0 - 0.2)).x : men9.reduce(function (m, a) { return m + where(S, a, Math.max(0, T0 - 0.2)).x; }, 0) / Math.max(1, men9.length), 24, 102);   // (around the man the last play was about, where the camera is)
+        S.vf = { t0: S.end - 1.6, t1: T0 + 0.25, from: 6, cut: T0 + 0.2 }; S.end = T0 + 9.4; mingle(men9, T0 + 1.6, T0 + 9.1, lx9);   // (the clock hit zero in a close one: they still shake hands, around where the last play ended)
       }
     }
     if (hud && hud.poEnd && !S.pres) { S.pres = S.end + 0.6; S.end += hud.poEnd.k === 'champ' ? 6 : 2.8; }   // the end of a playoff game: the trophy presentation (the final) or the winner moving on
@@ -2755,8 +2776,7 @@
     else if (pose === 'crouch') { T = [5.6, -3.6]; hd = [3.6, -3]; lg = [[60, -84], [48, -74]]; ar = [[36, 30], [28, 36]]; ex = 'grit'; }   // an offensive lineman before the snap: a two-point crouch, knees bent, leaning forward, hands out, eyes up (the four-point stance is the defensive line's)
     else if (pose === 'four') { var fb = Math.floor(t * 2.4) % 2 ? .5 : 0; T = [7.2, 1 - fb * .3]; hd = [14, 4.6]; lg = [[-30, -6], [28, -58]]; ar = [[56, -38], [50, -32]]; ex = 'grit'; }   // a defensive lineman's four-point stance: weight on the fingertips, hips up and back, shoulders low over the hands, eyes up, the heart barely moving
     else if (pose === 'wrset') { T = [2.6, -6.4]; hd = [1.6, -3.9]; lg = [[26, -34], [-20, -8]]; ar = [[-34, 50], [44, 62]]; ex = 'grit'; }   // a receiver's staggered two-point stance, leaning over the front foot
-    else if (pose === 'uc') { T = [3.6, -6.2]; hd = [1.6, -3.9]; lg = [[18, -30], [10, -24]]; ar = [[34, 38], [28, 44]]; ex = 'calm'; }   // under centre: bent at the waist over the centre, knees a little flexed, hands down under him for the snap (not a squat)
-    else if (pose === 'gun') { var gb = Math.floor(t * 2) % 2 ? 0.3 : 0; T = [1.2, -6.8 + gb]; hd = [1.8, -4]; lg = [[10, -16], [-8, -14]]; ar = [[40, 74], [32, 80]]; ex = 'calm'; }   // in the shotgun: tall, knees soft, hands together at the belt for the snap
+    else if (pose === 'gun' || pose === 'uc') { var gb = Math.floor(t * 2) % 2 ? 0.3 : 0; T = [1.2, -6.8 + gb]; hd = [1.8, -4]; lg = [[10, -16], [-8, -14]]; ar = [[40, 74], [32, 80]]; ex = 'calm'; }   // in the shotgun: tall, knees soft, hands together at the belt for the snap
     else if (pose === 'pblock') { var pf = Math.floor(t * 6) % 2; T = [2, -6.5]; lg = [[-30, 25], [30, -45]]; ar = [[84 + pf * 6, 8], [80 - pf * 6, 14]]; ex = 'grit'; }
     else if (pose === 'rblock') { T = [4.4, -5.6]; var cu = ss(t * 14); lg = [[-34 + cu * 8, 30], [34 - cu * 8, -50]]; ar = [[88, 4], [84, 10]]; ex = 'grit'; }
     else if (pose === 'wrap') { var wq = ss(t * 10); T = [5.6, -5.6]; lg = [[-36 + wq * 4, 30], [34, -52]]; ar = [[82 + wq * 6, 36], [74, 42]]; ex = 'grit'; }   // the wrap-up tackle: low and driving, both arms closing round the carrier
@@ -3327,11 +3347,16 @@
         text(g, String(r[0][0] || ''), x, top + 82, 2, '#ffffff', true); text(g, f1(r[1]), x, top + 106, 3, (r[1] > (r[2] < 0 ? sb : sa) + .05 ? '#ffd23f' : '#c8d0f0'), true); });
       if (u > .5) { var ld = Math.abs(sa - sb) < .05 ? 'ALL SQUARE' : (sa > sb ? a[0] : b[0]) + ' BY ' + f1(Math.abs(sa - sb)); text(g, String(ld).toUpperCase(), W / 2, top + 146, 2, '#ffffff', true); }
       if (q.pq >= 1 && q.pq <= 3 && u > .75) {   // the change of ends, every quarter: a gold band opens from the middle, and each manager's arrow shows the way he goes now
-        var e9 = Math.min(1, (u - .75) / .22), e9e = 1 - (1 - e9) * (1 - e9), bw8 = Math.round(300 * e9e), by8 = top + 162, o8 = fb.poss === a[0] ? -1 : 1, d8 = S.flip ? -1 : 1;   // (o8: the side with the ball; d8: the way it goes)
-        g.fillStyle = '#0a0a12'; g.fillRect(W / 2 - bw8 / 2 - 2, by8 - 2, bw8 + 4, 24); g.fillStyle = '#ffd23f'; g.fillRect(W / 2 - bw8 / 2, by8, bw8, 20);
+        var e9 = Math.min(1, (u - .75) / .22), e9e = 1 - (1 - e9) * (1 - e9), bw8 = Math.round(340 * e9e), by8 = top + 160, o8 = fb.poss === a[0] ? -1 : 1, d8 = S.flip ? -1 : 1;   // (o8: the side with the ball; d8: the way it goes)
+        g.fillStyle = '#0a0a12'; g.fillRect(W / 2 - bw8 / 2 - 2, by8 - 2, bw8 + 4, 30); g.fillStyle = '#ffd23f'; g.fillRect(W / 2 - bw8 / 2, by8, bw8, 26);
         if (e9 >= 1) {
-          text(g, 'CHANGE OF ENDS', W / 2, by8 + 3, 2, '#0a0a12', true);
-          [-1, 1].forEach(function (sd) { var dd = sd === o8 ? d8 : -d8, cx = W / 2 + sd * 120, ay = by8 + 31, cc = (sd < 0 ? a : b)[1] || '#ffd23f'; if (lum(cc) < .25) cc = '#c8d0f0'; g.fillStyle = cc; g.fillRect(cx - 14, ay, 28, 3); for (var k8 = 0; k8 < 5; k8++) g.fillRect(dd > 0 ? cx + 14 + k8 : cx - 15 - k8, ay - 4 + k8, 1, 11 - k8 * 2); });   // his new direction, under his name
+          text(g, 'SWITCHING SIDES', W / 2, by8 + 5, 3, '#0a0a12', true);   // big, dark on gold
+          [-1, 1].forEach(function (sd) {   // each manager on a dark plate in his colour, his name big, and a fat arrow for the end he attacks now
+            var dd = sd === o8 ? d8 : -d8, cx = W / 2 + sd * 112, py = by8 + 36, cc = (sd < 0 ? a : b)[1] || '#ffd23f'; if (lum(cc) < .3) cc = '#ffffff';
+            g.fillStyle = '#0a0a12'; g.fillRect(cx - 74, py - 2, 148, 46); g.fillStyle = '#1b2250'; g.fillRect(cx - 72, py, 144, 42); g.fillStyle = cc; g.fillRect(cx - 72, py, 144, 3);
+            text(g, String((sd < 0 ? a : b)[0] || '').toUpperCase().slice(0, 10), cx, py + 8, 2, '#ffffff', true);
+            g.fillStyle = cc; g.fillRect(cx - 24, py + 28, 48, 4); for (var k8 = 0; k8 < 7; k8++) g.fillRect(dd > 0 ? cx + 24 + k8 : cx - 25 - k8, py + 25 + k8, 2, 11 - k8 * 2 > 0 ? 11 - k8 * 2 : 1);
+          });
         }
       }
     } else {   // the next window
@@ -3583,6 +3608,29 @@
   }
   var CARDSPR = null;
   function cardT(S) { return S.cardT != null ? S.cardT : S.scoreT != null ? S.scoreT + 0.5 : S.end * .75; }   // when the end-of-play card comes up (after an injury, once the backup is on)
+  var RETSPR = null;
+  function retKind(lab) { lab = String(lab || ''); return /kick(off)?\s*return|kickoff/i.test(lab) ? 'ko' : /punt/i.test(lab) ? 'punt' : /fumble/i.test(lab) ? 'fum' : null; }
+  // the card's loop for a return touchdown (84 x 50, drawn at twice the size): the kicker's boot (or the fumble), the ball in the air (or bouncing loose), the returner (or the defender who scoops it up) and his run for the end zone
+  function drawRetLoop(g, kind, kit, foeKit, t) {
+    var c = (t % 3.6) / 3.6, cl = function (v) { return Math.max(0, Math.min(1, v)); }, ground = 46, run = function (x, dir, ph, ball) { GAIT = { d: t * 7.5, v: 7.5, acc: 0, far: false, two: false }; player(g, Math.round(x), ground, kit, dir, 'run', t, false, 0, 0, !!ball); GAIT = null; };
+    g.fillStyle = '#ffffff22'; g.fillRect(0, ground + 1, 84, 1);
+    if (kind === 'fum') {   // the ball carrier is hit and it pops out; the defender scoops it on the move and runs it back the other way
+      var hx = 50;
+      if (c < .22) { GAIT = { d: t * 7.5, v: 7.5, acc: 0, far: false, two: false }; player(g, hx - c * 40, ground, foeKit, -1, 'run', t, false, 0, 0, true); GAIT = null; }
+      else if (c < .5) { player(g, hx - 9, ground, foeKit, -1, c < .34 ? 'stiff' : 'fall', t, false, 0, cl((c - .22) / .2), false); }
+      else player(g, hx - 9, ground, foeKit, -1, 'laid', t, false, 0, 0, false);
+      var dx = c < .1 ? 90 : 90 - cl((c - .1) / .32) * 56;   // the defender closes in from the right, scoops at the spot, then runs it out to the left
+      if (c < .42) run(dx, -1, 0, false); else if (c < .52) player(g, 34, ground, kit, -1, 'catch', t, false, 0, cl((c - .42) / .1), c > .46); else run(34 - cl((c - .52) / .42) * 44, -1, 0, true);
+      if (c < .46) { var bt = cl((c - .2) / .26), bx = hx - 12 - bt * 14, by = ground - 14 + Math.sin(bt * Math.PI * 3) * 3 * (1 - bt) + bt * 8; if (c > .18) cardBall(g, bx, by, t * 14, .9); }
+      return;
+    }
+    // a kickoff or a punt: the kicker swings, the ball goes up and across, the returner takes it and goes
+    if (c < .22) player(g, 10, ground, foeKit, 1, c < .1 ? 'ready' : 'kick', t, false, 0, cl((c - .08) / .12), false); else if (c < .5) player(g, 10, ground, foeKit, 1, 'stand', t, false, 0, 0, false);
+    if (c >= .2 && c < .5) { var bf = cl((c - .2) / .26); cardBall(g, 16 + bf * 44, ground - 12 - Math.sin(bf * Math.PI) * (kind === 'punt' ? 34 : 26), t * 14, 1 - bf * .1); }
+    if (c < .44) player(g, 62, ground, kit, -1, c > .3 ? 'ready' : 'stand', t, false, 0, 0, false);
+    else if (c < .52) player(g, 62, ground, kit, -1, 'catch', t, false, 0, cl((c - .44) / .08), c > .48);
+    else run(62 - cl((c - .52) / .42) * 74, -1, 0, true);   // up the field, out of the picture on the far side
+  }
   function endCard(g, S, t) {
     var E = S.hud && S.hud.endc, t0 = cardT(S); if (!E || !S.endCard || t < t0) return false; if (S.pres != null && S.hud.poEnd && t > S.pres - 0.1) return false;   // (the playoff ending has the stage)
     if (S.vf && S.hud.fbEnd && t > S.vf.cut) return false;   // (and the final whistle: the last play's card gives way to FINAL and the celebration)
@@ -3599,8 +3647,14 @@
       me = S.actors.filter(function (a) { return !a.o && a.kit && (a === S.key || a.role === 'tk'); })[0] || S.actors.filter(function (a) { return !a.o && a.kit && wantP.test(a.pos || ''); })[0] || S.actors.filter(function (a) { return !a.o && a.kit; })[0];
     }
     if (!me && !E.def) me = S.actors.filter(function (a) { return a.role === 'main' && a.kit; })[0];
-    var SPW = me ? 84 : 0;
-    if (me) {   // his own sprite, twice size, in the space at the card's right, standing on its bottom edge and popping out over the top
+    var rk = me && E.td ? retKind(E.lab) : null, SPW = me ? (rk ? 168 : 84) : 0;
+    if (me && rk) {   // a return touchdown: no play to show, so a little loop of it on the card: the kick (or the fumble), then the man who takes it running it back
+      if (!RETSPR) { RETSPR = document.createElement('canvas'); RETSPR.width = 84; RETSPR.height = 50; }
+      var rg = RETSPR.getContext('2d'); rg.clearRect(0, 0, 84, 50); rg.imageSmoothingEnabled = false;
+      var foe = S.actors.filter(function (a) { return a.kit && a.o !== me.o; })[0] || me;
+      drawRetLoop(rg, rk, me.kit, foe.kit, at);
+      g.imageSmoothingEnabled = false; g.drawImage(RETSPR, px + pw - 8 - 168, py + ph - 4 - 100, 168, 100);
+    } else if (me) {   // his own sprite, twice size, in the space at the card's right, standing on its bottom edge and popping out over the top
       if (!CARDSPR) { CARDSPR = document.createElement('canvas'); CARDSPR.width = 44; CARDSPR.height = 50; }
       var sg = CARDSPR.getContext('2d'); sg.clearRect(0, 0, 44, 50); sg.imageSmoothingEnabled = false;
       var pos = String(E.pos || me.pos || '').toLowerCase(); pos = me.noFant ? 'def' : /^(qb|rb|wr|te|k)$/.test(pos) ? pos : E.def ? 'def' : pos === 'fb' ? 'rb' : pos;
@@ -3613,7 +3667,11 @@
     var tx = fx + fs + 10, tw = px + pw - 10 - SPW - tx, fit = function (str, k0) { str = String(str || '').toUpperCase(); return str.length * 6 * k0 <= tw ? k0 : 1; }, ly = py + 8;
     if (E.who) { text(g, E.who, tx, ly, 1, E.col || '#9fd0ff', false, true); } ly += 9;
     var nk = fit(E.name, 2); text(g, E.name, tx, ly, nk, '#ffffff', false, false); ly += nk * 5 + 5;
-    var lab = String(E.lab || '').toUpperCase(), lk = fit(lab + (E.td ? '  TD' : ''), 2); text(g, lab, tx, ly, lk, '#e8eefc', false, false);
+    var lab = String(E.lab || '').toUpperCase(), lk = fit(lab + (E.td ? '  TD' : ''), 2), lab2 = '';
+    if (rk && (lab.length + 4) * 6 > tw) {   // a long line next to the return loop wraps onto a second line (small) rather than running under it
+      var cut = lab.lastIndexOf(' ', Math.floor(tw / 6) - 1); if (cut < 8) cut = Math.floor(tw / 6); lab2 = lab.slice(cut).trim(); lab = lab.slice(0, cut).trim(); lk = 1; text(g, lab, tx, ly, 1, '#e8eefc', false, false); ly += 9; lab = lab2;
+    }
+    text(g, lab, tx, ly, lk, '#e8eefc', false, false);
     if (E.td) { var bx = tx + (lab.length + 1) * 6 * lk, bw = 2 * 6 * lk + 4; if (Math.floor(at * 4) % 2 || k < 1) { g.fillStyle = '#ffd23f'; g.fillRect(bx - 2, ly - 2, bw, lk * 5 + 4); text(g, 'TD', bx, ly, lk, '#0c1a3e', false, true); } else text(g, 'TD', bx, ly, lk, '#ffd23f', false, false); }
     ly += lk * 5 + 5;
     if (E.link) { var kl = fit(E.link, 2); text(g, E.link, tx, ly, kl, '#ffb15c', false, false); ly += kl * 5 + 5; }
@@ -3967,8 +4025,13 @@
   function signsOf(S) {
     if (S._signs) return S._signs; var h = S.hud || {}, L = [], nm = function (w) { return w && w.name ? String(w.name).split(' ').slice(-1)[0].replace(/[^A-Za-z'.-]/g, '').toUpperCase() : ''; };
     var mainN = nm(h.ppl && h.ppl.main), qbN = nm(h.ppl && h.ppl.qb), oc = (TEAMC[hT(S, 1)] || TEAMC[S.offT] || ['#ffd23f'])[0], dc = (TEAMC[hT(S, 0)] || TEAMC[S.defT] || ['#ffffff'])[0];
-    if (h.fkn) { L.push({ s: 'GO ' + String(h.fkn.o || '').toUpperCase().slice(0, 6), c: oc }, { s: String(h.fkn.d || '').toUpperCase().slice(0, 6) + '!', c: dc }, { s: 'RUM BOWL', c: '#ffd23f' }, { s: 'DTF', c: '#ffffff' }); }
-    if (h.fkn) [S.offT, S.defT].forEach(function (tm) { var tn = TEAMN[tm], tc = TEAMC[tm]; if (tn) { L.push({ s: tn.toUpperCase().slice(0, 10), c: tc && lum(tc[0]) > .12 ? tc[0] : tc && tc[1] || '#ffffff' }); L.push({ s: 'GO ' + tn.toUpperCase().slice(0, 7), c: tc && tc[1] && lum(tc[1]) > .12 ? tc[1] : '#ffffff' }); } });   // (and the real game's teams: the NFL fans in the seats)
+    if (h.fkn) {   // the Fantasy Bowl: the stands are the home manager's, so the signs are about his team (never the NFL teams in the real game)
+      var hn = String(h.fkhn || '').toUpperCase(), hcs = h.fkh ? colors(h.fkh) : null, hc0 = hcs && lum(hcs[0]) > .12 ? hcs[0] : hcs && hcs[1] || '#ffd23f', hc1 = hcs && hcs[1] && lum(hcs[1]) > .12 ? hcs[1] : '#ffffff';
+      if (hn) L.push({ s: 'GO ' + hn.slice(0, 7), c: hc0 }, { s: hn.slice(0, 9) + '!', c: hc1 }, { s: hn.slice(0, 8) + ' NATION', c: hc0 }, { s: 'WE ARE ' + hn.slice(0, 6), c: hc1 });
+      var tn = String(h.fkht || '').toUpperCase().replace(/[^A-Z0-9 '.&!-]/g, ' ').replace(/\s+/g, ' ').trim();   // and the team's own name, as he named it on Sleeper
+      if (tn) { var tw = tn.split(' '); L.push({ s: tn.slice(0, 14), c: hc0 }, { s: 'GO ' + (tn.length <= 10 ? tn : tw[0].slice(0, 9)), c: hc1 }, { s: tn.slice(0, 11) + '!', c: hc0 }); if (tw.length > 1 && tw[0].length >= 3) L.push({ s: tw[0].slice(0, 12) + ' NATION', c: hc1 }); if (tn.length <= 12) L.push({ s: 'WE ARE ' + tn.slice(0, 6), c: hc0 }); }
+      L.push({ s: 'RUM BOWL', c: '#ffd23f' }, { s: 'DTF', c: '#ffffff' });
+    }
     else { if (S.offT) L.push({ s: 'GO ' + S.offT, c: oc }); if (S.defT) L.push({ s: S.defT, c: dc }); }
     if (mainN && mainN.length <= 10) L.push({ s: mainN, c: '#ffffff' }); if (mainN && mainN.length <= 7) L.push({ s: mainN + ' MVP', c: oc });
     if (qbN && qbN !== mainN && qbN.length <= 10) L.push({ s: qbN, c: '#ffffff' });
