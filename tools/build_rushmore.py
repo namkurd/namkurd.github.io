@@ -21,6 +21,9 @@ HOSTS = ['Steven', 'Ankit']
 FILL_IN = ('Alex', 'Ankit')   # Alex hosts when he drafted and Ankit did not
 ALIAS = {'Kit': 'Ankit'}
 OUT = os.path.join(HUB, 'data', 'rushmore.json')
+# the first two votes were closed in #podcast threads (not #mountrushmore), so they are listed here: Episode 49 (Joe, a guest) and Episode 50 (Steven and Kit tied)
+BASE = [{'ep': 49, 'topic': 'All-Time Dumb Sports Plays', 'drafters': ['Ankit', 'Steven', 'Joe'], 'winners': [{'name': 'Joe', 'guest': True}]},
+        {'ep': 50, 'topic': 'Numbers Between 1 and 100', 'drafters': ['Steven', 'Ankit', 'Alex'], 'winners': [{'name': 'Steven', 'guest': False}, {'name': 'Ankit', 'guest': False}]}]
 
 
 def parse_result(text):
@@ -28,7 +31,7 @@ def parse_result(text):
     t = (text or '').replace('*', '')
     if 'voting is closed' not in t.lower():
         return None
-    m = re.search(r'^\s*Winners?:\s*(.+)$', t, re.M | re.I)
+    m = re.search(r'^[ \t]*(?::[a-z_0-9+-]+:[ \t]*)*Winners?:\s*(.+)$', t, re.M | re.I)   # (the closing post may lead the line with an emoji: ":trophy: Winner: Joe (guest) - ...")
     if not m:
         return []
     line = re.split(r'\s[–—-]\s|\.\s|\.$', m.group(1))[0]   # "Steven and Jake (guest) - it's a tie" -> "Steven and Jake (guest)"
@@ -98,7 +101,8 @@ def main():
         old = json.load(open(OUT, encoding='utf-8'))
     except Exception:
         old = {'episodes': []}
-    eps = {e['ep']: e for e in old.get('episodes', [])}
+    eps = {e['ep']: e for e in BASE}
+    eps.update({e['ep']: e for e in old.get('episodes', [])})
     token = os.environ.get('SLACK_BOT_TOKEN')
     if token:
         try:
