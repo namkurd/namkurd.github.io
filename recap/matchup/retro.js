@@ -5000,6 +5000,16 @@
     if (!document.hidden && now - ICONLAST >= 40) { ICONLAST = now; ICONS = ICONS.filter(function (it) { if (!it.cv.isConnected) { if (it.io) it.io.disconnect(); return false; } if (it.vis) it.draw(now); return true; }); }
     ICONT = requestAnimationFrame(iconTick);
   }
+  // the sky at a game: from its kickoff (epoch ms) and its stadium's clock, against a sunset that moves with the season (about 4:40 in late December, 8:30 in late June)
+  var TZ = { BUF: 'America/New_York', MIA: 'America/New_York', NE: 'America/New_York', NYJ: 'America/New_York', NYG: 'America/New_York', PHI: 'America/New_York', PIT: 'America/New_York', BAL: 'America/New_York', WAS: 'America/New_York', CAR: 'America/New_York', ATL: 'America/New_York', JAX: 'America/New_York', TB: 'America/New_York', DET: 'America/New_York', CIN: 'America/New_York', CLE: 'America/New_York', IND: 'America/New_York', CHI: 'America/Chicago', GB: 'America/Chicago', MIN: 'America/Chicago', DAL: 'America/Chicago', HOU: 'America/Chicago', KC: 'America/Chicago', NO: 'America/Chicago', TEN: 'America/Chicago', DEN: 'America/Denver', ARI: 'America/Phoenix', LV: 'America/Los_Angeles', LAC: 'America/Los_Angeles', LAR: 'America/Los_Angeles', SF: 'America/Los_Angeles', SEA: 'America/Los_Angeles' };
+  function todOf(ms, venue) {
+    if (!ms) return 'day';
+    try {
+      var tz = TZ[venue] || 'America/New_York', pr = {}; new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, hour: 'numeric', minute: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date(ms)).forEach(function (q) { pr[q.type] = +q.value; });
+      var kick = (pr.hour % 24) + pr.minute / 60, doy = (pr.month - 1) * 30.4 + pr.day, sunset = 18.6 + 1.9 * Math.cos(2 * Math.PI * (doy - 172) / 365), mid = kick + 1.5;   // the middle of the game
+      return mid < sunset - 1 ? 'day' : mid < sunset + 0.5 ? 'dusk' : 'night';
+    } catch (e) { return 'day'; }
+  }
   function icon(cv, o) {
     // his own team's uniform for that week's game: its colour at home, white away, an alternate when one was on record (the same dressing as the replays)
     var tm = o.team || '', pc = colors(tm), home = HELM[tm] || pc[0], off = o.home !== false, pants = lum(pc[1]) > .5 ? pc[1] : off ? '#e6e6e6' : pc[0], L = tm ? logo(tm) : null;
@@ -5091,6 +5101,70 @@
       }
     };
     // lie: on his back (hurt, on IR); kneel: not playing; bench: on the sideline; stand: in a game; field: in a game with the ball; rise: kneeling to standing
+    // ---- the game's conditions around him: the sky for the hour it is played, a roof when it is a dome, and rain, snow or wind blowing through when it is outdoors
+    var E = o.env || null;
+    if (E) {
+      var tod = E.roof ? 'dome' : todOf(E.ms, E.venue), hs = hash(String(E.venue || '') + (E.ms || 0)), animW = !E.roof && (E.rain || E.snow || E.wind >= 15);
+      var envPaint = function (t, moving) {
+        var go = g.globalCompositeOperation, i, x, y, w;
+        // the ground first (only over what is already there: the grass strip)
+        g.globalCompositeOperation = 'source-atop';
+        if (E.roof) { g.fillStyle = 'rgba(90,210,130,.18)'; g.fillRect(2, FY, W - 4, 3); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(5 + hs % 6, FY, 1, 3); g.fillRect(W - 8 - hs % 5, FY, 1, 3); }   // fake turf, bright under the lights, with the paint of a yard line
+        else if (E.snow) { g.fillStyle = 'rgba(244,249,255,.93)'; g.fillRect(2, FY, W - 4, 2); g.fillStyle = 'rgba(190,206,228,.9)'; g.fillRect(2, FY + 2, W - 4, 1); for (i = 0; i < 6; i++) { g.clearRect(3 + (hs >> (i + 1)) % (W - 8), FY, 1, 1); } }   // the field under snow
+        else if (E.rain) { g.fillStyle = 'rgba(10,50,100,.4)'; g.fillRect(2, FY, W - 4, 3); g.fillStyle = 'rgba(190,225,255,.55)'; for (i = 0; i < 3; i++) g.fillRect(4 + (hs >> (i * 3)) % (W - 12), FY + 1, 4 + i, 1); }   // wet grass, with puddle shine
+        g.globalCompositeOperation = go;
+        if (!E.roof) {
+          if (E.rain) {   // falling streaks, slanted with the wind
+            var nr = E.rain > 1 ? 15 : 7, sl = E.wind >= 15 ? 2 : 1;
+            g.fillStyle = E.rain > 1 ? 'rgba(170,210,255,.85)' : 'rgba(180,215,255,.6)';
+            for (i = 0; i < nr; i++) { x = (i * 37 + hs % 11) % (W + 6) - 3; y = (t * (60 + (i % 4) * 9) + i * 17) % (FY + 6) - 3; for (w = 0; w < 3; w++) g.fillRect(Math.round(x + w * sl * .5 + y * .1 * sl) % W, Math.round(y) + w, 1, 1); }
+            for (i = 0; i < 3; i++) { x = 3 + Math.floor((t * 6 + i * 5 + hs % 7) * 3) % (W - 8); g.fillStyle = 'rgba(210,235,255,.8)'; g.fillRect(x, FY - 1 - (Math.floor(t * 9 + i) % 2), 1, 1); g.fillRect(x + 2, FY - 1, 1, 1); }   // drops bursting on the turf
+          }
+          if (E.snow) {   // drifting flakes, nearer ones larger
+            var ns = E.snow > 1 ? 18 : 9;
+            for (i = 0; i < ns; i++) { x = ((i * 29 + hs % 13) + Math.sin(t * 1.4 + i) * 2 + t * (E.wind >= 15 ? 14 : 3)) % W; if (x < 0) x += W; y = (t * (8 + (i % 5) * 3) + i * 11) % (FY + 3); g.fillStyle = 'rgba(255,255,255,' + (i % 3 ? .8 : .95) + ')'; var big = i % 4 === 0 ? 2 : 1; g.fillRect(Math.round(x), Math.round(y), big, big); }
+          }
+          if (E.wind >= 15) {   // gust lines racing across, in a curl at the end
+            var ng = E.wind >= 22 ? 6 : 4;
+            for (i = 0; i < ng; i++) { var sp = 34 + E.wind * 2 + i * 4, ln = 7 + i % 3 * 2, gx = (t * sp + i * 23) % (W + ln * 2) - ln, gy = 6 + (i * 53 + hs % 9) % (FY - 14); g.fillStyle = 'rgba(235,242,255,.5)'; g.fillRect(Math.round(gx), gy, ln, 1); g.fillRect(Math.round(gx) + ln, gy - 1, 2, 1); g.fillStyle = 'rgba(235,242,255,.3)'; g.fillRect(Math.round(gx) - 3, gy + 1, ln - 2, 1); }
+          }
+          if (moving && (E.rain || E.snow)) { for (i = 0; i < 5; i++) { x = XS - 9 + ((Math.floor(t * 12) * 7 + i * 5) % 19); y = FY - 1 - ((Math.floor(t * 12) + i * 3) % 4); g.fillStyle = E.snow ? 'rgba(250,252,255,.9)' : 'rgba(190,225,255,.85)'; g.fillRect(x, y, 1, 1); } }   // spray kicked up while he moves
+          if (E.sky === 'fog') { g.fillStyle = 'rgba(210,218,230,.22)'; g.fillRect(0, 0, W, H); }
+        }
+        // behind him: the sky (or the roof), drawn last onto the see-through part of the picture
+        g.globalCompositeOperation = 'destination-over';
+        var gr, cl = function (cx, cy, cc) { g.fillStyle = cc; g.fillRect(cx + 2, cy, 8, 2); g.fillRect(cx, cy + 1, 12, 2); g.fillRect(cx + 3, cy - 1, 4, 1); };
+        if (E.roof) {
+          g.fillStyle = 'rgba(255,238,170,.9)'; [7, 22, 36].forEach(function (lx) { g.fillRect(lx, 3, 2, 1); });   // the lights up in the roof
+          g.fillStyle = 'rgba(150,166,205,.55)'; g.fillRect(0, 4, W, 1); for (i = 0; i < 9; i++) { g.fillRect(i * 5 - 1 + (i % 2), 5, 1, 1); g.fillRect(i * 5 + 1, 6 + (i % 2 ? 0 : 1), 1, 1); }   // a roof truss
+          gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(14,20,46,.92)'); gr.addColorStop(1, 'rgba(58,70,108,.45)');
+        } else if (tod === 'night') {
+          g.fillStyle = 'rgba(255,255,255,.85)'; for (i = 0; i < 9; i++) g.fillRect((hs >> (i + 2)) % (W - 2) + 1, (hs >> (i + 5)) % (FY - 18) + 1, 1, 1);
+          if (!E.rain && !E.snow && E.sky !== 'cloud') { g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 10, 5, 4, 4); g.fillStyle = 'rgba(10,16,44,.9)'; g.fillRect(W - 8, 5, 3, 3); g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 11, 6, 1, 2); }
+          gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(6,10,38,.78)'); gr.addColorStop(1, 'rgba(26,38,88,.4)');
+        } else if (tod === 'dusk') {
+          g.fillStyle = 'rgba(255,214,120,.95)'; if (!E.rain && !E.snow) { g.fillRect(W - 12, FY - 6, 7, 3); g.fillRect(W - 11, FY - 7, 5, 1); }   // the sun on the horizon
+          gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(60,52,140,.5)'); gr.addColorStop(.6, 'rgba(238,110,90,.38)'); gr.addColorStop(1, 'rgba(255,184,96,.3)');
+        } else {
+          if (!E.rain && !E.snow && E.sky !== 'cloud') { g.fillStyle = 'rgba(255,229,122,.95)'; g.fillRect(W - 11, 4, 5, 5); g.fillRect(W - 12, 5, 7, 3); g.fillStyle = 'rgba(255,240,170,.35)'; g.fillRect(W - 13, 3, 9, 7); }   // the sun
+          gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(96,170,250,.42)'); gr.addColorStop(1, 'rgba(196,228,255,.14)');
+        }
+        if (!E.roof) {   // clouds: one when part cloudy, a bank when overcast, heavy and grey when it is raining or snowing
+          var dark = E.rain || E.snow, cc2 = tod === 'night' ? 'rgba(60,70,104,.8)' : dark ? 'rgba(112,124,142,.85)' : tod === 'dusk' ? 'rgba(255,190,170,.65)' : 'rgba(240,244,252,.8)', nc = dark || E.sky === 'cloud' ? 3 : E.sky === 'part' ? 1 : 0;
+          for (i = 0; i < nc; i++) cl(2 + i * 14 + hs % 3, 3 + (i % 2) * 4, cc2);
+        }
+        g.fillStyle = gr; g.fillRect(0, 0, W, FY + 3);
+        g.globalCompositeOperation = go;
+      };
+      var draw0 = it.draw, drew = false, clr0 = g.clearRect; g.clearRect = function () { drew = true; return clr0.apply(g, arguments); };   // (every picture starts with a clear: that is how to tell the frame was redrawn)
+      it.draw = function (now) {
+        if (/^(lie|tentsit)$/.test(it.mode)) { draw0(now); return; }   // inside the medical tent: no weather
+        var m0 = it.mode, always = /^(field|act|rise|benchcheer)$/.test(m0);
+        if (animW && !always) it.dirty = true;
+        drew = false; draw0(now);
+        if (drew) envPaint(now / 1000, /^(act|rise|field)$/.test(m0));
+      };
+    }
     it.cheer = function (secs, cp) { it.cpose = cp; if (it.mode !== 'bench' && it.mode !== 'benchcheer') return; it.mode = 'benchcheer'; it.t0 = performance.now(); it.dur = secs || 2.2; if (!ICONS.length || ICONS.indexOf(it) < 0) ICONS.push(it); if (!ICONT) ICONT = requestAnimationFrame(iconTick); };
     ['lie', 'flat', 'tentsit', 'kneel', 'bench', 'stand', 'field'].forEach(function (m) { it[m] = function () { mode(m); }; });
     it.rise = function (to) { it.then2 = to || 'stand'; mode('rise'); };
