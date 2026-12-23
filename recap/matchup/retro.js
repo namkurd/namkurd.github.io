@@ -2258,6 +2258,29 @@
       var ke = S.keyEnd || S.end; if (S.end > ke + 0.8) { S.end = ke + 0.8; S.texts.forEach(function (x) { if (x.until == null || x.until > S.end) x.until = S.end; }); }
     }
     if (hud && hud.q45 && S.qcard) S.intro *= 0.55;   // (the 45-second cut: the quarter break is a quick beat)
+    (function () {   // last touches, once every path and pose is final
+      var fly0 = passFly(S), lyRe = /^(pile|pile2|down|laid|laidf|laidh|fall|fallf|dive)$/, rr = rng(hash('after' + (S.name || '') + S.end.toFixed(2)));
+      if (fly0 && !S.posts) { var tr = fly0[0] + 0.35;   // the receivers not thrown to ease off to a jog once the ball is gone (unless the play still needs them: a block, a celebration)
+        S.actors.forEach(function (a) { if (!a.o || a === S.key || a.bench || a.blk || a.chase || !/^(wr|te)$/.test(a.pos || '') || !a.p || a.p.length < 2) return;
+          if (S.poses.some(function (e) { return e.a === a && e.t1 > tr; })) return; var c0 = at(a.p, tr), np = a.p.filter(function (z) { return z[0] < tr; }).concat([[tr, c0.x, c0.y]]);
+          a.p.forEach(function (z) { if (z[0] > tr) { var k = Math.max(0.15, 0.55 - (z[0] - tr) * 0.25); np.push([z[0], c0.x + (z[1] - c0.x) * k, c0.y + (z[2] - c0.y) * k]); } }); a.p = np; });
+      }
+      if (S.down && S.down.up && S.down.up < S.end - 0.35 && !S.down.fwd && !S.tdT) {   // after the whistle: the man who brought him down offers him a hand up, or lets him know about it
+        var car = S.down.a, u = S.down.up, cq = at(car.p, S.down.t), best = null, bd = 3.2;
+        S.actors.forEach(function (d) { if (d.o === car.o || d.bench || !d.p || !d.p.length) return; if (S.poses.some(function (e) { return e.a === d && lyRe.test(e.p) && e.t1 > u - 0.6; })) return; var w0 = at(d.p, u - 0.6), dd = Math.hypot(w0.x - cq.x, w0.y - cq.y); if (dd < bd) { bd = dd; best = d; } });
+        if (best) { var r0 = rr(), w1 = at(best.p, u - 0.6), sd = w1.x >= cq.x ? 1 : -1;
+          if (r0 < .6) { var hx = cq.x + sd * 1.0, hy = cq.y + 0.2; best.p = best.p.filter(function (z) { return z[0] < u - 0.6; }).concat([[u - 0.6, w1.x, w1.y], [u - 0.25, hx, hy]]); S.poses = S.poses.filter(function (e) { return !(e.a === best && e.t1 > u - 0.6); });
+            P(best, u - 0.25, u + 0.02, 'help', -sd); P(best, u + 0.02, u + 0.42, 'pull', -sd); P(best, u + 0.42, 99, 'pat', -sd);
+            S.poses.forEach(function (e) { if (e.a === car && Math.abs(e.t0 - u) < 0.01 && /^rise/.test(e.p)) e.p = 'riseh'; }); }
+          else if (r0 < .8) { S.poses = S.poses.filter(function (e) { return !(e.a === best && e.t1 > u - 0.4); }); P(best, u - 0.4, u + 0.5, 'point', w1.x >= cq.x ? -1 : 1); P(best, u + 0.5, 99, 'stand', w1.x >= cq.x ? -1 : 1); }
+        }
+      }
+      S.poses.slice().forEach(function (e) {   // nobody is left lying on the turf at the whistle unless he only just went down
+        if (e.t1 < 99 || e.a.bench || !lyRe.test(e.p) || e.t0 > S.end - 1.3) return; var u2 = Math.max(e.t0 + 0.8, S.end - 1.0);
+        if (S.poses.some(function (z) { return z.a === e.a && z !== e && z.t0 >= e.t0 && z.t0 < 99 && /^rise/.test(z.p); })) return;
+        e.t1 = u2; S.poses.push({ a: e.a, t0: u2, t1: u2 + 0.45, p: /^(laid|laidh|fall|down)$/.test(e.p) ? 'riseb' : e.p === 'pile2' ? 'rise2' : 'rise', d: e.d }); S.poses.push({ a: e.a, t0: u2 + 0.45, t1: 99, p: 'stand', d: e.d });
+      });
+    })();
     S.dur = (S.intro + S.end - (S.skip ? S.skip[1] - S.skip[0] : 0) + (S.slow ? (S.slow.b - S.slow.a) * (1 / S.slow.f - 1) : 0) + (S.noStop ? [] : S.imp || []).reduce(function (m, e) { var h = HSTOP[e.k]; return m + (h ? h[0] * (1 / h[1] - 1) : 0); }, 0)) / S.tempo;   // real seconds, intro and slow motion included
     return S;
   }
@@ -2594,7 +2617,8 @@
       if (pose === 'juke') pose = 'run';
     }
     else if (pose === 'hips') { var hp0 = Math.cos(ph * Math.PI); hsq = Math.max(.42, Math.abs(hp0)); if (hp0 < 0) dir = -dir; pose = ph < .5 ? 'back' : 'run'; lean = dir * .2 * ph; }   // a corner opens his hips: from the backpedal he turns side-on and comes round running with the receiver
-    else if (pose === 'plant') { pose = 'ready'; lean = dir * .45; dust = 1; }   // he sticks his back foot in the ground and drives on the break
+    else if (pose === 'plant') { pose = 'ready'; lean = dir * .45; dust = 1; }
+    else if (pose === 'skid') { pose = 'ready'; lean = -dir * (.38 - .2 * ph); dust = ph < .6 ? 1 : 0; vsq = .95; hs2 = 1.04; }   // pulling up hard: heels dug in, sitting back against his own weight, a scuff of turf   // he sticks his back foot in the ground and drives on the break
     else if (pose === 'stiff') lean = dir * .35 * Math.min(1, ph * 3);
     else if (pose === 'bend') { lean = dir * .55; dust = Math.floor(t * 8) % 2; }
     else if (pose === 'edgeset') lean = dir * .5;
@@ -2903,6 +2927,8 @@
     else if (pose === 'salute') { var sl0 = (t % 2) < .25; T = [-.4, -7.4]; hd = [.8, -4.4]; lg = [[-3, 0], [3, 0]]; ar = [[-4, 6], sl0 ? [70, 60] : [100, 116]]; ex = 'grit'; }   // stands to attention and snaps a salute at the crowd
     else if (pose === 'archer') { var ac = (t % 1.6) / 1.6; T = [-.6, -7]; hd = [1.4, -4.2]; lg = [[-24, 0], [26, 0]]; ar = ac < .62 ? [[90, 0], [-88 + 10 * (1 - ac / .62), 176 - 40 * (1 - ac / .62)]] : [[94, 0], [-112, 12]]; ex = ac < .62 ? 'grit' : 'yell'; }   // bow and arrow: the far arm holds the bow out, the near one draws the string to his chin and lets it fly
     else if (pose === 'guns') { var gn = Math.floor(t * 4) % 2; T = [.6, -7]; hd = [1.4, -4]; lg = [[-18, 0], [20, 0]]; ar = gn ? [[104, 14], [112, 10]] : [[86, 4], [90, 2]]; ex = 'yell'; }   // finger guns at the camera, the hands kicking up with each shot
+    else if (pose === 'open') { var wv = Math.floor(t * 5) % 2; T = [0, -7]; lg = [[-8, 0], [8, 0]]; ar = [[-8, 14], [wv ? 168 : 150, 8]]; ex = 'yell'; }   // a receiver who has come open: the near hand up, waving for it
+    else if (pose === 'swat') { var hp9 = Math.abs(ss(t * 7)); T = [0, -7.4 - hp9 * .8]; lg = [[-6 + 10 * hp9, -14 * hp9], [6 + 8 * hp9, -12 * hp9]]; ar = [[168, 6], [158, 6]]; ex = 'grit'; }   // a lineman getting his hands up into the passing lane
     else if (pose === 'armsf') { T = [0, -7]; lg = [[-6, 0], [6, 0]]; ar = [[84, 6], [94, 4]]; ex = 'grit'; }   // both arms straight out in front (lying on his back: reaching up for a hand; face down: pressing the turf)
     else if (pose === 'help') { T = [3.6, -5.6]; hd = [1.6, -4]; lg = [[-24, 18], [22, -10]]; ar = [[40, 10], [52, 6]]; ex = 'calm'; }   // a lineman bent over his quarterback, both hands down to him
     else if (pose === 'pull') { T = [-2.2, -6.8]; hd = [-.6, -4.4]; lg = [[-18, 0], [20, 0]]; ar = [[76, 8], [86, 6]]; ex = 'grit'; }   // and hauling him up: sat back on his heels, arms straight
@@ -4187,6 +4213,25 @@
   }
   var THD = 1;   // which way a man lying on his back has his head, relative to the way he faces (checked against the sprite)
   var SPRC = true;   // sprite reuse between frames (off for still frames: DTFRetro.frame)
+  function passFly(S) {   // the pass itself (the snap is a flight of the ball too): the first one after the snap, once worked out
+    if (S._pf === undefined) { var sn = S.snap || 0; S._pf = S.thr && S.ball && S.ball.fly ? S.ball.fly.filter(function (f) { return f[0] > sn + 0.25 && !(f[3] && f[4] && Math.hypot(f[4][0] - f[3][0], f[4][1] - f[3][1]) < 4); })[0] || null : null; }
+    return S._pf;
+  }
+  function camLead(S, t, b) {   // the camera leads the play: it looks a few yards ahead of a ball on the move, and settles back when it stops
+    if (S.hud && S.hud.live0) return 0; var b0 = ballAt(S, Math.max(0, t - 0.35)); if (!b0 || !b) return 0; var v = (b.x - b0.x) / 0.35; return clamp(v * 0.42, -2.5, 5);
+  }
+  // snap punch-ins: on the play's big beats (the handoff or the fake, a sack, a big hit, a turnover, its signature moment) the picture cuts in to twice the size
+  // around the ball for half a second and cuts back: a hard cut at a whole-number size, so the pixels stay square (a smooth zoom would smear them)
+  var PUNCV = null;
+  function punchAt(S, t) {
+    if (!S._pu) { var L = [], K2 = { sack: 1, qbhit: 1, truck: 1, int: 1, fum: 1, act: 1, fake: 1 };
+      (S.imp || []).forEach(function (e) { if (K2[e.k]) L.push({ t: e.t - 0.05, d: e.k === 'fake' ? 0.5 : 0.45, a: e.acts && e.acts[0] }); });
+      S.poses.forEach(function (e) { if (e.p === 'hand' && e.a.pos === 'qb' && e.a.o && e.t0 > (S.snap || 0) - 0.1) L.push({ t: e.t0 + (e.t1 - e.t0) * 0.45, d: 0.42, hand: 1 }); });
+      L.sort(function (x, y) { return x.t - y.t; }); var out = [];
+      L.forEach(function (p) { if (out.length < 2 && (!out.length || p.t > out[out.length - 1].t + out[out.length - 1].d + 0.6)) out.push(p); }); S._pu = out; }
+    for (var i = 0; i < S._pu.length; i++) { var p = S._pu[i]; if (t >= p.t && t < p.t + p.d) return p; }
+    return null;
+  }
   function draw(g, S, t) {
     FID++;
     if (S.fe && S.postT && t >= S.end) t = S.end + Math.min(4, S.postT * RP.speed);   // (the handshakes after the game: they keep mingling while the closing picture holds)
@@ -4197,7 +4242,7 @@
     else {
     if (!S.fieldImg) S.fieldImg = field(S);
     F = S.fieldImg; b = ballAt(S, t);
-    var FX = !!S.flip, vw = W / SX, vh = (H - HH - 11) / SY, tx = clamp(b.x + 5, vw / 2 - (S.posts && FX ? 8 : 4), (S.posts && !FX ? 128 : 124) - vw / 2), ty = clamp(vh / 2 - 4.6, 0, 53.3 + M - 1 - vh / 2);   // the broadcast angle, held steady: sideline to sideline always in view, a strip of the far stands up top; it only follows the ball along the field
+    var FX = !!S.flip, vw = W / SX, vh = (H - HH - 11) / SY, tx = clamp(b.x + 5 + camLead(S, t, b), vw / 2 - (S.posts && FX ? 8 : 4), (S.posts && !FX ? 128 : 124) - vw / 2), ty = clamp(vh / 2 - 4.6, 0, 53.3 + M - 1 - vh / 2);   // the broadcast angle, held steady: sideline to sideline always in view, a strip of the far stands up top; it only follows the ball along the field
     // the camera eases toward the ball instead of snapping to it
     if (!S.cam || t < S.cam.t || t - S.cam.t > 0.25) S.cam = { x: tx, y: ty, t: t }; else { var kk0 = 1 - Math.exp(-(t - S.cam.t) * 7); S.cam.x += (tx - S.cam.x) * kk0; S.cam.y += (ty - S.cam.y) * kk0; S.cam.t = t; }
     var ox = Math.round(F.X(FX ? 120 - S.cam.x : S.cam.x) - W / 2), oy = Math.round(F.Y(S.cam.y) - (HH + H - 11) / 2);
@@ -4352,7 +4397,17 @@
         GAIT.two = !!nd && nd.d < 1.7 * clamp(0.7 + (car - 60) / 60, .75, 1.35) || !!(S.down && S.down.a === q.a && t > S.down.t - 0.25); GAIT.loose = car < 70 && !GAIT.two && q.a.pos !== 'qb';
       }
       if (pd && !(S.down && S.down.a === q.a && t >= S.down.t)) fd = pd;
-      if (S.down && S.down.a === q.a && t >= S.down.t && !(S.down.up && t >= S.down.up)) q.a._dnD = fd;   // (remembered for when he gets up)   // a pose that fixes which way he faces (a defensive back opening his hips, a man diving onto the pile)
+      if (S.down && S.down.a === q.a && t >= S.down.t && !(S.down.up && t >= S.down.up)) q.a._dnD = fd;   // (remembered for when he gets up)
+      if (t > (S.snap || 0) + 0.3 && !q.a.bench && !(S.hud && S.hud.live0)) {
+        if (!q.mv && /^(stand|ready|qbset)$/.test(pose)) { var wb0 = where(S, q.a, t - 0.24), wb1 = where(S, q.a, t - 0.06), vb = Math.hypot(wb1.x - wb0.x, wb1.y - wb0.y) / 0.18;   // weight on every stop: a man who was going full speed a moment ago skids to a halt, leaning back
+          if (vb > 4.2) { ph = clamp(1 - (vb - 4.2) / 4, 0, 1); pose = 'skid'; if (Math.abs(wb1.x - wb0.x) > 0.04) fd = wb1.x > wb0.x ? 1 : -1; } }
+        var fl0 = passFly(S);
+        if (fl0 && q.a.pos === 'dl' && t >= fl0[0] - 0.08 && t < fl0[0] + 0.45 && /^(run|stand|ready|bull|swim|block|rush|four|edgeset)$/.test(pose)) { var qbz = S.actors.filter(function (z) { return z.o && z.pos === 'qb'; })[0], qw0 = qbz && where(S, qbz, fl0[0]); if (qw0 && Math.hypot(q.x - qw0.x, q.y - qw0.y) < 4) pose = 'swat'; }   // the pass goes up: the rushers nearest the passer get their hands up into the lane
+        if (fl0 && q.a.o && /^(wr|te)$/.test(q.a.pos || '') && t > (S.snap || 0) + 0.9 && t < fl0[0] && (pose === 'run' || pose === 'stand' || pose === 'ready')) { var vr = Math.hypot(where(S, q.a, t + 0.08).x - where(S, q.a, t - 0.08).x, where(S, q.a, t + 0.08).y - where(S, q.a, t - 0.08).y) / 0.16;   // settled into a hole in the zone with nobody near him: the hand goes up
+          if (vr < 2.6) { var nd5 = 99; list.forEach(function (o2) { if (!o2.a.o && !o2.a.bench) nd5 = Math.min(nd5, Math.hypot(o2.x - q.x, o2.y - q.y)); }); if (nd5 > 3.2) { pose = 'open'; fd = 1; } } }
+        if (q.mv && /^(wr|te|rb|qb)$/.test(q.a.pos || '') && pose === 'run') { var cu1 = where(S, q.a, t - 0.12), cu2 = where(S, q.a, t + 0.12), vxa = q.x - cu1.x, vya = q.y - cu1.y, vxb = cu2.x - q.x, vyb = cu2.y - q.y, lca = Math.hypot(vxa, vya), lcb = Math.hypot(vxb, vyb);   // a hard cut throws up turf
+          if (lca > 0.6 && lcb > 0.6 && (vxa * vxb + vya * vyb) / (lca * lcb) < 0.55) { var dpx = Math.round(X(q.x)), dpy = Math.round(Y(q.y)); g.fillStyle = '#c9bf9c'; g.fillRect(dpx - 5, dpy, 2, 1); g.fillRect(dpx + 4, dpy - 1, 1, 1); g.fillStyle = '#7a6a3a'; g.fillRect(dpx - 3, dpy + 1, 2, 1); g.fillRect(dpx + 2, dpy + 1, 1, 1); } }
+      }   // a pose that fixes which way he faces (a defensive back opening his hips, a man diving onto the pile)
       var vy0 = (Y(w1.y) - Y(w0.y)) / 6, vx0 = (X(w1.x) - X(w0.x)) / 6, fc = q.a._face || null, ay = Math.abs(vy0), ax0 = Math.abs(vx0);   // which way he shows: front coming down the screen, back going up it, else his profile (with a margin so he does not flicker)
       if (!q.mv || ay < (fc ? 0.18 : 0.28) || ay < ax0 * (fc ? 0.9 : 2.2)) fc = null; else fc = (vy0 > 0) !== (pose === 'back') ? 'f' : 'b';   // a backpedal shows his front while he drifts away up the screen
       var A9 = q.a, prevF = A9._face || null; if (fc !== prevF) { if (A9._fcW !== fc) { A9._fcW = fc; A9._fcWt = t; } if (t - A9._fcWt < 0.2 && t >= (A9._fcLt != null ? A9._fcLt : t) && t - (A9._fcLt != null ? A9._fcLt : t) < 0.4) fc = prevF; } else A9._fcW = fc; A9._fcLt = t;   // a new facing has to hold for a fifth of a second before he turns (no flicker between profile and front or back); a jump in time takes it at once
@@ -4445,6 +4500,13 @@
       if (e.s) { for (var q2 = 0; q2 < 6; q2++) { var a2 = q2 * 1.05 + 0.4, r2 = 0.3 + k * 1.3; g.fillStyle = q2 % 2 ? '#c9bf9c' : '#7a6a3a'; g.fillRect(Math.round(X(e.x + Math.cos(a2) * r2)), Math.round(Y(e.y) - 1 - Math.abs(Math.sin(a2)) * (2 + k * 5) * (1 - k * .6)), k < .5 ? 2 : 1, k < .5 ? 2 : 1); } return; }   // a plant foot tearing up turf on a hard cut
       for (var q = 0; q < 9; q++) { var an = q * 0.7 + 0.3, r = k * 4.2 * (0.6 + (q % 3) * 0.25); g.fillStyle = k < 0.5 ? '#e9e2c6' : '#c9bf9c'; g.fillRect(Math.round(X(e.x + Math.cos(an) * r)), Math.round(Y(e.y) - 4 - Math.abs(Math.sin(an)) * r * SY * 0.9), k < 0.6 ? 3 : 2, k < 0.6 ? 3 : 2); }
     });
+    var PU = typeof document !== 'undefined' && SPRC && !S.posts && !(S.hud && S.hud.live0) ? punchAt(S, t) : null;
+    if (PU) {   // the punch-in: the field and the men, twice the size, around the ball (the bars and the call go on top, at their own size)
+      var bq = ballAt(S, PU.t + 0.1), fh = H - 11 - HH, cs = g.canvas.width / W, sx0 = clamp(X(bq.x) - W / 4, 0, W / 2), sy0 = clamp(Y(bq.y) - 10 - fh / 4, HH, HH + fh / 2);
+      if (!PUNCV) PUNCV = document.createElement('canvas'); if (PUNCV.width !== g.canvas.width || PUNCV.height !== g.canvas.height) { PUNCV.width = g.canvas.width; PUNCV.height = g.canvas.height; }
+      var pc = PUNCV.getContext('2d'); pc.setTransform(1, 0, 0, 1, 0, 0); pc.clearRect(0, 0, PUNCV.width, PUNCV.height); pc.drawImage(g.canvas, 0, 0);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(PUNCV, Math.round(sx0 * cs), Math.round(sy0 * cs), Math.round(W / 2 * cs), Math.round(fh / 2 * cs), 0, Math.round(HH * cs), Math.round(W * cs), Math.round(fh * cs)); g.restore();
+    }
     }
     var oe = [S.tkT, S.down && S.down.t, S.tdT, S.scoreT].filter(function (v) { return typeof v === 'number' && v > (S.snap || 0); }).reduce(function (a, v) { return Math.min(a, v); }, S.end) + 0.35; oe = S.end + 0.3;   // the call stays up for the whole play (and its closing hold)
     var crY = H - 12 - 7;
