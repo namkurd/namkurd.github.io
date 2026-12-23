@@ -312,7 +312,24 @@
     if (qbP) { var q = cumTo(p.i, p.qb), nm = String(PN[p.qb] || p.qn || '').split(' ').pop().toUpperCase(); L.push(nm + '  ' + q.pc + '/' + q.pa + '  ' + q.pyd + ' YD' + (q.ptd ? '  ' + q.ptd + ' TD' : '') + (q.pi ? '  ' + q.pi + ' INT' : '')); }
     return L;
   }
+  // a kickoff or a punt: the same card the Rum Bowl shows (KICKOFF or PUNT, the real kick's details, the kicker at twice the size, then whose ball and where), over the new offense lining up
+  function kickHud(p) {   // the card's own fields: { ko } or { chg }, from the real kick, with the spot of the next snap
+    if (p.td || (p.t !== 'punt' && p.t !== 'ko')) return null;
+    var ko = p.t === 'ko', K = ko ? p.d : p.o, R = ko ? p.o : p.d, nx = plays[p.i + 1], d = p.desc || '';
+    var st = nx && nx.o === R && nx.ydl ? nx.ydl : p.tb ? (ko ? 75 : 80) : null; if (st == null) return null;   // where the new offense really starts: the next snap's spot
+    var res = p.tb || /touchback/i.test(d) ? 'TOUCHBACK' : /fair catch/i.test(d) ? 'FAIR CATCH' : /out of bounds/i.test(d) ? 'OUT OF BOUNDS' : /downed/i.test(d) ? 'DOWNED' : p.ry ? p.ry + '-YD RETURN' : '';
+    if (ko) { var kk = (d.match(/^\s*(?:\d+-)?([A-Z][A-Za-z.'\-]+) kicks/) || [])[1] || ''; return { K: K, R: R, st: st, ko: { st: st, kn: K, rn: R, d: { kk: kk, y: p.y, tb: !!p.tb, rt: p.rt && p.rt[1], ry: p.ry } } }; }
+    return { K: K, R: R, st: st, chg: { k: 'punt', n: K, c: kit(K).sock, to: R, tc: kit(R).sock, pu: (p.pu || [])[1] || '', y: p.y, res: res, st: st } };
+  }
+  function kickCard(p) {
+    var kh = window.DTFRetro && kickHud(p); if (!kh) return null;
+    var hud = { force: true, live: true, nfl: 1, cardOnly: 1, wk: WK, wx: wxOf(), ppl: {}, cap: '', l: G.aw + ' @ ' + G.ho, r: 'Q' + p.q + ' ' + String(p.c || '').replace(/^0/, ''), col: kit(kh.R).sock,
+      real: { q: p.q, c: p.c, dn: 1, tg: 10, ydl: kh.st, o: kh.R, t: 'run', y: 1, sc: p.sc, sc1: p.sc1, ho: G.ho, aw: G.aw } };
+    if (kh.ko) hud.ko = kh.ko; else hud.chg = kh.chg;
+    return DTFRetro.scene('1 yd run', kh.R, kh.K, false, hud, p.i * 7919 + 17);
+  }
   function sceneOf(p) {
+    var kc = kickCard(p); if (kc) return kc;
     var lab = labelOf(p); if (!lab || !window.DTFRetro) return null;
     var ret = p.t === 'punt' || p.t === 'ko' || p.dtd, offT = ret ? p.d : p.o, defT = ret ? p.o : p.d;
     var real = {}; Object.keys(p).forEach(function (k) { real[k] = p[k]; }); real.ho = G.ho; real.aw = G.aw; real.o = p.o; real.sc = p.sc; real.sc1 = p.sc1; real.ydl = p.ydl;
@@ -336,6 +353,11 @@
         pts: epl != null ? (epl >= 0 ? '+' : '-') + f1(Math.abs(epl)) + ' FPTS' : p.pts ? '+' + p.pts + ' PTS' : p.t === 'int' || p.fl ? 'TURNOVER' : 'NO GOOD', neg: epl != null ? epl < 0 : !p.pts, stat: cumLine(p, eid), fb: fpTo(p.i - 1, eid), fa: fpTo(p.i, eid), photo: eid ? (eid.length <= 3 ? 'https://sleepercdn.com/images/team_logos/nfl/' + eid.toLowerCase() + '.png' : 'https://sleepercdn.com/content/nfl/players/thumb/' + eid + '.jpg') : '', def: !!eid && eid.length <= 3, pos: PPOS[eid] || (p.t === 'fg' ? 'K' : '') };
     }
     var sl = statLines(p, main); if (sl.length) hud.sl = sl;
+    var pr = plays[p.i - 1], clk = function (x) { var m = String(x && x.c || '').split(':'); return (+m[0] || 0) * 60 + (+m[1] || 0); };
+    var kh0 = pr && shown.indexOf(pr) < 0 && pr.o !== undefined ? kickHud(pr) : null;
+    if (kh0 && kh0.R === p.o) { hud.nfl = 1; if (kh0.ko) hud.ko = kh0.ko; else hud.chg = kh0.chg; }   // the drive's first snap, its kick not shown on its own: the kickoff or punt card leads into it, as in the Rum Bowl
+    else if (pr && (p.q === 2 || p.q === 4) && pr.q === p.q && clk(pr) > 120 && clk(p) <= 120) { hud.nfl = 1; hud.fbx = { two: 1 }; }   // the two-minute warning, as in the Rum Bowl
+    else if (pr && pr.o !== p.o && !pr.td && (pr.t === 'int' || pr.fl || (pr.dn === 4 && /^(run|pass|sack)$/.test(pr.t)))) hud.fbPoss = { n: String(p.o).toUpperCase(), c: kit(p.o).sock, k: pr.t === 'int' || pr.fl ? 'TURNOVER' : 'ON DOWNS' };   // the ball changed hands: whose it is now
     var sc = DTFRetro.scene(lab, offT, defT, false, hud, p.i * 7919 + 13);
     if (sc && big) sc.endCard = true;
     return sc;
