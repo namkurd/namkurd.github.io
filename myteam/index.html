@@ -305,8 +305,8 @@
         var it = R.icon(cv, { team: team, home: g ? !!g[1] : true, opp: g ? g[0] : '', wk: w, yr: Number(D.season) || undefined, env: SC[team] || null, name: nm, no: no, skin: sk, ht: b[0], wt: b[1], pos: lp, look: L.lk[String(nm).toLowerCase()], dir: 1 });
         var is0 = String(p.injury_status || '').toLowerCase(), out = is0 === 'out', nir = is0 === 'ir' || is0 === 'pup', ko = g ? etMs(g[5], g[6]) : null, live = ko != null && w === D.nowWeek && now >= ko && now < ko + 3.5 * 3600e3;
         var base = slot === 'ir' ? (out || nir ? 'lie' : 'tentsit') : nir ? 'lie' : slot === 'bn' ? (out ? 'flat' : 'bench') : out ? 'lie' : live ? 'stand' : 'kneel';   // NFL-IR (or out) in the IR slot: on a cot in the tent; in the IR slot but only questionable and the like: sitting up in the tent; IR-listed anywhere else: on a cot in the tent; out on the bench: flat; out in the lineup: on a cot
-        n._it = it; var r = RB.reg[pid] || (RB.reg[pid] = { pts: null, lastT: null, q: [], playing: false }); r.it = it; r.n = n; r.playing = false; r.base = 'stand'; r.pos = pos;
-        if (live && slot === 'st' && !out) { it.stand(); r.live = true; } else { it[base](); r.live = false; }
+        n._it = it; var r = RB.reg[pid] || (RB.reg[pid] = { pts: null, lastT: null, q: [], playing: false }); r.it = it; r.n = n; r.playing = false; r.base = live && slot === 'st' && !out ? 'snap' : 'stand'; r.pos = pos;
+        if (live && slot === 'st' && !out) { it.snap(); r.live = true; } else { it[base](); r.live = false; }
       });
       rbTick(true);
     });

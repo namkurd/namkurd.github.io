@@ -5090,6 +5090,7 @@
       g.fillStyle = '#f1f2ee'; g.fillRect(3, my + 0, W - 6, 1);   // (the sheet's edge in front of him)
     }
     function mode(m) { it.mode = m; it.t0 = performance.now(); it.dirty = true; if (!ICONS.length || ICONS.indexOf(it) < 0) ICONS.push(it); if (!ICONT) ICONT = requestAnimationFrame(iconTick); }
+    var snapPose = /^(dl|de|dt|edge|lb|cb|db|s|ss|fs|sf|def|ilb|olb|mlb|nt)$/.test(String(o.pos || '').toLowerCase()) ? 'edgeset' : ({ qb: 'gun', wr: 'wrset', rb: 'crouch', fb: 'crouch', te: 'set', k: 'stand', p: 'stand' })[String(o.pos || '').toLowerCase()] || 'ready';   // defense on the edge, a quarterback in the gun, a receiver on the line, a back crouched, a tight end in his stance
     it.draw = function (now) {
       var t = (now - it.t0) / 1000; if (L && !L.ok) it.dirty = true;
       if (it.mode === 'lie') { if (it.dirty) { tent(); it.dirty = false; } return; }   // injured: flat on his back on a cot in the medical tent
@@ -5099,6 +5100,7 @@
       if (it.mode === 'flat') { if (it.dirty) { put('laid', XL, 1, false); it.dirty = false; } return; }   // out, on the bench: flat on his back on the turf
       if (it.mode === 'bench') { if (it.dirty) { sit(); it.dirty = false; } return; }   // on the team's bench, sitting and watching the game
       if (it.mode === 'stand') { if (it.dirty) { put('stand', XS, 0, false); it.dirty = false; } return; }
+      if (it.mode === 'snap') { put(snapPose, XS, 0, false, now / 1000); return; }   // his unit is on the field: lined up for the snap in his own stance
       if (it.mode === 'field') { put('stand', XS, 0, true, now / 1000, null, true); return; }   // his team has the ball: it is in his hand, glowing
       if (it.mode === 'rise') { if (t < 0.45) put('kneel', XS, 0, false, 0.1); else if (t < 0.7) put('stagger', XS, 0.5, false, t); else { it.mode = it.then2 || 'stand'; it.dirty = true; } return; }
       if (it.mode === 'act') {
@@ -5205,7 +5207,7 @@
       };
     }
     it.cheer = function (secs, cp) { it.cpose = cp; if (it.mode !== 'bench' && it.mode !== 'benchcheer') return; it.mode = 'benchcheer'; it.t0 = performance.now(); it.dur = secs || 2.2; if (!ICONS.length || ICONS.indexOf(it) < 0) ICONS.push(it); if (!ICONT) ICONT = requestAnimationFrame(iconTick); };
-    ['lie', 'flat', 'tentsit', 'kneel', 'bench', 'stand', 'field'].forEach(function (m) { it[m] = function () { mode(m); }; });
+    ['lie', 'flat', 'tentsit', 'kneel', 'bench', 'stand', 'field', 'snap'].forEach(function (m) { it[m] = function () { mode(m); }; });
     it.rise = function (to) { it.then2 = to || 'stand'; mode('rise'); };
     // seq: [[pose, seconds, x from, x to (0 = left edge ... 1 = right edge of his lane), ball?], ...], played reps times, then back to `back` (default: standing); 'fd' is the first-down gesture
     it.act = function (seq, reps, then, back) { it.seq = seq.map(function (sg) { return [sg[0], sg[1], sg[2] != null ? 8 + sg[2] * (W - 16) : null, sg[3] != null ? 8 + sg[3] * (W - 16) : null, sg[4]]; }); it.tot = it.seq.reduce(function (a, sg) { return a + sg[1]; }, 0); it.reps = Math.max(1, reps || 1); it.then = then || null; it.back = back || null; mode('act'); };
