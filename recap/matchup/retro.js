@@ -5020,7 +5020,7 @@
     var XS = W / 2, XL = D > 0 ? 33 : W - 33;   // where he stands, and where his feet are when he lies (the body stretches back from them)
     function put(pose, x, ph, ball, t, face, glow, lift, noturf) {
       g.clearRect(0, 0, W, H);
-      if (!noturf) { g.fillStyle = '#2c6b34'; g.fillRect(2, FY, W - 4, 4); g.fillStyle = '#3f8d49'; g.fillRect(2, FY, W - 4, 1); g.fillStyle = '#1f4d26'; g.fillRect(2, FY + 2, W - 4, 1); g.fillStyle = '#245a2b'; g.fillRect(2, FY + 3, W - 4, 1); }   // a thin strip of grass under his feet, so a dark cleat or a knee shows
+      if (!noturf) { g.fillStyle = '#2c6b34'; g.fillRect(0, FY, W, H - FY); g.fillStyle = '#3f8d49'; g.fillRect(0, FY, W, 1); g.fillStyle = '#1f4d26'; g.fillRect(0, FY + 2, W, 1); g.fillStyle = '#245a2b'; g.fillRect(0, FY + 3, W, 1); g.fillStyle = '#1f4d26'; g.fillRect(0, FY + 4, W, 1); }   // the field runs the full width of the picture and down to its bottom edge, so he is on a field, not a platform   // a thin strip of grass under his feet, so a dark cleat or a knee shows
       if (glow) { var bx = x + D * 6, by = FY - 13, pr = 0.5 + 0.5 * Math.sin((t || 0) * 5), gr = g.createRadialGradient(bx, by, 0, bx, by, 9); gr.addColorStop(0, 'rgba(255,214,64,' + (0.75 + 0.2 * pr).toFixed(2) + ')'); gr.addColorStop(0.45, 'rgba(255,200,40,' + (0.32 + 0.2 * pr).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(255,200,40,0)'); g.fillStyle = gr; g.fillRect(bx - 10, by - 10, 20, 20); }
       var f0 = FACE; FACE = face || null; OUTL = true; try { player(g, x, FY, k, D, pose, t || 1, false, lift || 0, ph || 0, !!ball); } finally { FACE = f0; OUTL = false; }
       if (glow) { var kx = Math.round(x + D * 6) - 2, ky = FY - 14; g.fillStyle = '#7a3f17'; g.fillRect(kx, ky, 5, 3); g.fillStyle = '#a8602a'; g.fillRect(kx + 1, ky, 3, 1); g.fillStyle = '#ffffff'; g.fillRect(kx + 2, ky + 1, 1, 1); }   // the ball in his hand
@@ -5045,8 +5045,8 @@
       var cr = Math.round((FY - hTop) * .62);   // head, shoulders and back down to about his belt
       if (inTent) tentBg(); else g.clearRect(0, 0, W, H);
       var top = FY - 9;
-      g.fillStyle = '#2f6b34'; g.fillRect(2, FY, W - 4, 4); g.fillStyle = '#3f8d49'; g.fillRect(2, FY, W - 4, 1);   // the turf
-      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(3, FY + 1, W - 6, 3);   // its shadow
+      g.fillStyle = '#2f6b34'; g.fillRect(0, FY, W, H - FY); g.fillStyle = '#3f8d49'; g.fillRect(0, FY, W, 1);   // the turf, edge to edge
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, FY + 1, W, H - FY - 1);   // its shadow
       // the two steel legs: a post with a foot bar, set in from each end
       [5, W - 9].forEach(function (lx) { g.fillStyle = '#8d96a3'; g.fillRect(lx + 1, top + 3, 3, FY - top - 3); g.fillStyle = '#c9d0da'; g.fillRect(lx + 1, top + 3, 1, FY - top - 3); g.fillStyle = '#5d6672'; g.fillRect(lx + 3, top + 3, 1, FY - top - 3); g.fillStyle = '#aab2be'; g.fillRect(lx - 1, FY - 1, 7, 2); g.fillStyle = '#5d6672'; g.fillRect(lx - 1, FY + 1, 7, 1); });
       // the plank's top surface first (a thin light band), then him sitting on it, then the plank's thin front edge over the bottom of his seat
@@ -5109,9 +5109,9 @@
         var go = g.globalCompositeOperation, i, x, y, w;
         // the ground first (only over what is already there: the grass strip)
         g.globalCompositeOperation = 'source-atop';
-        if (E.roof) { g.fillStyle = 'rgba(90,210,130,.18)'; g.fillRect(2, FY, W - 4, 4); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(5 + hs % 6, FY, 1, 4); g.fillRect(W - 8 - hs % 5, FY, 1, 4); }   // fake turf, bright under the lights, with the paint of a yard line
-        else if (E.snow) { g.fillStyle = 'rgba(244,249,255,.93)'; g.fillRect(2, FY, W - 4, 2); g.fillStyle = 'rgba(190,206,228,.9)'; g.fillRect(2, FY + 2, W - 4, 2); for (i = 0; i < 6; i++) { g.clearRect(3 + (hs >> (i + 1)) % (W - 8), FY, 1, 1); } }   // the field under snow
-        else if (E.rain) { g.fillStyle = 'rgba(10,50,100,.4)'; g.fillRect(2, FY, W - 4, 4); g.fillStyle = 'rgba(190,225,255,.55)'; for (i = 0; i < 3; i++) g.fillRect(4 + (hs >> (i * 3)) % (W - 12), FY + 1, 4 + i, 1); }   // wet grass, with puddle shine
+        if (E.roof) { g.fillStyle = 'rgba(90,210,130,.18)'; g.fillRect(0, FY, W, H - FY); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(5 + hs % 6, FY, 1, H - FY); g.fillRect(W - 8 - hs % 5, FY, 1, H - FY); }   // fake turf, bright under the lights, with the paint of a yard line
+        else if (E.snow) { g.fillStyle = 'rgba(244,249,255,.93)'; g.fillRect(0, FY, W, 2); g.fillStyle = 'rgba(190,206,228,.9)'; g.fillRect(0, FY + 2, W, H - FY - 2); for (i = 0; i < 6; i++) { g.clearRect(3 + (hs >> (i + 1)) % (W - 8), FY, 1, 1); } }   // the field under snow
+        else if (E.rain) { g.fillStyle = 'rgba(10,50,100,.4)'; g.fillRect(0, FY, W, H - FY); g.fillStyle = 'rgba(190,225,255,.55)'; for (i = 0; i < 3; i++) g.fillRect(4 + (hs >> (i * 3)) % (W - 12), FY + 1, 4 + i, 1); }   // wet grass, with puddle shine
         g.globalCompositeOperation = go;
         if (!E.roof) {
           if (E.rain) {   // falling streaks, slanted with the wind
@@ -5134,14 +5134,17 @@
         // behind him: the sky (or the roof), drawn last onto the see-through part of the picture
         g.globalCompositeOperation = 'destination-over';
         var gr, cl = function (cx, cy, cc) { g.fillStyle = cc; g.fillRect(cx + 2, cy, 8, 2); g.fillRect(cx, cy + 1, 12, 2); g.fillRect(cx + 3, cy - 1, 4, 1); };
-        if (E.roof) {   // inside the dome: the crowd in the stands behind him, beams from the lights up in the roof, the ribs of the roof curving down from its crown
-          var cps = ['#c43a3a', '#e8c04a', '#3a6ad0', '#e8e8f0', '#4aa86a', '#8a4ac0'];
-          for (x = 0; x < W; x += 2) { var ch = 1 + (hs >> (x % 11)) % 2, cc3 = cps[(hs >> (x % 7)) % cps.length]; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x, FY - 8 - ch, 2, ch + 6); g.fillStyle = cc3; g.globalAlpha = .55; g.fillRect(x, FY - 8 - ch, 1, 1); g.fillRect(x + 1, FY - 7, 1, 1); g.globalAlpha = 1; }
-          [8, 22, 36].forEach(function (lx) { gr = g.createLinearGradient(0, 4, 0, FY - 6); gr.addColorStop(0, 'rgba(255,246,205,.30)'); gr.addColorStop(1, 'rgba(255,246,205,.02)'); g.fillStyle = gr; g.beginPath(); g.moveTo(lx - 1, 4); g.lineTo(lx + 2, 4); g.lineTo(lx + 9, FY - 6); g.lineTo(lx - 8, FY - 6); g.closePath(); g.fill(); });
-          g.fillStyle = 'rgba(255,248,210,.95)'; [8, 22, 36].forEach(function (lx) { g.fillRect(lx - 1, 3, 3, 1); g.fillRect(lx, 4, 1, 1); });
-          g.fillStyle = 'rgba(150,166,205,.5)'; for (var rb = -3; rb <= 3; rb++) { for (var rr = 0; rr < 17; rr += 1) { var an = rb * .42, rx = Math.round(W / 2 + Math.sin(an) * rr * 1.5 + rb * 0.5), ry = Math.round(-2 + Math.cos(an) * rr * .85); if (rr % 2 === 0 && ry >= 0) g.fillRect(rx, ry, 1, 1); } }
-          for (x = 0; x < W; x += 1) { var ay = Math.round(5.5 - 4 * Math.cos((x - W / 2) / (W / 2) * 1.55)); g.fillStyle = 'rgba(176,190,226,.5)'; g.fillRect(x, ay + 6, 1, 1); }   // the rim of the roof's arch
-          gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(10,14,36,.95)'); gr.addColorStop(1, 'rgba(46,58,100,.5)');
+        if (E.roof) {   // indoors: a plain grey hall, a big video board hanging over the field
+          var bx0 = 9, by0 = 3, bw0 = 26, bh0 = 13;
+          g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(bx0 - 2, by0 + bh0 + 1, bw0 + 4, 3);   // its light on the wall below
+          g.fillStyle = '#c9ced8'; g.fillRect(bx0 + 3, 0, 1, by0); g.fillRect(bx0 + bw0 - 4, 0, 1, by0);   // the cables it hangs from
+          g.fillStyle = '#e6e9f0'; g.fillRect(bx0 + 2, by0 + 1, bw0 - 4, 1); g.fillStyle = '#7e8594'; g.fillRect(bx0 + 2, by0 + bh0 - 2, bw0 - 4, 1); g.fillStyle = '#656c7b'; g.fillRect(bx0 + bw0 - 1, by0 + 2, 1, bh0 - 3);   // the lit frame edges
+          var bl = Math.floor(t * 1.2) % 2;
+          g.fillStyle = '#e8edf8'; g.fillRect(bx0 + 4, by0 + 4, 5, 1); g.fillRect(bx0 + bw0 - 10, by0 + 4, 5, 1); g.fillRect(bx0 + 5, by0 + 6, 3, 3); g.fillRect(bx0 + bw0 - 9, by0 + 6, 3, 3);   // two big score blocks
+          g.fillStyle = bl ? '#ffd23f' : '#c99b1a'; g.fillRect(bx0 + 11, by0 + 4, 4, 5);   // the clock
+          g.fillStyle = '#2a64c8'; g.fillRect(bx0 + 2, by0 + 2, bw0 - 4, bh0 - 4); g.fillStyle = '#4a8aec'; g.fillRect(bx0 + 2, by0 + 2, bw0 - 4, 2);   // the screen
+          g.fillStyle = '#12151b'; g.fillRect(bx0, by0, bw0, bh0);   // its casing
+          gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(98,104,118,.97)'); gr.addColorStop(1, 'rgba(132,138,150,.9)');
         } else if (tod === 'night') {
           g.fillStyle = 'rgba(255,255,255,.85)'; for (i = 0; i < 9; i++) g.fillRect((hs >> (i + 2)) % (W - 2) + 1, (hs >> (i + 5)) % (FY - 18) + 1, 1, 1);
           if (!E.rain && !E.snow && E.sky !== 'cloud') { g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 10, 5, 4, 4); g.fillStyle = 'rgba(10,16,44,.9)'; g.fillRect(W - 8, 5, 3, 3); g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 11, 6, 1, 2); }
@@ -5157,7 +5160,7 @@
           var dark = E.rain || E.snow, cc2 = tod === 'night' ? 'rgba(60,70,104,.8)' : dark ? 'rgba(112,124,142,.85)' : tod === 'dusk' ? 'rgba(255,190,170,.65)' : 'rgba(240,244,252,.8)', nc = dark || E.sky === 'cloud' ? 3 : E.sky === 'part' ? 1 : 0;
           for (i = 0; i < nc; i++) cl(2 + i * 14 + hs % 3, 3 + (i % 2) * 4, cc2);
         }
-        g.fillStyle = gr; g.fillRect(0, 0, W, FY + 3);
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
         g.globalCompositeOperation = go;
       };
       var draw0 = it.draw, drew = false, clr0 = g.clearRect; g.clearRect = function () { drew = true; return clr0.apply(g, arguments); };   // (every picture starts with a clear: that is how to tell the frame was redrawn)
