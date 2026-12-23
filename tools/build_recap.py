@@ -458,7 +458,7 @@ def build(week, src, asof):
     tp = load('data/topplays.json') or {}
     plays = [p for p in (tp.get('weeks') or {}).get(str(week), []) if p.get('clip')]
     plays.sort(key=lambda p: -p['swing'])
-    weekly = (hist['weekly'].get(str(week)) or {})
+    weekly = (hist['weekly'].get(str(week)) or (hist.get('extra_weekly') or {}).get(str(week)) or {})
     segs = []
 
     # ---- the week's real head-to-head games (in the playoffs: the winners' bracket games of this round, since Sleeper's weekly pairings do not follow the bracket)
@@ -855,7 +855,7 @@ def readiness(week, src):
         if not ok:
             waiting.append('%s (through week %s, needs %d)' % (label, got, week))
     hist = bf.source(src, 'SleeperLiveRumbles', 'rumbles_history.json')
-    done = [int(w) for w in hist.get('weeks_completed', [])]
+    done = [int(w) for w in list(hist.get('weeks_completed', [])) + list((hist.get('extra_weekly') or {}).keys())]
     has('Rumble Central results', lambda: (week in done, max(done) if done else 0))
 
     def lifetime():
@@ -902,7 +902,7 @@ def main():
     if not week:
         hist = bf.source(args.src, 'SleeperLiveRumbles', 'rumbles_history.json')
         wc = hist.get('weeks_completed')   # Rumble Central's history lists the finished weeks ([1, 2, ... 10]); an older file may hold a count
-        week = int(max(wc) if isinstance(wc, list) and wc else wc or max(int(w) for w in hist['weekly']))
+        week = int(max(list(wc) + [int(k) for k in (hist.get('extra_weekly') or {})]) if isinstance(wc, list) and wc else wc or max(int(w) for w in hist['weekly']))   # (a finished playoff week is in extra_weekly, not weeks_completed)
     if args.pod_only:
         pod_only(week, args.src, asof); return
     status_path = os.path.join(HUB, 'data', 'recap_status.json')
