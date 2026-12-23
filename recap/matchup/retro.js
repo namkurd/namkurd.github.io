@@ -2689,7 +2689,7 @@
   // team's own helmet art (its shell, its cage and the edge of its logo seen side-on), not drawn as a plain box.
   var LEGS = null;   // the scene that showed the red-glow legend (once a visit)
   var GLOW = null, OFFR = null, OFFX = null, CURA = null, FID = 0, SPRN = 0;   // GLOW { c, a }: a coloured aura round the next player drawn (a rusher bearing down, a player on the other side)
-  var HEADT = null;   // the head alone turned: 'b' looking back over his shoulder, 'f' to the camera
+  var HEADT = null;   // the head alone turned toward the camera ('f')
   var FACE = null, FACING = true; try { FACING = !/[?&]facing=0\b/.test(location.search); } catch (e) { }
   var HSTRIPE = { CLE: ['#ffffff', '#4a2a12'], GB: ['#ffffff', '#1f3d2c'], PIT: ['#ffb612'], LV: ['#101014'], DAL: ['#ffffff', '#0b2a5c'], IND: ['#0b3d91'], BUF: ['#c60c30', '#00338d'] };   // the centre stripes the real helmets carry (no stripe is drawn on a helmet that has none)
   var FBH = {};
@@ -2698,7 +2698,11 @@
     var W = hcv.width, Hh = hcv.height, d = hcv.getContext('2d').getImageData(0, 0, W, Hh).data, px = function (x0, y0) { if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= Hh) return null; var i = (y0 * W + x0) * 4; return d[i + 3] > 200 ? [d[i], d[i + 1], d[i + 2]] : null; };
     var hex = function (c) { return '#' + c.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); }, cnt = {}, best = 0, sh = null;
     for (var yy = 0; yy < 9; yy++) for (var xx = 0; xx < 11; xx++) { var c0 = px(xx, yy); if (!c0 || c0[0] + c0[1] + c0[2] < 60) continue; var ck = hex(c0); cnt[ck] = (cnt[ck] || 0) + 1; if (cnt[ck] > best) { best = cnt[ck]; sh = c0; } }
-    sh = sh || [136, 136, 136]; var SHX = hex(sh), dist = function (c) { return Math.abs(c[0] - sh[0]) + Math.abs(c[1] - sh[1]) + Math.abs(c[2] - sh[2]); };
+    sh = sh || [136, 136, 136]; var dc = {}, db = 0, bk = null, dkn = 0; for (yy = 1; yy < 11; yy++) for (xx = 0; xx < 11; xx++) { var c4 = px(xx, yy); if (!c4) continue; if (c4[0] + c4[1] + c4[2] < 40) { dkn++; continue; } var k4 = (c4[0] >> 5) + ',' + (c4[1] >> 5) + ',' + (c4[2] >> 5), e4 = dc[k4] || (dc[k4] = [0, 0, 0, 0]); e4[0] += c4[0]; e4[1] += c4[1]; e4[2] += c4[2]; e4[3]++; if (e4[3] > db) { db = e4[3]; bk = k4; } }   // the shell's own tone: the commonest shade on the dome itself, up top and behind the logo (lower down, the logo and the rim's shadow take over), shades close together counted as one
+    if (bk) sh = dc[bk].slice(0, 3).map(function (v) { return v / db; });
+    var want = /^#[0-9a-f]{6}$/i.test(k.helmet || '') ? [1, 3, 5].map(function (i) { return parseInt(k.helmet.slice(i, i + 2), 16); }) : null;
+    if (dkn > db * 1.2) sh = want && lum(k.helmet) < .2 ? want : [24, 24, 28];   // a black shell (its black is darker than the rest of the art's colours): the team's black
+    var SHX = hex(sh), dist = function (c) { return Math.abs(c[0] - sh[0]) + Math.abs(c[1] - sh[1]) + Math.abs(c[2] - sh[2]); };
     var mc = {}, mb = 0, mk = null; for (yy = 6; yy < 12; yy++) for (xx = 14; xx < W; xx++) { var c1 = px(xx, yy); if (!c1 || c1[0] + c1[1] + c1[2] < 70 || dist(c1) < 40) continue; var k1 = hex(c1); mc[k1] = (mc[k1] || 0) + 1; if (mc[k1] > mb) { mb = mc[k1]; mk = k1; } }
     if (!mk) { mk = TEAMH[k.tm] || '#c9ccd2'; if (lum(mk) < .2) mk = '#7a8294'; }
     var logo = function (sx, sy) { var c2 = px(sx, sy); if (!c2 || dist(c2) < 70) return null; if (!px(sx - 1, sy) || !px(sx + 1, sy) || !px(sx, sy - 1) || !px(sx, sy + 1)) return null; return hex(c2); };   // only the logo inside the shell, never the art's own rim
@@ -3066,7 +3070,6 @@
     F(lk.neck || shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck, or a turtleneck over it
     if (lk.roll) { F('#0a0a12', S[0] - 4, S[1] - 3, 8, 3); F(lk.roll === 'big' ? '#e6e6e0' : shade(k.shirt, 1.15), S[0] - 3, S[1] - 2.5, 6, 2); }   // a neck roll on the shoulder pads (a big 'washboard' one in white)
     var hcv = helmetCanvas(k.tm, false, k.alt), ART = !!hcv.art, H0 = hx - 1, V0 = hy2 - (ART ? 2 : 1), HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (19 x 13 art, or the 17 x 12 stand-in), facing right
-    var D0h = D; if (HEADT === 'b') { H0 = -H0 - hcv.width; D = -D; }   // a look back over his shoulder: the head alone turned the other way
     if (HEADT === 'f') { } else if (ART) {   // the face, from the same hand-drawn grid as the mask in front of it: the helmet's dark inside, the cheek and jaw in skin, one bright eye
       var FPL = { D: '#141018', K: k.skin, k: shade(k.skin, .7), E: ex === 'shock' ? '#ffffff' : '#f2ece0' };
       FACEMASK.forEach(function (row, ry) { for (var rx = 0; rx < row.length; rx++) { var fc = FPL[row.charAt(rx)]; if (fc) HP(fc, 11 + rx, 4 + ry); } });
@@ -3091,8 +3094,7 @@
         F(hc, hb - 1, hh - 1, 4, 2);
       }
     }
-    if (HEADT === 'f') {   // his head turned to the camera: the front of the helmet, the face in it, on the profile body
-      var fhx = Math.round(cx) - 8 - (ART ? 1 : 0), fhy = V0 + (ART ? 1 : 0); fbHead(function (c, u, v, w, h) { F(c, fhx + u, fhy + v, w || 1, h || 1); }, k, true);
+    if (HEADT === 'f') {   // his head turned to the camera: drawn last (below), in front of his shoulder pads
     } else {
     var stamp = function (gg, im) { if (D > 0) gg.drawImage(im, x + H0, y + V0); else if (im.lf) gg.drawImage(im.lf, x - H0 - im.width, y + V0); else { gg.save(); gg.translate(x, y); gg.scale(-1, 1); gg.drawImage(im, H0, V0); gg.restore(); } };
     if (ART) { if (MASKQ) MASKQ.push(function (gg) { stamp(gg, hcv); }); else stamp(g, hcv); }   // the art has its own rim: laid on after the ink outline, so the outline never runs round the mask
@@ -3111,7 +3113,6 @@
     if (lk.beard && ex !== 'yell') HP(lk.beard > 1 ? shade(hc, 1.1) : shade(k.skin, .62), 12 + FX, 10 + FY, 2, 1);
     if (lk.visor) HP(lk.visor === 2 ? '#1c2f66dd' : '#a9d4ffcc', 12 + FX, 7, 3, 1);
     }
-    if (HEADT === 'b') { var Dm = D, MQ = MASKQ; D = D0h; if (MQ && MQ.length) { var lastM = MQ[MQ.length - 1]; MQ[MQ.length - 1] = function (gg) { var d1 = D; D = Dm; lastM(gg); D = d1; }; } }   // (the turned head's art is laid on later: it keeps its own turn)
     }
     // the near shoulder pad: a rounded cap over the top of the arm (the shape that says "football" side on), lit on the screen's left, the trim stripe across it
     var cpx = S[0] - 2.5 + (V2 ? .5 : 0), cpy = S[1] - (V2 ? 2.5 : 1.5), cpl = D > 0;
@@ -3119,6 +3120,7 @@
     F(shade(k.shirt, .7), cpl ? cpx + 5 : cpx, cpy + 2, 1, 2); F(shade(k.shirt, .7), cpx + 1, cpy + 4, 4, 1); F(k.stripe, cpx, cpy + 2, 6, 1);
     var hn1 = arm(ar[1][0], ar[1][1], k.shirt, true);
     if (MASKQ && hn1[1] < S[1] - 2) MASKQ.push(function (gg) { var g0 = g; g = gg; arm(ar[1][0], ar[1][1], k.shirt, true); g = g0; });   // a hand raised past the shoulder (a ball cocked, a reach, a fist in the air) is drawn again over the helmet art, which is laid on last
+    if (HEADT === 'f') { var fhx = Math.round(cx) - 8 - (ART ? 1 : 0), fhy = V0 + (ART ? 2 : 1); fbHead(function (c, u, v, w, h) { F(c, fhx + u, fhy + v, w || 1, h || 1); }, k, true); }   // the front of the helmet, the face in it, sat down in front of the pads so he reads as turned toward us
     if (hl) { var ab = Math.floor(t * 4) % 2 ? 0 : -1, ay = cy - 12 + ab; R2(g, x, y, '#ffd23f', -4, ay, 9, 1); R2(g, x, y, '#ffd23f', -3, ay + 1, 7, 1); R2(g, x, y, '#ffd23f', -2, ay + 2, 5, 1); R2(g, x, y, '#ffd23f', -1, ay + 3, 3, 1); R2(g, x, y, '#ffd23f', 0, ay + 4, 1, 1); }
   }
   function R2(g, x, y, c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, Math.round(y + b), w, h); }
@@ -4414,9 +4416,9 @@
         if (hq0 === q.a && q.mv && pose === 'run' && !(S.down && t > S.down.t - 0.3)) {   // the ball carrier checks over his shoulder for the chase, or glances across the field for help
           var chB = 99, chF = 99; list.forEach(function (o2) { if (o2.a.o === q.a.o || o2.a.bench) return; var dx2 = (o2.x - q.x) * fd, dd2 = Math.hypot(o2.x - q.x, o2.y - q.y); if (dx2 < 0.3) chB = Math.min(chB, dd2); else chF = Math.min(chF, dd2); });
           var cyc = (t * 0.9 + hr9) % 1;
-          if (chB < 6 && chF > 4 && cyc < 0.24) HT = 'b'; else if (chF > 7 && chB > 6 && cyc > 0.55 && cyc < 0.7) HT = 'f';
+          if (chB < 6 && chF > 4 && cyc < 0.22) HT = 'f'; else if (chF > 7 && chB > 6 && cyc > 0.55 && cyc < 0.68) HT = 'f';
         }
-        if (fl0 && q.a === S.key && q.mv && t > fl0[0] + 0.15 && t < fl0[1] - 0.1 && (fl0[1] - fl0[0]) > 0.9 && pose === 'run') HT = 'b';   // a deep ball: the receiver running under it looks back over his shoulder for it
+        if (fl0 && q.a === S.key && q.mv && t > fl0[0] + 0.15 && t < fl0[1] - 0.1 && (fl0[1] - fl0[0]) > 0.9 && pose === 'run' && (t - fl0[0]) / (fl0[1] - fl0[0]) > 0.45) HT = 'f';   // a deep ball: the receiver running under it looks back over his shoulder for it
         if (!q.mv && hq0 !== q.a && S.down && t > S.down.t + 0.5 && /^(stand|akimbo)$/.test(pose) && !pd) { var bw9 = ballAt(S, t); if (bw9 && Math.abs(bw9.x - q.x) > 0.6) fd = bw9.x > q.x ? 1 : -1;   // after the whistle the men standing around turn to watch the pile, and some put their hands on their hips
           if (pose === 'stand' && hr9 < 0.4 && t > S.down.t + 1.0 && q.a.pos !== 'qb') pose = 'akimbo'; }
         if (!q.mv && pose === 'stand' && Math.hypot(q.x - (b0w || (b0w = ballAt(S, t))).x, q.y - b0w.y) > 3 && hr9 > 0.6) HT = (Math.floor(t * 0.5 + hr9 * 7) % 5 === 0) ? 'f' : null;   // a man out of the play now and then looks up at the crowd or across at the camera
