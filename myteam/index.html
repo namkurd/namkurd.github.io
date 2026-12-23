@@ -269,7 +269,7 @@
   function rbLoad() {
     if (RB.lib) return RB.lib;
     var get = function (u) { return jget(u).catch(function () { return {}; }); };
-    return RB.lib = Promise.all([loadJs('/recap/matchup/retro.js?v=26'), get('/data/builds.json'), get('/data/looks.json'), get('/data/skin.json'), get('/data/def_players.json')]).then(function (a) { return { bld: a[1], lk: a[2], skin: a[3], def: (a[4] && a[4].t) || {} }; });
+    return RB.lib = Promise.all([loadJs('/recap/matchup/retro.js?v=27'), get('/data/builds.json'), get('/data/looks.json'), get('/data/skin.json'), get('/data/def_players.json')]).then(function (a) { return { bld: a[1], lk: a[2], skin: a[3], def: (a[4] && a[4].t) || {} }; });
   }
   function rbBestDef(T, team) {
     var L = T[team] || T[team === 'WSH' ? 'WAS' : team === 'WAS' ? 'WSH' : team === 'JAC' ? 'JAX' : team === 'JAX' ? 'JAC' : team]; if (!L || !L.length) return null;
@@ -282,7 +282,7 @@
       var m = {}; (Array.isArray(arr) ? arr : []).forEach(function (gm) {
         var md = gm && gm.metadata || {}, ty = String(md.stadium_details && md.stadium_details.type || '').toLowerCase(), dome = ty !== '' && ty !== 'outdoor', ds = String(md.forecast_description || '').toLowerCase(), mph = Number(md.forecast_wind_speed) || 0;
         var ms = typeof gm.start_time === 'number' ? gm.start_time : Date.parse(md.date_time || gm.date_time || '') || 0, hm = md.home_team || gm.home_team, aw = md.away_team || gm.away_team;
-        var e = { roof: dome ? 1 : 0, rain: dome ? 0 : /thunderstorm|heavy|moderate/.test(ds) && /rain|drizzle|storm/.test(ds) ? 2 : /rain|drizzle/.test(ds) ? 1 : 0, snow: dome ? 0 : /snow|sleet/.test(ds) ? (/light/.test(ds) ? 1 : 2) : 0, wind: mph, ms: ms, venue: hm, sky: /fog|mist|haze/.test(ds) ? 'fog' : /overcast|broken|cloud/.test(ds) && !/few|scattered/.test(ds) ? 'cloud' : /few|scattered/.test(ds) ? 'part' : 'clear' };
+        var e = { roof: dome ? 1 : 0, rain: /thunderstorm|heavy|moderate/.test(ds) && /rain|drizzle|storm/.test(ds) ? 2 : /rain|drizzle/.test(ds) ? 1 : 0, snow: /snow|sleet/.test(ds) ? (/light/.test(ds) ? 1 : 2) : 0, wind: mph, ms: ms, venue: hm, sky: /fog|mist|haze/.test(ds) ? 'fog' : /overcast|broken|cloud/.test(ds) && !/few|scattered/.test(ds) ? 'cloud' : /few|scattered/.test(ds) ? 'part' : 'clear' };
         if (hm) m[hm] = e; if (aw) m[aw] = e;
       }); return m;
     }).catch(function () { return {}; });

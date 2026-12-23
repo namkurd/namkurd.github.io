@@ -5104,7 +5104,21 @@
     // ---- the game's conditions around him: the sky for the hour it is played, a roof when it is a dome, and rain, snow or wind blowing through when it is outdoors
     var E = o.env || null;
     if (E) {
-      var tod = E.roof ? 'dome' : todOf(E.ms, E.venue), hs = hash(String(E.venue || '') + (E.ms || 0)), animW = !E.roof && (E.rain || E.snow || E.wind >= 15);
+      var tod = todOf(E.ms, E.venue), hs = hash(String(E.venue || '') + (E.ms || 0)), animW = !E.roof && (E.rain || E.snow || E.wind >= 15);
+      var AX = W / 2, AY = 20, AR = 19, WALL = null;   // the grey wall curving over him: an arch (a half circle on straight sides); outside it the sky and the weather show
+      var archPath = function (c) { c.moveTo(AX - AR, H); c.lineTo(AX - AR, AY); c.arc(AX, AY, AR, Math.PI, 0); c.lineTo(AX + AR, H); c.closePath(); };
+      var wallImg = function () {
+        if (WALL) return WALL; var c2 = document.createElement('canvas'); c2.width = W; c2.height = H; var q = c2.getContext('2d');
+        for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < W; xx++) {
+          var dx = xx + .5 - AX, dy = yy + .5 - AY, d = dy < 0 ? Math.sqrt(dx * dx + dy * dy) : Math.abs(dx); if (d >= AR) continue;
+          var edge = d / AR, band = Math.floor((AR - d) / 4.2), fr = (AR - d) % 4.2, lum = 150 - 60 * edge * edge + (yy > AY ? 8 : 0) - (yy < 10 ? 10 * (1 - yy / 10) : 0);   // lighter in the middle, darker as the wall curves away at the sides and top
+          if (fr < 1) lum -= 26; else if (fr < 2) lum += 14;   // a dark seam, then a lit lip, between each ring of panels
+          if (d > AR - 1.2) lum += 34;   // the lit rim
+          lum += (band % 2) * 6; lum = Math.max(40, Math.min(215, Math.round(lum)));
+          q.fillStyle = 'rgb(' + lum + ',' + (lum + 4) + ',' + (lum + 12) + ')'; q.fillRect(xx, yy, 1, 1);
+        }
+        return WALL = c2;
+      };
       var envPaint = function (t, moving) {
         var go = g.globalCompositeOperation, i, x, y, w;
         // the ground first (only over what is already there: the grass strip)
@@ -5113,7 +5127,8 @@
         else if (E.snow) { g.fillStyle = 'rgba(244,249,255,.93)'; g.fillRect(0, FY, W, 2); g.fillStyle = 'rgba(190,206,228,.9)'; g.fillRect(0, FY + 2, W, H - FY - 2); for (i = 0; i < 6; i++) { g.clearRect(3 + (hs >> (i + 1)) % (W - 8), FY, 1, 1); } }   // the field under snow
         else if (E.rain) { g.fillStyle = 'rgba(10,50,100,.4)'; g.fillRect(0, FY, W, H - FY); g.fillStyle = 'rgba(190,225,255,.55)'; for (i = 0; i < 3; i++) g.fillRect(4 + (hs >> (i * 3)) % (W - 12), FY + 1, 4 + i, 1); }   // wet grass, with puddle shine
         g.globalCompositeOperation = go;
-        if (!E.roof) {
+        {
+          g.save(); if (E.roof) { g.beginPath(); g.rect(0, 0, W, H); archPath(g); g.clip('evenodd'); }   // in a dome the weather shows only outside the arch
           if (E.rain) {   // falling streaks, slanted with the wind
             var nr = E.rain > 1 ? 15 : 7, sl = E.wind >= 15 ? 2 : 1;
             g.fillStyle = E.rain > 1 ? 'rgba(170,210,255,.85)' : 'rgba(180,215,255,.6)';
@@ -5128,35 +5143,27 @@
             var ng = E.wind >= 22 ? 6 : 4;
             for (i = 0; i < ng; i++) { var sp = 34 + E.wind * 2 + i * 4, ln = 7 + i % 3 * 2, gx = (t * sp + i * 23) % (W + ln * 2) - ln, gy = 6 + (i * 53 + hs % 9) % (FY - 14); g.fillStyle = 'rgba(235,242,255,.5)'; g.fillRect(Math.round(gx), gy, ln, 1); g.fillRect(Math.round(gx) + ln, gy - 1, 2, 1); g.fillStyle = 'rgba(235,242,255,.3)'; g.fillRect(Math.round(gx) - 3, gy + 1, ln - 2, 1); }
           }
-          if (moving && (E.rain || E.snow)) { for (i = 0; i < 5; i++) { x = XS - 9 + ((Math.floor(t * 12) * 7 + i * 5) % 19); y = FY - 1 - ((Math.floor(t * 12) + i * 3) % 4); g.fillStyle = E.snow ? 'rgba(250,252,255,.9)' : 'rgba(190,225,255,.85)'; g.fillRect(x, y, 1, 1); } }   // spray kicked up while he moves
+          if (moving && !E.roof && (E.rain || E.snow)) { for (i = 0; i < 5; i++) { x = XS - 9 + ((Math.floor(t * 12) * 7 + i * 5) % 19); y = FY - 1 - ((Math.floor(t * 12) + i * 3) % 4); g.fillStyle = E.snow ? 'rgba(250,252,255,.9)' : 'rgba(190,225,255,.85)'; g.fillRect(x, y, 1, 1); } }   // spray kicked up while he moves
           if (E.sky === 'fog') { g.fillStyle = 'rgba(210,218,230,.22)'; g.fillRect(0, 0, W, H); }
+          g.restore();
         }
         // behind him: the sky (or the roof), drawn last onto the see-through part of the picture
         g.globalCompositeOperation = 'destination-over';
         var gr, cl = function (cx, cy, cc) { g.fillStyle = cc; g.fillRect(cx + 2, cy, 8, 2); g.fillRect(cx, cy + 1, 12, 2); g.fillRect(cx + 3, cy - 1, 4, 1); };
-        if (E.roof) {   // indoors: a plain grey hall, a big video board hanging over the field
-          var bx0 = 9, by0 = 3, bw0 = 26, bh0 = 13;
-          g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(bx0 - 2, by0 + bh0 + 1, bw0 + 4, 3);   // its light on the wall below
-          g.fillStyle = '#c9ced8'; g.fillRect(bx0 + 3, 0, 1, by0); g.fillRect(bx0 + bw0 - 4, 0, 1, by0);   // the cables it hangs from
-          g.fillStyle = '#e6e9f0'; g.fillRect(bx0 + 2, by0 + 1, bw0 - 4, 1); g.fillStyle = '#7e8594'; g.fillRect(bx0 + 2, by0 + bh0 - 2, bw0 - 4, 1); g.fillStyle = '#656c7b'; g.fillRect(bx0 + bw0 - 1, by0 + 2, 1, bh0 - 3);   // the lit frame edges
-          var bl = Math.floor(t * 1.2) % 2;
-          g.fillStyle = '#e8edf8'; g.fillRect(bx0 + 4, by0 + 4, 5, 1); g.fillRect(bx0 + bw0 - 10, by0 + 4, 5, 1); g.fillRect(bx0 + 5, by0 + 6, 3, 3); g.fillRect(bx0 + bw0 - 9, by0 + 6, 3, 3);   // two big score blocks
-          g.fillStyle = bl ? '#ffd23f' : '#c99b1a'; g.fillRect(bx0 + 11, by0 + 4, 4, 5);   // the clock
-          g.fillStyle = '#2a64c8'; g.fillRect(bx0 + 2, by0 + 2, bw0 - 4, bh0 - 4); g.fillStyle = '#4a8aec'; g.fillRect(bx0 + 2, by0 + 2, bw0 - 4, 2);   // the screen
-          g.fillStyle = '#12151b'; g.fillRect(bx0, by0, bw0, bh0);   // its casing
-          gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(98,104,118,.97)'); gr.addColorStop(1, 'rgba(132,138,150,.9)');
-        } else if (tod === 'night') {
+        if (E.roof) g.drawImage(wallImg(), 0, 0);   // the grey wall over him (drawn first: nearest)
+        if (tod === 'night') {
           g.fillStyle = 'rgba(255,255,255,.85)'; for (i = 0; i < 9; i++) g.fillRect((hs >> (i + 2)) % (W - 2) + 1, (hs >> (i + 5)) % (FY - 18) + 1, 1, 1);
-          if (!E.rain && !E.snow && E.sky !== 'cloud') { g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 10, 5, 4, 4); g.fillStyle = 'rgba(10,16,44,.9)'; g.fillRect(W - 8, 5, 3, 3); g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 11, 6, 1, 2); }
+          if (E.roof) for (i = 0; i < 7; i++) g.fillRect(i % 2 ? 1 + (hs >> i) % 3 : W - 4 + (hs >> i) % 3, 1 + (hs >> (i + 3)) % 17, 1, 1);   // (a few more in the corners the wall leaves open)
+          if (!E.rain && !E.snow && E.sky !== 'cloud') { var ox = E.roof ? 3 : 0, oy = E.roof ? -2 : 0; g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 10 + ox, 5 + oy, 4, 4); g.fillStyle = 'rgba(10,16,44,.9)'; g.fillRect(W - 8 + ox, 5 + oy, 3, 3); g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 11 + ox, 6 + oy, 1, 2); }
           gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(6,10,38,.78)'); gr.addColorStop(1, 'rgba(26,38,88,.4)');
         } else if (tod === 'dusk') {
           g.fillStyle = 'rgba(255,214,120,.95)'; if (!E.rain && !E.snow) { g.fillRect(W - 12, FY - 6, 7, 3); g.fillRect(W - 11, FY - 7, 5, 1); }   // the sun on the horizon
           gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(60,52,140,.5)'); gr.addColorStop(.6, 'rgba(238,110,90,.38)'); gr.addColorStop(1, 'rgba(255,184,96,.3)');
         } else {
-          if (!E.rain && !E.snow && E.sky !== 'cloud') { g.fillStyle = 'rgba(255,229,122,.95)'; g.fillRect(W - 11, 4, 5, 5); g.fillRect(W - 12, 5, 7, 3); g.fillStyle = 'rgba(255,240,170,.35)'; g.fillRect(W - 13, 3, 9, 7); }   // the sun
+          if (!E.rain && !E.snow && E.sky !== 'cloud') { var ox = E.roof ? 3 : 0, oy = E.roof ? -2 : 0; g.fillStyle = 'rgba(255,229,122,.95)'; g.fillRect(W - 11 + ox, 4 + oy, 5, 5); g.fillRect(W - 12 + ox, 5 + oy, 7, 3); g.fillStyle = 'rgba(255,240,170,.35)'; g.fillRect(W - 13, 3, 9, 7); }   // the sun
           gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(96,170,250,.42)'); gr.addColorStop(1, 'rgba(196,228,255,.14)');
         }
-        if (!E.roof) {   // clouds: one when part cloudy, a bank when overcast, heavy and grey when it is raining or snowing
+        {   // clouds: one when part cloudy, a bank when overcast, heavy and grey when it is raining or snowing
           var dark = E.rain || E.snow, cc2 = tod === 'night' ? 'rgba(60,70,104,.8)' : dark ? 'rgba(112,124,142,.85)' : tod === 'dusk' ? 'rgba(255,190,170,.65)' : 'rgba(240,244,252,.8)', nc = dark || E.sky === 'cloud' ? 3 : E.sky === 'part' ? 1 : 0;
           for (i = 0; i < nc; i++) cl(2 + i * 14 + hs % 3, 3 + (i % 2) * 4, cc2);
         }
