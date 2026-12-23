@@ -55,7 +55,11 @@
   @media (max-width: 759px) { .tw table { table-layout: fixed; } .tw th:nth-child(1) { width: 33%; } .tw th:nth-child(2) { width: 28%; } .tw th:nth-child(3) { width: 15%; } .tw th:nth-child(4) { width: 24%; } .tw td.l .a, .tw td.l .b { overflow: hidden; text-overflow: ellipsis; } .tw td:nth-child(3) .a { font-size: .92rem; } }
   @media (max-width: 430px) { .head { gap: 6px; } #wkc button { padding-left: 7px; padding-right: 7px; } #ws { font-size: .8rem; padding-left: 4px; padding-right: 18px; } .tw th, .tw td { padding-left: 3px; padding-right: 3px; } .tw td { font-size: .8rem; } .tw td td, .tw td .b { font-size: .66rem; } .tw td.c .tier { width: 27px; } .tw td.c .rk { width: 24px; margin-right: 3px; margin-left: 0; } }
   .rbtg { display: flex; justify-content: flex-end; margin: 0 0 6px; } .rbt { font: inherit; font-size: .72rem; font-weight: 700; color: var(--dtf-dim); background: var(--dtf-panel); border: 1px solid var(--dtf-border); border-radius: 10px; padding: 4px 11px; } .rbt[aria-pressed="true"] { background: #4aa3ff; border-color: #4aa3ff; color: #06121f; }
-  .tw td.rbp { position: relative; padding-left: 43px !important; } .rbi { position: absolute; left: 4px; top: 50%; width: 33px; height: 35px; margin-top: -17px; } .rbi canvas { width: 33px; height: 35px; image-rendering: pixelated; display: block; }
+  .tw td.rbp { position: relative; padding-left: 43px !important; } .rbi { position: absolute; left: 4px; top: 50%; width: 33px; height: 35px; margin-top: -17px; }
+  .rbpop { position: absolute; left: 0; top: -3px; text-align: left; font-weight: 900; font-size: .78rem; color: #3fbf78; text-shadow: 0 1px 2px #000, 0 0 6px #000; pointer-events: none; animation: rbpop 2.4s ease-out forwards; white-space: nowrap; z-index: 5; line-height: 1.1; } .rbpop.neg { color: #e5484d; } .rbpop small { display: block; font-size: .5rem; font-weight: 700; color: #e8ecf5; letter-spacing: .01em; }
+  @keyframes rbpop { 0% { opacity: 0; transform: translate(0, 8px) scale(.7); } 12% { opacity: 1; transform: translate(0, 0) scale(1.25); } 25% { transform: translate(0, -2px) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(0, -24px) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .rbpop { animation-duration: .01s; animation-delay: 1.6s; } }
+  .rbi canvas { width: 33px; height: 35px; image-rendering: pixelated; display: block; }
 </style>
 </head>
 <body class="dtf-page">
@@ -253,7 +257,7 @@
   }
 
   /* ---------- Rum Bowl: a pixel player beside each row (this page's own toggle, on by default) ---------- */
-  var RB = { on: ls('dtf.rbx.mt') !== '0', lib: null };
+  var RB = { on: ls('dtf.rbx.mt') !== '0', lib: null, reg: {}, docs: {}, idx: null };
   function etMs(d, t) {   // a nflverse kickoff (Eastern) as a real timestamp
     var m = /^(\d+):(\d+)/.exec(t || ''); if (!d || !m) return null;
     var utc = Date.parse(d + 'T' + (m[1].length < 2 ? '0' : '') + m[1] + ':' + m[2] + ':00Z'); if (isNaN(utc)) return null;
@@ -264,7 +268,7 @@
   function rbLoad() {
     if (RB.lib) return RB.lib;
     var get = function (u) { return jget(u).catch(function () { return {}; }); };
-    return RB.lib = Promise.all([loadJs('/recap/matchup/retro.js?v=18'), get('/data/builds.json'), get('/data/looks.json'), get('/data/skin.json'), get('/data/def_players.json')]).then(function (a) { return { bld: a[1], lk: a[2], skin: a[3], def: (a[4] && a[4].t) || {} }; });
+    return RB.lib = Promise.all([loadJs('/recap/matchup/retro.js?v=19'), get('/data/builds.json'), get('/data/looks.json'), get('/data/skin.json'), get('/data/def_players.json')]).then(function (a) { return { bld: a[1], lk: a[2], skin: a[3], def: (a[4] && a[4].t) || {} }; });
   }
   function rbBestDef(T, team) {
     var L = T[team] || T[team === 'WSH' ? 'WAS' : team === 'WAS' ? 'WSH' : team === 'JAC' ? 'JAX' : team === 'JAX' ? 'JAC' : team]; if (!L || !L.length) return null;
@@ -287,10 +291,48 @@
         var it = R.icon(cv, { team: team, home: g ? !!g[1] : true, opp: g ? g[0] : '', wk: w, yr: Number(D.season) || undefined, name: nm, no: no, skin: sk, ht: b[0], wt: b[1], pos: lp, look: L.lk[String(nm).toLowerCase()], dir: 1 });
         var out = String(p.injury_status || '').toLowerCase() === 'out', ko = g ? etMs(g[5], g[6]) : null, live = ko != null && w === D.nowWeek && now >= ko && now < ko + 3.5 * 3600e3;
         var base = slot === 'ir' ? (out ? 'lie' : 'tentsit') : slot === 'bn' ? (out ? 'flat' : 'bench') : out ? 'lie' : live ? 'stand' : 'kneel';
-        it[base]();
+        var r = RB.reg[pid] || (RB.reg[pid] = { pts: null, lastT: null, q: [], playing: false }); r.it = it; r.n = n; r.playing = false; r.base = 'stand'; r.pos = pos;
+        if (live && slot === 'st' && !out) { it.stand(); r.live = true; } else { it[base](); r.live = false; }
+      });
+      rbTick(true);
+    });
+  }
+  /* the live feed: play-by-play for the week (the recorder's, or the nightly timeline once it is final), folded into each starter's routine with a pop for the points and the play */
+  function rbDoc(w) {
+    var c = RB.docs[w], now = Date.now(); if (c && now - c.at < 60000) return c.p;
+    var p = (RB.idx ? Promise.resolve(RB.idx) : jget('/SleeperLiveRumbles/wp_timeline/index.json').catch(function () { return { weeks: [] }; }).then(function (x) { return RB.idx = x && x.weeks ? x : { weeks: [] }; })).then(function (ix) {
+      var has = ix.weeks.indexOf(Number(w)) >= 0, url = has ? '/SleeperLiveRumbles/wp_timeline/week_' + w + '.json' : 'https://raw.githubusercontent.com/namkurd/SleeperLiveRumbles/wp-data/wp_live/week_' + w + '.json?t=' + Math.floor(now / 60000);
+      return jget(url).then(function (d) { return d && d.ev && d.g ? d : null; }).catch(function () { return null; });
+    });
+    RB.docs[w] = { at: now, p: p }; return p;
+  }
+  function rbPop(host, v, label) {
+    var n = document.createElement('span'); n.className = 'rbpop' + (v < 0 ? ' neg' : ''); n.innerHTML = (v >= 0 ? '+' : '\u2212') + Math.abs(v).toFixed(2).replace(/0$/, '') + (label && !/^(gain|loss)$/.test(label) ? '<small>' + esc(String(label).replace(/, 1st down/, ' \u00b7 1st down').slice(0, 24)) + '</small>' : ''); host.appendChild(n); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 2600);
+  }
+  function rbNext(r) {
+    if (!r.it || r.playing || !r.q.length || !r.n || !r.n.isConnected) return;
+    var e = r.q.shift(), pl = window.DTFRetro.plan(e.label, e.pos, e.pts); r.playing = true; rbPop(r.n, e.pts, e.label);
+    r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbNext(r); }, r.base);
+  }
+  function rbTick(first) {
+    var C = D.cur; if (!C || C.w !== D.nowWeek) return;
+    var regs = Object.keys(RB.reg).filter(function (k) { var r = RB.reg[k]; return r.live && r.n && r.n.isConnected; }); if (!regs.length) return;
+    var fresh = first ? Promise.resolve() : jget(SL + '/league/' + D.lid + '/matchups/' + C.w).then(function (ms) { var m = (ms || []).filter(function (x) { return x.roster_id === D.mr.roster_id; })[0]; if (m && m.players_points) C.pp = m.players_points; }).catch(function () {});
+    Promise.all([fresh, rbDoc(C.w)]).then(function (a) {
+      var doc = a[1], now = doc ? Math.round((Date.now() - doc.t0) / 1000) : 0;
+      regs.forEach(function (pid) {
+        var r = RB.reg[pid], act = Number((C.pp || {})[pid] || 0);
+        var evs = doc ? doc.ev.filter(function (e) { return String(e[1]) === pid && (r.lastT == null ? e[0] >= now - 45 : e[0] > r.lastT) && Math.abs(e[2]) >= .005 && !/scoring adjustment|stat correction|allowed|^latest$/i.test(e[3] || ''); }) : [];
+        evs.forEach(function (e) { r.q.push({ label: e[3], pts: e[2], pos: r.pos }); });
+        if (!evs.length && r.pts != null && Math.abs(act - r.pts) >= .05) r.q.push({ label: act > r.pts ? 'gain' : 'loss', pts: Math.round((act - r.pts) * 100) / 100, pos: r.pos });
+        if (doc && doc.ev.length) { var mx = r.lastT == null ? now : r.lastT; doc.ev.forEach(function (e) { if (String(e[1]) === pid && e[0] > mx) mx = e[0]; }); r.lastT = Math.max(mx, now - 60 > mx ? now - 60 : mx); }
+        if (r.q.length > 3) r.q = r.q.slice(-3);
+        r.pts = act; rbNext(r);
       });
     });
   }
+  setInterval(function () { if (!document.hidden && RB.on) rbTick(false); }, 30000);
+
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#rbt'); if (!b) return; RB.on = !RB.on; ls('dtf.rbx.mt', RB.on ? '1' : '0'); ST.tok = (ST.tok || 0) + 1; render(); });
   function paint() {
     var tok = ST.tok, v = ST.tab === 'opp' ? oppView() : ST.tab === 'wire' ? wireView() : lineupView();
