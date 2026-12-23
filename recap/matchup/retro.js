@@ -5025,10 +5025,10 @@
     }
     // on the bench: a plain aluminium sideline bench (no back, two steel legs), him on it seen from behind, his whole number showing, his lower legs hanging down in front of the seat
     var SEAT = null;
-    function sit() {
+    function sit(inTent) {
       var oc = SEAT || (SEAT = document.createElement('canvas')); oc.width = W; oc.height = H; var og = oc.getContext('2d'); og.imageSmoothingEnabled = false;
       var g0 = g; g = og; put('stand', XS, 0, false, 0, 'b', false, 0, true); g = g0;
-      g.clearRect(0, 0, W, H);
+      if (inTent) tentBg(); else g.clearRect(0, 0, W, H);
       var top = FY - 9;
       g.fillStyle = '#2f6b34'; g.fillRect(2, FY, W - 4, 3); g.fillStyle = '#3f8d49'; g.fillRect(2, FY, W - 4, 1);   // the turf
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(3, FY + 1, W - 6, 2);   // its shadow
@@ -5041,7 +5041,7 @@
       g.fillStyle = '#c3cad5'; g.fillRect(1, top + 1, W - 2, 1); g.fillStyle = '#8d96a3'; g.fillRect(1, top + 2, W - 2, 1); g.fillStyle = '#5d6672'; g.fillRect(1, top + 3, W - 2, 1);   // the front edge of the plank
     }
     // the medical tent for the injured: a small blue tent with a red cross over a cot, him flat on his back on it
-    function tent() {
+    function tentBg() {   // the tent's shell: roof, side walls and the dark inside
       g.clearRect(0, 0, W, H);
       var top = 12, gy = FY + 1;
       g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(3, gy, W - 4, 2);
@@ -5049,6 +5049,9 @@
       g.fillStyle = '#2f6fd6'; g.fillRect(1, top + 4, 3, gy - top - 4); g.fillRect(W - 4, top + 4, 3, gy - top - 4);
       g.fillStyle = '#4a8ef0'; g.fillRect(0, top + 1, W, 4); g.fillRect(3, top - 1, W - 6, 2); g.fillStyle = '#2a5fb8'; g.fillRect(0, top + 5, W, 1);
       g.fillStyle = '#ffffff'; g.fillRect(W / 2 - 4, top - 1, 8, 6); g.fillStyle = '#d7263d'; g.fillRect(W / 2 - 1, top, 2, 4); g.fillRect(W / 2 - 3, top + 1, 6, 2);
+    }
+    function tent() {   // flat on his back on a cot inside it
+      tentBg();
       g.fillStyle = '#5c604e'; g.fillRect(5, FY - 6, 1, 8); g.fillRect(W - 6, FY - 6, 1, 8);
       g.fillStyle = '#8b9078'; g.fillRect(5, FY - 4, W - 10, 2); g.fillStyle = '#e8e8e0'; g.fillRect(D > 0 ? W - 15 : 6, FY - 6, 8, 2);
       var f0 = FACE; FACE = null; OUTL = true; try { player(g, XL - D * 2, FY, k, D, 'laid', 1, false, 4, 1, false); } finally { FACE = f0; OUTL = false; }
@@ -5058,6 +5061,8 @@
       var t = (now - it.t0) / 1000; if (L && !L.ok) it.dirty = true;
       if (it.mode === 'lie') { if (it.dirty) { tent(); it.dirty = false; } return; }   // injured: flat on his back on a cot in the medical tent
       if (it.mode === 'kneel') { if (it.dirty) { put('kneel', XS, 0, false, 0.1); it.dirty = false; } return; }
+      if (it.mode === 'tentsit') { if (it.dirty) { sit(true); it.dirty = false; } return; }   // on the injured list but not ruled out: sitting on a bench inside the medical tent
+      if (it.mode === 'flat') { if (it.dirty) { put('laid', XL, 1, false); it.dirty = false; } return; }   // out, on the bench: flat on his back on the turf
       if (it.mode === 'bench') { if (it.dirty) { sit(); it.dirty = false; } return; }   // on the team's bench, sitting and watching the game
       if (it.mode === 'stand') { if (it.dirty) { put('stand', XS, 0, false); it.dirty = false; } return; }
       if (it.mode === 'field') { put('stand', XS, 0, true, now / 1000, null, true); return; }   // his team has the ball: it is in his hand, glowing
@@ -5071,7 +5076,7 @@
       }
     };
     // lie: on his back (hurt, on IR); kneel: not playing; bench: on the sideline; stand: in a game; field: in a game with the ball; rise: kneeling to standing
-    ['lie', 'kneel', 'bench', 'stand', 'field'].forEach(function (m) { it[m] = function () { mode(m); }; });
+    ['lie', 'flat', 'tentsit', 'kneel', 'bench', 'stand', 'field'].forEach(function (m) { it[m] = function () { mode(m); }; });
     it.rise = function (to) { it.then2 = to || 'stand'; mode('rise'); };
     // seq: [[pose, seconds, x from, x to (0 = left edge ... 1 = right edge of his lane), ball?], ...], played reps times, then back to `back` (default: standing); 'fd' is the first-down gesture
     it.act = function (seq, reps, then, back) { it.seq = seq.map(function (sg) { return [sg[0], sg[1], sg[2] != null ? 8 + sg[2] * (W - 16) : null, sg[3] != null ? 8 + sg[3] * (W - 16) : null, sg[4]]; }); it.tot = it.seq.reduce(function (a, sg) { return a + sg[1]; }, 0); it.reps = Math.max(1, reps || 1); it.then = then || null; it.back = back || null; mode('act'); };
