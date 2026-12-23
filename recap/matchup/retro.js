@@ -2570,8 +2570,8 @@
   // stamped onto the field, scaled by his real build when it is not the default
   // the referee: in the backfield behind the play, trailing the ball at a distance, and at the whistle he comes in toward the spot and gives the signal
   // (touchdown: both arms straight up; first down: an arm pointed the way the offense is going; incomplete: arms crossing and uncrossing low)
-  function refAt(S, t) {
-    if (S.posts || S.los == null || S.snap == null || (S.hud && S.hud.live0) || S.koA && t < 0) return null;
+  function refAt(S, t) {   // (no referee in the replays any more, except on a field goal, where this already returned none: the posts scene has its own staging)
+    if (S.kind !== 'fg' || S.posts || S.los == null || S.snap == null || (S.hud && S.hud.live0) || S.koA && t < 0) return null;
     var side = S._refS || (S._refS = (hash(S.name || 'r') % 2 ? 1 : -1)), sp = function (tt) { var b = ballAt(S, Math.max(S.snap, tt)); if (!b) return null; var bx = tt < S.snap + 0.4 ? S.los : b.x;
       return { x: Math.min(bx - 7.5, Math.max(S.los - 13, bx - 11)), y: clamp((tt < S.snap + 0.4 ? 26.65 : b.y) + side * 6.5, 3, 50.3) }; };
     var wt = S.tdT != null ? S.tdT : S.down ? S.down.t : S.tkT != null ? S.tkT : null, lag = 0.55, a = refAtRaw(S, t, sp, wt, lag, side); if (!a) return null;
