@@ -49,7 +49,8 @@ Green / yellow / red mean good / middling / bad everywhere. Each manager keeps t
 
 **10. Mirror, align, centre.**
 The two sides of a matchup are mirror images: left side left-aligned, right side right-aligned, scores and slots centred on the sprites, tags beside their names, columns keeping their alignment (WR, flex, QB, K all line up). Check both sides every time. Jank in text alignment is the first thing Ben sees.
-*Seen in:* "should be right aligned there"; "center and align the scores better relative to the sprites"; "keep them centred within the column".
+Mirror is a general rule, not a matchup rule: anywhere two sides face each other (a matchup, a trade, a head-to-head, an opponent lineup, a replay scoreboard, a recap headline) the two sides are built the same, flipped, with the shared numbers meeting in the middle. In the collapsed matchup card the two big scores sit side by side at the centre and the stat lines sit at the outer edges.
+*Seen in:* "should be right aligned there"; "center and align the scores better relative to the sprites"; "keep them centred within the column"; "the scores sit together in the middle... applies the mirror principle".
 
 **11. Readable before pretty.**
 Check size, weight, contrast and spacing on a real phone render. Text that has to stay whole shrinks to fit rather than clipping or wrapping. Where Sleeper's text and formatting is the better model, copy its alignment, font and rhythm.
@@ -64,6 +65,9 @@ The win bar is a field: strip, yard numbers, a blue line of scrimmage, a runner.
 **13. Sprites tell the truth, in football terms.**
 What a pixel player does matches the data and real football. A big day is a celebration; a small one is a short gain; zero means he's down. Real play data drives the replay: real numbers on jerseys, approximate real skin tone and hair, the real home stadium, real down and distance, tackles that are tackles. The Retro Bowl look: simple, sleek, realistic proportions, a consistent facemask, boxy shoulders over pads.
 *Seen in:* "show players get tackled, not just randomly fall"; "use the Retro Bowl sprites"; "dreads"; the 90° back knee; "at least a little grass beneath the kneeling player".
+
+**13b. Sprite days use the player card's bars.**
+Green / yellow / red for a player's score is one definition: the player card's per-position bars for this league (`DTFLog.bars`). Past-week sprites use them: zero is down, red shakes his head, yellow a short play, green a long play, well past green a touchdown. Don't invent a second scale.
 
 **14. One thing moves at a time, in order of cause.**
 The roster player acts first, then the win bar's line moves, then the runner follows. Don't pile up simultaneous effects. Animation is information, never decoration, and a replay plays at a pace you can follow (default speed 1.25x).
@@ -121,6 +125,4 @@ Chips with several coloured labels per row. Goal posts on the win bar. A first-d
 
 ## Not yet decided
 
-- Whether the two scores in a collapsed card move to the middle, next to each other.
-- The exact green / yellow / red cut-offs for player scores (sprites use a first guess).
 - A second readability pass on the win bar and the home tile.
