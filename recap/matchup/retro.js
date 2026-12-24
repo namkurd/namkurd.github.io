@@ -5157,9 +5157,16 @@
             var ns = E.snow > 1 ? 18 : 9;
             for (i = 0; i < ns; i++) { x = ((i * 29 + hs % 13) + Math.sin(t * 1.4 + i) * 2 + t * (E.wind >= 15 ? 14 : 3)) % W; if (x < 0) x += W; y = (t * (8 + (i % 5) * 3) + i * 11) % (FY + 3); g.fillStyle = 'rgba(255,255,255,' + (i % 3 ? .8 : .95) + ')'; var big = i % 4 === 0 ? 2 : 1; g.fillRect(Math.round(x), Math.round(y), big, big); }
           }
-          if (E.wind >= 15) {   // gust lines racing across, in a curl at the end
+          if (E.wind >= 15) {   // gust ribbons racing across: each rides its own height that drifts up and down, and rolls along a gentle wave as it goes
             var ng = E.wind >= 22 ? 6 : 4;
-            for (i = 0; i < ng; i++) { var sp = 34 + E.wind * 2 + i * 4, ln = 7 + i % 3 * 2, gx = (t * sp + i * 23) % (W + ln * 2) - ln, gy = 6 + (i * 53 + hs % 9) % (FY - 14); g.fillStyle = 'rgba(235,242,255,.5)'; g.fillRect(Math.round(gx), gy, ln, 1); g.fillRect(Math.round(gx) + ln, gy - 1, 2, 1); g.fillStyle = 'rgba(235,242,255,.3)'; g.fillRect(Math.round(gx) - 3, gy + 1, ln - 2, 1); }
+            for (i = 0; i < ng; i++) {
+              var sp = 30 + E.wind * 1.8 + i * 5, ln = 9 + i % 3 * 3, gx = (t * sp + i * 23) % (W + ln * 2) - ln, by = 8 + ((i * 53 + hs % 9) % (FY - 18)) + Math.sin(t * (.5 + i * .13) + i * 2.1) * 5 + Math.sin(t * .23 + i) * 3;
+              for (var k = 0; k < ln; k++) {
+                var px = Math.round(gx) + k, py = Math.round(by + Math.sin((gx + k) * .2 + t * 2.2 + i * 1.3) * 2.4 + Math.sin((gx + k) * .07 - t) * 1.6);   // (the head is brightest, the tail thins out)
+                g.fillStyle = 'rgba(235,242,255,' + (.1 + .5 * k / ln).toFixed(2) + ')'; g.fillRect(px, py, 1, 1);
+                if (k > ln - 4) { g.fillStyle = 'rgba(235,242,255,.25)'; g.fillRect(px + 1, py + 1, 1, 1); }
+              }
+            }
           }
           if (moving && !E.roof && (E.rain || E.snow)) { for (i = 0; i < 5; i++) { x = XS - 9 + ((Math.floor(t * 12) * 7 + i * 5) % 19); y = FY - 1 - ((Math.floor(t * 12) + i * 3) % 4); g.fillStyle = E.snow ? 'rgba(250,252,255,.9)' : 'rgba(190,225,255,.85)'; g.fillRect(x, y, 1, 1); } }   // spray kicked up while he moves
           if (E.sky === 'fog') { g.fillStyle = 'rgba(210,218,230,.22)'; g.fillRect(0, 0, W, H); }
@@ -5168,31 +5175,31 @@
         // behind him: the sky (or the roof), drawn last onto the see-through part of the picture
         g.globalCompositeOperation = 'destination-over';
         var gr, cl = function (cx, cy, cc, sz) { g.fillStyle = cc; var w1 = sz === 0 ? 8 : sz === 2 ? 16 : 12; g.fillRect(cx + 2, cy, w1 - 4, 2); g.fillRect(cx, cy + 1, w1, 2); g.fillRect(cx + 3, cy - 1, w1 - 8, 1); if (sz === 2) g.fillRect(cx + 7, cy - 2, 4, 1); };
-        var tw = function (i2) { return Math.sin(t * (1.3 + (i2 * 37 % 11) / 4) + i2 * 5.1); };   // each star's own slow twinkle
+        var tw = function (i2) { return Math.sin(t * (3 + (i2 * 37 % 11) / 2.2) + i2 * 5.1); };   // each star's own slow twinkle
         if (E.roof) g.drawImage(wallImg(), 0, 0);   // the grey wall over him (drawn first: nearest)
         {   // clouds drift slowly across, each at its own height, size and pace: one when part cloudy, a bank when overcast, heavy and grey when it is raining or snowing; thin ones high up even on a clear sky, and at night, edged by the moon
           var dark = E.rain || E.snow, night = tod === 'night', cc2 = night ? 'rgba(78,90,132,.8)' : dark ? 'rgba(112,124,142,.85)' : tod === 'dusk' ? 'rgba(255,190,170,.65)' : 'rgba(240,244,252,.8)', nc = dark || E.sky === 'cloud' ? 4 : E.sky === 'part' ? 2 : 1 + (night ? 1 : 0);
-          for (i = nc - 1; i >= 0; i--) { var cs = 1.1 + (i * 29 % 7) * .45, cxp = ((hs % 40) + i * 17 + t * cs) % (W + 18) - 14; cl(Math.round(cxp), 2 + (i * 5 + hs % 3) % 9, cc2, dark ? (i % 2 ? 2 : 1) : (i + hs) % 3); }
+          for (i = nc - 1; i >= 0; i--) { var cs = 3 + (i * 29 % 7) * .8, cxp = ((hs % 40) + i * 17 + t * cs) % (W + 18) - 14; cl(Math.round(cxp), 2 + (i * 5 + hs % 3) % 9 + Math.round(Math.sin(t * .8 + i * 2) * 1.2), cc2, dark ? (i % 2 ? 2 : 1) : (i + hs) % 3); }
         }
         if (E.sky === 'fog') { g.fillStyle = 'rgba(210,218,230,' + (.16 + .08 * Math.sin(t * .7)).toFixed(2) + ')'; for (i = 0; i < 4; i++) g.fillRect(Math.round(((t * (2 + i)) + i * 13) % (W + 30)) - 20, 4 + i * 9, 26, 5); }   // banks of fog sliding by
         if (E.rain > 1) { var ft = (t / 8 + hs % 7 / 7) % 1; if (ft < .035 || (ft > .06 && ft < .08)) { g.fillStyle = 'rgba(235,240,255,.22)'; g.fillRect(0, 0, W, FY); } }   // an occasional flash of lightning in the heavy stuff
         if (tod === 'night') {
-          for (i = 0; i < 9; i++) { var sx = (hs >> (i + 2)) % (W - 2) + 1, sy = (hs >> (i + 5)) % (FY - 18) + 1, sa = .35 + .65 * (.5 + .5 * tw(i)); g.fillStyle = 'rgba(255,255,255,' + sa.toFixed(2) + ')'; g.fillRect(sx, sy, 1, 1); if (sa > .93 && i % 2) { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(sx - 1, sy, 3, 1); g.fillRect(sx, sy - 1, 1, 3); } }   // twinkling, the brightest flaring into a cross
-          if (E.roof) for (i = 0; i < 8; i++) { g.fillStyle = 'rgba(255,255,255,' + (.35 + .65 * (.5 + .5 * tw(i + 9))).toFixed(2) + ')'; g.fillRect(i % 2 ? (hs >> i) % 6 : W - 6 + (hs >> i) % 6, (hs >> (i + 3)) % 5, 1, 1); }   // (a few more in the corners the roof leaves open)
-          if (!E.rain && !E.snow && E.sky !== 'cloud') { var ox = E.roof ? 2 : 0, oy = E.roof ? -5 : 0; g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 10 + ox, 5 + oy, 4, 4); g.fillStyle = 'rgba(10,16,44,.9)'; g.fillRect(W - 8 + ox, 5 + oy, 3, 3); g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 11 + ox, 6 + oy, 1, 2); g.fillStyle = 'rgba(244,240,214,' + (.10 + .07 * Math.sin(t * 1.1)).toFixed(2) + ')'; g.fillRect(W - 13 + ox, 3 + oy, 9, 9); }   // the moon, its glow breathing
+          for (i = 0; i < 9; i++) { var sx = (hs >> (i + 2)) % (W - 2) + 1, sy = (hs >> (i + 5)) % (FY - 18) + 1, sa = .1 + .9 * (.5 + .5 * tw(i)); g.fillStyle = 'rgba(255,255,255,' + sa.toFixed(2) + ')'; g.fillRect(sx, sy, 1, 1); if (sa > .8) { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(sx - 1, sy, 3, 1); g.fillRect(sx, sy - 1, 1, 3); } }   // twinkling, the brightest flaring into a cross
+          if (E.roof) for (i = 0; i < 8; i++) { g.fillStyle = 'rgba(255,255,255,' + (.1 + .9 * (.5 + .5 * tw(i + 9))).toFixed(2) + ')'; g.fillRect(i % 2 ? (hs >> i) % 6 : W - 6 + (hs >> i) % 6, (hs >> (i + 3)) % 5, 1, 1); }   // (a few more in the corners the roof leaves open)
+          if (!E.rain && !E.snow && E.sky !== 'cloud') { var ox = E.roof ? 2 : 0, oy = E.roof ? -5 : 0; g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 10 + ox, 5 + oy, 4, 4); g.fillStyle = 'rgba(10,16,44,.9)'; g.fillRect(W - 8 + ox, 5 + oy, 3, 3); g.fillStyle = 'rgba(244,240,214,.95)'; g.fillRect(W - 11 + ox, 6 + oy, 1, 2); g.fillStyle = 'rgba(244,240,214,' + (.12 + .1 * Math.sin(t * 2)).toFixed(2) + ')'; g.fillRect(W - 13 + ox, 3 + oy, 9, 9); }   // the moon, its glow breathing
           gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(6,10,38,.78)'); gr.addColorStop(1, 'rgba(26,38,88,.4)');
         } else if (tod === 'dusk') {
-          if (!E.rain && !E.snow) { var dsx = W - 9, dsy = FY - 6, da = .5 + .5 * Math.sin(t * 1.8); g.fillStyle = 'rgba(255,214,120,.95)'; g.fillRect(W - 12, dsy, 7, 3); g.fillRect(W - 11, dsy - 1, 5, 1);   // the sun on the horizon, rays fanning up, one set then the other
+          if (!E.rain && !E.snow) { var dsx = W - 9, dsy = FY - 6, da = .5 + .5 * Math.sin(t * 3.2); g.fillStyle = 'rgba(255,214,120,.95)'; g.fillRect(W - 12, dsy, 7, 3); g.fillRect(W - 11, dsy - 1, 5, 1);   // the sun on the horizon, rays fanning up, one set then the other
             g.fillStyle = 'rgba(255,226,150,' + (.8 * da).toFixed(2) + ')'; [[0, -4], [0, -5], [-4, -3], [4, -3], [-6, -1], [6, -1]].forEach(function (r) { g.fillRect(dsx + r[0], dsy + r[1], 1, 1); });
             g.fillStyle = 'rgba(255,226,150,' + (.8 * (1 - da)).toFixed(2) + ')'; [[-2, -4], [2, -4], [-2, -5], [2, -5], [-5, -2], [5, -2]].forEach(function (r) { g.fillRect(dsx + r[0], dsy + r[1], 1, 1); }); }
           gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(60,52,140,.5)'); gr.addColorStop(.6, 'rgba(238,110,90,.38)'); gr.addColorStop(1, 'rgba(255,184,96,.3)');
         } else {
-          if (!E.rain && !E.snow && E.sky !== 'cloud') { var ox = E.roof ? 2 : 0, oy = E.roof ? -5 : 0, sx0 = W - 8 + ox, sy0 = 6 + oy, ra = .5 + .5 * Math.sin(t * 2.1);   // the sun: rays that alternate, the straight ones then the diagonal ones
-            g.fillStyle = 'rgba(255,240,170,' + (.25 + .1 * ra).toFixed(2) + ')'; g.fillRect(W - 13 + ox, 3 + oy, 9, 7);
-            g.fillStyle = 'rgba(255,238,160,' + (.85 * ra).toFixed(2) + ')'; [[-5, 0], [-4, 0], [5, 0], [4, 0], [0, -5], [0, -4], [0, 5], [0, 4]].forEach(function (r) { g.fillRect(sx0 + r[0], sy0 + r[1], 1, 1); });
-            g.fillStyle = 'rgba(255,238,160,' + (.85 * (1 - ra)).toFixed(2) + ')'; [[-4, -4], [-3, -3], [4, -4], [3, -3], [-4, 4], [-3, 3], [4, 4], [3, 3]].forEach(function (r) { g.fillRect(sx0 + r[0], sy0 + r[1], 1, 1); });
-            g.fillStyle = 'rgba(255,229,122,.95)'; g.fillRect(W - 11 + ox, 4 + oy, 5, 5); g.fillRect(W - 12 + ox, 5 + oy, 7, 3); }
-          gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(96,170,250,.42)'); gr.addColorStop(1, 'rgba(196,228,255,.14)');
+          if (!E.rain && !E.snow && E.sky !== 'cloud') { var ox = E.roof ? 2 : 0, oy = E.roof ? -5 : 0, sx0 = W - 8 + ox, sy0 = 6 + oy, ra = .5 + .5 * Math.sin(t * 3.4), pu = Math.sin(t * 2.3);   // the sun: rays that alternate, the straight ones then the diagonal ones
+            g.fillStyle = 'rgba(255,244,170,' + (.34 + .14 * pu).toFixed(2) + ')'; g.fillRect(W - 14 + ox, 2 + oy, 11, 9); g.fillStyle = 'rgba(255,250,200,' + (.3 + .12 * ra).toFixed(2) + ')'; g.fillRect(W - 12 + ox, 4 + oy, 7, 5);
+            g.fillStyle = 'rgba(255,240,150,' + (.35 + .65 * ra).toFixed(2) + ')'; [[-6, 0], [-5, 0], [-4, 0], [5, 0], [4, 0], [6, 0], [0, -6], [0, -5], [0, -4], [0, 5], [0, 4], [0, 6]].forEach(function (r) { g.fillRect(sx0 + r[0], sy0 + r[1], 1, 1); });
+            g.fillStyle = 'rgba(255,240,150,' + (.35 + .65 * (1 - ra)).toFixed(2) + ')'; [[-5, -5], [-4, -4], [-3, -3], [5, -5], [4, -4], [3, -3], [-5, 5], [-4, 4], [-3, 3], [5, 5], [4, 4], [3, 3]].forEach(function (r) { g.fillRect(sx0 + r[0], sy0 + r[1], 1, 1); });
+            g.fillStyle = 'rgba(255,236,100,1)'; g.fillRect(W - 11 + ox, 4 + oy, 5, 5); g.fillRect(W - 12 + ox, 5 + oy, 7, 3); g.fillStyle = 'rgba(255,252,214,' + (.8 + .2 * pu).toFixed(2) + ')'; g.fillRect(W - 10 + ox, 5 + oy, 3, 3); }
+          gr = g.createLinearGradient(0, 0, 0, FY); gr.addColorStop(0, 'rgba(70,160,255,.55)'); gr.addColorStop(1, 'rgba(200,232,255,.2)');
         }
         g.fillStyle = gr; g.fillRect(0, 0, W, H);
         g.globalCompositeOperation = go;
@@ -5201,7 +5208,7 @@
       it.draw = function (now) {
         if (/^(lie|tentsit)$/.test(it.mode)) { draw0(now); return; }   // inside the medical tent: no weather
         var m0 = it.mode, always = /^(field|act|rise|benchcheer)$/.test(m0);
-        if (!always) { if (animW) it.dirty = true; else if (now - (it._fa || 0) > 90) { it._fa = now; it.dirty = true; } }   // (rain, snow and wind redraw every tick; the drifting sky about ten times a second)
+        if (!always) { if (animW) it.dirty = true; else if (now - (it._fa || 0) > 60) { it._fa = now; it.dirty = true; } }   // (rain, snow and wind redraw every tick; the drifting sky about ten times a second)
         drew = false; draw0(now);
         if (drew) envPaint(now / 1000, /^(act|rise|field)$/.test(m0));
       };
