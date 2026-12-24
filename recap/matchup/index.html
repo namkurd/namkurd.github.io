@@ -1974,12 +1974,19 @@
   window.__rrScene = function (i) { return retroOf(seq[i].m, true, true); };   // for tests
   window.__fbSeqM = function () { return seq.map(function (x) { return { fb: x.m.fb, fail: x.m.fail, chg: x.m.fbChg, sec: x.m.sec, game: x.m.game, plays: x.m.plays.map(function (p) { return { side: p.side, label: p.label, pts: p.pts, sid: p.sid }; }), lead: x.m.lead, kind: x.m.kind || '' }; }); };   // for tests
   window.__rrScan = function () { return seq.map(function (x, i) { try { var sc = retroOf(x.m, true, true); return sc ? 'ok' : 'none'; } catch (e) { return i + ': ' + (x.m.plays && x.m.plays[0] && x.m.plays[0].label) + ' -> ' + e.message; } }); };   // for tests: every play's scene builds
+  // the player who celebrates on the final screen: the winning manager's top scorer of the week (his biggest play when no one is on the board)
+  function finalHero(all) {
+    var ws = A.fin > B.fin ? 'A' : B.fin > A.fin ? 'B' : ''; if (!ws) return null;
+    var tot = {}; all.forEach(function (p) { if (p.side === ws && p.pts > 0 && !isDef(p.sid) && PXN[p.sid] != null) tot[p.sid] = (tot[p.sid] || 0) + p.pts; });
+    var id = Object.keys(tot).sort(function (x, y) { return tot[y] - tot[x]; })[0]; if (!id) return null;
+    return { team: gameOf(id).team, no: PXN[id], skin: PXS[id], ht: (PXB[id] || [])[0], wt: (PXB[id] || [])[1], pos: String((NM[id] || [])[1] || 'rb').toLowerCase(), name: nameOf(id) };
+  }
   function showEnd() {
     if (RRM && window.DTFRR) {
       var cs = getComputedStyle(document.documentElement), all = []; seq.slice(0, mainN).forEach(function (s) { s.m.plays.forEach(function (p) { all.push(p); }); });
       all.sort(function (x, y) { return Math.abs(y.pts) - Math.abs(x.pts); });
       DTFRR.summary({ head: 'FINAL \u00b7 ' + (YR ? YR + ' WK ' : 'WEEK ') + week, rows: [{ name: A.name, score: f2(A.fin), col: cs.getPropertyValue('--a').trim(), win: A.fin > B.fin }, { name: B.name, score: f2(B.fin), col: cs.getPropertyValue('--b').trim(), win: B.fin > A.fin }],
-        linesHead: 'BIGGEST PLAYS', lines: all.slice(0, 4).map(function (p) { return sgn(p.pts).replace('\u2212', '-') + ' ' + String(nameOf(p.sid)).split(' ').slice(-1)[0] + ' ' + short(p.label); }),
+        linesHead: 'BIGGEST PLAYS', hero: finalHero(all), lines: all.slice(0, 4).map(function (p) { return sgn(p.pts).replace('\u2212', '-') + ' ' + String(nameOf(p.sid)).split(' ').slice(-1)[0] + ' ' + short(p.label); }),
         buttons: [{ label: 'WATCH AGAIN', fn: function () { titled = true; begin(); } }, { label: 'NEW REPLAY', href: '/replay/' }, { label: 'HOME', href: '/' }] });
       return;
     }
