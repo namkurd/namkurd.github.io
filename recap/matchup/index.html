@@ -392,7 +392,7 @@
     </div>
   </div>
 </div></div>
-<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=3"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
+<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=4"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
 <script>
 (function () {
   'use strict';
@@ -573,7 +573,7 @@
     return { k: k2, label: { champ: 'CHAMPIONSHIP', semi: 'SEMIFINAL', third: '3RD PLACE GAME', quarter: 'QUARTERFINAL' }[k2], yr: yr };
   }
   var IRW = {}; fetch('/data/ir_weeks.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { IRW = d || {}; }).catch(function () {});   // who sat on injured reserve each week (recorded since this season's week 14)
-  var FBK = null; (YR ? fetch('/data/fbkits_' + YR + '.json').then(function (r) { if (!r.ok) throw 0; return r; }) : Promise.reject(0)).catch(function () { return fetch('/data/fbkits.json'); }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { FBK = d || {}; }).catch(function () { FBK = {}; });   // a past season: the logos the managers had that year
+  var FBK = null; (YR ? fetch('/data/fbkits_' + YR + '.json').then(function (r) { if (!r.ok) throw 0; return r; }) : Promise.reject(0)).catch(function () { return fetch('/data/fbkits.json'); }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { FBK = d || {}; return fetch('/data/fbkit_themes.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (T) { Object.keys(T || {}).forEach(function (k) { FBK[k] = Object.assign({}, FBK[k] || {}, T[k]); }); }).catch(function () { /* none */ }); }).catch(function () { FBK = FBK || {}; });   // a past season: the logos the managers had that year
   function fbAbbr(t) { var w = String(t && t.name || '').replace(/'/g, '').replace(/[^A-Za-z0-9 ]+/g, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? 'TEAM' : w.length === 1 ? w[0].slice(0, 5).toUpperCase() : w.slice(0, 4).map(function (x) { return x[0]; }).join('').toUpperCase(); }
   var FBALT = [['#1d3f8f', '#f2c230'], ['#0f5c3a', '#f2f2f2'], ['#0b6e78', '#f2f2f2'], ['#4b2a7a', '#f0c419'], ['#16324f', '#ff7a1a'], ['#e8e8e8', '#1c2a48'], ['#2b2b2b', '#d4af37']];
   function fbDist(a, b) { var p = function (h) { var n = parseInt(String(h).slice(1, 7), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, x = p(a), y = p(b); return Math.sqrt((x[0] - y[0]) * (x[0] - y[0]) * .3 + (x[1] - y[1]) * (x[1] - y[1]) * .59 + (x[2] - y[2]) * (x[2] - y[2]) * .11); }
@@ -585,7 +585,7 @@
       if (fbDist(cA, e.colors[0]) < 95) { var alt = FBALT.filter(function (pr) { return fbDist(cA, pr[0]) > 150; })[(+B.rid || 0) % 3] || FBALT[0]; e = { colors: alt }; }
     }
     var nm = function (x) { return String(x && x.name || '').replace(/[^A-Za-z]/g, '').toUpperCase(); }, me = nm(t), them = nm(side === 'A' ? B : A), ini = me.charAt(0) && me.charAt(0) === them.charAt(0) ? me.slice(0, 2) : me.charAt(0);   // his initial, college style (two letters when both managers share one)
-    if (window.DTFRetro && DTFRetro.fbTeam) DTFRetro.fbTeam(code, { colors: e.colors, pal: e.pal, decal: e.decal, logo: e.field ? '/' + e.field : t.av || '', ini: ini });
+    if (window.DTFRetro && DTFRetro.fbTeam) DTFRetro.fbTeam(code, { colors: e.colors, pal: e.pal, decal: e.decal, kit: e.kit, helmet: e.helmet, emblem: e.emblem, logo: e.field ? '/' + e.field : t.av || '', ini: ini });
     return { code: code, col: e.colors[0], ab: fbAbbr(t), tn: String(t.team || '') };
   }
   // the quarters follow the matchup, not the calendar: the windows of real games that have plays in the cut, in order, with the busiest split until there are four
