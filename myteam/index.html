@@ -298,7 +298,7 @@
   function rbLoad() {
     if (RB.lib) return RB.lib;
     var get = function (u) { return jget(u).catch(function () { return {}; }); };
-    return RB.lib = Promise.all([loadJs('/recap/matchup/retro.js?v=37'), get('/data/builds.json'), get('/data/looks.json'), get('/data/skin.json'), get('/data/def_players.json')]).then(function (a) { return { bld: a[1], lk: a[2], skin: a[3], def: (a[4] && a[4].t) || {} }; });
+    return RB.lib = Promise.all([loadJs('/recap/matchup/retro.js?v=38'), get('/data/builds.json'), get('/data/looks.json'), get('/data/skin.json'), get('/data/def_players.json')]).then(function (a) { return { bld: a[1], lk: a[2], skin: a[3], def: (a[4] && a[4].t) || {} }; });
   }
   function rbBestDef(T, team) {
     var L = T[team] || T[team === 'WSH' ? 'WAS' : team === 'WAS' ? 'WSH' : team === 'JAC' ? 'JAX' : team === 'JAX' ? 'JAC' : team]; if (!L || !L.length) return null;
@@ -354,7 +354,7 @@
   }
   function rbNext(r) {
     if (!r.it || r.playing || !r.q.length || !r.n || !r.n.isConnected) return;
-    var e = r.q.shift(), pl = window.DTFRetro.plan(e.label, e.pos, e.pts); r.playing = true; rbPop(r.n, e.pts, e.label); if (e.pts > 0) [].forEach.call(document.querySelectorAll('.rbi[data-slot="bn"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // the bench cheers a score
+    var e = r.q.shift(), pl = window.DTFRetro.plan(e.label, e.pos, e.pts); r.playing = true; rbPop(r.n, e.pts, e.label); if (e.pts > 0 && /touchdown|\btd\b|field goal|\bfg\b/i.test(String(e.label || ''))) [].forEach.call(document.querySelectorAll('.rbi[data-slot="bn"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // the bench cheers a touchdown or a field goal, not every gain
     r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbNext(r); }, r.base);
   }
   function rbTick(first) {

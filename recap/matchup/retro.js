@@ -5083,6 +5083,7 @@
     function tentBg() {   // the tent's shell: roof, side walls and the dark inside
       g.clearRect(0, 0, W, H);
       var top = 12, gy = FY + 1;
+      g.fillStyle = '#2f6b34'; g.fillRect(0, FY, W, H - FY); g.fillStyle = '#3f8d49'; g.fillRect(0, FY, W, 1);   // grass under the tent, with the same sky and weather behind it as his team's game
       g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(3, gy, W - 4, 2);
       g.fillStyle = '#16305e'; g.fillRect(3, top + 6, W - 6, gy - top - 6); g.fillStyle = '#1d3f7a'; g.fillRect(3, top + 6, W - 6, 3);
       g.fillStyle = '#2f6fd6'; g.fillRect(1, top + 4, 3, gy - top - 4); g.fillRect(W - 4, top + 4, 3, gy - top - 4);
@@ -5216,7 +5217,6 @@
       };
       var draw0 = it.draw, drew = false, clr0 = g.clearRect; g.clearRect = function () { drew = true; return clr0.apply(g, arguments); };   // (every picture starts with a clear: that is how to tell the frame was redrawn)
       it.draw = function (now) {
-        if (/^(lie|tentsit)$/.test(it.mode)) { draw0(now); return; }   // inside the medical tent: no weather
         var m0 = it.mode, always = /^(field|act|rise|benchcheer)$/.test(m0);
         if (!always) { if (animW) it.dirty = true; else if (now - (it._fa || 0) > 60) { it._fa = now; it.dirty = true; } }   // (rain, snow and wind redraw every tick; the drifting sky about ten times a second)
         drew = false; draw0(now);
