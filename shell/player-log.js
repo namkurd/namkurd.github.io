@@ -735,5 +735,5 @@
     var p = String(c.getAttribute('data-gm')).split('|'); if (p.length < 3) return;
     location.href = '/recap/game/?w=' + encodeURIComponent(p[0]) + '&g=' + encodeURIComponent(p[1]) + '&p=' + encodeURIComponent(p[2]);
   });
-  window.DTFLog = { score: score, weekPts: weekPts, injEmoji: injEmoji, injView: injView, injCss: injCss, isDtf: isDtf, leagueHistory: leagueHistory, leagueInjuries: leagueInjuries, render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, ownerInfo: ownerInfo, teamOf: teamOf, fitNames: fitNames, lbTable: lbTable, seasonList: seasonList, css: CSS };
+  window.DTFLog = { bars: function (lid) { return leagueId(lid).then(function (id) { return league(id).then(function (lg) { return seasonAll(String(lg.season || new Date().getFullYear())).then(function (all) { return fptsBars(lg, all, lg.scoring_settings || {}); }); }); }); }, score: score, weekPts: weekPts, injEmoji: injEmoji, injView: injView, injCss: injCss, isDtf: isDtf, leagueHistory: leagueHistory, leagueInjuries: leagueInjuries, render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, ownerInfo: ownerInfo, teamOf: teamOf, fitNames: fitNames, lbTable: lbTable, seasonList: seasonList, css: CSS };
 })();
