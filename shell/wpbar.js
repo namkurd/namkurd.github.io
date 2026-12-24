@@ -77,7 +77,9 @@
     if (live.length) return best(live, function (p) { return num(p.proj) + 0.001 * num(p.actual); });
     return best(ps, function (p) { return (p.status === 'post_game' ? num(p.actual) : num(p.proj)) + 0.001 * num(p.proj); });
   };
+  WP.sides = {};
   WP.html = function (o) {
+    WP.sides[o.key] = { left: o.left, right: o.right };
     if (o.from != null && !PREV[o.key]) PREV[o.key] = { wp: o.from, at: 0, up: false, pos: WP.dot(o.from).pos };   // a swing: it starts where the chance was and glides to where it went
     var pw0 = PREV[o.key] ? PREV[o.key].wp : o.wp, wp = o.wp, key = o.key, d = WP.dot(wp), runL = wp >= 50, lead = runL ? wp : 100 - wp, done = !!o.done, pr = PREV[key] || (PREV[key] = { wp: wp, at: 0, up: false, pos: null });
     if (pr.wp !== wp) { pr.at = Date.now(); pr.up = runL ? wp > pr.wp : wp < pr.wp; pr.mag = Math.abs(wp - pr.wp); pr.wp = wp; }
@@ -92,7 +94,7 @@
     var p = d.coin && !done ? null : o.runner;
     if (!p) return '<div class="wpf' + (o.compact ? ' cpt' : '') + '">' + body + '<span class="wpf-av" style="left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '" title="' + esc('A coin flip: ' + wp + '% to win') + '">' + coin() + '</span></div>';
     var who = runL ? o.left : o.right;
-    return '<div class="wpf' + (o.compact ? ' cpt' : '') + '">' + body + '<span class="wpf-run" style="--g:' + esc(who.color) + ';--dir:' + (runL ? -1 : 1) + ';left:' + from.toFixed(1) + '%" data-from="' + from.toFixed(1) + '" data-to="' + pos.toFixed(1) + '" data-sid="' + esc(String(p.id)) + '" data-w="' + esc(o.week) + '" data-yr="' + esc(o.season || '') + '" data-pos="' + esc(p.pos || '') + '" data-team="' + esc(p.team || (p.pos === 'DEF' ? String(p.id) : '')) + '" data-home="' + (p.home === false ? 0 : 1) + '" data-opp="' + esc(p.opp || '') + '" data-st="' + esc(String(p.status || '')) + '" data-n="' + esc(p.name || '') + '" data-dir="' + (runL ? -1 : 1) + '" data-ev="' + ev + '" data-mag="' + Math.round(pr.mag || 0) + '" data-fin="' + (cheer ? 1 : 0) + '" title="' + esc((who.name || '') + (p.name ? '\u2019s ' + p.name + ' is carrying it: ' : ' is ahead: ') + lead + '% to win') + '"></span></div>';
+    return '<div class="wpf' + (o.compact ? ' cpt' : '') + '">' + body + '<span class="wpf-run" style="--g:' + esc(who.color) + ';--dir:' + (runL ? -1 : 1) + ';left:' + from.toFixed(1) + '%" data-from="' + from.toFixed(1) + '" data-to="' + pos.toFixed(1) + '" data-sid="' + esc(String(p.id)) + '" data-w="' + esc(o.week) + '" data-yr="' + esc(o.season || '') + '" data-pos="' + esc(p.pos || '') + '" data-team="' + esc(p.team || (p.pos === 'DEF' ? String(p.id) : '')) + '" data-home="' + (p.home === false ? 0 : 1) + '" data-opp="' + esc(p.opp || '') + '" data-st="' + esc(String(p.status || '')) + '" data-n="' + esc(p.name || '') + '" data-key="' + esc(key) + '" data-fld="' + (p.field ? 1 : 0) + '" data-dir="' + (runL ? -1 : 1) + '" data-ev="' + ev + '" data-mag="' + Math.round(pr.mag || 0) + '" data-fin="' + (cheer ? 1 : 0) + '" title="' + esc((who.name || '') + (p.name ? '\u2019s ' + p.name + ' is carrying it: ' : ' is ahead: ') + lead + '% to win') + '"></span></div>';
   };
   function jget(u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); }
   function loadRetro() {
@@ -121,17 +123,53 @@
     function cel() { if (!alive()) return; var c; do { c = pool[Math.floor(Math.random() * pool.length)]; } while (c === last && pool.length > 1); last = c; it.act([[c, 1.7, 0.5, 0.5]], 1, cel, 'stand'); }
     var mv = ['juke', 'stiff', 'bull', 'spin', 'leap'], m1 = mv[Math.floor(Math.random() * mv.length)], m2 = mv[Math.floor(Math.random() * mv.length)];
     n._it = it; n._live = live;
-    function go() { if (!alive()) return; if (live) it.stand(); else it.kneel(); }   // live: in his ready stance (he runs only when the line moves); otherwise kneeling
+    n._base = live && n.getAttribute('data-fld') === '1' ? 'snap' : 'stand';   // in a live game: lined up in his own stance while someone of his is on the field, just standing when no one is; kneeling when the games are not on
+    function go() { if (!alive()) return; if (live) it[n._base](); else it.kneel(); }
     if (fin) { cel(); return; }
     var act = null;
-    if (ev === 'down') act = function () { it.act([['run', 0.35, 0.5, 0.5, true], ['stumble', 0.4, 0.5, 0.5, true], ['laid', 1.0, 0.5, 0.5], ['riseb', 1.0, 0.5, 0.5]], 1, go, 'stand'); };
+    if (ev === 'down' && live && mag >= TACKLE) { n._tackle = function () { tackle(n, it, go); }; if (n._went) { n.style.transition = 'none'; n.style.left = n.getAttribute('data-from') + '%'; var tf0 = n._tackle; n._tackle = null; tf0(); } }
+    else if (ev === 'down') act = function () { it.act([['run', 0.35, 0.5, 0.5, true], ['stumble', 0.4, 0.5, 0.5, true], ['laid', 1.0, 0.5, 0.5], ['riseb', 1.0, 0.5, 0.5]], 1, go, 'stand'); };
     else if (ev === 'up') act = function () { it.act([['run', 0.9, 0.5, 0.5, true], [m1, 0.75, 0.5, 0.5, true]].concat(mag >= 6 ? [['run', 0.5, 0.5, 0.5, true], [m2, 0.75, 0.5, 0.5, true]] : []).concat([['run', 0.9, 0.5, 0.5, true]]), 1, go, 'stand'); };
     if (!act) go(); else if (n._went) act(); else { n._pending = act; go(); }   // the runner's own action waits for the go: it starts when he starts to move, after the roster sprite has finished
   }
+  // A big drop in the leader's chance: a man in the other manager's own uniform (the custom kits too) runs in from the end zone the leader is heading for and tackles the runner; the two go down, fade out, and the runner is back where the chance now is.
+  var TACKLE = 10, KITS = null;
+  function hex(c) { return /^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : null; }
+  function kitCode(side) {   // -> Promise of a team code the retro engine draws in this manager's colours (data/fbkits.json and its themes, as the Fantasy Bowl does)
+    var code = 'FX' + (side.rid != null ? side.rid : String(side.name || '').replace(/\W/g, '').slice(0, 8));
+    if (!R0() || !R0().fbTeam) return Promise.resolve(null);
+    if (!KITS) KITS = Promise.all([jget('/data/fbkits.json'), jget('/data/fbkit_themes.json')]).then(function (a) { var d = a[0] || {}, T = a[1] || {}; Object.keys(T).forEach(function (k) { d[k] = Object.assign({}, d[k] || {}, T[k]); }); return d; });
+    return KITS.then(function (K) {
+      var e = side.owner && K[side.owner]; if (!e || !e.colors) e = { colors: [hex(side.color) || '#b3261e', '#1a1a1a'] };
+      try { R0().fbTeam(code, { colors: e.colors, pal: e.pal, decal: e.decal, kit: e.kit, helmet: e.helmet, emblem: e.emblem, logo: e.field ? '/' + e.field : '', ini: String(side.name || '').replace(/[^A-Za-z]/g, '').charAt(0).toUpperCase() }); } catch (x) { return null; }
+      return code;
+    });
+  }
+  function R0() { return window.DTFRetro; }
+  function tackle(n, it, back) {
+    var wpf = n.parentNode, S = WP.sides[n.getAttribute('data-key')], dir = Number(n.getAttribute('data-dir')) || 1, from = n.getAttribute('data-from'), to = n.getAttribute('data-to');
+    var done = function () { n.style.transition = 'none'; n.style.left = to + '%'; n.style.opacity = ''; back(); };
+    if (!wpf || !S || !R0() || !R0().icon) { done(); return; }
+    var opp = dir < 0 ? S.right : S.left;   // the leader heads for one end zone; the other manager's man comes from there
+    kitCode(opp || {}).then(function (code) {
+      if (!n.isConnected) return; if (!code) { done(); return; }
+      var tk = document.createElement('span'), cv = document.createElement('canvas'), startL = dir < 0 ? 4 : 96, hitL = Number(from) + (dir < 0 ? -3.2 : 3.2), D = 1300;
+      tk.className = 'wpf-run'; tk.style.left = startL + '%'; tk.style.transition = 'none'; tk.style.setProperty('--g', hex(opp.color) || 'transparent'); tk.appendChild(cv); wpf.appendChild(tk);
+      var ti = R0().icon(cv, { team: code, home: true, name: 'DL', no: 90 + Math.floor(Math.random() * 9), skin: Math.floor(Math.random() * 6), ht: 76, wt: 285, pos: 'dl', dir: -dir, bare: true });
+      ti.act([['run', D / 1000 - 0.1, 0.5, 0.5, true], ['lunge', 0.4, 0.5, 0.5], ['fallf', 0.45, 0.5, 0.5], ['laidf', 3, 0.5, 0.5]], 1, null, 'stand');
+      void tk.offsetWidth; tk.style.transition = 'left ' + D + 'ms linear'; tk.style.left = hitL + '%';
+      setTimeout(function () { if (n.isConnected) { it.act([['hit', 0.25, 0.5, 0.5], ['fall', 0.45, 0.5, 0.5], ['laid', 3, 0.5, 0.5]], 1, null, 'stand'); } }, D - 150);
+      setTimeout(function () { n.style.transition = 'opacity .5s'; tk.style.transition = 'opacity .5s'; n.style.opacity = 0; tk.style.opacity = 0; }, D + 1700);
+      setTimeout(function () {
+        try { ti.stop(); } catch (x) { /* gone */ } tk.remove();
+        if (!n.isConnected) return; n.style.transition = 'none'; n.style.left = to + '%'; back(); void n.offsetWidth; n.style.transition = 'opacity .5s'; n.style.opacity = 1; setTimeout(function () { n.style.transition = ''; n.style.opacity = ''; }, 600);
+      }, D + 2300);
+    });
+  }
   WP.go = function (n) {
     n._went = true; if (n._pending) { var pf = n._pending; n._pending = null; pf(); }
-    else if (n._it && n._live && n.getAttribute('data-from') != null && n.getAttribute('data-from') !== n.getAttribute('data-to')) { try { n._it.act([['run', 1.7, 0.5, 0.5, true]], 1, null, 'stand'); } catch (e) {} }   // the line moves: he runs with it, then is back in his ready stance   // let a marker glide to where it is going; a big swing turns the line yellow while it moves, and the number turns over with it
-    n.style.transition = ''; n.style.left = n.getAttribute('data-to') + '%';
+    else if (n._it && n._live && n.getAttribute('data-from') != null && n.getAttribute('data-from') !== n.getAttribute('data-to')) { try { n._it.act([['run', 1.7, 0.5, 0.5, true]], 1, null, n._base || 'stand'); } catch (e) {} }   // the line moves: he runs with it, then is back in his ready stance   // let a marker glide to where it is going; a big swing turns the line yellow while it moves, and the number turns over with it
+    n.style.transition = ''; if (n._tackle) { var tkf = n._tackle; n._tackle = null; tkf(); } else n.style.left = n.getAttribute('data-to') + '%';
     if (n.classList.contains('wpf-los') && n.getAttribute('data-big')) { n.classList.add('mv'); setTimeout(function () { n.classList.remove('mv'); }, 1900); }
     var nn = n.getAttribute('data-ct') && n.querySelector('.n'), a = +n.getAttribute('data-a'), b = +n.getAttribute('data-b'); if (!nn) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { nn.textContent = b; return; }
