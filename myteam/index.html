@@ -260,13 +260,15 @@
   }
   function oppView() {
     var C = D.cur; if (!C.opp) return '<p class="none">No opponent this week.</p>';
-    var starters = (C.opp.starters || []).filter(function (p) { return p && p !== '0'; }), bench = (C.opp.players || []).filter(function (p) { return starters.indexOf(p) < 0; });
-    return Promise.all(starters.concat(bench).map(hist)).then(function (wp) {
-      var H = {}; starters.concat(bench).forEach(function (p, i) { H[p] = wp[i]; });
+    var starters = (C.opp.starters || []).filter(function (p) { return p && p !== '0'; }), all = (C.opp.players || []).filter(function (p) { return p && p !== '0'; }), orr = D.rosters.filter(function (r) { return r.roster_id === C.opp.roster_id; })[0], res = (orr && orr.reserve || []).filter(function (p) { return p && p !== '0' && all.indexOf(p) >= 0; }).concat((orr && orr.reserve || []).filter(function (p) { return p && p !== '0' && all.indexOf(p) < 0; })), bench = all.filter(function (p) { return starters.indexOf(p) < 0 && res.indexOf(p) < 0; });
+    return Promise.all(starters.concat(bench, res).map(hist)).then(function (wp) {
+      var H = {}; starters.concat(bench, res).forEach(function (p, i) { H[p] = wp[i]; });
       var o = { hist: H, pp: C.opp_pp };
-      starters = ordP(starters, H); setGrid(starters, H);
-      var body = starters.map(function (p) { return row(p, o); }).join('');
-      return '<p class="sub" style="margin:0 0 6px"><b style="color:var(--dtf-text)">' + esc(mgrName(C.opp.roster_id)) + '</b>&rsquo;s starters this week</p>' + table(body, C.live);
+      starters = ordP(starters, H); setGrid(starters.concat(bench, res), H);
+      var body = starters.map(function (p) { return row(p, o); }).join(''), bo = function (x) { var q = {}; Object.keys(o).forEach(function (k) { q[k] = o[k]; }); q.cls = 'bn'; if (x) q.ir = 1; return q; };
+      if (bench.length) body += '<tr class="sec"><td colspan="' + (5 + GW.list.length) + '">Bench</td></tr>' + ordP(bench, H).map(function (p) { return row(p, bo(0)); }).join('');
+      if (res.length) body += '<tr class="sec"><td colspan="' + (5 + GW.list.length) + '">Injured reserve</td></tr>' + ordP(res, H).map(function (p) { return row(p, bo(1)); }).join('');
+      return '<p class="sub" style="margin:0 0 6px"><b style="color:var(--dtf-text)">' + esc(mgrName(C.opp.roster_id)) + '</b>&rsquo;s starters, bench and IR this week</p>' + table(body, C.live);
     });
   }
   function wireView() {
