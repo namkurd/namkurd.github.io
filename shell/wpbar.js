@@ -121,21 +121,23 @@
     var mv = ['juke', 'stiff', 'bull', 'spin', 'leap'], m1 = mv[Math.floor(Math.random() * mv.length)], m2 = mv[Math.floor(Math.random() * mv.length)];
     function go() { if (!alive()) return; if (live) it.act([['run', 1, 0.5, 0.5, true]], 1e6, null, 'stand'); else it.kneel(); }   // live: running in place; otherwise kneeling
     if (fin) { cel(); return; }
-    if (ev === 'down') it.act([['run', 0.35, 0.5, 0.5, true], ['stumble', 0.4, 0.5, 0.5, true], ['laid', 1.0, 0.5, 0.5], ['riseb', 1.0, 0.5, 0.5]], 1, go, 'stand');
-    else if (ev === 'up') it.act([['run', 0.9, 0.5, 0.5, true], [m1, 0.75, 0.5, 0.5, true]].concat(mag >= 6 ? [['run', 0.5, 0.5, 0.5, true], [m2, 0.75, 0.5, 0.5, true]] : []).concat([['run', 0.9, 0.5, 0.5, true]]), 1, go, 'stand');
-    else go();
+    var act = null;
+    if (ev === 'down') act = function () { it.act([['run', 0.35, 0.5, 0.5, true], ['stumble', 0.4, 0.5, 0.5, true], ['laid', 1.0, 0.5, 0.5], ['riseb', 1.0, 0.5, 0.5]], 1, go, 'stand'); };
+    else if (ev === 'up') act = function () { it.act([['run', 0.9, 0.5, 0.5, true], [m1, 0.75, 0.5, 0.5, true]].concat(mag >= 6 ? [['run', 0.5, 0.5, 0.5, true], [m2, 0.75, 0.5, 0.5, true]] : []).concat([['run', 0.9, 0.5, 0.5, true]]), 1, go, 'stand'); };
+    if (!act) go(); else if (n._went) act(); else { n._pending = act; go(); }   // the runner's own action waits for the go: it starts when he starts to move, after the roster sprite has finished
   }
-  WP.go = function (n) {   // let a marker glide to where it is going; a big swing turns the line yellow while it moves, and the number turns over with it
+  WP.go = function (n) {
+    n._went = true; if (n._pending) { var pf = n._pending; n._pending = null; pf(); }   // let a marker glide to where it is going; a big swing turns the line yellow while it moves, and the number turns over with it
     n.style.transition = ''; n.style.left = n.getAttribute('data-to') + '%';
     if (n.classList.contains('wpf-los') && n.getAttribute('data-big')) { n.classList.add('mv'); setTimeout(function () { n.classList.remove('mv'); }, 1900); }
     var nn = n.getAttribute('data-ct') && n.querySelector('.n'), a = +n.getAttribute('data-a'), b = +n.getAttribute('data-b'); if (!nn) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { nn.textContent = b; return; }
     var t0 = Date.now(); (function st() { var f = Math.min(1, (Date.now() - t0) / 1600); nn.textContent = Math.round(a + (b - a) * f); if (f < 1 && n.isConnected) requestAnimationFrame(st); })();
   };
-  WP.defer = function (root, ms) {   // hold the bar in `root` where it was for ms (a roster sprite is doing its action first), then let it move
+  WP.defer = function (root, ms) {   
     if (!root || !(ms > 0)) return;
-    [].forEach.call(root.querySelectorAll('.wpf-run[data-from], .wpf-los[data-from], .wpf-cur[data-from]'), function (n) {
-      if (n._held || n.getAttribute('data-from') === n.getAttribute('data-to')) return; n._held = true;
+    [].forEach.call(root.querySelectorAll('.wpf-run[data-from]'), function (n) {   // only the runner waits: the blue line and the number move with the action
+      if (n._held || n.getAttribute('data-from') === n.getAttribute('data-to')) return; n._held = true; n._went = false;
       n.style.transition = 'none'; n.style.left = n.getAttribute('data-from') + '%'; void n.offsetWidth; n.classList.remove('mv');
       var nn = n.getAttribute('data-ct') && n.querySelector('.n'); if (nn) nn.textContent = n.getAttribute('data-a');
       setTimeout(function () { if (n.isConnected) WP.go(n); }, ms);
