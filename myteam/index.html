@@ -394,7 +394,7 @@
       var mo = new MutationObserver(function () { if (!document.getElementById('mynews')) { mo.disconnect(); if (ST.tab === 'news') { ST.tab = 'lineup'; ls('dtf.mt.tab', 'lineup'); render(); } } });
       mo.observe(document.body, { childList: true });
     };
-    return loadJs('/shell/home-matchup.js?v=37').then(function () { return loadJs('/shell/my-news.js?v=12'); }).then(function () { setTimeout(go, 150); });
+    return loadJs('/shell/home-matchup.js?v=38').then(function () { return loadJs('/shell/my-news.js?v=12'); }).then(function () { setTimeout(go, 150); });
   }
   function ago() { var b = D.my && D.my.built ? Math.round((Date.now() / 1000 - D.my.built) / 60) : null; return b == null ? '' : 'updated ' + (b < 90 ? b + ' min' : Math.round(b / 60) + ' h') + ' ago'; }
   document.addEventListener('change', function (e) { if (e.target.id === 'ws') { ST.week = +e.target.value; render(); } });
@@ -426,7 +426,7 @@
   document.addEventListener('change', function (e) { if (e.target.id === 'mgs') { fitSel(); setView(e.target.value); } });
   try { var v0 = sessionStorage.getItem('dtf.mt.view'); if (v0) { ST.view = v0; window.DTFViewAs = { name: v0 }; } } catch (e) {}
   window.addEventListener('dtf:me', function (e) { if (e && e.detail && e.detail.view) return; ST.view = null; window.DTFViewAs = null; try { sessionStorage.removeItem('dtf.mt.view'); } catch (e2) {} load(); });
-  loadJs('/shell/home-matchup.js?v=37').then(function () { if (window.DTFHomeMatchup) { ST.hmOn = 1; ST.hmw = ST.week; DTFHomeMatchup.mount($('hmu'), null, { week: function () { return ST.week; } }); } });
+  loadJs('/shell/home-matchup.js?v=38').then(function () { if (window.DTFHomeMatchup) { ST.hmOn = 1; ST.hmw = ST.week; DTFHomeMatchup.mount($('hmu'), null, { week: function () { return ST.week; } }); } });
   // projections coloured like the player card and Rumble Central: by this league's weekly bars for his position (green strong, yellow usable, red weak)
   var PJPOOL = null, PJKEY = '';
   function projPool() {   // each position's projections among every rostered player in the league this week

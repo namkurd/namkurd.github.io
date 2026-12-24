@@ -80,6 +80,10 @@
   WP.sides = {};
   WP.html = function (o) {
     WP.sides[o.key] = { left: o.left, right: o.right };
+    // away a while: the runner picks up where the user last saw the chance (what this page last drew for this matchup) and moves to where it is now, the same run or tackle as watching it live
+    var sk = 'dtf.wpseen.' + o.key + ':' + (o.season || '') + ':' + (o.week || '');
+    if (o.from == null && !PREV[o.key] && !o.done) { try { var sv = JSON.parse(localStorage.getItem(sk) || 'null'); if (sv && typeof sv.wp === 'number' && Math.abs(sv.wp - o.wp) >= 1) o.from = sv.wp; } catch (e) { /* none */ } }
+    if (!o.done) { try { localStorage.setItem(sk, JSON.stringify({ wp: o.wp, at: Date.now() })); } catch (e) { /* full */ } }
     if (o.from != null && !PREV[o.key]) PREV[o.key] = { wp: o.from, at: 0, up: false, pos: WP.dot(o.from).pos };   // a swing: it starts where the chance was and glides to where it went
     var pw0 = PREV[o.key] ? PREV[o.key].wp : o.wp, wp = o.wp, key = o.key, d = WP.dot(wp), runL = wp >= 50, lead = runL ? wp : 100 - wp, done = !!o.done, pr = PREV[key] || (PREV[key] = { wp: wp, at: 0, up: false, pos: null });
     if (pr.wp !== wp) { pr.at = Date.now(); pr.up = runL ? wp > pr.wp : wp < pr.wp; pr.mag = Math.abs(wp - pr.wp); pr.wp = wp; }
