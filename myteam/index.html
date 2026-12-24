@@ -135,7 +135,7 @@
     var at = starter && kick in GW.map ? GW.map[kick] : -1;
     return GW.list.map(function (c, i) {
       var on = i === at;
-      return '<td class="c wc' + (on ? ' on' : '') + '">' + (on ? (rbs || '<span class="wcb">' + esc(x.team || '') + '</span>') + '<span class="wcw">' + wxIcons(g) + '</span>' : '') + '</td>';
+      return '<td class="c wc' + (on ? ' on' : '') + '">' + (on ? (rbs || '<span class="wcb">' + esc(x.team || '') + '</span>') + '<span class="wcw">' + wxIcons(g, g[1] ? x.team : g[0]) + '</span>' : '') + '</td>';
     }).join('');
   }
   function gameOf(team, w) { var g = D.my && D.my.g && D.my.g[w]; return g && g[team] || null; }
@@ -211,10 +211,11 @@
     var t = Math.min(1, Math.abs(v) / 14), a = [138, 147, 170], b = v < 0 ? [63, 191, 120] : [229, 72, 77], k = .3 + .7 * t;
     return 'rgb(' + [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * k); }).join(',') + ')';
   }
-  function wxIcons(g) {
+  function wxIcons(g, roofTeam) {
     if (!g) return '';
     var o = '';
-    if (g[7] === 'dome' || g[7] === 'closed') o += '<span class="wx" title="Dome">&#127967;</span>';
+    var RT = { IND: 1, ATL: 1, DAL: 1, HOU: 1, ARI: 1, LV: 0 }, cold = g[8] == null || g[8] <= 55;   // retractable roofs the feed calls open: shut in the cold (Lucas Oil in December), as the sprite already does
+    if (g[7] === 'dome' || g[7] === 'closed' || ((g[7] === 'open' || g[7] === '') && cold && RT[roofTeam] === 1)) o += '<span class="wx" title="Dome">&#127967;</span>';
     else { if (g[9] != null && g[9] >= 15) o += '<span class="wx" title="Wind ' + Math.round(g[9]) + ' mph">&#128168;</span>'; if (g[8] != null && g[8] <= 32) o += '<span class="wx" title="' + Math.round(g[8]) + '°F">&#10052;&#65039;</span>'; }
     return o;
   }
@@ -231,7 +232,7 @@
     var kick = g ? dayName(g[5]) + ' ' + clock(g[6]) : '', kc = kick && slotColors(D.cur.w)[kick];
     var gridOn = wins().length > 0 && kick in GW.map, rbs = RB.on && pid && pid !== '0' ? '<span class="rbi" data-pid="' + esc(pid) + '" data-slot="' + (o.ir ? 'ir' : o.cls === 'bn' ? 'bn' : 'st') + '"></span>' : '';
     return '<tr class="' + (o.cls || '') + '"><td class="l' + (rbs && !gridOn ? ' rbp' : '') + '" style="padding-left:9px">' + (gridOn ? '' : rbs) + '<span class="a nm" style="color:' + (PC[x.pos] || 'inherit') + '" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(abbr(x.name)) + '</span><span class="b">' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span> \u00b7 ' : '') + (kc ? '<span style="color:' + kc + '">' + esc(kick) + '</span>' : esc(kick || (x.bye ? 'bye' : ''))) + inj + '</span>' + (D.nick[pid] ? '<span class="nk" title="' + esc(D.nick[pid]) + '">\u201c' + esc(D.nick[pid]) + '\u201d</span>' : '') + '</td>' + (wins().length ? winCells(kick, gridOn ? rbs : '', g, x, true) : '') +
-      '<td class="l">' + (g ? '<div class="og" style="--oc:' + (t == null ? 'inherit' : ramp(t)) + '"><span class="ov">' + (g[1] ? 'vs' : '@') + '</span><span class="on">' + esc(g[0]) + wxIcons(g) + '</span><span class="ln" title="Point spread: green when the team is favored, red when it is the underdog; deeper means a bigger number" style="color:' + lineCol(g[2]) + '">' + spread + '</span><span class="os" title="Implied team score (market total and spread)" style="color:' + impCol + '">' + (g[4] != null ? f1(g[4]) : '') + '</span></div>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
+      '<td class="l">' + (g ? '<div class="og" style="--oc:' + (t == null ? 'inherit' : ramp(t)) + '"><span class="ov">' + (g[1] ? 'vs' : '@') + '</span><span class="on">' + esc(g[0]) + (RB.on ? "" : wxIcons(g, g[1] ? x.team : g[0])) + '</span><span class="ln" title="Point spread: green when the team is favored, red when it is the underdog; deeper means a bigger number" style="color:' + lineCol(g[2]) + '">' + spread + '</span><span class="os" title="Implied team score (market total and spread)" style="color:' + impCol + '">' + (g[4] != null ? f1(g[4]) : '') + '</span></div>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
       '<td class="c"><span class="a">' + (hasPts ? Number(pp).toFixed(1) : f1(x.proj)) + '</span>' + (hasPts ? '<span class="b">proj ' + f1(x.proj) + '</span>' : '') + '</td>' +
       '<td class="c">' + tier + '</td>' +
       '<td class="l wide" style="min-width:172px">' + (x.team ? nextOpps(x.team, x.pos) : '') + '</td></tr>';
