@@ -2416,13 +2416,13 @@
      "label": "Mount Rushmore vote closes",
      "sub": "Episode 58: All-Time Upsets",
      "when": "Mon Dec 28, 8:10 AM ET",
-     "days": 5,
+     "days": 4,
      "kind": "vote"
     },
     {
      "label": "Championship",
      "when": "Thu Dec 31",
-     "days": 8,
+     "days": 7,
      "kind": "championship"
     }
    ],
@@ -2448,5 +2448,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=15",
- "generatedAt": "2026-12-23T23:21:04Z"
+ "generatedAt": "2026-12-24T03:33:08Z"
 }
