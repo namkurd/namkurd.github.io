@@ -636,5 +636,60 @@
     "helmet": "#1c2a5a"
    }
   }
+ },
+ "683108507217653760": {
+  "name": "12 Teams 1 Cup",
+  "colors": [
+   "#804000",
+   "#e6dcd2"
+  ],
+  "helmet": "#5c2e00",
+  "pal": [
+   "#804000",
+   "#e6dcd2",
+   "#9b6e46",
+   "#ffffff",
+   "#101018"
+  ],
+  "decal": {
+   "big": [
+    "...........",
+    "..bdbbcb...",
+    ".dcaaaaac..",
+    "..aabccab..",
+    ".dacbbba...",
+    ".cacbccad..",
+    ".caccccac..",
+    ".dacccccb..",
+    "..aacbc....",
+    "...bc......"
+   ],
+   "small": [
+    "...d..",
+    ".cca..",
+    ".cbc..",
+    ".acc..",
+    ".cb..."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#804000",
+    "num": "#e6dcd2",
+    "pants": "#e6dcd2",
+    "sock": "#804000",
+    "stripe": "#e6dcd2",
+    "helmet": "#5c2e00"
+   },
+   "away": {
+    "shirt": "#e6dcd2",
+    "num": "#5c2e00",
+    "pants": "#5c2e00",
+    "sock": "#9b6e46",
+    "stripe": "#804000",
+    "helmet": "#5c2e00"
+   }
+  }
  }
 }
