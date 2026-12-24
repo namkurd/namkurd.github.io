@@ -44,3 +44,19 @@ These are the places with two sides facing each other, built differently today o
 - Player-card consistency (4): open it from Rumble Central, My Team, Players, and a trade; compare bio, tabs and close behaviour.
 - The Rum Bowl past-week sprites with real team colours and real green/yellow bars.
 - The live-score choreography (player acts, line moves, runner follows) during a live game.
+
+## Status (updated after the first fix pass)
+
+Done:
+- **Item 1, decimals:** My Team, Home news line, recap top plays, replay points and Rumble Central now show two decimals. Spoken commentary lines still say one decimal.
+- **Item 3, stale copies:** the three old Rumble Central pages now redirect to the live one.
+- **Item 4, Rulebook chips:** neutral chips with a category dot.
+- **Item 5, accent (part):** FAB and the Record Book use the Hub orange. Sleeper Sheet, Trade Nodes and Head-to-Head still carry their own styles and fonts, and none of the sibling tools load `shell/tokens.css`.
+- **Item 8, desktop (part):** Managers is two columns on a wide screen. Install, Mine, My Team and League empty states are unchanged.
+
+Not done, needs Ben's call or a bigger design pass:
+- **Item 2, footnotes:** the notes I read are mostly data-coverage notes ("auction goes back to 2012") or legends ("dashed = provisional"). They carry information, so deleting them loses it. Decide which to cut, or move them behind an info tap.
+- **Item 6, controls above content on phone**, and **item 7, long pages:** these are redesigns, not fixes.
+- **Record Book** still has coloured filter chips like the Rulebook's old ones.
+
+Correction to item 9: Rumble Central colours managers by matchup pair for the week, not one fixed colour per manager, so there is no single manager palette to match. FAB uses a fixed per-manager palette. If you want one fixed colour per manager across tools, that is a new decision.
