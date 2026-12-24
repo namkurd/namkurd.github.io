@@ -2,6 +2,21 @@
  * Same numbers as a Matchups card in Rumble Central: score, projection (pregame projection blended with the game clock), win chance, record. Tap = open Matchups there.
  * DTFHomeMatchup.mount(el, savedLeagueOrNull) */
 (function () {
+  var HMCSS = `.hm{--c:var(--dtf-accent);position:relative;display:block;margin:0;flex:1 1 0;min-width:0;padding:6px 12px 4px;border:1px solid color-mix(in srgb,var(--c) 55%,var(--dtf-border));border-radius:12px;color:var(--dtf-text);text-decoration:none;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 12%,var(--dtf-panel)),var(--dtf-panel) 70px)}
+.hm[hidden]{display:none}.hm:hover{border-color:var(--c)}
+.hm-wk{position:absolute;top:-7px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;font-size:.54rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--dtf-dim);background:var(--dtf-bg);padding:0 5px;border-radius:6px}
+.hm-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0}
+.hm-l,.hm-r{display:flex;align-items:baseline;gap:5px;min-width:0}.hm-r{justify-content:flex-end;text-align:right}
+.hm-n{flex:0 1 auto;min-width:0;color:var(--c);font-weight:800;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-rc{flex:none;font-size:.54rem;font-weight:600;color:var(--dtf-dim);white-space:nowrap;font-variant-numeric:tabular-nums}.hm-rc b{color:var(--dtf-text)}
+@media (max-width:384px){.hm-top .hm-l:has(.hm-rc){flex-direction:column;align-items:flex-start;gap:0}.hm-top .hm-r:has(.hm-rc){flex-direction:column-reverse;align-items:flex-end;gap:0}}
+.hm-mid{display:flex;align-items:flex-end;gap:8px;margin-top:1px}
+.hm-sc{flex:none;display:flex;flex-direction:column;line-height:1;min-width:0}.hm-sc.r{align-items:flex-end;text-align:right}
+.hm-s{font-weight:800;font-size:1.8rem;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--dtf-text)}
+.hm-pj{margin-top:2px;font-size:.6rem;font-weight:600;color:var(--dtf-dim);white-space:nowrap;font-variant-numeric:tabular-nums}.hm-pj b{font-size:.74rem;color:var(--dtf-text)}
+.hm-wf{flex:1;min-width:0}
+.hm-note{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}.hm-note.bye{color:#4ade80}.hm-note.out{color:var(--dtf-bad,#e5484d)}
+.hm-sm{font-size:.6rem;color:var(--dtf-dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:1.1}.hm-sm b{color:var(--dtf-text)}`;
   var G = 'https://api.sleeper.app/v1', PAL = ['#a855f7', '#c98500', '#d6399e', '#008300', '#14b8a6', '#a13d54'], busy = 0;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(v) { return typeof v === 'number' && !isNaN(v) ? v : 0; }
@@ -166,26 +181,27 @@
       });
     });
   }
+  var hmCss = false;
+  function addCss() { if (hmCss || document.getElementById('hm-css')) { hmCss = true; return; } hmCss = true; var st = document.createElement('style'); st.id = 'hm-css'; st.textContent = HMCSS; document.head.appendChild(st); }   // one stylesheet for every page that shows the tile (Home, My Team)
   function html(d) {
+    addCss();
+    var rec = function (t) { return (t.rm != null ? '<b>' + t.rm + '</b> Rmbls \u00b7 ' : '') + 'H2H ' + t.w + '-' + t.l; };
     if (d.note) {
-      var t0 = d.A, rc = (t0.rm != null ? '<b>' + t0.rm + '</b><span class="hm-k"> Rmbls</span> · ' : '') + '<span class="hm-k">H2H </span>' + t0.w + '-' + t0.l;
-      return '<div class="hm-l"><span class="hm-n">' + esc(t0.name) + '</span></div><span class="hm-v"><i>' + esc(d.label) + '</i></span><div class="hm-r"><span class="hm-s hm-note ' + d.note + '">' + (d.note === 'bye' ? 'On a bye' : 'Eliminated') + '</span></div>' +
-        '<div class="hm-l hm-sm">' + rc + (t0.proj > 0 ? ' · proj <b>' + t0.proj.toFixed(2) + '</b>' : '') + '</div><span></span><div class="hm-r hm-sm">' + (d.note === 'bye' ? 'Advances to the next round' : 'Out of the playoffs') + '</div>';
+      var t0 = d.A;
+      return '<span class="hm-wk">' + esc(d.label || '') + '</span><div class="hm-top"><div class="hm-l"><span class="hm-n">' + esc(t0.name) + '</span><span class="hm-rc">' + rec(t0) + '</span></div><div class="hm-r"><span class="hm-s hm-note ' + d.note + '">' + (d.note === 'bye' ? 'On a bye' : 'Eliminated') + '</span></div></div>' +
+        '<div class="hm-sm" style="margin-top:3px">' + (t0.proj > 0 ? 'proj <b>' + t0.proj.toFixed(2) + '</b> \u00b7 ' : '') + (d.note === 'bye' ? 'Advances to the next round' : 'Out of the playoffs') + '</div>';
     }
-    var A = d.A, B = d.B, past = d.kind === 'past', pos = past ? (d.pct > 50 ? 0 : d.pct < 50 ? 100 : 50) : Math.max(8, Math.min(92, 100 - d.pct)), lead = d.pct >= 50 ? A : B;
-    var rec = function (t) { return (t.rm != null ? '<b>' + t.rm + '</b> Rmbls · ' : '') + '<span class="hm-k">H2H </span>' + t.w + '-' + t.l; };
-    var pc = function (p) { return '<span class="hm-p ' + (p > 53 ? 'g' : p < 47 ? 'r' : 'y') + '">' + p + '%</span>'; };
+    var A = d.A, B = d.B, lead = d.pct >= 50 ? A : B;
     var big = function (t) { return d.kind === 'fut' ? (d.late ? '\u2013' : t.proj.toFixed(2)) : t.pts.toFixed(2); };
-    var sub = function (t) { return d.kind === 'past' ? '' : d.kind === 'fut' ? 'projected' : 'proj <b>' + (d.late ? '\u2013' : t.proj.toFixed(2)) + '</b>'; };
+    var sub = function (t) { return d.kind === 'past' ? '&nbsp;' : d.kind === 'fut' ? 'projected' : 'proj <b>' + (d.late ? '\u2013' : t.proj.toFixed(2)) + '</b>'; };
+    var field = window.DTFWP ? DTFWP.html({ compact: true, key: 'hm:' + A.name + ':' + B.name, wp: d.pct, done: d.kind === 'past', week: d.wk, season: d.season, left: { name: A.name, color: 'var(--c)' }, right: { name: B.name, color: 'var(--dtf-bad,#e5484d)' }, runner: DTFWP.dot(d.pct).coin && d.kind !== 'past' ? null : DTFWP.pick((lead === A ? A : B).cand) }) : '';
     return '<span class="hm-wk">' + esc(d.label || 'Week ' + d.wk) + '</span>' +
-      '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-rc">' + rec(A) + '</span></div><span></span><div class="hm-r"><span class="hm-rc">' + rec(B) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
-      '<div class="hm-l"><span class="hm-s">' + big(A) + '</span></div><span></span><div class="hm-r"><span class="hm-s">' + big(B) + '</span></div>' +
-      '<div class="hm-l hm-sm">' + sub(A) + '</div><span></span><div class="hm-r hm-sm">' + sub(B) + '</div>' +
-      '<div class="hm-bw"><div class="hm-wf">' + (window.DTFWP ? DTFWP.html({ compact: true, key: 'hm:' + A.name + ':' + B.name, wp: d.pct, done: past, week: d.wk, season: d.season, left: { name: A.name, color: 'var(--c)' }, right: { name: B.name, color: 'var(--dtf-bad,#e5484d)' }, runner: DTFWP.dot(d.pct).coin && !past ? null : DTFWP.pick((lead === A ? A : B).cand) }) : '') + '</div></div>';
+      '<div class="hm-top"><div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-rc">' + rec(A) + '</span></div><div class="hm-r"><span class="hm-rc">' + rec(B) + '</span><span class="hm-n">' + esc(B.name) + '</span></div></div>' +
+      '<div class="hm-mid"><div class="hm-sc"><span class="hm-s">' + big(A) + '</span><span class="hm-pj">' + sub(A) + '</span></div><div class="hm-wf">' + field + '</div><div class="hm-sc r"><span class="hm-s">' + big(B) + '</span><span class="hm-pj">' + sub(B) + '</span></div></div>';
   }
   function mount(el, LG, opts) {
     if (!el) return;
-    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=10'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
+    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=11'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
     var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
     try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = opts && opts.week ? null : 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
     function show(d) {
