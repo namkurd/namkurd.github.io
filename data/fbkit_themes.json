@@ -1,60 +1,640 @@
 {
-  "611688251123699712": {
-    "name": "Lore of the Rings: Mordor",
-    "colors": [
-      "#a3200d",
-      "#f08a1c"
-    ],
-    "helmet": "#17120f",
-    "pal": [
-      "#ffc02e",
-      "#ff6a14",
-      "#c8200c",
-      "#0c0a08",
-      "#fff2a8",
-      "#7a1308",
-      "#2b1a12",
-      "#ffffff"
-    ],
-    "decal": {
-      "small": [
-        ".cbbc.",
-        "baddab",
-        "baddab",
-        "baddab",
-        ".cbbc."
-      ],
-      "big": [
-        "....ccc....",
-        "..ccbbbcc..",
-        ".cbbaaabbc.",
-        "cbaaadaaabc",
-        "baaaadaaaab",
-        "cbaaadaaabc",
-        ".cbbadabbc.",
-        "..ccbdbcc..",
-        "....ccc....",
-        "..........."
-      ]
-    },
-    "kit": {
-      "home": {
-        "shirt": "#a3200d",
-        "num": "#ffb020",
-        "pants": "#17120f",
-        "sock": "#f08a1c",
-        "stripe": "#f08a1c",
-        "helmet": "#17120f"
-      },
-      "away": {
-        "shirt": "#a8a39c",
-        "num": "#1d1511",
-        "pants": "#2b2622",
-        "sock": "#b3260f",
-        "stripe": "#d9a21b",
-        "helmet": "#17120f"
-      }
-    },
-    "emblem": true
+ "611688251123699712": {
+  "name": "Lore of the Rings: Mordor",
+  "colors": [
+   "#a3200d",
+   "#f08a1c"
+  ],
+  "helmet": "#17120f",
+  "pal": [
+   "#ffc02e",
+   "#ff6a14",
+   "#c8200c",
+   "#0c0a08",
+   "#fff2a8",
+   "#7a1308",
+   "#2b1a12",
+   "#ffffff"
+  ],
+  "decal": {
+   "small": [
+    ".cbbc.",
+    "baddab",
+    "baddab",
+    "baddab",
+    ".cbbc."
+   ],
+   "big": [
+    "....ccc....",
+    "..ccbbbcc..",
+    ".cbbaaabbc.",
+    "cbaaadaaabc",
+    "baaaadaaaab",
+    "cbaaadaaabc",
+    ".cbbadabbc.",
+    "..ccbdbcc..",
+    "....ccc....",
+    "..........."
+   ]
+  },
+  "kit": {
+   "home": {
+    "shirt": "#a3200d",
+    "num": "#ffb020",
+    "pants": "#17120f",
+    "sock": "#f08a1c",
+    "stripe": "#f08a1c",
+    "helmet": "#17120f"
+   },
+   "away": {
+    "shirt": "#a8a39c",
+    "num": "#1d1511",
+    "pants": "#2b2622",
+    "sock": "#b3260f",
+    "stripe": "#d9a21b",
+    "helmet": "#17120f"
+   }
+  },
+  "emblem": true
+ },
+ "473908924727160832": {
+  "name": "Dear Jon (Taylor's Version): Red",
+  "colors": [
+   "#b82739",
+   "#41030b"
+  ],
+  "helmet": "#6e0f1e",
+  "pal": [
+   "#ff5d7e",
+   "#ffd0da",
+   "#ffffff",
+   "#41030b",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000"
+  ],
+  "decal": {
+   "small": [
+    "......",
+    "aa..aa",
+    "aaaaaa",
+    ".aaaa.",
+    "..aa.."
+   ],
+   "big": [
+    ".dddd.dddd.",
+    "daaaadaaaad",
+    "dabaaaaaaad",
+    "daaaaaaaaad",
+    ".daaaaaaad.",
+    "..daaaaad..",
+    "...daaad...",
+    "....dad....",
+    ".....d.....",
+    "..........."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#b82739",
+    "num": "#ffffff",
+    "pants": "#1a0a0e",
+    "sock": "#ffffff",
+    "stripe": "#ffd0da",
+    "helmet": "#6e0f1e"
+   },
+   "away": {
+    "shirt": "#f1e6d6",
+    "num": "#b82739",
+    "pants": "#6e0f1e",
+    "sock": "#b82739",
+    "stripe": "#41030b",
+    "helmet": "#6e0f1e"
+   }
   }
+ },
+ "621896714877599744": {
+  "name": "No Country For Old Men: West Texas",
+  "colors": [
+   "#5a3a1e",
+   "#e8d3a2"
+  ],
+  "helmet": "#4a2e17",
+  "pal": [
+   "#ffd23f",
+   "#b8860b",
+   "#fff4b0",
+   "#3a2412",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000"
+  ],
+  "decal": {
+   "small": [
+    ".bbbb.",
+    "baaaab",
+    "bacaab",
+    "baaaab",
+    ".bbbb."
+   ],
+   "big": [
+    "....bbb....",
+    "..bbbbbbb..",
+    ".bbcaaaabb.",
+    "bbcadddaabb",
+    "bbaadddaabb",
+    "bbaadddaabb",
+    "bbaadddaabb",
+    ".bbaaaaabb.",
+    "..bbbbbbb..",
+    "....bbb...."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#5a3a1e",
+    "num": "#e8d3a2",
+    "pants": "#cdb78a",
+    "sock": "#5a3a1e",
+    "stripe": "#e8d3a2",
+    "helmet": "#4a2e17"
+   },
+   "away": {
+    "shirt": "#dcc9a0",
+    "num": "#4a2e17",
+    "pants": "#4a2e17",
+    "sock": "#a0451c",
+    "stripe": "#5a3a1e",
+    "helmet": "#4a2e17"
+   }
+  }
+ },
+ "622233730559348736": {
+  "name": "Virtue Signal Caller: the White Knight",
+  "colors": [
+   "#972e26",
+   "#dedbdb"
+  ],
+  "helmet": "#e9e9ee",
+  "pal": [
+   "#b3261e",
+   "#7a1812",
+   "#ffffff",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000"
+  ],
+  "decal": {
+   "small": [
+    "..aa..",
+    "..aa..",
+    "aaaaaa",
+    "..aa..",
+    "..aa.."
+   ],
+   "big": [
+    "....aaa....",
+    "....aaa....",
+    "....aaa....",
+    "aaaaaaaaaaa",
+    "aaaaaaaaaaa",
+    "aaaaaaaaaaa",
+    "....aaa....",
+    "....aaa....",
+    "....aaa....",
+    "....aaa...."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#972e26",
+    "num": "#ffffff",
+    "pants": "#e0e2e8",
+    "sock": "#972e26",
+    "stripe": "#972e26",
+    "helmet": "#e9e9ee"
+   },
+   "away": {
+    "shirt": "#f4f4f6",
+    "num": "#972e26",
+    "pants": "#aab0ba",
+    "sock": "#972e26",
+    "stripe": "#972e26",
+    "helmet": "#e9e9ee"
+   }
+  }
+ },
+ "622284153274048512": {
+  "name": "Hot Ones Time Machine",
+  "colors": [
+   "#c8102e",
+   "#ffb000"
+  ],
+  "helmet": "#0b1f4a",
+  "pal": [
+   "#e8381c",
+   "#ffb000",
+   "#f4e8d0",
+   "#7a1308",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000"
+  ],
+  "decal": {
+   "small": [
+    "...aaa",
+    "..aaaa",
+    ".aaaa.",
+    "cc.aa.",
+    "cc...."
+   ],
+   "big": [
+    "......aaa..",
+    "....aaaaaaa",
+    "...aabbaaaa",
+    "..aaabaaaaa",
+    "..aaaaaaaa.",
+    "...aaaaaa..",
+    "..cc.aa....",
+    ".ccc.......",
+    "ccc........",
+    "cc........."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#c8102e",
+    "num": "#ffffff",
+    "pants": "#0b1f4a",
+    "sock": "#ffb000",
+    "stripe": "#ffb000",
+    "helmet": "#0b1f4a"
+   },
+   "away": {
+    "shirt": "#f4efe6",
+    "num": "#c8102e",
+    "pants": "#0b1f4a",
+    "sock": "#c8102e",
+    "stripe": "#ffb000",
+    "helmet": "#0b1f4a"
+   }
+  }
+ },
+ "734157966206455808": {
+  "name": "diviNg to pYl on",
+  "colors": [
+   "#486576",
+   "#ff6a14"
+  ],
+  "helmet": "#38505f",
+  "pal": [
+   "#ff6a14",
+   "#ffffff",
+   "#c24400",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000"
+  ],
+  "decal": {
+   "small": [
+    "..aa..",
+    "..aa..",
+    ".bbbb.",
+    ".aaaa.",
+    "aaaaaa"
+   ],
+   "big": [
+    "....bbb....",
+    "....aaa....",
+    "....aaa....",
+    "...bbbbb...",
+    "...aaaaa...",
+    "...aaaaa...",
+    "..bbbbbbb..",
+    "..aaaaaaa..",
+    ".aaaaaaaaa.",
+    ".ccccccccc."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#486576",
+    "num": "#ff8a3d",
+    "pants": "#2c3e49",
+    "sock": "#ff6a14",
+    "stripe": "#ff6a14",
+    "helmet": "#38505f"
+   },
+   "away": {
+    "shirt": "#d5dadf",
+    "num": "#38505f",
+    "pants": "#486576",
+    "sock": "#ff6a14",
+    "stripe": "#ff6a14",
+    "helmet": "#38505f"
+   }
+  }
+ },
+ "735661741740056576": {
+  "name": "Covet Thy Nabers Flowers",
+  "colors": [
+   "#1c2a48",
+   "#e35205"
+  ],
+  "helmet": "#1c2a48",
+  "pal": [
+   "#ffd23f",
+   "#ff7a1a",
+   "#38a24f",
+   "#ffffff",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000"
+  ],
+  "decal": {
+   "small": [
+    ".dddd.",
+    ".dddd.",
+    "ddaadd",
+    ".dddd.",
+    ".dddd."
+   ],
+   "big": [
+    "...d...d...",
+    "..ddd.ddd..",
+    "..ddddddd..",
+    "..dddaddd..",
+    "ddddaaadddd",
+    "ddddaaadddd",
+    "..dddaddd..",
+    "..ddddddd..",
+    "..ddd.ddd..",
+    "...d...d..."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#1c2a48",
+    "num": "#e35205",
+    "pants": "#f2f2f2",
+    "sock": "#e35205",
+    "stripe": "#e35205",
+    "helmet": "#1c2a48"
+   },
+   "away": {
+    "shirt": "#f4f4f4",
+    "num": "#1c2a48",
+    "pants": "#1c2a48",
+    "sock": "#e35205",
+    "stripe": "#e35205",
+    "helmet": "#1c2a48"
+   }
+  }
+ },
+ "740989628160614400": {
+  "name": "Songs in the Key of Ball",
+  "colors": [
+   "#f7b153",
+   "#e3433a"
+  ],
+  "helmet": "#e3433a",
+  "pal": [
+   "#ffd23f",
+   "#fff1b0",
+   "#b3261e",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000"
+  ],
+  "decal": {
+   "small": [
+    "..aaaa",
+    "..a..a",
+    "..a...",
+    "aaa...",
+    "aaa..."
+   ],
+   "big": [
+    ".....aaaa..",
+    ".....aaaaaa",
+    ".....a..aaa",
+    ".....a...aa",
+    ".....a.....",
+    ".....a.....",
+    "..aaaa.....",
+    ".aaaaaa....",
+    ".aaaaaa....",
+    "..aaaa....."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#f7b153",
+    "num": "#b3261e",
+    "pants": "#e3433a",
+    "sock": "#f7b153",
+    "stripe": "#e3433a",
+    "helmet": "#e3433a"
+   },
+   "away": {
+    "shirt": "#3b1f63",
+    "num": "#ffd23f",
+    "pants": "#f2f2f2",
+    "sock": "#ffd23f",
+    "stripe": "#e3433a",
+    "helmet": "#e3433a"
+   }
+  }
+ },
+ "893989602594234368": {
+  "name": "Spider 3 Y Banana",
+  "colors": [
+   "#0b6e78",
+   "#ffd23f"
+  ],
+  "helmet": "#15191a",
+  "pal": [
+   "#ffd23f",
+   "#e0a800",
+   "#5a3a1e",
+   "#fff2a0",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000"
+  ],
+  "decal": {
+   "small": [
+    "....cc",
+    "...aab",
+    "aaaab.",
+    "aaab..",
+    "cb...."
+   ],
+   "big": [
+    ".........cc",
+    "........aab",
+    ".......aaab",
+    ".......aaab",
+    "......aaaab",
+    ".....aaaab.",
+    "..aaaaaab..",
+    ".aaaaaabb..",
+    "caaaabb....",
+    "cbbb......."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#ffd23f",
+    "num": "#15191a",
+    "pants": "#15191a",
+    "sock": "#0b6e78",
+    "stripe": "#0b6e78",
+    "helmet": "#15191a"
+   },
+   "away": {
+    "shirt": "#0b6e78",
+    "num": "#ffffff",
+    "pants": "#f2f2f2",
+    "sock": "#ffd23f",
+    "stripe": "#ffd23f",
+    "helmet": "#15191a"
+   }
+  }
+ },
+ "992141374650753024": {
+  "name": "All-in on Allen",
+  "colors": [
+   "#1f2a4b",
+   "#c8102e"
+  ],
+  "helmet": "#1f3f8f",
+  "pal": [
+   "#c8102e",
+   "#ffffff",
+   "#8a0a1f",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000"
+  ],
+  "decal": {
+   "small": [
+    ".bbbb.",
+    "baaaab",
+    "bab.ab",
+    "baaaab",
+    ".bbbb."
+   ],
+   "big": [
+    "....bbb....",
+    "..bbbbbbb..",
+    ".bbaaaaabb.",
+    "bbaabbbaabb",
+    "bbabbabbabb",
+    "bbabbabbabb",
+    "bbaabbbaabb",
+    ".bbaaaaabb.",
+    "..bbbbbbb..",
+    "....bbb...."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#1f3f8f",
+    "num": "#ffffff",
+    "pants": "#f2f2f2",
+    "sock": "#c8102e",
+    "stripe": "#c8102e",
+    "helmet": "#1f3f8f"
+   },
+   "away": {
+    "shirt": "#f4f4f4",
+    "num": "#1f3f8f",
+    "pants": "#1f3f8f",
+    "sock": "#c8102e",
+    "stripe": "#c8102e",
+    "helmet": "#1f3f8f"
+   }
+  }
+ },
+ "1389426153571229696": {
+  "name": "The Lady Greyhounds",
+  "colors": [
+   "#4f9bd9",
+   "#1c2a5a"
+  ],
+  "helmet": "#1c2a5a",
+  "pal": [
+   "#ffffff",
+   "#8ec5f0",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000"
+  ],
+  "decal": {
+   "small": [
+    "..aaaa",
+    "aaaaa.",
+    ".aaaa.",
+    "a.a.a.",
+    "a.a.a."
+   ],
+   "big": [
+    ".......aa..",
+    "......aaaaa",
+    ".aaaaaaaaa.",
+    "aaaaaaaaaa.",
+    ".aaaaaaaa..",
+    "..a.a..a.a.",
+    ".a..a..a..a",
+    "a...a..a...",
+    "...........",
+    "..........."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#4f9bd9",
+    "num": "#ffffff",
+    "pants": "#1c2a5a",
+    "sock": "#4f9bd9",
+    "stripe": "#ffffff",
+    "helmet": "#1c2a5a"
+   },
+   "away": {
+    "shirt": "#f4f4f4",
+    "num": "#1c2a5a",
+    "pants": "#1c2a5a",
+    "sock": "#4f9bd9",
+    "stripe": "#4f9bd9",
+    "helmet": "#1c2a5a"
+   }
+  }
+ }
 }
