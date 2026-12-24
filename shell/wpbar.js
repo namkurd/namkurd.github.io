@@ -19,10 +19,12 @@
   @media (min-width: 1000px) { .wpf { margin-top: 34px; --rw: 44px; --rh: 46px; } }
   .wpf-turf { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; background: repeating-linear-gradient(90deg, #2f7a35 0 4.2%, #36863c 4.2% 8.4%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28), 0 2px 5px rgba(0,0,0,0.35); }
   .wpf-turf::before { content: ""; position: absolute; left: 8%; right: 8%; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.45) 0 1px, transparent 1px 10%); }
-  .wpf-ez { position: absolute; top: 0; bottom: 0; width: 8%; background: color-mix(in srgb, var(--c, #888) 74%, #000); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28); z-index: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-  .wpf-ez.l { left: 0; border-radius: 3px 0 0 3px; } .wpf-ez.r { right: 0; border-radius: 0 3px 3px 0; }
+  .wpf-ez { position: absolute; top: 0; bottom: 0; width: 8%; background: repeating-linear-gradient(135deg, rgba(255,255,255,0.16) 0 2px, transparent 2px 6px), color-mix(in srgb, var(--c, #888) 74%, #000); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28); z-index: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .wpf-ez::after { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; } .wpf-ez.l::after { right: 0; } .wpf-ez.r::after { left: 0; }
+  .wpf-ez u { text-decoration: none; font: 900 10px/1 system-ui, sans-serif; color: rgba(255,255,255,0.92); text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+  .wpf-ez.l {  left: 0; border-radius: 3px 0 0 3px; } .wpf-ez.r { right: 0; border-radius: 0 3px 3px 0; }
   .wpf-ez b { display: none; font: 800 9px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,0.92); text-shadow: 0 1px 2px rgba(0,0,0,0.6); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; }
-  @container (min-width: 460px) { .wpf-ez b { display: block; } }
+  @container (min-width: 460px) { .wpf-ez b { display: block; } .wpf-ez u { display: none; } }
   .wpf-yd { position: absolute; top: 0; bottom: 0; transform: translateX(-50%); display: flex; align-items: center; font: 800 7px/1 system-ui, sans-serif; color: rgba(255,255,255,0.8); z-index: 0; pointer-events: none; letter-spacing: 0; }
   .wpf-yd.m { font-size: 9px; color: #fff; z-index: 1; } .wpf-yd.m::before { content: ""; position: absolute; inset: 2px -3px; background: #2f7a35; border-radius: 3px; z-index: -1; }
   @container (max-width: 330px) { .wpf-yd:not(.m) { display: none; } }
@@ -30,10 +32,15 @@
   .hm-wf { flex: 1; min-width: 0; }
   .wpf-run { position: absolute; bottom: -1px; width: var(--rw); height: var(--rh); margin-left: calc(var(--rw) / -2); z-index: 2; transition: left 1.6s cubic-bezier(.3,.7,.2,1); pointer-events: none; filter: drop-shadow(0 0 5px var(--g, transparent)) drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
   .wpf-run canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-  .wpf-chip { position: absolute; bottom: 42%; z-index: 3; white-space: nowrap; font: 800 10px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; padding: 2px 5px; border-radius: 8px; background: var(--g, #444); color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,0.5); box-shadow: 0 1px 3px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.35); }
-  .wpf-chip.cr { left: 100%; margin-left: 1px; } .wpf-chip.cl { right: 100%; margin-right: 1px; }
+  .wpf-mk { position: absolute; bottom: 0; height: calc(var(--rh) * .94); width: 0; z-index: -1; pointer-events: none; }   /* the chain gang's marker: a pole behind him with a yellow sign on top that reads the chance */
+  .wpf-mk.cr { left: calc(100% - 4px); } .wpf-mk.cl { right: calc(100% - 4px); }
+  .wpf-mk i { position: absolute; bottom: 0; left: -1px; width: 2px; height: 100%; background: linear-gradient(90deg, #f4f4f4, #8d96a3); box-shadow: 0 0 0 1px rgba(0,0,0,0.35); }
+  .wpf-mk b { position: absolute; top: 0; white-space: nowrap; font: 800 10px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; padding: 2px 4px; background: #ffd21f; color: #1a1200; border: 1px solid #7a5b00; border-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,0.5), inset 0 -2px 0 rgba(0,0,0,0.12); }
+  .wpf-mk.cr b { left: 1px; } .wpf-mk.cl b { right: 1px; }
+  .wpf-pyl { position: absolute; width: 4px; height: 7px; background: #ff6a14; border-radius: 1px 1px 0 0; box-shadow: 0 0 0 1px rgba(0,0,0,0.35); z-index: 1; } .wpf-pyl.t { top: -3px; } .wpf-pyl.b { bottom: -3px; border-radius: 0 0 1px 1px; }
+  .wpf-gp { position: absolute; bottom: calc(100% - 3px); width: 14px; height: 20px; z-index: 1; pointer-events: none; } .wpf-gp svg { display: block; width: 100%; height: 100%; }
   .wpf-av { position: absolute; bottom: -3px; z-index: 2; width: 34px; height: 34px; margin-left: -17px; transition: left 0.9s cubic-bezier(.3,.7,.2,1); filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); perspective: 140px; }
-  .wpf-av .wpf-chip { background: #555; left: 100%; margin-left: 2px; bottom: 25%; }
+  .wpf-av .wpf-mk { height: 30px; } .wpf-av .wpf-mk b { background: #d9d9d9; border-color: #666; }
   .coin-3d { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; animation: coin-turn 3.6s linear infinite; }
   .coin-3d > .heads, .coin-3d > .tails { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: block; }
   .coin-3d { --t: 4.5px; }
@@ -45,6 +52,8 @@
 `;
   function css() { if (document.getElementById('dtfwp-css')) return; var s = document.createElement('style'); s.id = 'dtfwp-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
   css();
+  var PYL = '<i class="wpf-pyl t" style="left:calc(8% - 2px)"></i><i class="wpf-pyl b" style="left:calc(8% - 2px)"></i><i class="wpf-pyl t" style="right:calc(8% - 2px)"></i><i class="wpf-pyl b" style="right:calc(8% - 2px)"></i>';
+  var GPS = '<svg viewBox="0 0 14 20" aria-hidden="true"><path d="M7 20V10M1 10H13M1 10V1M13 10V1" stroke="#ffd21f" stroke-width="2" fill="none" stroke-linecap="square"/></svg>', GP = '<i class="wpf-gp" style="left:0.8%">' + GPS + '</i><i class="wpf-gp" style="right:0.8%">' + GPS + '</i>';
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(x) { x = Number(x); return isNaN(x) ? 0 : x; }
     function coin(pop) {
@@ -75,17 +84,17 @@
     var pos = done ? (wp > 50 ? 4 : wp < 50 ? 96 : 50) : fin ? (runL ? 4 : 96) : d.pos, from = pr.pos != null ? pr.pos : pos; pr.pos = pos;
     var cL = o.left.color, cR = o.right.color, yd = '';
     for (var k = 1; k <= 9; k++) { if (k === 5) continue; yd += '<span class="wpf-yd" style="left:' + (8 + 8.4 * k).toFixed(1) + '%">' + (k < 5 ? 100 - k * 10 : k * 10) + '</span>'; }
-    var body = '<div class="wpf-turf"></div><i class="wpf-ez l" style="--c:' + esc(cL) + '"><b>' + esc(o.left.name || '') + '</b></i><i class="wpf-ez r" style="--c:' + esc(cR) + '"><b>' + esc(o.right.name || '') + '</b></i><i class="wpf-mid"></i>' + yd + '<span class="wpf-yd m" style="left:50%">50</span>';
+    var body = '<div class="wpf-turf"></div><i class="wpf-ez l" style="--c:' + esc(cL) + '"><b>' + esc(o.left.name || '') + '</b><u>' + esc(String(o.left.name || '').charAt(0).toUpperCase()) + '</u></i><i class="wpf-ez r" style="--c:' + esc(cR) + '"><b>' + esc(o.right.name || '') + '</b><u>' + esc(String(o.right.name || '').charAt(0).toUpperCase()) + '</u></i><i class="wpf-mid"></i>' + yd + '<span class="wpf-yd m" style="left:50%">50</span>' + PYL + GP;
     var p = d.coin && !done ? null : o.runner;
-    if (!p) return '<div class="wpf">' + body + '<span class="wpf-av" style="left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '" title="' + esc('A coin flip: ' + wp + '% to win') + '"><span class="wpf-chip cr">' + (done ? 'TIE' : '50-50') + '</span>' + coin() + '</span></div>';
+    if (!p) return '<div class="wpf">' + body + '<span class="wpf-av" style="left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '" title="' + esc('A coin flip: ' + wp + '% to win') + '"><span class="wpf-mk cr"><i></i><b>' + (done ? 'TIE' : '50-50') + '</b></span>' + coin() + '</span></div>';
     var who = runL ? o.left : o.right;
-    return '<div class="wpf">' + body + '<span class="wpf-run" style="--g:' + esc(who.color) + ';left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '" data-sid="' + esc(String(p.id)) + '" data-w="' + esc(o.week) + '" data-yr="' + esc(o.season || '') + '" data-pos="' + esc(p.pos || '') + '" data-team="' + esc(p.team || (p.pos === 'DEF' ? String(p.id) : '')) + '" data-home="' + (p.home === false ? 0 : 1) + '" data-opp="' + esc(p.opp || '') + '" data-st="' + esc(String(p.status || '')) + '" data-n="' + esc(p.name || '') + '" data-dir="' + (runL ? -1 : 1) + '" data-ev="' + ev + '" data-mag="' + Math.round(pr.mag || 0) + '" data-fin="' + (cheer ? 1 : 0) + '" title="' + esc((who.name || '') + (p.name ? '\u2019s ' + p.name + ' is carrying it: ' : ' is ahead: ') + lead + '% to win') + '"><span class="wpf-chip ' + (runL ? 'cr' : 'cl') + '">' + (runL ? '\u25C0 ' : '') + (done ? 'WIN' : lead + '%') + (runL ? '' : ' \u25B6') + '</span></span></div>';
+    return '<div class="wpf">' + body + '<span class="wpf-run" style="--g:' + esc(who.color) + ';left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '" data-sid="' + esc(String(p.id)) + '" data-w="' + esc(o.week) + '" data-yr="' + esc(o.season || '') + '" data-pos="' + esc(p.pos || '') + '" data-team="' + esc(p.team || (p.pos === 'DEF' ? String(p.id) : '')) + '" data-home="' + (p.home === false ? 0 : 1) + '" data-opp="' + esc(p.opp || '') + '" data-st="' + esc(String(p.status || '')) + '" data-n="' + esc(p.name || '') + '" data-dir="' + (runL ? -1 : 1) + '" data-ev="' + ev + '" data-mag="' + Math.round(pr.mag || 0) + '" data-fin="' + (cheer ? 1 : 0) + '" title="' + esc((who.name || '') + (p.name ? '\u2019s ' + p.name + ' is carrying it: ' : ' is ahead: ') + lead + '% to win') + '"><span class="wpf-mk ' + (runL ? 'cr' : 'cl') + '"><i></i><b>' + (runL ? '\u25C0 ' : '') + (done ? 'WIN' : lead + '%') + (runL ? '' : ' \u25B6') + '</b></span></span></div>';
   };
   function jget(u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); }
   function loadRetro() {
     if (window.DTFRetro && window.DTFRetro.icon) return Promise.resolve();
     if (WP._rp) return WP._rp;
-    return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=39'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+    return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=40'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   }
   function load() {
     if (DATA) return DATA;

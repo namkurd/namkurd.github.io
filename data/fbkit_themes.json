@@ -1,0 +1,60 @@
+{
+  "611688251123699712": {
+    "name": "Lore of the Rings: Mordor",
+    "colors": [
+      "#a3200d",
+      "#f08a1c"
+    ],
+    "helmet": "#17120f",
+    "pal": [
+      "#ffc02e",
+      "#ff6a14",
+      "#c8200c",
+      "#0c0a08",
+      "#fff2a8",
+      "#7a1308",
+      "#2b1a12",
+      "#ffffff"
+    ],
+    "decal": {
+      "small": [
+        ".cbbc.",
+        "baddab",
+        "baddab",
+        "baddab",
+        ".cbbc."
+      ],
+      "big": [
+        "....ccc....",
+        "..ccbbbcc..",
+        ".cbbaaabbc.",
+        "cbaaadaaabc",
+        "baaaadaaaab",
+        "cbaaadaaabc",
+        ".cbbadabbc.",
+        "..ccbdbcc..",
+        "....ccc....",
+        "..........."
+      ]
+    },
+    "kit": {
+      "home": {
+        "shirt": "#a3200d",
+        "num": "#ffb020",
+        "pants": "#17120f",
+        "sock": "#f08a1c",
+        "stripe": "#f08a1c",
+        "helmet": "#17120f"
+      },
+      "away": {
+        "shirt": "#a8a39c",
+        "num": "#1d1511",
+        "pants": "#2b2622",
+        "sock": "#b3260f",
+        "stripe": "#d9a21b",
+        "helmet": "#17120f"
+      }
+    },
+    "emblem": true
+  }
+}
