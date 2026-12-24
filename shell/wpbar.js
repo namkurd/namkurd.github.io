@@ -32,6 +32,7 @@
   .hm-wf { flex: 1; min-width: 0; }
   .wpf-run { position: absolute; bottom: -1px; width: var(--rw); height: var(--rh); margin-left: calc(var(--rw) / -2); z-index: 2; transition: left 1.6s cubic-bezier(.3,.7,.2,1); pointer-events: none; }
   .wpf-run canvas { filter: drop-shadow(0 0 5px var(--g, transparent)) drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
+  .wpf-run.glow canvas { filter: drop-shadow(0 0 3px var(--g)) drop-shadow(0 0 9px var(--g)) drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
   .wpf-run canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
   .wpf-los { position: absolute; top: 0; bottom: 0; left: 0; width: 3px; margin-left: -1.5px; background: #4db3ff; border-radius: 1px; box-shadow: 0 0 5px 1px rgba(77,179,255,0.9), 0 0 1px 0 #fff; z-index: 1; pointer-events: none; transition: left 1.6s cubic-bezier(.3,.7,.2,1), background .3s, box-shadow .3s; } .wpf-los.mv { background: #ffd21f; box-shadow: 0 0 6px 2px rgba(255,210,31,0.9), 0 0 1px 0 #fff; }   /* yellow while a big swing is carried (a first down); the line of scrimmage: blue, glowing a little, where the chance stands; the runner's front foot is on it */
   .wpf-cur { position: absolute; top: 100%; left: 0; transform: translateX(-50%); padding-top: 1px; font: 900 var(--cf)/1 "Arial Narrow", Impact, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #3ddc84; text-shadow: 0 1px 2px rgba(0,0,0,0.7); z-index: 1; pointer-events: none; white-space: nowrap; transition: left 1.6s cubic-bezier(.3,.7,.2,1); } .wpf-cur.o { color: #ff5d5d; }   /* the chance itself, on the yard-line row, green when the left side leads and red when the right does; it takes the place of the two numbers beside it */
@@ -97,7 +98,7 @@
   function loadRetro() {
     if (window.DTFRetro && window.DTFRetro.icon) return Promise.resolve();
     if (WP._rp) return WP._rp;
-    return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=47'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+    return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=48'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   }
   function load() {
     if (DATA) return DATA;
@@ -134,12 +135,14 @@
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { nn.textContent = b; return; }
     var t0 = Date.now(); (function st() { var f = Math.min(1, (Date.now() - t0) / 1600); nn.textContent = Math.round(a + (b - a) * f); if (f < 1 && n.isConnected) requestAnimationFrame(st); })();
   };
-  WP.defer = function (root, ms) {   
+  WP.defer = function (root, ms, sign) {   // sign: +1 / -1 makes the runner glow green / red as he sets off, so the eye knows he is about to move
+
     if (!root || !(ms > 0)) return;
     [].forEach.call(root.querySelectorAll('.wpf-run[data-from]'), function (n) {   // only the runner waits: the blue line and the number move with the action
       if (n._held || n.getAttribute('data-from') === n.getAttribute('data-to')) return; n._held = true; n._went = false;
       n.style.transition = 'none'; n.style.left = n.getAttribute('data-from') + '%'; void n.offsetWidth; n.classList.remove('mv');
       var nn = n.getAttribute('data-ct') && n.querySelector('.n'); if (nn) nn.textContent = n.getAttribute('data-a');
+      if (sign) setTimeout(function () { if (n.isConnected) { n.style.setProperty('--g', sign > 0 ? 'rgba(63,191,120,.95)' : 'rgba(229,72,77,.95)'); n.classList.add('glow'); setTimeout(function () { n.classList.remove('glow'); }, 2600); } }, Math.max(0, ms - 450));
       setTimeout(function () { if (n.isConnected) WP.go(n); }, ms);
     });
   };
