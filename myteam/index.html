@@ -77,7 +77,7 @@
   function jget(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   var SL = 'https://api.sleeper.app/v1', POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'], PC = { QB: '#f87171', RB: '#34d399', WR: '#60a5fa', TE: '#fbbf24', K: '#c084fc', DEF: '#c08457' };
-  function f1(n) { return n == null || isNaN(n) ? '–' : Number(n).toFixed(1); }
+  function f1(n) { return n == null || isNaN(n) ? '–' : Number(n).toFixed(2); }
   var D = {}, ST = { week: 0, tab: ls('dtf.mt.tab') || 'lineup' }, CACHE = {};
 
   /* ---------- colors ---------- */
@@ -233,7 +233,7 @@
     var gridOn = wins().length > 0 && kick in GW.map, rbs = RB.on && pid && pid !== '0' ? '<span class="rbi" data-pid="' + esc(pid) + '" data-slot="' + (o.ir ? 'ir' : o.cls === 'bn' ? 'bn' : 'st') + '"></span>' : '';
     return '<tr class="' + (o.cls || '') + '"><td class="l' + (rbs && !gridOn ? ' rbp' : '') + '" style="padding-left:9px">' + (gridOn ? '' : rbs) + '<span class="a nm" style="color:' + (PC[x.pos] || 'inherit') + '" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(abbr(x.name)) + '</span><span class="b">' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span> \u00b7 ' : '') + (kc ? '<span style="color:' + kc + '">' + esc(kick) + '</span>' : esc(kick || (x.bye ? 'bye' : ''))) + inj + '</span>' + (D.nick[pid] ? '<span class="nk" title="' + esc(D.nick[pid]) + '">\u201c' + esc(D.nick[pid]) + '\u201d</span>' : '') + '</td>' + (wins().length ? winCells(kick, gridOn ? rbs : '', g, x, true) : '') +
       '<td class="l">' + (g ? '<div class="og" style="--oc:' + (t == null ? 'inherit' : ramp(t)) + '"><span class="ov">' + (g[1] ? 'vs' : '@') + '</span><span class="on">' + esc(g[0]) + (RB.on ? "" : wxIcons(g, g[1] ? x.team : g[0])) + '</span><span class="ln" title="Point spread: green when the team is favored, red when it is the underdog; deeper means a bigger number" style="color:' + lineCol(g[2]) + '">' + spread + '</span><span class="os" title="Implied team score (market total and spread)" style="color:' + impCol + '">' + (g[4] != null ? f1(g[4]) : '') + '</span></div>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
-      '<td class="c"><span class="a">' + (hasPts ? Number(pp).toFixed(1) : f1(x.proj)) + '</span>' + (hasPts ? '<span class="b">proj ' + f1(x.proj) + '</span>' : '') + '</td>' +
+      '<td class="c"><span class="a">' + (hasPts ? Number(pp).toFixed(2) : f1(x.proj)) + '</span>' + (hasPts ? '<span class="b">proj ' + f1(x.proj) + '</span>' : '') + '</td>' +
       '<td class="c">' + tier + '</td>' +
       '<td class="l wide" style="min-width:172px">' + (x.team ? nextOpps(x.team, x.pos) : '') + '</td></tr>';
   }
@@ -296,7 +296,7 @@
   function rbLoad() {
     if (RB.lib) return RB.lib;
     var get = function (u) { return jget(u).catch(function () { return {}; }); };
-    return RB.lib = Promise.all([loadJs('/recap/matchup/retro.js?v=43'), get('/data/builds.json'), get('/data/looks.json'), get('/data/skin.json'), get('/data/def_players.json')]).then(function (a) { return { bld: a[1], lk: a[2], skin: a[3], def: (a[4] && a[4].t) || {} }; });
+    return RB.lib = Promise.all([loadJs('/recap/matchup/retro.js?v=44'), get('/data/builds.json'), get('/data/looks.json'), get('/data/skin.json'), get('/data/def_players.json')]).then(function (a) { return { bld: a[1], lk: a[2], skin: a[3], def: (a[4] && a[4].t) || {} }; });
   }
   function rbBestDef(T, team) {
     var L = T[team] || T[team === 'WSH' ? 'WAS' : team === 'WAS' ? 'WSH' : team === 'JAC' ? 'JAX' : team === 'JAX' ? 'JAC' : team]; if (!L || !L.length) return null;
@@ -394,7 +394,7 @@
       var mo = new MutationObserver(function () { if (!document.getElementById('mynews')) { mo.disconnect(); if (ST.tab === 'news') { ST.tab = 'lineup'; ls('dtf.mt.tab', 'lineup'); render(); } } });
       mo.observe(document.body, { childList: true });
     };
-    return loadJs('/shell/home-matchup.js?v=25').then(function () { return loadJs('/shell/my-news.js?v=12'); }).then(function () { setTimeout(go, 150); });
+    return loadJs('/shell/home-matchup.js?v=26').then(function () { return loadJs('/shell/my-news.js?v=12'); }).then(function () { setTimeout(go, 150); });
   }
   function ago() { var b = D.my && D.my.built ? Math.round((Date.now() / 1000 - D.my.built) / 60) : null; return b == null ? '' : 'updated ' + (b < 90 ? b + ' min' : Math.round(b / 60) + ' h') + ' ago'; }
   document.addEventListener('change', function (e) { if (e.target.id === 'ws') { ST.week = +e.target.value; render(); } });
@@ -426,7 +426,7 @@
   document.addEventListener('change', function (e) { if (e.target.id === 'mgs') { fitSel(); setView(e.target.value); } });
   try { var v0 = sessionStorage.getItem('dtf.mt.view'); if (v0) { ST.view = v0; window.DTFViewAs = { name: v0 }; } } catch (e) {}
   window.addEventListener('dtf:me', function (e) { if (e && e.detail && e.detail.view) return; ST.view = null; window.DTFViewAs = null; try { sessionStorage.removeItem('dtf.mt.view'); } catch (e2) {} load(); });
-  loadJs('/shell/home-matchup.js?v=25').then(function () { if (window.DTFHomeMatchup) { ST.hmOn = 1; ST.hmw = ST.week; DTFHomeMatchup.mount($('hmu'), null, { week: function () { return ST.week; } }); } });
+  loadJs('/shell/home-matchup.js?v=26').then(function () { if (window.DTFHomeMatchup) { ST.hmOn = 1; ST.hmw = ST.week; DTFHomeMatchup.mount($('hmu'), null, { week: function () { return ST.week; } }); } });
   load().catch(function () { $('out').innerHTML = '<p class="none">Couldn&rsquo;t load your team. Check your connection and try again.</p>'; });
 })();
 </script>

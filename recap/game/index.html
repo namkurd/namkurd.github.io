@@ -550,7 +550,7 @@
     top.sort(function (a, b) { return Math.abs(val(b)) - Math.abs(val(a)); });
     var lines = top.slice(0, 4).map(function (p) { var id = FOCUS && p.fp[FOCUS] != null ? FOCUS : Object.keys(p.fp).sort(function (a, b) { return Math.abs(p.fp[b]) - Math.abs(p.fp[a]); })[0], v = p.fp[id]; return (v >= 0 ? '+' : '') + v.toFixed(1) + ' ' + nameOf(id, '').split(' ').slice(-1)[0] + ' ' + short(p).replace(/^\S*\d+-[A-Z]\.\S+\s*/, '').replace(/\s*\(.*$/, '').replace(/\bfor (-?\d+) yards?.*$/, '$1 YDS'); });
     var tot = 0; if (FOCUS) plays.forEach(function (p) { if (p.fp[FOCUS]) tot += p.fp[FOCUS]; });
-    DTFRR.summary({ head: 'FINAL \u00b7 ' + (YR ? YR + ' WK ' : 'WEEK ') + G.w, rows: [{ name: G.aw, score: fin[1], col: DTFRetro.colors(G.aw)[0], win: fin[1] > fin[0] }, { name: G.ho, score: fin[0], col: DTFRetro.colors(G.ho)[0], win: fin[0] > fin[1] }].concat(FOCUS ? [{ name: nameOf(FOCUS, '').split(' ').slice(-1)[0] + ' FPTS', score: tot.toFixed(1), col: '#ffd23f', win: false }] : []),
+    DTFRR.summary({ head: 'FINAL \u00b7 ' + (YR ? YR + ' WK ' : 'WEEK ') + G.w, rows: [{ name: G.aw, score: fin[1], col: DTFRetro.colors(G.aw)[0], win: fin[1] > fin[0] }, { name: G.ho, score: fin[0], col: DTFRetro.colors(G.ho)[0], win: fin[0] > fin[1] }].concat(FOCUS ? [{ name: nameOf(FOCUS, '').split(' ').slice(-1)[0] + ' FPTS', score: tot.toFixed(2), col: '#ffd23f', win: false }] : []),
       linesHead: 'BIGGEST FANTASY PLAYS', lines: lines, hero: heroOf(),
       buttons: [{ label: 'WATCH AGAIN', fn: function () { if (shown.length) playAt(0); } }, { label: 'NEW REPLAY', href: '/replay/' }, { label: 'HOME', href: '/' }] });
   }

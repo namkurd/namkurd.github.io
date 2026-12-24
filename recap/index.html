@@ -425,7 +425,7 @@
     <button id="go" disabled>&#9654; Watch</button><span class="kb">← → move · space pause</span><i hidden id="cw"></i><i hidden id="ch"></i></div>
   </div>
 </div></div>
-<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=17"></script><script>
+<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=18"></script><script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -790,7 +790,7 @@
   function f1(n) { return Number(n).toFixed(2); }
   function sgn(n) { return (n >= 0 ? '+' : '\u2212') + Math.abs(n).toFixed(1); }
   function ppct(x) { if (x == null) return '\u2013'; var v = x * 100; return v >= 99.5 && v < 100 ? '>99%' : v > 0 && v < .5 ? '<1%' : Math.round(v) + '%'; }
-  function pts(n) { return (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(1); }
+  function pts(n) { return (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(2); }
   function situation(si, et) {   // the NFL game the play happened in: matchup, quarter and clock, the NFL score going in, kickoff
     if (!si) return '';
     var q = si.q > 4 ? 'OT' : 'Q' + si.q;
