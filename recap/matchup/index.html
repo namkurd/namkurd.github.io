@@ -67,8 +67,6 @@
   .vid.held::after { display: flex; }
   .vid.idle::before { content: "NO VIDEO FOR THIS PLAY"; position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(0deg, #101018 0 3px, #0b0b12 3px 6px); color: #f0914a66; font-weight: 900; font-size: .95rem; letter-spacing: .18em; }   /* the player keeps its place on screen between plays */
   .vid .src { z-index: 3; }
-  .vid .pipc { display: none; position: absolute; right: 0; bottom: 0; width: 24%; aspect-ratio: 16 / 9; z-index: 3; image-rendering: pixelated; image-rendering: crisp-edges; border: 0; border-top: 2px solid var(--gold); border-left: 2px solid var(--gold); border-top-left-radius: 6px; box-shadow: -4px -4px 14px #000a; pointer-events: none; }
-  .vid.pip .pipc { display: block; } .vid.rt .pipc { display: none; }
   .vid .opp { display: none !important; }   /* the other side's play in your game: just a red frame that pulses */
   .vid.opp { border-color: #ef4444 !important; box-shadow: 0 8px 22px #0009, 0 0 0 3px #7f1d1d, 0 0 18px 2px #ef444499; animation: oppPulse 1.1s ease-in-out infinite alternate; }
   @keyframes oppPulse { to { box-shadow: 0 8px 22px #0009, 0 0 0 3px #7f1d1d, 0 0 30px 6px #ef4444cc; } }
@@ -360,7 +358,7 @@
   <div class="top"><a href="/recap/" id="back" aria-label="Back to the weekly recap">&larr; Recap</a><button class="ttl" id="ttl" aria-label="Pick a week and matchup">Matchup recap</button><span id="clock"></span></div>
   <div class="board" id="board"><div class="hm" id="hm"></div><div class="when" id="when"><span id="wday"></span><b id="wgame"></b></div></div>
   <div class="seg" id="seg" aria-live="polite">
-    <div class="vid" id="vid"><button class="navz l" id="navl" aria-label="Previous play">&#8249;</button><button class="navz r" id="navr" aria-label="Next play">&#8250;</button><button class="navz r s" id="navs" aria-label="Skip to the next score">&#187;</button><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="528" height="297"></canvas><canvas class="rcard" id="rcard" width="528" height="297" hidden></canvas><canvas class="pipc" id="rpip" width="528" height="297"></canvas><span class="src" id="vsrc"></span><span class="opp" id="vopp"></span></div>
+    <div class="vid" id="vid"><button class="navz l" id="navl" aria-label="Previous play">&#8249;</button><button class="navz r" id="navr" aria-label="Next play">&#8250;</button><button class="navz r s" id="navs" aria-label="Skip to the next score">&#187;</button><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="528" height="297"></canvas><canvas class="rcard" id="rcard" width="528" height="297" hidden></canvas><span class="src" id="vsrc"></span><span class="opp" id="vopp"></span></div>
     <div id="cards"></div>
     <div class="meanwhile" id="mw"></div>
   </div>
@@ -1410,20 +1408,11 @@
     });
   }
   if (window.MutationObserver) new MutationObserver(mountSprites).observe($('cards'), { childList: true });
-  var pipEnd = null;   // the pixel replay of a play that has video, picture-in-picture in the corner while the clip runs
-  function pipStop() { if (pipEnd) { pipEnd(); pipEnd = null; } $('vid').classList.remove('pip'); }
-  function pipStart(i) {
-    pipStop(); var s = seq[i], sc = null; if (!s || !window.DTFRetro) return;
-    try { sc = retroOf(s.m, true, true); } catch (e) { sc = null; } if (!sc) return;
-    if (sc.hud) sc.hud.cap = null;   // the clip has the caption; the corner keeps the field and the score bug
-    pipEnd = DTFRetro.play($('rpip'), sc, function () { return paused; }, true); $('vid').classList.add('pip');
-  }
-  window.__pip = function (i) { $('vid').classList.remove('rt'); pipStart(i); };   // for testing the corner replay where clips cannot load
   var BH = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 520px)') : null, curMu = null;
   function boardHidden() { return !!(RRM || INREC || document.fullscreenElement || document.webkitFullscreenElement || (BH && BH.matches)); }
   function muSync() { if (curMu) curMu.off = !boardHidden(); }
   if (BH) (BH.addEventListener ? BH.addEventListener('change', muSync) : BH.addListener(muSync)); document.addEventListener('fullscreenchange', muSync); document.addEventListener('webkitfullscreenchange', muSync);
-  function retroStop() { pipStop(); if (retroEnd) { retroEnd(); retroEnd = null; } $('vid').classList.remove('rt'); $('vid').style.borderColor = ''; }
+  function retroStop() { if (retroEnd) { retroEnd(); retroEnd = null; } $('vid').classList.remove('rt'); $('vid').style.borderColor = ''; }
   // the fantasy matchup as the pixel replay's second scoreboard row: each side's score just before this play and just after it
   function fantasyBar(m) {
     if (!m.score) return null;
@@ -1558,7 +1547,7 @@
   }
   function cardOrRetro(i) { var sc = retroOf(seq[i].m, true, true); if (sc) retroPlay(i, sc); else { $('vid').classList.remove('on', 'idle', 'rt'); asCard(i); } }   // a clip that will not play: the pixel replay, or just the card
   function retroPlay(i, sc) {
-    pipStop(); $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held', 'idle');
+    $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held', 'idle');
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
     var cap = seq[i] && seq[i].cap && seq[i].cap - END_HOLD * .6; if (cap && sc.dur > cap) { var kq = Math.min(1.2, sc.dur / cap); sc.tempo = (sc.tempo || 1) * kq; sc.dur /= kq; }   // your game's replays run a little quicker to fit three minutes
     var sq = seq[i], fb = sq && !sq.reel && !sq.top && sq.W && sc.hud && fantasyBar(sq.m);   // the fantasy score inside the field, the same scoreboard Rumble Central's replays draw: shown when the page's own board is out of sight (a phone on its side, full screen)
@@ -1936,7 +1925,7 @@
       if (idx !== i) return;
       if (st === 2 && !began && rec.sound && !paused) { rec.sound = false; try { rec.p.mute(); rec.p.playVideo(); } catch (e) { /* gone */ } return; }
       if (st === 1) { var loud = false; try { loud = !muted && !rec.p.isMuted(); } catch (e) { /* not ready */ } musicDuck(loud); }
-      if (st === 1 && !began) { began = true; pipStart(i); setTimeout(function () { if (idx === i && rec.playing) $(rec.slot).classList.add('show'); }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) clipOutro(i, rec); }, (len + 0.6) * 1000); }
+      if (st === 1 && !began) { began = true; setTimeout(function () { if (idx === i && rec.playing) $(rec.slot).classList.add('show'); }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) clipOutro(i, rec); }, (len + 0.6) * 1000); }
       if (st === 0) { clearTimeout(clipWatch); if (!paused) go(i + 1); }
     };
     try { clipSound(rec); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return cardOrRetro(i); }
