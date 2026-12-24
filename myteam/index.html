@@ -135,7 +135,7 @@
     var at = starter && kick in GW.map ? GW.map[kick] : -1;
     return GW.list.map(function (c, i) {
       var on = i === at;
-      return '<td class="c wc' + (on ? ' on' : '') + '">' + (on ? (rbs || '<span class="wcb">' + esc(x.team || '') + '</span>') + '<span class="wcw">' + wxIcons(g, g[1] ? x.team : g[0]) + '</span>' : '') + '</td>';
+      return '<td class="c wc' + (on ? ' on' : '') + '">' + (on ? (rbs || '<span class="wcb">' + esc(x.team || '') + '</span>') + (rbs ? '' : '<span class="wcw">' + wxIcons(g, g[1] ? x.team : g[0]) + '</span>') : '') + '</td>';   // (the sprite's own box already shows the roof and the weather)
     }).join('');
   }
   function gameOf(team, w) { var g = D.my && D.my.g && D.my.g[w]; return g && g[team] || null; }
