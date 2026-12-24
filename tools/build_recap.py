@@ -44,7 +44,7 @@ def chart_for(p):
 def play_segment(p, kind, label):
     fa = bf.fantasy(p)
     return {'type': 'play', 'kind': kind, 'label': label, 'title': bf.play_title(p['who'], p['label'], p.get('sid'), p.get('stk'), p.get('slab')),
-            'sub': bf.play_sub(p), 'by': p.get('by'), 'a': p['a'], 'b': p['b'], 'pts': p.get('tot') if p.get('tot') is not None else p.get('pts'),
+            'sub': bf.play_sub(p), 'sid': p.get('sid'), 'by': p.get('by'), 'a': p['a'], 'b': p['b'], 'pts': p.get('tot') if p.get('tot') is not None else p.get('pts'),
             'from': pct(p.get('from')), 'to': pct(p.get('to')), 'swing': round(p['swing'] * 100), 'clip': p['clip'], **({'alt': p['alt']} if p.get('alt') else {}),
             'et': p.get('et'), 'sit': p.get('sit'), **({'fant': fa} if fa else {}),
             'href': 'https://www.youtube.com/watch?v=%s&t=%ds' % (p['clip']['id'], int(p['clip']['s'])),

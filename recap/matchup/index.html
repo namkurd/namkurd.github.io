@@ -392,7 +392,7 @@
     </div>
   </div>
 </div></div>
-<script src="/shell/core.js"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
+<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=1"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
 <script>
 (function () {
   'use strict';
@@ -403,8 +403,8 @@
   // a play worth its own pixel replay: a score or turnover, 4+ points, or a gain of 15+ yards
   function bigPlay(p) { var y = /(\d+)\s*yd/.exec(p.label || ''); return BIG.test(p.label) || Math.abs(p.pts) >= 4 || !!y && +y[1] >= 15; }
   // jersey numbers and skin tones for the little players: Sleeper's player list and data/skin.json (read off the headshots), loaded in the background
-  var PXN = {}, PXS = {}, PXB = {}, RP = {}, PNM = {}, PTM = {};   // RP: this week's real plays (how each big gain really happened)
-  fetch('/data/players_slim.json').then(function (r) { return r.json(); }).then(function (d) { Object.keys(d).forEach(function (k) { if (d[k] && d[k].number != null) PXN[k] = d[k].number; if (d[k] && d[k].full_name) PNM[k] = d[k].full_name; if (d[k] && d[k].team) PTM[k] = d[k].team; }); }).catch(function () {});
+  var PXN = {}, PXS = {}, PXB = {}, RP = {}, PNM = {}, PTM = {}, PPS = {};   // RP: this week's real plays (how each big gain really happened)
+  fetch('/data/players_slim.json').then(function (r) { return r.json(); }).then(function (d) { Object.keys(d).forEach(function (k) { if (d[k] && d[k].number != null) PXN[k] = d[k].number; if (d[k] && d[k].full_name) PNM[k] = d[k].full_name; if (d[k] && d[k].team) PTM[k] = d[k].team; if (d[k] && d[k].position) PPS[k] = d[k].position; }); }).catch(function () {});
   fetch('/data/tendencies.json').then(function (r) { return r.json(); }).then(function (d) { if (window.DTFRetro) DTFRetro.setData(d); }).catch(function () {});
   var LK = {};   // hand-kept looks (hair, beard, gloves) by lower-case player name
   fetch('/data/looks.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { LK = d || {}; }).catch(function () {});
@@ -1254,6 +1254,10 @@
   }
   function recOf(t) { var st = ((rosters[t.rid] || {}).settings) || {}; return '<span class="hm-k">H2H </span>' + (st.wins || 0) + '-' + (st.losses || 0); }
   var lastWp = 50;
+  function topStarter(t) {   // the man who runs on the win-chance field: the manager's top scorer of the week
+    var best = null; (t.st || []).forEach(function (id) { var v = Number((t.pp || {})[id]) || 0; if (!best || v > best.v) best = { id: id, v: v }; }); if (!best) return null;
+    var id = best.id, isD = !/^\d+$/.test(String(id)); return { id: id, name: PNM[id] || '', pos: isD ? 'DEF' : (PPS[id] || ''), team: isD ? String(id) : (PTM[id] || ''), home: true, status: 'post_game', proj: 0, actual: best.v };
+  }
   // the hub's collapsed matchup card: names and scores, record, win chance. A play's points pop in beside the side that scored them.
   function drawBoard(a, b, dA, dB, wp) {
     if (wp == null) wp = lastWp; lastWp = wp; wp = Math.max(1, Math.min(99, Math.round(wp)));
@@ -1264,7 +1268,8 @@
       '<span class="hm-v"><i>' + esc(WKL || 'Week ' + week) + '</i><span>VS</span></span>' +
       '<div class="hm-r"><span class="hm-s' + (b > a + .004 ? ' lead' : '') + '">' + chip(dB) + f2(b) + '</span><span class="hm-n" style="color:var(--b)">' + esc(B.name) + '</span></div>' +
       '<div class="hm-l hm-sm">' + recOf(A) + '</div><span></span><div class="hm-r hm-sm">' + recOf(B) + '</div>' +
-      '<div class="hm-bw">' + pc(wp) + '<div class="hm-bar"><i></i><span class="hm-dot" style="left:' + pos + '%;--c:' + (lead === A ? 'var(--a)' : 'var(--b)') + '">' + esc(lead.name.charAt(0).toUpperCase()) + '</span></div>' + pc(100 - wp) + '</div>';
+      '<div class="hm-bw">' + pc(wp) + '<div class="hm-wf">' + (window.DTFWP ? DTFWP.html({ key: 'rb:' + A.rid + ':' + B.rid, wp: wp, week: week, season: YR || undefined, left: { name: A.name, color: 'var(--a)' }, right: { name: B.name, color: 'var(--b)' }, runner: DTFWP.dot(wp).coin ? null : topStarter(lead) }) : '') + '</div>' + pc(100 - wp) + '</div>';
+    if (window.DTFWP) DTFWP.mount($('hm'));
   }
   var span = { t0: 0, t1: 1, max: 1 };
   function wx(sec) { return (sec - span.t0) / Math.max(1, span.t1 - span.t0) * 1000; }
