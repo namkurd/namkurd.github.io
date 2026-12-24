@@ -8,7 +8,7 @@
 .hm-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0}
 .hm-l,.hm-r{display:flex;align-items:baseline;gap:5px;min-width:0}.hm-r{justify-content:flex-end;text-align:right}
 .hm-n{flex:0 1 auto;min-width:0;color:var(--c);font-weight:800;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hm-rc{flex:none;font-size:.54rem;font-weight:600;color:var(--dtf-dim);white-space:nowrap;font-variant-numeric:tabular-nums}.hm-rc b{color:var(--dtf-text)}
+.hm-rc{flex:none;display:inline-flex;gap:3px;white-space:nowrap;font-variant-numeric:tabular-nums}.hm-rc .rk{font-style:normal;font-weight:800;font-size:.6rem;line-height:1;padding:2px 5px;border-radius:999px}.hm-rc .rk.r{color:#ffd45a;background:rgba(255,196,60,.14);border:1px solid rgba(255,196,60,.4)}.hm-rc .rk.h{color:#8fc7ff;background:rgba(80,160,255,.14);border:1px solid rgba(80,160,255,.4)}
 @media (max-width:384px){.hm-top .hm-l:has(.hm-rc){flex-direction:column;align-items:flex-start;gap:0}.hm-top .hm-r:has(.hm-rc){flex-direction:column-reverse;align-items:flex-end;gap:0}}
 .hm-mid{display:flex;align-items:flex-end;gap:8px;margin-top:1px}
 .hm-sc{flex:none;display:flex;flex-direction:column;line-height:1;min-width:0}.hm-sc.r{align-items:flex-end;text-align:right}
@@ -185,7 +185,7 @@
   function addCss() { if (hmCss || document.getElementById('hm-css')) { hmCss = true; return; } hmCss = true; var st = document.createElement('style'); st.id = 'hm-css'; st.textContent = HMCSS; document.head.appendChild(st); }   // one stylesheet for every page that shows the tile (Home, My Team)
   function html(d) {
     addCss();
-    var rec = function (t) { return (t.rm != null ? '<b>' + t.rm + '</b> Rmbls \u00b7 ' : '') + 'H2H ' + t.w + '-' + t.l; };
+    var rec = function (t) { return (t.rm != null ? '<i class="rk r" title="Rumbles">' + t.rm + '</i>' : '') + '<i class="rk h" title="Head-to-head record">' + t.w + '-' + t.l + '</i>'; };
     if (d.note) {
       var t0 = d.A;
       return '<span class="hm-wk">' + esc(d.label || '') + '</span><div class="hm-top"><div class="hm-l"><span class="hm-n">' + esc(t0.name) + '</span><span class="hm-rc">' + rec(t0) + '</span></div><div class="hm-r"><span class="hm-s hm-note ' + d.note + '">' + (d.note === 'bye' ? 'On a bye' : 'Eliminated') + '</span></div></div>' +
@@ -201,7 +201,7 @@
   }
   function mount(el, LG, opts) {
     if (!el) return;
-    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=11'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
+    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=12'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
     var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
     try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = opts && opts.week ? null : 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
     function show(d) {
