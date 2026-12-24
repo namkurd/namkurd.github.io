@@ -67,33 +67,36 @@
     var n = NOS[pos] || [1, 99], big = pos === 'ol' || pos === 'dl';
     return kitOf({ team: pickTeam(not), pos: pos, no: n[0] + Math.floor(Math.random() * (n[1] - n[0] + 1)), skin: Math.floor(Math.random() * 4), ht: (big ? 75 : 70) + Math.floor(Math.random() * 6), wt: big ? 285 + Math.floor(Math.random() * 40) : 190 + Math.floor(Math.random() * 40) });
   }
-  // the little scenes between plays. Each is f(u, K) -> a list of [who, x, pose, phase, ball, lift]: x in pixels along the way the scene faces (negative behind it), who 0 or 1 (1 faces back at 0)
+  // the little scenes between plays: skill players only (no linemen, no tackles). Each is f(u, K) -> a list of [who, x, pose, phase, ball, lift]: x in pixels along the way the scene faces (negative behind it), who 0 or 1
+  // (1 faces back at 0). The men run in from the edge of the screen, play the scene and run off the other side; they never fade.
   var ease = function (a, b, k) { k = Math.max(0, Math.min(1, k)); return a + (b - a) * k; }, seg = function (u, a, b) { return Math.max(0, Math.min(1, (u - a) / (b - a))); };
   var SCENES = [
-    { n: 'tackle', fl: [1, -1], P: 6.2, pos: ['rb', 'lb'], f: function (u) {   // a run stopped, then a hand up and a high five
-      var a = u < 1 ? [0, ease(-44, -3, u), 'run', (u * 1.8) % 1, 1] : u < 1.5 ? [0, -3, 'stumble', seg(u, 1, 1.5), 1] : u < 2.7 ? [0, -2, 'laid', 0, 0] : u < 3.6 ? [0, -3, 'riseh', seg(u, 2.7, 3.6), 0] : u < 4.6 ? [0, -7, 'five', seg(u, 3.6, 4.6), 0] : [0, -7, 'cheer', seg(u, 4.6, 6), 0];
-      var b = u < 1 ? [1, ease(46, 7, u), 'run', (u * 1.8) % 1, 0] : u < 1.5 ? [1, 7, 'wrap', seg(u, 1, 1.5), 0] : u < 2.7 ? [1, 7, 'flex', seg(u, 1.5, 2.7), 0] : u < 3.6 ? [1, 6, 'help', seg(u, 2.7, 3.6), 0] : u < 4.6 ? [1, 7, 'five', seg(u, 3.6, 4.6), 0] : [1, 7, 'pump', seg(u, 4.6, 6), 0]; return [a, b]; } },
-    { n: 'sack', fl: [1, 1], P: 6, pos: ['qb', 'dl'], f: function (u) {   // the rusher gets home, then helps him up
-      var q = u < .9 ? [0, 0, 'stand', 0, 1] : u < 1.4 ? [0, 0, 'fall', seg(u, .9, 1.4), 1] : u < 2.8 ? [0, 0, 'laid', 0, 0] : u < 3.7 ? [0, 1, 'riseh', seg(u, 2.8, 3.7), 0] : [0, 1, 'stand', 0, 0];
-      var r = u < .9 ? [1, ease(-50, -12, u / .9), 'run', (u * 1.8) % 1, 0] : u < 1.4 ? [1, -12, 'hit', seg(u, .9, 1.4), 0] : u < 2.8 ? [1, -12, u < 2 ? 'flex' : 'dab', seg(u, 1.4, 2.8), 0] : u < 3.7 ? [1, -11, 'help', seg(u, 2.8, 3.7), 0] : [1, -11, 'clap', seg(u, 3.7, 6), 0]; return [q, r]; } },
-    { n: 'handoff', fl: [1, 1, -1], P: 4.6, pos: ['qb', 'rb', 'db'], f: function (u) {   // a handoff, a juke, and the tackler misses
-      var q = u < .9 ? [0, -14, u < .5 ? 'qbset' : 'hand', seg(u, .5, .9), 1] : [0, -14, u < 2.5 ? 'point' : 'cheer', seg(u, .9, 4), 0];
-      var rb = u < 1 ? [1, ease(-50, -10, u), 'run', (u * 1.8) % 1, u > .85 ? 1 : 0] : u < 1.55 ? [1, ease(-10, 18, seg(u, 1, 1.55)), 'run', (u * 1.8) % 1, 1] : u < 2.05 ? [1, ease(18, 30, seg(u, 1.55, 2.05)), 'juke', seg(u, 1.55, 2.05), 1] : u < 3.3 ? [1, ease(30, 62, seg(u, 2.05, 2.6)), u < 2.6 ? 'run' : 'pump', (u * 1.8) % 1, 1] : [1, 62, 'pump', 0, 1];
-      var d = u < 1.5 ? [2, 40, 'ready', 0, 0] : u < 2 ? [2, ease(40, 28, seg(u, 1.5, 2)), 'lunge', seg(u, 1.5, 2), 0] : u < 2.9 ? [2, 28, 'laid', 0, 0] : [2, 28, 'rise', seg(u, 2.9, 3.6), 0]; return [q, rb, d]; } },
+    { n: 'handoff', fl: [1, 1], P: 4.4, pos: ['qb', 'rb'], f: function (u) {   // a handoff, a juke, a spike
+      var q = u < .9 ? [0, -14, u < .5 ? 'qbset' : 'hand', seg(u, .5, .9), 1] : [0, -14, u < 2.6 ? 'point' : 'cheer', seg(u, .9, 4.4), 0];
+      var rb = u < 1 ? [1, ease(-50, -10, u), 'run', (u * 1.8) % 1, u > .85 ? 1 : 0] : u < 1.55 ? [1, ease(-10, 18, seg(u, 1, 1.55)), 'run', (u * 1.8) % 1, 1] : u < 2.05 ? [1, ease(18, 30, seg(u, 1.55, 2.05)), 'juke', seg(u, 1.55, 2.05), 1] : u < 2.6 ? [1, ease(30, 52, seg(u, 2.05, 2.6)), 'run', (u * 1.8) % 1, 1] : [1, 52, u < 3.6 ? 'pump' : 'flex', seg(u, 2.6, 4.4), 0]; return [q, rb]; } },
     { n: 'bump', fl: [1, -1], P: 4.2, pos: ['wr', 'wr'], f: function (u) {   // two teammates meet: chest bump, high five, a dance
       var m = ease(-46, -5, seg(u, 0, 1.1)), o = ease(46, 5, seg(u, 0, 1.1)), ph = u < 1.1 ? (u * 1.8) % 1 : 0, pa = u < 1.1 ? 'run' : u < 1.8 ? 'chest' : u < 2.6 ? 'five' : 'dance', pq = pa === 'run' ? ph : seg(u, u < 1.8 ? 1.1 : u < 2.6 ? 1.8 : 2.6, u < 1.8 ? 1.8 : u < 2.6 ? 2.6 : 4.2);
       return [[0, m, pa, pq, 0], [1, o, pa, pq, 0]]; } },
-    { n: 'block', fl: [1, -1], P: 4.4, pos: ['ol', 'dl'], f: function (u) {   // a lineman holds, then the rusher swims past
-      var sh = Math.sin(u * 7) * 1.2; var a = u < 2.4 ? [0, -8 + sh, 'pblock', (u * 3) % 1, 0] : u < 3.2 ? [0, -9, 'stumble', seg(u, 2.4, 3.2), 0] : [0, -9, 'rise', seg(u, 3.2, 4.2), 0];
-      var b = u < 2.4 ? [1, 8 - sh, 'swim', (u * 3) % 1, 0] : u < 3.2 ? [1, ease(5, -20, seg(u, 2.4, 3.2)), 'run', (u * 2) % 1, 0] : [1, -20, 'flex', seg(u, 3.2, 4.4), 0]; return [a, b]; } },
-    { n: 'kick', fl: [1, -1], P: 4.6, pos: ['db', 'wr'], f: function (u) {   // a long toss to a man who hauls it in
+    { n: 'toss', fl: [1, -1], P: 4.6, pos: ['qb', 'wr'], f: function (u) {   // a long toss to a man who hauls it in
       var k = u < .6 ? [0, -34, 'ready', 0, 0] : u < 1.1 ? [0, -34, 'throw', seg(u, .6, 1.1), 1] : [0, -34, u < 3 ? 'stand' : 'cheer', seg(u, 3, 4.5), 0];
-      var r = u < 1.5 ? [1, ease(52, 30, seg(u, 0, 1.5)), 'run', (u * 1.8) % 1, 0] : u < 2.2 ? [1, 30, 'catch', seg(u, 1.5, 2.2), u > 2 ? 1 : 0] : [1, 30, u < 3.4 ? 'point' : 'pump', seg(u, 2.2, 4.5), 1]; var out = [k, r]; if (u > .9 && u < 1.9) { var kk = seg(u, .9, 1.9); out.ball = [ease(-30, 28, kk), -22 + 10 * kk - Math.sin(kk * Math.PI) * 22]; } return out; } }
+      var r = u < 1.5 ? [1, ease(52, 30, seg(u, 0, 1.5)), 'run', (u * 1.8) % 1, 0] : u < 2.2 ? [1, 30, 'catch', seg(u, 1.5, 2.2), u > 2 ? 1 : 0] : [1, 30, u < 3.4 ? 'point' : 'pump', seg(u, 2.2, 4.5), 1]; var out = [k, r];
+      if (u > .9 && u < 1.9) { var kk = seg(u, .9, 1.9); out.ball = [ease(-30, 28, kk), -22 + 10 * kk - Math.sin(kk * Math.PI) * 22]; } return out; } },
+    { n: 'score', fl: [1, -1], P: 5, pos: ['rb', 'wr'], f: function (u) {   // a runner scores, his teammate comes over: high five, then both celebrate
+      var a = u < 1 ? [0, ease(-40, -6, u), 'run', (u * 1.8) % 1, 1] : u < 2 ? [0, -6, 'flex', seg(u, 1, 2), 0] : u < 3 ? [0, -6, 'five', seg(u, 2, 3), 0] : [0, -6, 'griddy', seg(u, 3, 5), 0];
+      var b = u < 1.6 ? [1, ease(46, 6, seg(u, 0, 1.6)), 'run', (u * 1.8) % 1, 0] : u < 2 ? [1, 6, 'cheer', seg(u, 1.6, 2), 0] : u < 3 ? [1, 6, 'five', seg(u, 2, 3), 0] : [1, 6, 'dance', seg(u, 3, 5), 0]; return [a, b]; } },
+    { n: 'scramble', fl: [1, -1], P: 5, pos: ['qb', 'wr'], f: function (u) {   // the quarterback scrambles out of the pocket and throws on the run
+      var q = u < 1.2 ? [0, ease(-52, -24, u / 1.2), 'run', (u * 2) % 1, 1] : u < 1.7 ? [0, ease(-24, -16, seg(u, 1.2, 1.7)), 'throw', seg(u, 1.2, 1.7), u < 1.45 ? 1 : 0] : [0, -16, u < 3.2 ? 'point' : 'cheer', seg(u, 1.7, 5), 0];
+      var r = u < 2.3 ? [1, ease(64, 36, seg(u, 0, 2.3)), 'run', (u * 1.8) % 1, 0] : u < 3 ? [1, 36, 'catch', seg(u, 2.3, 3), u > 2.6 ? 1 : 0] : [1, 36, u < 4 ? 'pump' : 'flex', seg(u, 3, 5), 1]; var out = [q, r];
+      if (u > 1.45 && u < 2.5) { var kk = seg(u, 1.45, 2.5); out.ball = [ease(-16, 35, kk), -22 + 6 * kk - Math.sin(kk * Math.PI) * 18]; } return out; } },
+    { n: 'quick', fl: [1, -1], P: 4.4, pos: ['qb', 'wr'], f: function (u) {   // a quick throw to a short route: catch, juke, upfield
+      var q = u < .5 ? [0, -20, 'qbset', 0, 1] : u < .9 ? [0, -20, 'throw', seg(u, .5, .9), u < .75 ? 1 : 0] : [0, -20, u < 2.6 ? 'stand' : 'cheer', seg(u, 2.6, 4.4), 0];
+      var r = u < 1.3 ? [1, ease(44, 12, seg(u, 0, 1.3)), 'run', (u * 1.8) % 1, 0] : u < 1.8 ? [1, 12, 'catch', seg(u, 1.3, 1.8), u > 1.5 ? 1 : 0] : u < 2.4 ? [1, ease(12, 4, seg(u, 1.8, 2.4)), 'juke', seg(u, 1.8, 2.4), 1] : [1, 4, u < 3.4 ? 'point' : 'pump', seg(u, 2.4, 4.4), 1]; var out = [q, r];
+      if (u > .75 && u < 1.45) { var kk = seg(u, .75, 1.45); out.ball = [ease(-16, 12, kk), -21 + 2 * kk - Math.sin(kk * Math.PI) * 8]; } return out; } }
   ];
 
   function cast(hero, w) {
-    var base = [hero || GIBBS, { team: 'KC', no: 1, skin: 2 }, { team: 'PHI', no: 2, skin: 0 }, { team: 'SF', no: 3, skin: 3 }, { team: 'BAL', no: 4, skin: 1 }];
-    var cs = base.map(function (h, i) { return carrier(h, i); }); for (var di = 0; di < 2; di++) cs.push({ ty: 'duo', P: 6.4, off: di * 7.3, cyc: null, i: di, n: 2 }); return cs;
+    var base = [hero || GIBBS, { team: 'KC', no: 1, skin: 2 }, { team: 'PHI', no: 2, skin: 0 }];
+    var cs = base.map(function (h, i) { return carrier(h, i); }); cs.push({ ty: 'duo', i: 0, n: 1 }); return cs;
   }
   function carrier(h, i) { return { ty: 'carry', h: h, kit: kitOf(h), lane: [146, 139, 143, 148, 141, 137, 145][i % 7], v: [.16, .13, .19, .15, .21, .14, .18][i % 7], off: [0, .37, .71, .19, .55, .84, .1][i % 7], dir: i % 2 ? -1 : 1, move: i ? MOVES[(i - 1) % MOVES.length] : 'stiff', at: [.45, .3, .55, .4, .62, .35, .5][i % 7] }; }
   function real(w, hero, yr) {   // a Promise of a cast of real players sized for a stage w wide (the season's top 50 scorers; the newest season's when none is asked for); also every card's parade from then on
@@ -101,13 +104,13 @@
     return fetch('/data/replay_cast.json').then(function (r) { return r.json(); }).then(function (all) {
       if (!Array.isArray(all)) { var ys = Object.keys(all).sort(); all = all[yr] || all[ys[ys.length - 1]] || []; }
       var by = function (ps) { return all.filter(function (p) { return ps.indexOf(p.pos) >= 0; }).sort(function () { return Math.random() - .5; }); };
-      var qb = by(['qb'])[0], rec = by(['wr', 'te']), run = by(['rb', 'wr']), cs = [], nC = Math.max(3, Math.round(w / 70));
+      var qb = by(['qb'])[0], rec = by(['wr', 'te']), run = by(['rb', 'wr']), cs = [], nC = Math.max(2, Math.round(w / 220));
       var h0 = hero || run[0] || GIBBS; cs.push(carrier(h0, 0));
       run.filter(function (p) { return p.name !== h0.name; }).slice(0, nC - 1).forEach(function (p, i) { cs.push(carrier(p, i + 1)); });
       var r1 = rec.filter(function (p) { return cs.every(function (c) { return c.kit.last !== p.last; }); })[0] || rec[0], r2 = rec.filter(function (p) { return p !== r1 && cs.every(function (c) { return c.kit.last !== p.last; }); })[0];
       if (qb && r1) cs.push({ ty: 'pass', qh: qb, rh: r1, qb: kitOf(qb), rec: kitOf(r1), lane: 135, dir: Math.random() < .5 ? 1 : -1, P: 6.6, off: Math.random() * 6 });
       if (r2) cs.push({ ty: 'cele', h: r2, kit: kitOf(r2), lane: 147, dir: Math.random() < .5 ? -1 : 1, P: 8.5, off: Math.random() * 8, at: .55 + Math.random() * .15, dance: ['dance', 'flex', 'point', 'cheer'].sort(function () { return Math.random() - .5; }) });
-      for (var di = 0, nd = Math.max(2, Math.round(w / 110)); di < nd; di++) cs.push({ ty: 'duo', P: 6.4, off: di * 7.3 + Math.random() * 3, cyc: null, i: di, n: nd });
+      for (var di = 0, nd = Math.max(1, Math.round(w / 330)); di < nd; di++) cs.push({ ty: 'duo', i: di, n: nd });
       CAST = cs; CAST.w = w; return cs;
     }).catch(function () { return CAST || (CAST = cast()); });
   }
@@ -118,20 +121,36 @@
   function parade(g, t, cs, w, h) {
     var r = R(); w = w || DW; var dy = (h || 149) - 149; cs = cs || CAST || (CAST = cast()); var span = w + 60, list = [], fly = [];
     cs.forEach(function (c) {
-      if (c.ty === 'duo') {   // a little scene between plays: new men, a new spot, a new scene each time round, fading in and out
-        var du = (t + c.off) % c.P, cy = Math.floor((t + c.off) / c.P);
-        if (c.cyc !== cy) { c.cyc = cy; var sc2; do { sc2 = SCENES[Math.floor(Math.random() * SCENES.length)]; } while (sc2 === c.sc && SCENES.length > 1); c.sc = sc2; c.D = Math.random() < .5 ? 1 : -1; c.x0 = w * ((c.i + .22 + .56 * Math.random()) / c.n); c.lane = [137, 139, 141, 143, 145, 147, 148][Math.floor(Math.random() * 7)];
-          var t0 = pickTeam(); c.ks = sc2.pos.map(function (ps, i) { return randKit(ps, i && sc2.n !== 'bump' ? t0 : null); }); if (sc2.n === 'bump') c.ks[1] = randKit('wr', null); }
-        var sc3 = c.sc, du2 = Math.min(du, sc3.P - .0001), al = Math.max(0, Math.min(1, du / .35, (sc3.P - du) / .35)), act = sc3.f(du2), D2 = c.D;
-        act.forEach(function (a, i) { var o = [c.lane + (a[0] ? 1 : 0), c.x0 + D2 * a[1], c.ks[a[0]] || c.ks[0], D2 * sc3.fl[a[0]], a[2], a[3], a[5] || 0, !!a[4]]; o.push(al); list.push(o); });
-        if (act.ball) fly.push([c.x0 + D2 * act.ball[0], c.lane + act.ball[1], al]);
+      if (c.ty === 'duo') {   // a little scene between plays: the men run in from the edge, play it, run off; new men and a new scene each time
+        var SP = 90, ed = function (sc4, D4, x04, side) { var a0 = sc4.f(side ? sc4.P - .0001 : 0), mx = 0; a0.forEach(function (a) { var fc = D4 * sc4.fl[a[0]], sx = x04 + D4 * a[1], eg = (side ? fc > 0 : fc < 0) ? w + 30 : -30; mx = Math.max(mx, Math.abs(sx - eg)); }); return mx / SP; };
+        if (c.end == null || t >= c.end) {
+          var first = c.end == null, sc2; do { sc2 = SCENES[Math.floor(Math.random() * SCENES.length)]; } while (sc2 === c.sc && SCENES.length > 1); c.sc = sc2; c.D = Math.random() < .5 ? 1 : -1;
+          c.x0 = w * (.3 + .4 * ((c.i + Math.random()) / c.n)); c.lane = [137, 139, 141, 143, 145, 147, 148][Math.floor(Math.random() * 7)];
+          var t0 = pickTeam(); c.ks = sc2.pos.map(function (ps, i) { return randKit(ps, i && sc2.n !== 'bump' ? t0 : null); }); if (sc2.n === 'bump') c.ks[1] = randKit('wr', null);
+          c.ei = ed(sc2, c.D, c.x0, 0); c.eo = ed(sc2, c.D, c.x0, 1); c.t0 = first ? t - c.i * (c.ei + 2.2) : t; c.end = c.t0 + c.ei + sc2.P + c.eo;
+        }
+        var sc3 = c.sc, D2 = c.D, tt = t - c.t0, ph2 = (tt * 2.2) % 1;
+        if (tt < c.ei) {
+          var a0 = sc3.f(0), kk0 = Math.max(0, tt / c.ei);
+          a0.forEach(function (a) { var fc = D2 * sc3.fl[a[0]], sx = c.x0 + D2 * a[1]; list.push([c.lane + (a[0] ? 1 : 0), Math.round((fc > 0 ? -30 : w + 30) + (sx - (fc > 0 ? -30 : w + 30)) * kk0), c.ks[a[0]] || c.ks[0], fc, 'run', ph2, 0, !!a[4]]); });
+        } else if (tt < c.ei + sc3.P) {
+          var du2 = Math.min(tt - c.ei, sc3.P - .0001), act = sc3.f(du2);
+          act.forEach(function (a) { list.push([c.lane + (a[0] ? 1 : 0), c.x0 + D2 * a[1], c.ks[a[0]] || c.ks[0], D2 * sc3.fl[a[0]], a[2], a[3], a[5] || 0, !!a[4]]); });
+          if (act.ball) fly.push([c.x0 + D2 * act.ball[0], c.lane + act.ball[1]]);
+        } else {
+          var a1 = sc3.f(sc3.P - .0001), kk1 = Math.min(1, (tt - c.ei - sc3.P) / Math.max(.01, c.eo));
+          a1.forEach(function (a) { var fc = D2 * sc3.fl[a[0]], sx = c.x0 + D2 * a[1], eg = fc > 0 ? w + 30 : -30; list.push([c.lane + (a[0] ? 1 : 0), Math.round(sx + (eg - sx) * kk1), c.ks[a[0]] || c.ks[0], fc, 'run', ph2, 0, false]); });
+        }
         return;
       }
       if (c.ty === 'pass') {   // the quarterback stands in, reads it, throws; the receiver comes across, catches it in stride and celebrates
         var cyp = Math.floor((t + c.off) / c.P); if (c.cyc == null) { c.cyc = cyp; c.c0 = cyp; } else if (c.cyc !== cyp) { c.cyc = cyp; c.qb = kitOf(c.qh, cyp - c.c0); c.rec = kitOf(c.rh, cyp - c.c0); c.cel = null; c.dir = Math.random() < .5 ? 1 : -1; }
         var u = (t + c.off) % c.P, D = c.dir, qx = D > 0 ? 34 : w - 34, X = function (x) { return D > 0 ? x : w - x; }, tr = 1.3, tc = 2.45, ts = 4.1, te = 5.5;
         var qp = u < tr ? ['stand', 0, true] : u < tr + .35 ? ['throw', (u - tr) / .35, u < tr + .22] : u > tc + .15 && u < tc + 1.2 ? ['cheer', (u - tc - .15) / 1.05, false] : u > c.P - .8 ? ['stand', 0, true] : ['stand', 0, false];
-        list.push([c.lane, qx, c.qb, D, qp[0], qp[1], 0, qp[2]]);
+        var qxx = qx, qd = D, qz = qp[0], qph = qp[1], qbl = qp[2], eg0 = D > 0 ? -30 : w + 30;
+        if (u < .9) { qxx = eg0 + (qx - eg0) * u / .9; qz = 'run'; qph = (u * 2.2) % 1; qbl = true; }
+        else if (u > c.P - .9) { qxx = qx + (eg0 - qx) * (u - (c.P - .9)) / .9; qd = -D; qz = 'run'; qph = (u * 2.2) % 1; qbl = false; }
+        list.push([c.lane, Math.round(qxx), c.qb, qd, qz, qph, 0, qbl]);
         var rx = u < ts ? -22 + 52 * u : u < te ? -22 + 52 * ts : -22 + 52 * ts + (u - te) * (w + 40 - (-22 + 52 * ts)) / (c.P - te), rp = u < tc - .2 ? ['run', (u * 1.8) % 1, false] : u < tc + .12 ? ['catch', (u - tc + .2) / .32, u >= tc] : u < ts ? ['run', (u * 1.8) % 1, true] : u < te ? [c.cel || (c.cel = ['dance', 'flex', 'point'][Math.floor(Math.random() * 3)]), (u - ts) / (te - ts), true] : ['run', (u * 1.8) % 1, true];
         list.push([c.lane + 6, X(rx), c.rec, D, rp[0], rp[1], 0, rp[2]]);
         if (u >= tr + .22 && u < tc) { var k = (u - tr - .22) / (tc - tr - .22), x0 = qx + D * 5, y0 = c.lane - 27, x1 = X(-22 + 52 * tc) - D * 3, y1 = c.lane + 6 - 21; fly.push([x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 24]); }
