@@ -350,7 +350,7 @@
   }
   function rbNext(r) {
     if (!r.it || r.playing || !r.q.length || !r.n || !r.n.isConnected) return;
-    var e = r.q.shift(), pl = window.DTFRetro.plan(e.label, e.pos, e.pts); r.playing = true; rbPop(r.n, e.pts, e.label); if (window.DTFWP && DTFWP.defer) DTFWP.defer($('hmw'), 300 + 1000 * (pl.reps || 1) * (pl.seq || []).reduce(function (t, x) { return t + (x[1] || 0); }, 0));   // the roster sprite does its action first; then the win bar moves if (e.pts > 0 && /touchdown|\btd\b|field goal|\bfg\b/i.test(String(e.label || ''))) [].forEach.call(document.querySelectorAll('.rbi[data-slot="bn"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // the bench cheers a touchdown or a field goal, not every gain
+    var e = r.q.shift(), pl = window.DTFRetro.plan(e.label, e.pos, e.pts); r.playing = true; rbPop(r.n, e.pts, e.label); if (window.DTFWP && DTFWP.defer) DTFWP.defer($('hmw'), 300 + 1000 * (pl.reps || 1) * (pl.seq || []).reduce(function (t, x) { return t + (x[1] || 0); }, 0)); if (e.pts > 0 && /touchdown|\btd\b|field goal|\bfg\b/i.test(String(e.label || ''))) [].forEach.call(document.querySelectorAll('.rbi[data-slot="bn"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // the bench cheers a touchdown or a field goal, not every gain
     r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbNext(r); }, r.base);
   }
   function rbTick(first) {
