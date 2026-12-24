@@ -827,7 +827,7 @@
     };
     var dur = function (yd, base, per) { return base + yd * per; };
     var tdText = function (t, s, two) { S.tdT = t; S.texts.push({ t: t, s: s || (two ? '2-POINT GOOD!' : 'TOUCHDOWN!'), big: true, flash: true, res: true }); };
-    var firstDown = function (yd, t) { if (RL && RL.dn && RL.tg != null && yd >= RL.tg && !K.td && !K.two) { S.texts.push({ t: t, s: 'FIRST DOWN!', big: true, flash: true, res: true }); return true; } return false; };   // the same pop as a touchdown
+    var firstDown = function (yd, t) { if (RL && RL.dn && RL.tg != null && !K.td && !K.two) { S.fdMargin = yd - RL.tg; S.fdAt = t; } if (RL && RL.dn && RL.tg != null && yd >= RL.tg && !K.td && !K.two) { S.texts.push({ t: t, s: 'FIRST DOWN!', big: true, flash: true, res: true }); return true; } return false; };   // the same pop as a touchdown
     var posMap = { QB: 'qb', RB: 'rb', WR: 'wr', TE: 'te' }, mp = hud && hud.pos || '';
     // how a scorer celebrates: arms up, a dance, or spiking the ball (the ball leaves his hands and bounces)
     // each position has its own way of showing it: linemen flex and clap, backs dance, receivers dab and griddy, the quarterback points and pumps his fist
@@ -2101,7 +2101,7 @@
     if (S.presnap) S.presnap(SNAP);
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? Math.max(S.keyEnd || 0, S.texts.reduce(function (m, x) { return Math.max(m, x.t); }, 0)) : S.end * 0.6;   // when the fantasy score ticks up: the end of the play, never a mid-run call like TRUCKED!
     S.intro = 0;   // straight to the snap (no play-call board)
-    if (S.hud && S.hud.fbq && S.hud.fbq.games && S.hud.fb) { S.intro = 3.7; S.qcard = 1; }
+    if (S.hud && S.hud.fbq && S.hud.fbq.games && S.hud.fb) { S.intro = 3.7 + (S.hud.fbq.pq >= 1 && S.hud.fbq.pq <= 3 && !S.hud.q45 ? 1.7 : 0); S.qcard = 1; }
     else if (S.hud && (S.hud.fb || S.hud.nfl) && S.hud.chg) { S.intro = S.hud.chg.third ? 3.0 : 2.6; S.pcard = 1; }   // the ball changes hands: the possession screen over the field
     else if (S.hud && (S.hud.fb || S.hud.nfl) && S.hud.fbx && S.hud.fbx.two) { S.intro = 2.2; S.twocard = 1; }   // the two-minute warning
     else if (S.hud && S.hud.wh && S.hud.wh.first && S.hud.fb) { S.intro = 2.9; S.whcard = 1; }
@@ -3515,27 +3515,32 @@
     g.fillStyle = '#ffffff10'; for (var sl = top + 1; sl < bot; sl += 2) g.fillRect(0, sl, W, 1);
     var wipe = u < 0.18 ? 1 - u / 0.18 : 0; if (wipe) { g.fillStyle = '#ffd23f'; g.fillRect(0, top, Math.round(W * wipe), bot - top); }
     if (S.hud.poT) { var pl0 = S.hud.poT.nit ? 'NIT CHAMPIONSHIP PLAYOFFS' : (S.hud.poT.yr ? S.hud.poT.yr + ' ' : '') + 'DTF CLUB ' + S.hud.poT.label; g.fillStyle = S.hud.poT.k === 'champ' ? '#e8c14a' : '#c8d0f0'; g.fillRect(0, top + 3, W, 1); g.fillRect(0, top + 15, W, 1); text(g, pl0, W / 2, top + 6, 1, S.hud.poT.k === 'champ' ? '#ffe27a' : '#ffffff', true); }   // the playoffs: the round across the top of every break
-    if (u < 1.35) {   // the quarter that just ended, and the score
+    var swc = q.pq >= 1 && q.pq <= 3 && !(S.hud && S.hud.q45) ? 1.7 : 0, T1 = swc ? 1.2 : 1.35;   // the change of ends gets a screen of its own between the score and the next window
+    if (u < T1) {   // the quarter that just ended, and the score
       var a = fb.a, b = fb.b, sa = (fb.s0 || [0, 0])[0], sb = (fb.s0 || [0, 0])[1], f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, k = Math.min(1, u / .3);
       text(g, q.pq === 2 ? 'HALFTIME' : 'END OF THE ' + (QN[q.pq] || '') + ' QUARTER', W / 2, top + 30, 2, '#9fd0ff', true);
       [[a, sa, -1], [b, sb, 1]].forEach(function (r) { var x = W / 2 + r[2] * Math.round(120 * k); g.fillStyle = r[0][1] || '#ffd23f'; g.fillRect(x - 60, top + 70, 120, 3);
         text(g, String(r[0][0] || ''), x, top + 82, 2, '#ffffff', true); text(g, f1(r[1]), x, top + 106, 3, (r[1] > (r[2] < 0 ? sb : sa) + .05 ? '#ffd23f' : '#c8d0f0'), true); });
       if (u > .5) { var ld = Math.abs(sa - sb) < .05 ? 'ALL SQUARE' : (sa > sb ? a[0] : b[0]) + ' BY ' + f1(Math.abs(sa - sb)); text(g, String(ld).toUpperCase(), W / 2, top + 146, 2, '#ffffff', true); }
-      if (q.pq >= 1 && q.pq <= 3 && u > .75 && !(S.hud && S.hud.q45)) {   // the change of ends, every quarter: a gold band opens from the middle, and each manager's arrow shows the way he goes now
-        var e9 = Math.min(1, (u - .75) / .22), e9e = 1 - (1 - e9) * (1 - e9), bw8 = Math.round(340 * e9e), by8 = top + 160, o8 = fb.poss === a[0] ? -1 : 1, d8 = S.flip ? -1 : 1;   // (o8: the side with the ball; d8: the way it goes)
-        g.fillStyle = '#0a0a12'; g.fillRect(W / 2 - bw8 / 2 - 2, by8 - 2, bw8 + 4, 30); g.fillStyle = '#ffd23f'; g.fillRect(W / 2 - bw8 / 2, by8, bw8, 26);
-        if (e9 >= 1) {
-          text(g, 'SWITCHING SIDES', W / 2, by8 + 5, 3, '#0a0a12', true);   // big, dark on gold
-          [-1, 1].forEach(function (sd) {   // each manager on a dark plate in his colour, his name big, and a fat arrow for the end he attacks now
-            var dd = sd === o8 ? d8 : -d8, cx = W / 2 + sd * 112, py = by8 + 36, cc = (sd < 0 ? a : b)[1] || '#ffd23f'; if (lum(cc) < .3) cc = '#ffffff';
-            g.fillStyle = '#0a0a12'; g.fillRect(cx - 74, py - 2, 148, 46); g.fillStyle = '#1b2250'; g.fillRect(cx - 72, py, 144, 42); g.fillStyle = cc; g.fillRect(cx - 72, py, 144, 3);
-            text(g, String((sd < 0 ? a : b)[0] || '').toUpperCase().slice(0, 10), cx, py + 8, 2, '#ffffff', true);
-            g.fillStyle = cc; g.fillRect(cx - 24, py + 28, 48, 4); for (var k8 = 0; k8 < 7; k8++) g.fillRect(dd > 0 ? cx + 24 + k8 : cx - 25 - k8, py + 25 + k8, 2, 11 - k8 * 2 > 0 ? 11 - k8 * 2 : 1);
-          });
-        }
+    } else if (u < T1 + swc) {   // the change of ends: each manager's name, and a big arrow for the end he attacks from here
+      var u2 = u - T1, e9 = Math.min(1, u2 / .25), e9e = 1 - (1 - e9) * (1 - e9), bw8 = Math.round(380 * e9e), by8 = top + 22, a = fb.a, b = fb.b, o8 = fb.poss === a[0] ? -1 : 1, d8 = S.flip ? -1 : 1, ga8 = g.globalAlpha;   // (o8: the side with the ball; d8: the way it goes)
+      g.fillStyle = '#0a0a12'; g.fillRect(W / 2 - bw8 / 2 - 2, by8 - 2, bw8 + 4, 40); g.fillStyle = '#ffd23f'; g.fillRect(W / 2 - bw8 / 2, by8, bw8, 36);
+      if (e9 >= 1) {
+        text(g, 'SWITCHING SIDES', W / 2, by8 + 9, 3, '#0a0a12', true, true);   // (flat: a black drop shadow would smear dark text on the gold)
+        var pk = Math.min(1, (u2 - .3) / .25); g.globalAlpha = ga8 * Math.max(0, pk);
+        [-1, 1].forEach(function (sd) {
+          var dd = sd === o8 ? d8 : -d8, cx = W / 2 + sd * 118, py = by8 + 56, cc = (sd < 0 ? a : b)[1] || '#ffd23f'; if (lum(cc) < .3) cc = '#ffffff';
+          g.fillStyle = '#0a0a12'; g.fillRect(cx - 86, py - 2, 172, 104); g.fillStyle = '#1b2250'; g.fillRect(cx - 84, py, 168, 100); g.fillStyle = cc; g.fillRect(cx - 84, py, 168, 4);
+          text(g, String((sd < 0 ? a : b)[0] || '').toUpperCase().slice(0, 10), cx, py + 14, 2, '#ffffff', true);
+          var ax = cx - 40, ay = py + 52; g.fillStyle = cc; g.fillRect(ax, ay + 6, 66, 8);   // the shaft, then a head of a few columns narrowing to the tip
+          for (var k8 = 0; k8 < 14; k8++) g.fillRect(dd > 0 ? ax + 66 + k8 : ax - 1 - k8 + 0, ay + 10 - Math.round((14 - k8) * .9), 1, Math.round((14 - k8) * 1.8) || 1);
+          if (dd < 0) { g.fillStyle = '#1b2250'; }
+          text(g, dd > 0 ? 'ATTACKING RIGHT' : 'ATTACKING LEFT', cx, py + 84, 1, '#9fd0ff', true);
+        });
+        g.globalAlpha = ga8;
       }
     } else {   // the next window
-      var v = u - 1.35, dr = Math.min(1, v / .25);
+      var v = u - T1 - swc, dr = Math.min(1, v / .25);
       text(g, 'THE ' + (QN[q.q] || '') + ' QUARTER', W / 2, Math.round(top + 20 - 20 * (1 - dr)), 3, '#ffffff', true);
       text(g, String(q.name || ''), W / 2, top + 48, 1, '#ffd23f', true); g.fillStyle = '#ffd23f'; g.fillRect(W / 2 - 110, top + 58, 220, 1);
       var MN = q.men || { a: [], b: [] };   // whose men play this quarter: one column per manager, the NFL games only a line at the foot
@@ -4368,8 +4373,9 @@
     }
     // the line of scrimmage (blue) and the line to gain (yellow)
     if (S.los != null && !S.posts) { g.fillStyle = '#2f5bff'; g.fillRect(X(S.los), Y(0), 2, Y(53.3) - Y(0)); var RLd = S.real, tgl = RLd ? RLd.tg : 10; if ((!S.td || RLd) && tgl && S.los + tgl < 110) { var fx9 = (S.texts || []).filter(function (x) { return x.s === 'FIRST DOWN!'; })[0], lx9 = X(S.los + tgl), ly0 = Y(0), lh9 = Y(53.3) - Y(0);
-      if (fx9 && t >= fx9.t) { var gp = .5 + .5 * Math.sin((t - fx9.t) * 9), ga9 = Math.min(1, (t - fx9.t) / .25); g.save(); g.globalAlpha = ga9;   // the line is made: it lights up green around the yellow, ringed in dark so it stands out on the grass
-        g.fillStyle = 'rgba(2,30,10,.6)'; g.fillRect(lx9 - 7, ly0, 16, lh9); g.fillStyle = 'rgba(57,255,106,' + (.45 + .25 * gp).toFixed(2) + ')'; g.fillRect(lx9 - 5, ly0, 12, lh9); g.fillStyle = 'rgba(170,255,190,' + (.65 + .3 * gp).toFixed(2) + ')'; g.fillRect(lx9 - 3, ly0, 8, lh9); g.restore(); }
+      var gm = S.fdMargin, glG = fx9 && gm != null && gm >= 0 && gm <= 2, glR = !fx9 && gm === -1 && S.real && S.real.dn >= 3, tg9 = glG ? fx9.t : glR ? S.fdAt : null;   // only the close ones: a first down by a yard or two lights up green, a third or fourth down stopped a yard short glows red
+      if ((glG || glR) && t >= tg9) { var gp = .5 + .5 * Math.sin((t - tg9) * 9), ga9 = Math.min(1, (t - tg9) / .25), c9 = glG ? [57, 255, 106] : [255, 70, 60], k9 = glG ? [170, 255, 190] : [255, 170, 160], d9 = glG ? 'rgba(2,30,10,.6)' : 'rgba(40,2,2,.6)'; g.save(); g.globalAlpha = ga9;   // ringed in dark so it stands out on the grass
+        g.fillStyle = d9; g.fillRect(lx9 - 7, ly0, 16, lh9); g.fillStyle = 'rgba(' + c9.join(',') + ',' + (.45 + .25 * gp).toFixed(2) + ')'; g.fillRect(lx9 - 5, ly0, 12, lh9); g.fillStyle = 'rgba(' + k9.join(',') + ',' + (.65 + .3 * gp).toFixed(2) + ')'; g.fillRect(lx9 - 3, ly0, 8, lh9); g.restore(); }
       g.fillStyle = '#ffe14d'; g.fillRect(lx9, ly0, 2, lh9); } }
     // goal posts (for field goals): a broadcast-style fork facing the kicker on the end line, the crossbar ten feet up, so a good kick is seen to clear
     // the bar between the uprights at the height it really crossed; padded base, curved gooseneck, wind streamers on top, and a shadow on the grass
@@ -4711,7 +4717,7 @@
       S.tagA = Math.max(nr9 ? 0 : fd9, Math.min(fd9, (S.tagA != null ? S.tagA : 1) - 0.08)); if (nr9) S.tagA = Math.max(0, (S.tagA || 0) - 0.12); g.globalAlpha = ga9 * S.tagA;
       var pn9 = String(S.fkn && S.fkn[0] || '').toUpperCase().slice(0, 8) + ' BALL' + (S.hud.drv0 && S.hud.drv0.n ? ' \u00b7 DRIVE ' + S.hud.drv0.n : ''), hI = helmetIcon(S.fkz[0]), hw9 = hI && hI.width ? Math.round(hI.width * .5) : 0, hh9 = hI && hI.height ? Math.round(hI.height * .5) : 0, aw = 14, bw9 = hw9 + 6 + pn9.length * 6 + 6 + aw + 6, bx9 = W - 4 - bw9, by9 = HH + 3, oc9 = (colors(S.fkz[0]) || ['#ffd23f'])[0], dr9 = S.flip ? -1 : 1;
       g.fillStyle = '#0a0a12d0'; g.fillRect(bx9, by9, bw9, 14); g.fillStyle = oc9; g.fillRect(bx9, by9, 2, 14); g.fillRect(bx9, by9 + 13, bw9, 1);
-      if (hw9) { g.imageSmoothingEnabled = false; g.save(); if (dr9 < 0) { g.translate(bx9 + 4 + hw9, 0); g.scale(-1, 1); g.drawImage(hI, 0, by9 + 7 - hh9 / 2, hw9, hh9); } else g.drawImage(hI, bx9 + 4, by9 + 7 - hh9 / 2, hw9, hh9); g.restore(); }
+      if (hw9) { g.imageSmoothingEnabled = false; g.drawImage(hI, bx9 + 4, by9 + 7 - hh9 / 2, hw9, hh9); }   // (never mirrored: the letters on it must read)
       text(g, pn9, bx9 + hw9 + 8, by9 + 5, 1, '#ffffff', false, true);
       if (S.hud.drv0 && S.hud.drv0.y != null) {   // the drive tracker: the whole field in miniature, his drive shaded from where it started to where the ball is, pointing his way
         var DV = S.hud.drv0, fw = bw9 - 4, fx0 = bx9 + 2, fy0 = by9 + 15, ez = 5, pyd = (fw - ez * 2) / 100, gx = dr9 > 0 ? fx0 + fw - ez : fx0 + ez, YX = function (yd) { return Math.round(gx - dr9 * yd * pyd); };
