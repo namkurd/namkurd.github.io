@@ -269,7 +269,7 @@
   function rbLoad() {
     if (RB.lib) return RB.lib;
     var get = function (u) { return jget(u).catch(function () { return {}; }); };
-    return RB.lib = Promise.all([loadJs('/recap/matchup/retro.js?v=34'), get('/data/builds.json'), get('/data/looks.json'), get('/data/skin.json'), get('/data/def_players.json')]).then(function (a) { return { bld: a[1], lk: a[2], skin: a[3], def: (a[4] && a[4].t) || {} }; });
+    return RB.lib = Promise.all([loadJs('/recap/matchup/retro.js?v=35'), get('/data/builds.json'), get('/data/looks.json'), get('/data/skin.json'), get('/data/def_players.json')]).then(function (a) { return { bld: a[1], lk: a[2], skin: a[3], def: (a[4] && a[4].t) || {} }; });
   }
   function rbBestDef(T, team) {
     var L = T[team] || T[team === 'WSH' ? 'WAS' : team === 'WAS' ? 'WSH' : team === 'JAC' ? 'JAX' : team === 'JAX' ? 'JAC' : team]; if (!L || !L.length) return null;

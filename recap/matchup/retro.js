@@ -854,6 +854,7 @@
         S.poses.forEach(function (e) { if (e.a === a && e.t1 > r) e.t1 = Math.max(e.t0, r); });
       });
     };
+    var jogUp = function (a, tr, yd) { var q = at(a.p, tr); a.p = a.p.filter(function (z) { return z[0] <= tr; }).concat([[tr, q.x, q.y], [tr + 0.55, q.x - yd, q.y]]); a.blk = null; P(a, tr, tr + 0.55, 'run', -1); return tr + 0.55; };   // after the stop he gets up and jogs a few yards upfield (toward the end zone he is attacking) to celebrate there
     var celebrate = function (a, t0, ball) {   // every scorer has a routine of his own: a signature move, then a second one; his teammates run over to join him
       var CEL = { qb: ['point', 'cradle', 'plane', 'pump', 'heart', 'salute', 'guns', 'bowc'], rb: ['dance', 'flex', 'chest', 'griddy', 'flip', 'salute', 'bowc'], wr: ['dab', 'plane', 'griddy', 'archer', 'guns', 'flip', 'heart', 'shush', 'cradle'], te: ['flex', 'chest', 'clap', 'griddy', 'salute', 'archer'], ol: ['flex', 'chest', 'clap', 'pump'], dl: ['chop', 'belt', 'flex', 'wings', 'shush'], lb: ['chop', 'belt', 'nono', 'flex', 'wings', 'shush'], db: ['nono', 'wings', 'griddy', 'shush', 'archer', 'flip', 'dab'], sf: ['nono', 'wings', 'shush', 'guns', 'flip', 'griddy'], k: ['cheer', 'point', 'flex', 'pump', 'guns'], p: ['cheer', 'point'] };
       var JOIN = a.o ? ['chest', 'cheer', 'pump', 'clap', 'point', 'dance', 'griddy'] : ['chest', 'cheer', 'pump', 'wings', 'point', 'nono'];   // a defense mobs its man its own way
@@ -1363,10 +1364,10 @@
       if (!td3) P(q3, hit3 ? tt3 + 1.6 : tc3 + 0.35, hit3 ? tt3 + 2.8 : tc3 + 1.7, 'helm');   // on a pick six he has no time for that: he is the last man back   // the passer, hands on his helmet
       if (te3 - tc3 > 1.0) S.evade = { a: pick3, t0: tc3 + 0.35, t1: te3 - 0.3 };   // a long return: he has to make somebody miss
       if (td3) { turnover(pick3, tc3 + 0.1); tdText(te3 + 0.05, 'PICK SIX!'); celebrate(pick3, te3, S.ball); slow(te3 - 0.5, te3, 0.5); }
-      else if (downAt) { S.down = { a: pick3, t: te3 }; slow(tc3 - 0.3, tc3 + 0.35, 0.4); S.texts.push({ t: te3 + 0.05, s: ry3 > 0 ? ry3 + ' YD RETURN' : 'INTERCEPTION', big: true, res: true }); S.down.up = iv3 === 'dive' ? te3 + 0.6 : te3 + 0.35; celebrate(pick3, S.down.up + 0.05, null); }
-      else { S.down = { a: pick3, t: te3 }; wrap(pick3, te3, ry3 >= 15); slow(tc3 - 0.2, tc3 + 0.2, 0.55); S.texts.push({ t: te3 + 0.05, s: ry3 > 0 ? ry3 + ' YD RETURN' : 'NO RETURN', big: true, res: true }); S.down.up = S.down.t + (S.down.dur || .3) + .4; P(pick3, S.down.up, S.down.up + 0.35, 'riseb'); celebrate(pick3, S.down.up + 0.35, null); }   // the defense celebrates a pick: he pops up and his teammates mob him
+      else if (downAt) { S.down = { a: pick3, t: te3 }; slow(tc3 - 0.3, tc3 + 0.35, 0.4); S.texts.push({ t: te3 + 0.05, s: ry3 > 0 ? ry3 + ' YD RETURN' : 'INTERCEPTION', big: true, res: true }); S.down.up = iv3 === 'dive' ? te3 + 0.6 : te3 + 0.35; var tj1 = jogUp(pick3, S.down.up + 0.05, 2.8); celebrate(pick3, tj1, null); }
+      else { S.down = { a: pick3, t: te3 }; wrap(pick3, te3, ry3 >= 15); slow(tc3 - 0.2, tc3 + 0.2, 0.55); S.texts.push({ t: te3 + 0.05, s: ry3 > 0 ? ry3 + ' YD RETURN' : 'NO RETURN', big: true, res: true }); S.down.up = S.down.t + (S.down.dur || .3) + .4; P(pick3, S.down.up, S.down.up + 0.35, 'riseb'); var tj2 = jogUp(pick3, S.down.up + 0.35, 2.8); celebrate(pick3, tj2, null); }   // the defense celebrates a pick: he pops up and his teammates mob him
       if (!ourIsDef) S.texts.forEach(function (x) { x.nmA = pick3; });   // the call-outs name the man who made the play
-      S.end = td3 ? te3 + 1.5 : S.down.up + 1.5; S.key = pick3; S.keyEnd = te3;
+      S.end = td3 ? te3 + 1.5 : S.down.up + 2.1; S.key = pick3; S.keyEnd = te3;
     } else if (K.k === 'ret') {
       // a punt, kickoff or fumble run back: the returner (ours) catches it deep and the coverage is too late
       if (ourIsDef) { var sw = S.off; S.off = S.def; S.def = sw; sw = S.offT; S.offT = S.defT; S.defT = sw; S.swap = true; }   // a defender who scores: our team is the one returning
@@ -1419,12 +1420,12 @@
       if (K.k === 'sack') {
         S.ball = { hold: [[0, 99, carrier]], fly: [] };
         if (K.safe) { S.tdT = hit; S.texts.push({ t: hit, s: 'SAFETY!', big: true, flash: true }); S.end = hit + 2.0; }
-        else { S.texts.push({ t: hit, s: 'SACK!', big: true, flash: true }); var rp0 = at(rush.p, hit + 0.95), rsd2 = rp0.y >= hc.y ? 1 : -1; P(rush, hit + 0.95, hit + 1.4, 'rise', -1); rush.p.push([hit + 0.95, rp0.x, rp0.y], [hit + 1.4, rp0.x, rp0.y], [hit + 1.8, rp0.x + 0.6, rp0.y + rsd2 * 2.4], [hit + 2.4, at(carrier.p, hit + 0.55).x + 4.6, rp0.y + rsd2 * 4.6]); P(rush, hit + 1.4, hit + 2.3, 'run', 1); rush.celN = -1; celebrate(rush, hit + 2.3, null); S.end = hit + 3.1;   // he rolls off the quarterback and struts a few yards away, off to the side his team is coming from, to celebrate: nobody crosses the man on the ground
+        else { S.texts.push({ t: hit, s: 'SACK!', big: true, flash: true }); var rp0 = at(rush.p, hit + 0.95), rsd2 = rp0.y >= hc.y ? 1 : -1; P(rush, hit + 0.95, hit + 1.4, 'rise', -1); rush.p.push([hit + 0.95, rp0.x, rp0.y], [hit + 1.4, rp0.x, rp0.y], [hit + 1.9, rp0.x - 0.6, rp0.y + rsd2 * 2.8], [hit + 2.6, at(carrier.p, hit + 0.55).x - 3.6, rp0.y + rsd2 * 3.0]); P(rush, hit + 1.4, hit + 2.6, 'run', -1); rush.celN = -1; celebrate(rush, hit + 2.6, null); S.end = hit + 3.4;   // he rolls off the quarterback and struts a few yards away, off to the side his team is coming from, to celebrate: nobody crosses the man on the ground
            var qp0 = at(carrier.p, hit + 0.55), qp = { x: qp0.x, y: qp0.y }, ols = S.actors.filter(function (z) { return z.o && z.pos === 'ol' && z.p.length; }).sort(function (u, v) { var pu = at(u.p, hit + 0.9), pv = at(v.p, hit + 0.9); return Math.hypot(pu.x - qp.x, pu.y - qp.y) - Math.hypot(pv.x - qp.x, pv.y - qp.y); });
            var tU = hit + 2.1, qcx = qp.x - 1.1;   // tU: the moment he is pulled up; qcx: the middle of him, lying on his back (his feet on his spot, his head back toward his own goal)
-           S.ball.hold = [[0, hit + 0.42, carrier]]; var bF = [qp.x - 0.7, qp.y], bT = [qp.x - 1.9, qp.y + (qp.y > 26 ? -0.7 : 0.7)]; S.ball.fly.push([hit + 0.42, hit + 0.8, 0.8, bF, bT, 3.0, 0]); S.ball.rest = bT;   // the ball jars loose as he lands and lies on the turf beside him (the play is dead: nobody goes for it)
-           var spot = at(rush.p, hit + 2.3), tD = hit + 0.55;
-           S.sackClr = function () { var q2 = at(carrier.p, tD), qcx = q2.x - 1.1, qp = { x: q2.x, y: q2.y }, spot = at(rush.p, hit + 2.3); S.actors.forEach(function (d, di) {   // (where he lies now: later passes can slide the whole play across the field)
+           S.ball.hold = [[0, hit + 0.6, carrier]]; var bF = [qp.x - 0.7, qp.y], bT = [qp.x - 1.9, qp.y + (qp.y > 26 ? -0.7 : 0.7)]; S.ball.fly.push([hit + 0.6, hit + 0.95, 0.5, bF, bT, 3.0, 0]); S.ball.rest = bT;   // the ball jars loose as he lands and lies on the turf beside him (the play is dead: nobody goes for it)
+           var spot = at(rush.p, hit + 2.6), tD = hit + 0.55;
+           S.sackClr = function () { var q2 = at(carrier.p, tD), qcx = q2.x - 1.1, qp = { x: q2.x, y: q2.y }, spot = at(rush.p, hit + 2.6); S.actors.forEach(function (d, di) {   // (where he lies now: later passes can slide the whole play across the field)
                // the defense clears out (run once the pursuers have their paths, so nobody chasing the ball ends up standing over him): anyone near the quarterback goes to the sacker (round him, never across the man on the ground) to cheer him on; the rest stay where their assignment took them
              if (d.o || d === rush || !d.p.length) return; var c0 = at(d.p, tD); var nr = Math.hypot(c0.x - qcx, c0.y - qp.y) < 9; for (var ck = tD; ck <= S.end + 0.01 && !nr; ck += 0.25) { var cz = at(d.p, ck); if (Math.hypot(cz.x - qcx, cz.y - qp.y) < 7) nr = true; } if (!nr) return; d.chase = null;
              var an = di * 2.39, tx = clamp(spot.x + Math.cos(an) * 1.9, 1, 118), ty = clamp(spot.y + Math.sin(an) * 1.5, 1, 52.3);
@@ -4366,7 +4367,10 @@
       }
     }
     // the line of scrimmage (blue) and the line to gain (yellow)
-    if (S.los != null && !S.posts) { g.fillStyle = '#2f5bff'; g.fillRect(X(S.los), Y(0), 2, Y(53.3) - Y(0)); var RLd = S.real, tgl = RLd ? RLd.tg : 10; if ((!S.td || RLd) && tgl && S.los + tgl < 110) { g.fillStyle = '#ffe14d'; g.fillRect(X(S.los + tgl), Y(0), 2, Y(53.3) - Y(0)); } }
+    if (S.los != null && !S.posts) { g.fillStyle = '#2f5bff'; g.fillRect(X(S.los), Y(0), 2, Y(53.3) - Y(0)); var RLd = S.real, tgl = RLd ? RLd.tg : 10; if ((!S.td || RLd) && tgl && S.los + tgl < 110) { var fx9 = (S.texts || []).filter(function (x) { return x.s === 'FIRST DOWN!'; })[0], lx9 = X(S.los + tgl), ly0 = Y(0), lh9 = Y(53.3) - Y(0);
+      if (fx9 && t >= fx9.t) { var gp = .5 + .5 * Math.sin((t - fx9.t) * 9), ga9 = Math.min(1, (t - fx9.t) / .25); g.save(); g.globalAlpha = ga9;   // the line is made: it lights up green around the yellow, ringed in dark so it stands out on the grass
+        g.fillStyle = 'rgba(2,30,10,.6)'; g.fillRect(lx9 - 7, ly0, 16, lh9); g.fillStyle = 'rgba(57,255,106,' + (.45 + .25 * gp).toFixed(2) + ')'; g.fillRect(lx9 - 5, ly0, 12, lh9); g.fillStyle = 'rgba(170,255,190,' + (.65 + .3 * gp).toFixed(2) + ')'; g.fillRect(lx9 - 3, ly0, 8, lh9); g.restore(); }
+      g.fillStyle = '#ffe14d'; g.fillRect(lx9, ly0, 2, lh9); } }
     // goal posts (for field goals): a broadcast-style fork facing the kicker on the end line, the crossbar ten feet up, so a good kick is seen to clear
     // the bar between the uprights at the height it really crossed; padded base, curved gooseneck, wind streamers on top, and a shadow on the grass
     var posts = function () {
@@ -4574,7 +4578,7 @@
     }
     var oe = [S.tkT, S.down && S.down.t, S.tdT, S.scoreT].filter(function (v) { return typeof v === 'number' && v > (S.snap || 0); }).reduce(function (a, v) { return Math.min(a, v); }, S.end) + 0.35; oe = S.end + 0.3;   // the call stays up for the whole play (and its closing hold)
     var crY = H - 12 - 7;
-    var barOnly = RP.speed >= 1.5 || RP.view === 'clean';   // (fast, or the clean view: the call only as the slim bar along the bottom, never the big panel in the middle)
+    var barOnly = RP.speed >= 1.5 || RP.view !== 'coach';   // (fast, or any view but coach (the big panel is Coach's alone): the call only as the slim bar along the bottom, never the big panel in the middle)
     if ((RP.desc || RP.view === 'clean') && t >= 0 && t <= oe && (!S.posts || S.real) && !(S.vf && t > S.vf.cut)) {   // the situation, as a broadcast would put it: down and distance, the spot, the look
       var RLo = S.real, dd = '';
       if (RLo && RLo.dn) { var ON = ['', '1ST', '2ND', '3RD', '4TH'][RLo.dn], sp = RLo.ydl > 50 ? 'OWN ' + (100 - RLo.ydl) : RLo.ydl === 50 ? 'MIDFIELD' : 'OPP ' + RLo.ydl; dd = ON + ' & ' + (RLo.ydl <= RLo.tg ? 'GOAL' : RLo.tg) + ' - ' + sp; }
