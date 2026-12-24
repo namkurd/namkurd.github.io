@@ -414,7 +414,7 @@
     </div>
   </div>
 </div></div>
-<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=16"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
+<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=17"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
 <script>
 (function () {
   'use strict';
@@ -567,7 +567,7 @@
     }
     if (REEL) buildReel(id); drawCover(); drawBoard(0, 0); drawWorm();
     if (INREC && REEL && !seq.length && !started) { setTimeout(function () { tell({ dtfMatchup: 'done' }); }, 50); return; }   // (no videos this week: the recap moves straight on)
-    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? (function () { var e = reelSecs(); return e.fixed + e.rr / (DTFRetro.speed ? DTFRetro.speed() : 1); })() : isFB() ? quickSecs : 0, own: FBOWN }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
+    if (INREC && seq.length && !started) setTimeout(function () { tell({ dtfMatchup: 'ready', n: seq.length, secs: REEL ? (function () { var e = reelSecs(); return e.fixed + e.rr / (DTFRetro.speed ? DTFRetro.speed() : 1.25); })() : isFB() ? quickSecs : 0, own: FBOWN }); begin(); }, 0); else if (INREC && !seq.length) tell({ dtfMatchup: 'done' });
     var u = new URL(location.href); u.searchParams.set('week', week); u.searchParams.set('m', id); history.replaceState(null, '', u);
   }
   // ------------------------------------------------------------------ the Fantasy Bowl: the matchup as one game
@@ -726,7 +726,7 @@
     seq.forEach(function (x) { x.m.plays.forEach(function (q) { used[q.sid + ':' + q.sec] = 1; }); });
     var tot = function (sd, sec) { var v = 0; ev.forEach(function (e) { if (e[0] <= sec && (sd === 'A' ? A.ids[e[1]] : B.ids[e[1]])) v += e[2]; }); return v; };
     var cumOf = function (sid, sec) { var v = 0; ev.forEach(function (e) { if (e[0] <= sec && e[1] === sid) v += e[2]; }); return v; };
-    var add = [], spd = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1, cap = { fb3: 55, fb: 130, fba: 1e6 }[mode], spent = 0;   // the lead-in snaps get a share of the cut's running time: the biggest scores get their drives first
+    var add = [], spd = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.25, cap = { fb3: 55, fb: 130, fba: 1e6 }[mode], spent = 0;   // the lead-in snaps get a share of the cut's running time: the biggest scores get their drives first
     var wv = function (x) { return x.m.plays.reduce(function (a, q) { return Math.max(a, Math.abs(q.pts) + (/\bTD\b/.test(q.label) ? 6 : 0)); }, 0); };
     seq.slice().sort(function (a, b) { return wv(b) - wv(a); }).forEach(function (x, xi) {
       var m = x.m, p = m.plays.slice().sort(function (a, b) { return Math.abs(b.pts) - Math.abs(a.pts); })[0];
@@ -1189,7 +1189,7 @@
     if (mode === 'quick' || mode === 'q3' || isFB()) {   // the 45-second cut (35 to 55) or the 3-minute cut (2:45 to 3:20): the plays that mattered most, in game order, until it runs that long
       var goal = mode === 'fba' ? [1e6, 1e6] : mode === 'fb' ? [330, 420] : mode === 'fb3' ? [170, 210] : mode === 'q3' ? [170, 200] : [42, 58];   // the Fantasy Bowl: 45 seconds, 3 minutes, the full game (about five) or every play
       var goal0 = goal.slice(); if (isFB() && mode !== 'fba') goal = goal.map(function (v) { return Math.round(v * (FBFIT[mode] || 0.8)); });   // (room for what is added in between: stalled drives, quarter breaks, the catch-up reels, punts and kickoffs)
-      var spd = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1, worth = function (m) { return m.plays.reduce(function (a, p) { return Math.max(a, Math.abs(p.pts) + (/\bTD\b|touchdown/i.test(p.label) ? 6 : 0) + (/interception|fumble|safety|blocked/i.test(p.label) ? 8 : 0)); }, 0); };
+      var spd = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.25, worth = function (m) { return m.plays.reduce(function (a, p) { return Math.max(a, Math.abs(p.pts) + (/\bTD\b|touchdown/i.test(p.label) ? 6 : 0) + (/interception|fumble|safety|blocked/i.test(p.label) ? 8 : 0)); }, 0); };
       var secsOf = function (x) { return rrSecs(x, spd) * (mode === 'fbq' ? 0.72 : 1); };   // (the 45-second cut runs its plays quick once they are arranged: counted that way when picking)
       var tot = 0, keepQ = [];
       if (isFB() && mode !== 'fba') {   // the Fantasy Bowl: the plays have to add up to the game it really was. The side that lost gets the share of the screen its points earned
@@ -1262,7 +1262,7 @@
   function rrTitle() {
     if (GMP && !GMR) { titled = true; GMP.then(function () { GMR = 1; titled = false; rrTitle(); }); return; }   // (the week's real games in first)
     titled = true; var keep = mode, est = {}, cs = getComputedStyle(document.documentElement);
-    ['fbq', 'fb3', 'fb', 'fba'].forEach(function (m) { mode = m; build(); var sp = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1; est[m] = [mainN, m === 'fbq' ? quickSecs : m !== 'fba' ? Math.max(1, Math.round(quickSecs / 60)) : Math.max(1, Math.round(seq.reduce(function (t, s) { return t + rrSecs(s, sp); }, 0) / 60))]; });
+    ['fbq', 'fb3', 'fb', 'fba'].forEach(function (m) { mode = m; build(); var sp = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.25; est[m] = [mainN, m === 'fbq' ? quickSecs : m !== 'fba' ? Math.max(1, Math.round(quickSecs / 60)) : Math.max(1, Math.round(seq.reduce(function (t, s) { return t + rrSecs(s, sp); }, 0) / 60))]; });
     mode = keep; build();
     var sub = function (m) { return est[m][0] + (est[m][0] === 1 ? ' PLAY' : ' PLAYS') + ' \u00b7 ABOUT ' + est[m][1] + (m === 'fbq' ? ' SEC' : ' MIN'); };
     var fbLast = ''; try { fbLast = localStorage.getItem('dtf.fblen') || ''; } catch (e) { /* private mode */ }   // the length picked last time
@@ -1583,7 +1583,7 @@
     sc.endCard = true; sc.dur = (sc.dur || sc.end) + (sc.noStop ? 0 : END_HOLD);   // the play's card is drawn in the game: hold the last frame long enough to read it
     whoopOn(i, sc); sfxAt(i, sc); retroIdx = i; retroEnd = DTFRetro.play($('retro'), sc, function () { return paused; }, false, { hold: sc.noStop ? 0.25 : sc.hud && sc.hud.q45 && !sc.hud.fbEnd ? 0.35 : END_HOLD + 0.5, onDone: function () { if (idx === i && !paused) go(i + 1); } });   // the replay says when it is done: right at any speed, after a pause, a rewind or a replay
     if (seq[i] && seq[i].tick) seq[i].tick((sc.scoreT || sc.end * .6) / (sc.tempo || 1) + 0.3);
-    var sd = seq[i]; if (sd) sd.dur = Math.max(RETRO, (sc.dur || sc.end) / (DTFRetro.speed ? DTFRetro.speed() : 1) + 0.5);   // an estimate, for the reel's running time; the replay itself moves the reel on
+    var sd = seq[i]; if (sd) sd.dur = Math.max(RETRO, (sc.dur || sc.end) / (DTFRetro.speed ? DTFRetro.speed() : 1.25) + 0.5);   // an estimate, for the reel's running time; the replay itself moves the reel on
   }
   function stop() {
     clearTimers(); retroStop(); musicDuck(false); started = false; ended = false; idx = -1;

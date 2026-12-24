@@ -4841,13 +4841,13 @@
   //   CLEAN  the game alone: no call, no callouts, no art
   //   TV     a broadcast: the call and down and distance, the big callouts, and only the art that tells this play's story (the target's route, the throw, the run)
   //   COACH  everything: every route, the defense's zones, man tethers and blitzes, trails for everyone
-  var RP = { speed: 1, desc: false, art: 0, view: 'clean', call: false, voice: false }, SPEEDS = [0.5, 1, 1.5, 2, 4], VIEWS = ['clean', 'tv', 'coach'], VIEWN = { clean: 'CLEAN', tv: 'TV', coach: 'COACH' };
+  var RP = { speed: 1.25, desc: false, art: 0, view: 'clean', call: false, voice: false }, SPEEDS = [0.5, 1, 1.25, 1.5, 2, 4], VIEWS = ['clean', 'tv', 'coach'], VIEWN = { clean: 'CLEAN', tv: 'TV', coach: 'COACH' };
   RP.pv = true;   // PRIME VISION: the passer's pocket and his eyes, over whichever view is on
   function rpView(v) { RP.view = VIEWS.indexOf(v) >= 0 ? v : 'tv'; RP.desc = RP.view !== 'clean'; RP.art = RP.view === 'coach' ? 2 : RP.view === 'tv' ? 1 : 0; }
   var SPMIN = 0.5, SPMAX = 3, spdOk = function (v) { return typeof v === 'number' && v >= SPMIN && v <= SPMAX; };
-  try { var rp0 = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); if (rp0.v !== 5) { if (rp0.v == null || rp0.v < 4) rp0 = { v: 5 }; else { delete rp0.speed; rp0.v = 5; } }   // the default speed is 1x, once for everyone (a speed you pick afterwards is kept)
-    if (spdOk(rp0.speed)) RP.speed = rp0.speed; RP.pv = rp0.pv !== false; RP.tag = [0, 1, 2, 3].indexOf(rp0.tag) >= 0 ? rp0.tag : 1; RP.call = false; RP.voice = false; rpView(rp0.view || 'clean'); } catch (e) { rpView('clean'); RP.tag = 1; }   // a first-time viewer starts at 1x on the clean picture; TV and Coach are one tap away
-  function rpSave() { try { localStorage.setItem('dtf.rp', JSON.stringify({ v: 5, speed: RP.speed, view: RP.view, pv: RP.pv, tag: RP.tag, call: RP.call, voice: RP.voice })); } catch (e) { /* private mode */ } try { window.dispatchEvent(new Event('dtf-rp')); } catch (e) { /* old browser */ } }
+  try { var rp0 = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); if (rp0.v !== 6) { if (rp0.v == null || rp0.v < 4) rp0 = { v: 6 }; else { delete rp0.speed; rp0.v = 6; } }   // the default speed is 1.25x, once for everyone (a speed you pick afterwards is kept)
+    if (spdOk(rp0.speed)) RP.speed = rp0.speed; RP.pv = rp0.pv !== false; RP.tag = [0, 1, 2, 3].indexOf(rp0.tag) >= 0 ? rp0.tag : 1; RP.call = false; RP.voice = false; rpView(rp0.view || 'clean'); } catch (e) { rpView('clean'); RP.tag = 1; }   // a first-time viewer starts at 1.25x on the clean picture; TV and Coach are one tap away
+  function rpSave() { try { localStorage.setItem('dtf.rp', JSON.stringify({ v: 6, speed: RP.speed, view: RP.view, pv: RP.pv, tag: RP.tag, call: RP.call, voice: RP.voice })); } catch (e) { /* private mode */ } try { window.dispatchEvent(new Event('dtf-rp')); } catch (e) { /* old browser */ } }
   var RPACT = null, RPW = { n: 0, t: 0 };   // the replay on screen that the keyboard drives; (RPW: when the overlay strip was last woken)
   function rpKey(e) {
     var a = RPACT; if (!a || !a.bar.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
