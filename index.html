@@ -73,7 +73,7 @@
   .mrv[hidden] { display: none; } .mrv b { color: var(--dtf-accent); font-weight: 700; } .mrv .sh { display: none; }
   @media (max-width: 440px) { .mrv .lg { display: none; } .mrv .sh { display: inline; } }
   /* the selected manager's matchup this week: a condensed collapsed Matchups card (tap to open Matchups in Rumble Central) */
-  .hm { --c: var(--dtf-accent); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); align-items: baseline; gap: 1px 0; margin: 0; flex: 1 1 0; min-width: 0; padding: 4px 12px 6px; border: 1px solid color-mix(in srgb, var(--c) 55%, var(--dtf-border)); border-radius: 12px; color: var(--dtf-text); text-decoration: none; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, var(--dtf-panel)), var(--dtf-panel) 70px); }
+  .hm { --c: var(--dtf-accent); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: 1px 0; margin: 0; flex: 1 1 0; min-width: 0; padding: 5px 12px 2px; border: 1px solid color-mix(in srgb, var(--c) 55%, var(--dtf-border)); border-radius: 12px; color: var(--dtf-text); text-decoration: none; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, var(--dtf-panel)), var(--dtf-panel) 70px); }
   .hmrow { display: flex; gap: 6px; align-items: stretch; margin: 5px 0 6px; } .hmrow:not(:has(:not([hidden]))) { display: none; }
   .hmt { flex: none; width: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 3px 2px; border: 1px solid color-mix(in srgb, var(--dtf-accent) 45%, var(--dtf-border)); border-radius: 12px; background: var(--dtf-panel); color: var(--dtf-text); text-decoration: none; text-align: center; } .hmt[hidden] { display: none; } .hmt:hover { border-color: var(--dtf-accent); } .hmt img { width: 24px; height: 24px; } .hmt span { font-size: .56rem; font-weight: 700; line-height: 1.1; }
   /* My News sits in the top row beside the manager chip; My matchups takes its old place on the IR-check line, so the matchup bar has a full line */
@@ -85,9 +85,13 @@
   .actrow .hmt { margin-left: 0; width: auto; flex: 0 1 auto; flex-direction: row; gap: 5px; padding: 0 9px; height: 30px; border-radius: 10px; } .actrow .hmt img { width: 16px; height: 16px; } .actrow .hmt span { font-size: .72rem; white-space: nowrap; font-weight: 700; } .irrow .hmt { margin-left: auto; width: auto; flex: none; flex-direction: row; gap: 5px; padding: 2px 9px; border-radius: 10px; } .irrow .hmt img { width: 16px; height: 16px; } .irrow .hmt span { font-size: .72rem; line-height: 1.5; white-space: nowrap; }
   .hmrow:has(.hmt:not([hidden])) .hm-k { display: none; } .hmrow:has(.hmt:not([hidden])) .hm { padding-left: 9px; padding-right: 9px; }
   .hm[hidden] { display: none; } .hm:hover { border-color: var(--c); } .hm-wk { position: absolute; top: -7px; left: 12px; font-size: .52rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--dtf-dim); background: var(--dtf-bg); padding: 0 5px; border-radius: 6px; }
-  .hm-l, .hm-r { display: flex; align-items: baseline; gap: 6px; min-width: 0; } .hm-r { justify-content: flex-end; text-align: right; } .hm-n { flex: 0 1 auto; min-width: 0; color: var(--c); font-weight: 800; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hm-s { font-weight: 800; font-size: 1.02rem; font-variant-numeric: tabular-nums; }
+  .hm-l, .hm-r { display: flex; align-items: baseline; gap: 6px; min-width: 0; } .hm-r { justify-content: flex-end; text-align: right; } .hm-n { flex: 0 1 auto; min-width: 0; color: var(--c); font-weight: 800; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hm-s { font-weight: 800; font-size: 1.95rem; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--dtf-text); }
+  .hm-big { align-items: flex-end; gap: 7px; } .hm-pj { display: flex; flex-direction: column; line-height: 1; padding-bottom: 2px; } .hm-pj i { font-style: normal; font-size: .5rem; font-weight: 800; letter-spacing: .08em; color: var(--dtf-dim); } .hm-pj b { font-size: .98rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--c); margin-top: 1px; } .hm-r .hm-pj { text-align: right; }
+  @media (max-width: 520px) { .hm .hm-k { display: none; } }
+  .hm-v { padding: 0 6px; }
+  .hm-rc { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: .58rem; font-weight: 600; color: var(--dtf-dim); white-space: nowrap; font-variant-numeric: tabular-nums; } .hm-rc b { color: var(--dtf-text); } .hm-l, .hm-r { align-items: baseline; }
   .hm-v { display: flex; flex-direction: column; align-items: center; line-height: 1.05; font-size: .5rem; font-weight: 800; color: var(--dtf-dim); } .hm-v { position: relative; top: -2px; } .hm-v i { white-space: nowrap; font-style: normal; font-size: .54rem; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; color: var(--dtf-text); } .hm-note { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; } .hm-note.bye { color: #4ade80; } .hm-note.out { color: var(--dtf-bad, #e5484d); } .hm-sm { font-size: .6rem; color: var(--dtf-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; } .hm-sm b { color: var(--dtf-text); }
-  .hm-bw { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 4px; } .hm-p { flex: none; width: 2.4em; font-size: .66rem; font-weight: 800; font-variant-numeric: tabular-nums; } .hm-p:last-child { text-align: right; } .hm-p.g { color: #3fbf78; } .hm-p.r { color: #e5484d; } .hm-p.y { color: #f0b429; }
+  .hm-bw { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 0; } .hm-wf { flex: 1; min-width: 0; } .hm-wf .wpf { margin-top: 3px; } .hm-wf .wpf { margin-bottom: 17px; } .hm-wf .wpf-gp { display: none; }   /* (the goal posts would sit on the scores) */   /* the runner stands up over the score row: that is fine, the scores sit at the edges */ .hm-p { flex: none; width: 2.4em; font-size: .66rem; font-weight: 800; font-variant-numeric: tabular-nums; } .hm-p:last-child { text-align: right; } .hm-p.g { color: #3fbf78; } .hm-p.r { color: #e5484d; } .hm-p.y { color: #f0b429; }
   .hm-bar { position: relative; flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) 0 50%, #e5484d 50% 100%); } .hm-bar i { position: absolute; left: 50%; top: -3px; width: 1px; height: 10px; background: var(--dtf-dim); }
   .hm-dot { position: absolute; top: 50%; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border-radius: 50%; background: var(--c); color: #fff; font-size: .55rem; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--dtf-panel); } .hm-dot.win { box-shadow: 0 0 0 2px var(--dtf-panel), 0 0 8px 2px rgba(255,200,60,.7); }
   .ir .tx { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ir.open .tx { white-space: normal; }
@@ -314,9 +318,12 @@
   .tight1 .tile:not(.wide) .t { display: none; }
   .tight1 .panel .cap { display: none; } .tight1 .tabs { margin-bottom: 2px; } .tight1 .tabs button { height: 28px; } .tight1 .row { min-height: 30px; }
   .tight1 .feed { padding: 5px 8px 3px; } .tight1 .top { margin: 0; } .tight1 .next { margin-bottom: 5px; } .tight1 .ir { margin-bottom: 3px; }
-  .tight1 .hmrow { margin: 3px 0 4px; } .tight1 .hm { padding: 3px 12px 4px; } .tight1 .hm-bw { margin-top: 2px; } .tight1 .hm-s { font-size: .95rem; } .tight1 .hm-n { font-size: .86rem; }
+  .tight1 .hmrow { margin: 3px 0 4px; } .tight1 .hm { padding: 3px 12px 4px; } .tight1 .hm-s { font-size: 1.7rem; } .tight1 .hm-n { font-size: .86rem; }
   .tight4 .row { min-height: 24px; } .tight4 .tabs button { height: 24px; } .tight4 .hmrow { margin: 2px 0 3px; } .tight4 .hm { padding: 2px 10px 3px; } .tight4 .grid { --plate: 18px; } .tight4 .tile { padding-top: 2px; padding-bottom: 2px; } .tight4 .top h1 { font-size: 1rem; }
-  .tight3 .hm-dot { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; font-size: .5rem; } .tight3 .hm-sm { font-size: .56rem; }
+  /* the last steps, for a phone that is still too short: the episode's name goes (the picture says it), the install link, the Plays list is two rows */
+  .tight5 .pod .pname { display: none; } .tight5 .foot { margin: 4px 0 0; row-gap: 2px; } .tight5 #inst { display: none; } .tight5 .lower .mrv { min-height: 28px; } .tight5 .lower { gap: 4px; margin-top: 4px; } .tight5 .feed { margin-bottom: 4px; }
+  .tight6 .panel[data-id="plays"] .flist { min-height: calc(2 * 30px + 6px); } .tight6 .row, .tight6 .row.play { min-height: 29px; } .tight6 .hm-pj i { display: none; } .tight6 .feed { padding: 3px 8px 2px; } .tight6 .tabs button { height: 25px; } .tight6 .hmrow { margin: 2px 0 3px; }
+  .tight3 .hm-dot { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; font-size: .5rem; } .tight3 .hm-s { font-size: 1.5rem; } .tight3 .hm-pj b { font-size: .86rem; }
   .tight2 .grid { --plate: 26px; } .tight2 .tile { padding-top: 3px; padding-bottom: 3px; } .tight2 .tile b { font-size: .62rem; margin-top: 2px; }
   .tight3 .grid { --plate: 22px; } .tight3 .tile b { font-size: .6rem; margin-top: 1px; } .tight3 .row { min-height: 27px; } .tight3 .panel h2 { font-size: .78rem; } .tight3 .meta { display: none; }
   @media (min-width: 900px) {
@@ -343,7 +350,7 @@
 <div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button></div>
   <button class="ir warn" id="ir2" type="button" hidden></button>
 <div class="hmrow" id="hmrow"><a class="hm" id="hmu" href="/SleeperLiveRumbles/rumbles.html?tab=matchups" hidden></a></div>
-<script src="/shell/core.js"></script><script src="/shell/home-matchup.js?v=16"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script>
+<script src="/shell/core.js"></script><script src="/shell/home-matchup.js?v=17"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script>
 <div class="grid" id="grid" aria-live="polite">
   <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
   <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
@@ -662,7 +669,7 @@
   // Home is meant to fit one screen: if the content is taller than the space between the bars it is tightened in steps (the lower cards
   // shrink, the feed loses its caption, the tiles get smaller) and stops as soon as it fits; below the last step the page just scrolls
   // [Shotguns zoom, player width %, layout]: negative layouts are roomier (loose1, loose2), positive ones tighter (tight1, tight2). The roomiest that fits wins.
-  var HOME_STEPS = [[1.22, 56, -2], [1.14, 54, -2], [1.14, 54, -1], [1.08, 52, -1], [1, 50, 0], [1, 50, 1], [.92, 48, 1], [.84, 46, 1], [.84, 46, 2], [.76, 44, 2], [.76, 44, 3], [.7, 42, 4], [.64, 40, 4]];   // [type scale, the episode picture's share of its card, tightness]
+  var HOME_STEPS = [[1.22, 56, -2], [1.14, 54, -2], [1.14, 54, -1], [1.08, 52, -1], [1, 50, 0], [1, 50, 1], [.92, 48, 1], [.84, 46, 1], [.84, 46, 2], [.76, 44, 2], [.76, 44, 3], [.7, 42, 4], [.64, 40, 4], [.64, 40, 5], [.62, 40, 6]];   // [type scale, the episode picture's share of its card, tightness]
   function fitHomeNow() {
     var lo = $('lower'), sg = $('sg'), root = document.querySelector('.dtf-wrap'); if (!lo || !root) return;
     var over = function () { return document.documentElement.scrollHeight > window.innerHeight; };
@@ -671,7 +678,7 @@
       cur = i; var st = HOME_STEPS[i];
       sg.style.zoom = st[0] === 1 ? '' : st[0]; lo.style.setProperty('--pw', st[1] + '%');
       root.classList.toggle('loose2', st[2] <= -2); root.classList.toggle('loose1', st[2] <= -1);
-      root.classList.toggle('tight1', st[2] >= 1); root.classList.toggle('tight2', st[2] >= 2); root.classList.toggle('tight3', st[2] >= 3); root.classList.toggle('tight4', st[2] >= 4);
+      root.classList.toggle('tight1', st[2] >= 1); root.classList.toggle('tight2', st[2] >= 2); root.classList.toggle('tight3', st[2] >= 3); root.classList.toggle('tight4', st[2] >= 4); root.classList.toggle('tight5', st[2] >= 5); root.classList.toggle('tight6', st[2] >= 6);
       if (tiles) fitTiles(); fitLists();
       return !over();
     }

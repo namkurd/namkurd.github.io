@@ -173,10 +173,12 @@
         '<div class="hm-l hm-sm">' + rc + (t0.proj > 0 ? ' · proj <b>' + t0.proj.toFixed(2) + '</b>' : '') + '</div><span></span><div class="hm-r hm-sm">' + (d.note === 'bye' ? 'Advances to the next round' : 'Out of the playoffs') + '</div>';
     }
     var A = d.A, B = d.B, past = d.kind === 'past', pos = past ? (d.pct > 50 ? 0 : d.pct < 50 ? 100 : 50) : Math.max(8, Math.min(92, 100 - d.pct)), lead = d.pct >= 50 ? A : B;
-    var rec = function (t) { return (t.rm != null ? '<b>' + t.rm + '</b><span class="hm-k"> Rmbls</span> · ' : '') + '<span class="hm-k">H2H </span>' + t.w + '-' + t.l; };
+    var rec = function (t) { return (t.rm != null ? '<b>' + t.rm + '</b> Rmbls · ' : '') + '<span class="hm-k">H2H </span>' + t.w + '-' + t.l; };
     var pc = function (p) { return '<span class="hm-p ' + (p > 53 ? 'g' : p < 47 ? 'r' : 'y') + '">' + p + '%</span>'; };
-    return '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-s">' + (d.kind === 'fut' ? '' : A.pts.toFixed(2)) + '</span></div><span class="hm-v"><i style="display:block;font-style:normal;white-space:nowrap">' + esc(d.label || 'Week ' + d.wk) + '</i><span style="display:block">VS</span></span><div class="hm-r"><span class="hm-s">' + (d.kind === 'fut' ? '' : B.pts.toFixed(2)) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
-      '<div class="hm-l hm-sm">' + rec(A) + (d.kind === 'past' ? '' : ' · proj <b>' + (d.late ? '–' : A.proj.toFixed(2)) + '</b>') + '</div><span></span><div class="hm-r hm-sm">' + (d.kind === 'past' ? '' : 'proj <b>' + (d.late ? '–' : B.proj.toFixed(2)) + '</b> · ') + rec(B) + '</div>' +
+    var pj = function (t) { return d.kind === 'past' ? '' : '<span class="hm-pj"><i>PROJ</i>' + (d.kind === 'fut' ? '' : '<b>' + (d.late ? '\u2013' : t.proj.toFixed(2)) + '</b>') + '</span>'; };
+    var big = function (t) { return d.kind === 'fut' ? (d.late ? '\u2013' : t.proj.toFixed(2)) : t.pts.toFixed(2); };
+    return '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-rc">' + rec(A) + '</span></div><span class="hm-v"><i style="display:block;font-style:normal;white-space:nowrap">' + esc(d.label || 'Week ' + d.wk) + '</i></span><div class="hm-r"><span class="hm-rc">' + rec(B) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
+      '<div class="hm-l hm-big"><span class="hm-s">' + big(A) + '</span>' + pj(A) + '</div><span></span><div class="hm-r hm-big">' + pj(B) + '<span class="hm-s">' + big(B) + '</span></div>' +
       '<div class="hm-bw"><div class="hm-wf">' + (window.DTFWP ? DTFWP.html({ key: 'hm:' + A.name + ':' + B.name, wp: d.pct, done: past, week: d.wk, season: d.season, left: { name: A.name, color: 'var(--c)' }, right: { name: B.name, color: 'var(--dtf-bad,#e5484d)' }, runner: DTFWP.dot(d.pct).coin && !past ? null : DTFWP.pick((lead === A ? A : B).cand) }) : '') + '</div></div>';
   }
   function mount(el, LG, opts) {
