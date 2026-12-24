@@ -174,17 +174,17 @@
   }
  },
  "622233730559348736": {
-  "name": "Virtue Signal Caller: the White Knight",
+  "name": "Virtue Signal Caller: the Pink Hat",
   "colors": [
-   "#972e26",
-   "#dedbdb"
+   "#e8559a",
+   "#ffffff"
   ],
-  "helmet": "#e9e9ee",
+  "helmet": "#8f1d5c",
   "pal": [
-   "#b3261e",
-   "#7a1812",
-   "#ffffff",
-   "#000000",
+   "#ff8cc6",
+   "#e0408f",
+   "#c42a78",
+   "#5a0f38",
    "#000000",
    "#000000",
    "#000000",
@@ -192,42 +192,42 @@
   ],
   "decal": {
    "small": [
-    "..aa..",
-    "..aa..",
+    "a....a",
+    "aa..aa",
     "aaaaaa",
-    "..aa..",
-    "..aa.."
+    "ababab",
+    "cbcbcb"
    ],
    "big": [
-    "....aaa....",
-    "....aaa....",
-    "....aaa....",
-    "aaaaaaaaaaa",
-    "aaaaaaaaaaa",
-    "aaaaaaaaaaa",
-    "....aaa....",
-    "....aaa....",
-    "....aaa....",
-    "....aaa...."
+    ".a.......a.",
+    ".aa.....aa.",
+    ".aaa...aaa.",
+    ".aaaaaaaaa.",
+    ".abaabaaba.",
+    ".abaabaaba.",
+    ".abaabaaba.",
+    ".cbcbcbcbc.",
+    ".cbcbcbcbc.",
+    "..........."
    ]
   },
   "emblem": true,
   "kit": {
    "home": {
-    "shirt": "#972e26",
+    "shirt": "#e8559a",
     "num": "#ffffff",
-    "pants": "#e0e2e8",
-    "sock": "#972e26",
-    "stripe": "#972e26",
-    "helmet": "#e9e9ee"
+    "pants": "#8f1d5c",
+    "sock": "#ffffff",
+    "stripe": "#ffffff",
+    "helmet": "#8f1d5c"
    },
    "away": {
-    "shirt": "#f4f4f6",
-    "num": "#972e26",
-    "pants": "#aab0ba",
-    "sock": "#972e26",
-    "stripe": "#972e26",
-    "helmet": "#e9e9ee"
+    "shirt": "#ffffff",
+    "num": "#e8559a",
+    "pants": "#e8559a",
+    "sock": "#8f1d5c",
+    "stripe": "#ff8cc6",
+    "helmet": "#8f1d5c"
    }
   }
  },
