@@ -1700,6 +1700,7 @@
     if (!pickK) return;
     var l = SFX.cues[pickK], f = l[Math.floor(Math.random() * l.length)];
     s.sfxKey = pickK; s.sfxFile = f;
+    if (s.m.clips.length) return;   // never over a real video highlight (the call is kept in case the clip fails and the pixel replay stands in)
     s.sfxTm = setTimeout(function () {
       if (idx !== i || paused || muted) return;
       SFX.last = pickK; SFX.gap = Date.now() + 2500; bite(f);
