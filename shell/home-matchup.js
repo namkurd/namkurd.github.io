@@ -16,7 +16,13 @@
 .hm-pj{margin-top:2px;font-size:.6rem;font-weight:600;color:var(--dtf-dim);white-space:nowrap;font-variant-numeric:tabular-nums}.hm-pj b{font-size:.74rem;color:var(--dtf-text)}
 .hm-wf{flex:1;min-width:0}
 .hm-note{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}.hm-note.bye{color:#4ade80}.hm-note.out{color:var(--dtf-bad,#e5484d)}
-.hm-sm{font-size:.6rem;color:var(--dtf-dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:1.1}.hm-sm b{color:var(--dtf-text)}`;
+.hm-sm{font-size:.6rem;color:var(--dtf-dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:1.1}.hm-sm b{color:var(--dtf-text)}
+.hm-hd{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:start}.hm-hs{min-width:0}.hm-hs.r{text-align:right}
+.hm-ht{display:flex;align-items:baseline;gap:5px;min-width:0}.hm-hs.r .hm-ht{flex-direction:row-reverse}
+.hm-hpj{margin-left:auto;flex:none;font-size:.56rem;font-weight:600;color:var(--dtf-dim);white-space:nowrap;font-variant-numeric:tabular-nums}.hm-hpj b{font-size:.64rem;color:var(--dtf-text)}.hm-hs.r .hm-hpj{margin-left:0;margin-right:auto}
+.hm-vs{text-align:center;font-size:.6rem;font-weight:800;color:var(--dtf-dim);line-height:1.5}
+.hm-hrow{display:flex;align-items:center;justify-content:space-between;gap:5px}.hm-hs:not(.r) .hm-hrow{flex-direction:row-reverse}.hm-hrow .hm-s{flex:none;font-size:1.45rem}
+.hm-hinf{flex:1 1 0;min-width:0;overflow:hidden}.hm-hs.r .hm-hinf{text-align:right}.hm-hst{display:block;font-size:.54rem;color:var(--dtf-dim);white-space:nowrap;overflow:hidden;line-height:1.25;font-variant-numeric:tabular-nums}.hm-hst b{color:var(--dtf-text)}`;
   var G = 'https://api.sleeper.app/v1', PAL = ['#a855f7', '#c98500', '#d6399e', '#008300', '#14b8a6', '#a13d54'], busy = 0;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(v) { return typeof v === 'number' && !isNaN(v) ? v : 0; }
@@ -192,16 +198,17 @@
         '<div class="hm-sm" style="margin-top:3px">' + (t0.proj > 0 ? 'proj <b>' + t0.proj.toFixed(2) + '</b> \u00b7 ' : '') + (d.note === 'bye' ? 'Advances to the next round' : 'Out of the playoffs') + '</div>';
     }
     var A = d.A, B = d.B, lead = d.pct >= 50 ? A : B;
-    var big = function (t) { return d.kind === 'fut' ? (d.late ? '\u2013' : t.proj.toFixed(2)) : t.pts.toFixed(2); };
-    var sub = function (t) { return d.kind === 'past' ? '&nbsp;' : d.kind === 'fut' ? 'projected' : 'proj <b>' + (d.late ? '\u2013' : t.proj.toFixed(2)) + '</b>'; };
+    var big = function (t) { return d.kind === 'fut' ? '0.00' : t.pts.toFixed(2); };   // the actual score: nothing yet before kickoff; the projection sits by the vs
+    var pj = function (t, mir) { if (d.kind === 'past') return ''; var v = d.late ? '\u2013' : t.proj.toFixed(2); return '<span class="hm-hpj">' + (mir ? '<b>' + v + '</b> proj' : 'proj <b>' + v + '</b>') + '</span>'; };
+    var stat = function (t, mir) { var r = t.rm != null ? '<b>' + t.rm + '</b> Rmbls' : '', h = 'H2H <b>' + t.w + '-' + t.l + '</b>'; return '<span class="hm-hst">' + (mir ? (r ? h + ' \u00b7 ' + r : h) : (r ? r + ' \u00b7 ' + h : h)) + '</span>'; };
+    var side = function (t, mir) { return '<div class="hm-hs' + (mir ? ' r' : '') + '"><div class="hm-ht"><span class="hm-n">' + esc(t.name) + '</span>' + pj(t, mir) + '</div><div class="hm-hrow"><span class="hm-s">' + big(t) + '</span><div class="hm-hinf">' + stat(t, mir) + '</div></div></div>'; };   // (both sides are built the same and flipped: the scores meet in the middle)
     var field = window.DTFWP ? DTFWP.html({ compact: true, key: 'hm:' + A.name + ':' + B.name, wp: d.pct, done: d.kind === 'past', week: d.wk, season: d.season, left: { name: A.name, color: 'var(--c)' }, right: { name: B.name, color: 'var(--dtf-bad,#e5484d)' }, runner: DTFWP.dot(d.pct).coin && d.kind !== 'past' ? null : DTFWP.pick((lead === A ? A : B).cand) }) : '';
     return '<span class="hm-wk">' + esc(d.label || 'Week ' + d.wk) + '</span>' +
-      '<div class="hm-top"><div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-rc">' + rec(A) + '</span></div><div class="hm-r"><span class="hm-rc">' + rec(B, true) + '</span><span class="hm-n">' + esc(B.name) + '</span></div></div>' +
-      '<div class="hm-mid"><div class="hm-sc"><span class="hm-s">' + big(A) + '</span><span class="hm-pj">' + sub(A) + '</span></div><div class="hm-wf">' + field + '</div><div class="hm-sc r"><span class="hm-s">' + big(B) + '</span><span class="hm-pj">' + sub(B) + '</span></div></div>';
+      '<div class="hm-hd">' + side(A, false) + '<span class="hm-vs">vs</span>' + side(B, true) + '</div><div class="hm-wf">' + field + '</div>';
   }
   function mount(el, LG, opts) {
     if (!el) return;
-    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=19'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
+    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=20'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
     var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
     try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = opts && opts.week ? null : 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
     function show(d) {
