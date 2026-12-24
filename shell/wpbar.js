@@ -86,8 +86,9 @@
     var ev = !done && Date.now() - pr.at < 7000 ? (pr.up ? 'up' : 'down') : '', fin = done || lead >= 99, cheer = fin || lead >= 95;
     var pos = done ? (wp > 50 ? 4 : wp < 50 ? 96 : 50) : fin ? (runL ? 4 : 96) : d.pos, from = pr.pos != null ? pr.pos : pos; pr.pos = pos;
     var pl0 = pw0 >= 50 ? pw0 : 100 - pw0, mvg = Math.abs(pos - from) > 0.4 && !done;
-    var cur = done || d.coin ? '' : '<span class="wpf-cur' + (runL ? '' : ' o') + '" style="left:' + from.toFixed(1) + '%" data-from="' + from.toFixed(1) + '" data-to="' + pos.toFixed(1) + '"' + (mvg && Math.round(pl0) !== Math.round(lead) ? ' data-ct="1" data-a="' + Math.round(pl0) + '" data-b="' + Math.round(lead) + '"' : '') + '><span class="n">' + Math.round(mvg ? pl0 : lead) + '</span></span>';
-    var chain = (d.coin && !done ? '' : '<i class="wpf-los" style="left:' + from.toFixed(1) + '%" data-from="' + from.toFixed(1) + '" data-to="' + pos.toFixed(1) + '"' + (pr.mag >= 5 && mvg ? ' data-big="1"' : '') + '></i>') + cur;
+    var tkl = !done && ev === 'down' && pr.mag >= TACKLE && o.runner && o.runner.status === 'in_progress' && mvg ? ' data-tk="1"' : '';   // a big drop on a live game: the line and the number hold until the runner has been tackled and has faded
+    var cur = done || d.coin ? '' : '<span class="wpf-cur' + (runL ? '' : ' o') + '" style="left:' + from.toFixed(1) + '%" data-from="' + from.toFixed(1) + '" data-to="' + pos.toFixed(1) + '"' + tkl + (mvg && Math.round(pl0) !== Math.round(lead) ? ' data-ct="1" data-a="' + Math.round(pl0) + '" data-b="' + Math.round(lead) + '"' : '') + '><span class="n">' + Math.round(mvg ? pl0 : lead) + '</span></span>';
+    var chain = (d.coin && !done ? '' : '<i class="wpf-los" style="left:' + from.toFixed(1) + '%" data-from="' + from.toFixed(1) + '" data-to="' + pos.toFixed(1) + '"' + tkl + (pr.mag >= 5 && mvg ? ' data-big="1"' : '') + '></i>') + cur;
     var cL = o.left.color, cR = o.right.color, yd = '';
     for (var k = 1; k <= 9; k++) { if (k === 5 || (!done && !d.coin && Math.abs(8 + 8.4 * k - pos) < 7.6)) continue; yd += '<span class="wpf-yd" style="left:' + (8 + 8.4 * k).toFixed(1) + '%">' + (k < 5 ? 100 - k * 10 : k * 10) + '</span>'; }
     var body = '<div class="wpf-turf"></div><i class="wpf-ez l" style="--c:' + esc(cL) + '"><b>' + esc(o.left.name || '') + '</b><u>' + esc(String(o.left.name || '').charAt(0).toUpperCase()) + '</u></i><i class="wpf-ez r" style="--c:' + esc(cR) + '"><b>' + esc(o.right.name || '') + '</b><u>' + esc(String(o.right.name || '').charAt(0).toUpperCase()) + '</u></i><i class="wpf-mid"></i>' + yd + '' + (!done && !d.coin && Math.abs(50 - pos) < 7.6 ? '' : '<span class="wpf-yd m" style="left:50%">50</span>') + PYL + GP + chain;
@@ -148,7 +149,8 @@
   function R0() { return window.DTFRetro; }
   function tackle(n, it, back) {
     var wpf = n.parentNode, S = WP.sides[n.getAttribute('data-key')], dir = Number(n.getAttribute('data-dir')) || 1, from = n.getAttribute('data-from'), to = n.getAttribute('data-to');
-    var done = function () { n.style.transition = 'none'; n.style.left = to + '%'; n.style.opacity = ''; back(); };
+    var release = function () { [].forEach.call(wpf ? wpf.querySelectorAll('[data-tk]') : [], function (x) { if (!x._went) { x._went = true; WP.go(x); } }); };
+    var done = function () { release(); n.style.transition = 'none'; n.style.left = to + '%'; n.style.opacity = ''; back(); };
     if (!wpf || !S || !R0() || !R0().icon) { done(); return; }
     var opp = dir < 0 ? S.right : S.left;   // the leader heads for one end zone; the other manager's man comes from there
     kitCode(opp || {}).then(function (code) {
@@ -160,14 +162,15 @@
       void tk.offsetWidth; tk.style.transition = 'left ' + D + 'ms linear'; tk.style.left = hitL + '%';
       setTimeout(function () { if (n.isConnected) { it.act([['hit', 0.25, 0.5, 0.5], ['fall', 0.45, 0.5, 0.5], ['laid', 3, 0.5, 0.5]], 1, null, 'stand'); } }, D - 150);
       setTimeout(function () { n.style.transition = 'opacity .5s'; tk.style.transition = 'opacity .5s'; n.style.opacity = 0; tk.style.opacity = 0; }, D + 1700);
+      setTimeout(release, D + 2200);   // both are gone: the line and the number glide to the new chance
       setTimeout(function () {
         try { ti.stop(); } catch (x) { /* gone */ } tk.remove();
         if (!n.isConnected) return; n.style.transition = 'none'; n.style.left = to + '%'; back(); void n.offsetWidth; n.style.transition = 'opacity .5s'; n.style.opacity = 1; setTimeout(function () { n.style.transition = ''; n.style.opacity = ''; }, 600);
-      }, D + 2300);
+      }, D + 3950);   // the glide done, he fades back in there
     });
   }
   WP.go = function (n) {
-    n._went = true; if (n._pending) { var pf = n._pending; n._pending = null; pf(); }
+    n._went = true; n.removeAttribute('data-tk'); if (n._pending) { var pf = n._pending; n._pending = null; pf(); }
     else if (n._it && n._live && n.getAttribute('data-from') != null && n.getAttribute('data-from') !== n.getAttribute('data-to')) { try { n._it.act([['run', 1.7, 0.5, 0.5, true]], 1, null, n._base || 'stand'); } catch (e) {} }   // the line moves: he runs with it, then is back in his ready stance   // let a marker glide to where it is going; a big swing turns the line yellow while it moves, and the number turns over with it
     n.style.transition = ''; if (n._tackle) { var tkf = n._tackle; n._tackle = null; tkf(); } else n.style.left = n.getAttribute('data-to') + '%';
     if (n.classList.contains('wpf-los') && n.getAttribute('data-big')) { n.classList.add('mv'); setTimeout(function () { n.classList.remove('mv'); }, 1900); }
@@ -188,7 +191,8 @@
   };
   WP.mount = function (root) {
     root = root || document;
-    requestAnimationFrame(function () { [].forEach.call(root.querySelectorAll('.wpf-av[data-to], .wpf-run[data-to], .wpf-los[data-to], .wpf-cur[data-to]'), function (n) { if (!n._held) WP.go(n); }); });
+    requestAnimationFrame(function () { [].forEach.call(root.querySelectorAll('.wpf-av[data-to], .wpf-run[data-to], .wpf-los[data-to], .wpf-cur[data-to]'), function (n) { if (!n._held && !n.hasAttribute('data-tk')) WP.go(n); }); });
+    setTimeout(function () { [].forEach.call(root.querySelectorAll('[data-tk]'), function (x) { if (x.isConnected && !x._went) WP.go(x); }); }, 9000);   // (a held line always moves in the end, even if the tackle never played)
     var nodes = [].slice.call(root.querySelectorAll('.wpf-run[data-sid]:not([data-done])')); if (!nodes.length) return;
     load().then(function (D) {
       var R = window.DTFRetro; if (!R || !R.icon) return;
