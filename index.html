@@ -340,7 +340,7 @@
 <div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button></div>
   <button class="ir warn" id="ir2" type="button" hidden></button>
 <div class="hmrow" id="hmrow"><a class="hm" id="hmu" href="/SleeperLiveRumbles/rumbles.html?tab=matchups" hidden></a></div>
-<script src="/shell/core.js"></script><script src="/shell/home-matchup.js?v=25"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script>
+<script src="/shell/core.js"></script><script src="/shell/home-matchup.js?v=26"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script>
 <div class="grid" id="grid" aria-live="polite">
   <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
   <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
@@ -799,7 +799,7 @@
     return (sid && /^[A-Z]{2,4}$/.test(sid) ? sid : who) + ' ' + core + ' (' + initialName(m[1]) + ')';
   }
   function playSub(p) {   // "Haan vs Aidan · Wk 10 · +13.0 pts": the manager whose player made the play first, and everything the play earned him
-    var pts = p.tot != null ? p.tot : p.pts, tail = pts == null ? '' : ' \u00b7 ' + (pts >= 0 ? '+' : '\u2212') + Math.abs(pts).toFixed(1) + ' pts';
+    var pts = p.tot != null ? p.tot : p.pts, tail = pts == null ? '' : ' \u00b7 ' + (pts >= 0 ? '+' : '\u2212') + Math.abs(pts).toFixed(2) + ' pts';
     return (p.by === p.b ? p.b + ' vs ' + p.a : p.a + ' vs ' + p.b) + ' \u00b7 ' + (p._y ? p._y + ' ' : '') + 'Wk ' + p.week + tail;
   }
   function mapPlay(p) {

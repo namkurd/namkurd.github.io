@@ -3621,7 +3621,7 @@
     for (j = 0; j < L.length; j++) {
       var r = L[j], y = Math.round(mid + (j - sc) * RH), dd = Math.abs(j - sc), al = Math.max(0, 1 - Math.max(0, dd - 0.35) * 1.4) * dk; if (al <= 0.02) continue; g.globalAlpha = al;
       if (r.lock) {   // the drive so far, summed up: the field it covered and what it added
-        var dl = (r.yds ? r.yds + ' YDS \u00b7 ' : '') + '+' + (r.gain || 0).toFixed(1) + ' PTS';
+        var dl = (r.yds ? r.yds + ' YDS \u00b7 ' : '') + '+' + (r.gain || 0).toFixed(2) + ' PTS';
         text(g, r.hd === 'ON THIS DRIVE' ? 'THE DRIVE SO FAR' : 'SINCE LAST DRIVE', W / 2, y - 10, 1, hc, true); text(g, dl, W / 2, y + 2, 2, '#ffd23f', true);
         continue;
       }
@@ -3631,7 +3631,7 @@
         var g2 = cv.getContext('2d'); g2.clearRect(0, 0, 48, 40); player(g2, 24, 36, a.kit, 1, pz, u * 1.2 + j, false, 0, clamp((lu + 0.2) / (r.d * .8), 0, 1), r.k === 'run' || r.k === 'rec' && lu >= .45);
         g.imageSmoothingEnabled = false; g.drawImage(cv, BX0 + 2, y - 46, 96, 80);
       }
-      var nx = BX0 + 100, gn = '+' + (r.gain != null ? r.gain : r.pts).toFixed(1);
+      var nx = BX0 + 100, gn = '+' + (r.gain != null ? r.gain : r.pts).toFixed(2);
       var nk = r.n.length * 12 + 6 + gn.length * 12 <= BW - 106 ? 2 : 1; text(g, r.n, nx, y - 8 + (nk === 1 ? 3 : 0), nk, '#ffffff'); text(g, gn, nx + r.n.length * 6 * nk + 6, y - 8, 2, '#ffd23f');   // (a long name drops a size so his points stay beside it)
       var ln = String(r.line || '').split(' \u00b7 '); ln.slice(0, 2).forEach(function (s9, k9) { text(g, s9, nx, y + 10 + k9 * 9, 1, '#9fd0ff'); });
     }

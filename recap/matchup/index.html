@@ -414,7 +414,7 @@
     </div>
   </div>
 </div></div>
-<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=17"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
+<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=18"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1555,7 +1555,7 @@
     if (isFB() && m.fb && fbMixed(m)) [['main', p.sid], ['mate', mate && mate.sid || rl0 && rl0.rc && rl0.rc[0] !== p.sid && rl0.rc[0] || rl0 && rl0.qb], ['qb', qbId]].forEach(function (r) { if (ppl[r[0]] && fbOppStarter(r[1])) ppl[r[0]] = Object.assign({}, ppl[r[0]], { opp: true }); });   // the other manager's man in the watcher's huddle: root against him   // the team's real quarterback in every replay, whoever the play is for: same skin, number and build each time
     if (rl0 && rl0.tk) rl0.tk.forEach(function (x, i) { if (x[0]) ppl['tk' + (i ? 2 : '')] = real(x[0], x[1]); });   // the players who really made the tackle
     var turnover = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(p.label) && def;
-    var ownerT = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, endc = { who: ownerT && ownerT.name || '', name: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), lab: p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s*\(([^)]+)\)/, ' by $1').replace(/\s+/g, ' ').trim(), td: /\bTD\b|touchdown/i.test(p.label), link: (tdWith(p) || '').replace(/[^A-Za-z0-9'\-. ]+/g, ' '), pts: sgn(p.pts).replace('\u2212', '-'), neg: p.pts < 0, cum: '', fb: p.cum != null ? (p.cum - p.pts).toFixed(1) : null, fa: p.cum != null ? p.cum.toFixed(1) : null, photo: shot(p.sid), def: def, pos: String((NM[p.sid] || [])[1] || '').toLowerCase(), wt: (PXB[p.sid] || [])[1] };
+    var ownerT = p.owner ? { name: p.owner } : p.side === 'A' ? A : B, endc = { who: ownerT && ownerT.name || '', name: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), lab: p.label.replace(/\s*\bTD\b\s*/, ' ').replace(/\s*\(([^)]+)\)/, ' by $1').replace(/\s+/g, ' ').trim(), td: /\bTD\b|touchdown/i.test(p.label), link: (tdWith(p) || '').replace(/[^A-Za-z0-9'\-. ]+/g, ' '), pts: sgn(p.pts).replace('\u2212', '-'), neg: p.pts < 0, cum: '', fb: p.cum != null ? (p.cum - p.pts).toFixed(2) : null, fa: p.cum != null ? p.cum.toFixed(2) : null, photo: shot(p.sid), def: def, pos: String((NM[p.sid] || [])[1] || '').toLowerCase(), wt: (PXB[p.sid] || [])[1] };
     if (p.gen) endc = null;   // (a set-up snap by a man nobody started: no fantasy card)
     if (CP && endc) endc.link = nameOf(CP.qb).replace(/[^A-Za-z0-9'\-. ]+/g, ' ') + ' +' + CP.pts.toFixed(2);   // from his quarterback, and what the throw was worth to him   // the end-of-play card drawn in the game itself
     return fbScene(m, p.label, turnover ? other : mine, turnover ? mine : other, turnover, { force: topPlay, po: week >= 15, wk: week, wx: isFB() && m.fb ? fbWx(m.fb.q) || wxFor(g.game) : wxFor(g.game), real: rl0, ppl: ppl, ids: { main: p.sid, mate: mate && mate.sid || rl0 && rl0.rc && rl0.rc[0] !== p.sid && rl0.rc[0] || rl0 && rl0.qb, qb: qbId }, matePos: mate && (NM[mate.sid] || [])[1] || '', pos: (NM[p.sid] || [])[1] || '', l: (g.game || '').replace('@', ' @ '), r: (function () { var e = realOf(p, g.game); return e ? 'Q' + e.q + ' ' + e.c.replace(/^0/, '') : p.clk || ''; })(), who: p.side === 'A' ? A.name : p.side === 'B' ? B.name : p.owner || '', col: p.side === 'L' ? '#f0914a' : getComputedStyle(document.documentElement).getPropertyValue(p.side === 'A' ? '--a' : '--b').trim() || '#f0914a', endc: endc, nm: nameOf(p.sid).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim(), cap: (nameOf(p.sid) + ' ' + p.label + (tdWith(p) ? ' ' + tdWith(p) : '')).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, ' ').replace(/ +/g, ' ').trim() });
@@ -1997,7 +1997,7 @@
     var s = seq[i]; if (!s) return ['', ''];
     var m = s.m, p = m.plays[0], who = p.owner || (p.side === 'A' ? A.name : p.side === 'B' ? B.name : ''), pts = m.plays.reduce(function (t, q) { return t + q.pts; }, 0);
     var top = s.top ? '#' + s.top + ' of the week \u00b7 ' : '', what = m.group ? m.plays.length + ' plays' : p.label;
-    return [top + nameOf(p.sid) + ' \u00b7 ' + what, (who ? who + ' ' : '') + (pts >= 0 ? '+' : '\u2212') + Math.abs(pts).toFixed(1) + (m.game ? ' \u00b7 ' + m.game.replace('@', ' @ ') : '') + (p.clk ? ' \u00b7 ' + p.clk : '')];
+    return [top + nameOf(p.sid) + ' \u00b7 ' + what, (who ? who + ' ' : '') + (pts >= 0 ? '+' : '\u2212') + Math.abs(pts).toFixed(2) + (m.game ? ' \u00b7 ' + m.game.replace('@', ' @ ') : '') + (p.clk ? ' \u00b7 ' + p.clk : '')];
   }
   function pTip(i, el, keep) {
     var t = $('ptip'), inf = pInfo(i); if (!inf[0]) { t.hidden = true; return; }
