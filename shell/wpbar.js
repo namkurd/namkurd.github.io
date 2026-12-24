@@ -42,6 +42,10 @@
   .wpf-ch u:nth-of-type(1) { left: -30px; } .wpf-ch u:nth-of-type(2) { left: 27px; }
   .wpf-ch.mv u { display: block; animation: wpf-wk .32s steps(2) infinite; } .wpf-ch.mv u:nth-of-type(2) { animation-delay: -.16s; }
   @keyframes wpf-wk { 50% { transform: translateY(-1px); } }
+  .wpf.cpt { height: 12px; margin: 3px 6px 3px; --rw: 30px; --rh: 32px; }   /* compact (the Home tile): a short field, a small runner, and the chance riding in the bar just behind him, toward midfield */
+  .cpt .wpf-ch { top: 50%; z-index: 3; } .cpt .wpf-ch i, .cpt .wpf-ch u, .cpt .wpf-tick, .cpt .wpf-gp { display: none !important; }
+  .cpt .wpf-ch b { top: -7px; left: calc(var(--sh, 1) * (var(--rw) * .5 + 15px)); height: 14px; padding: 0 4px; font-size: 10px; }
+  .wpf-ch[data-ct] { transition: left 1.6s cubic-bezier(.3,.7,.2,1); }
   .wpf-tick { position: absolute; left: 50%; top: 100%; width: 2px; height: 4px; margin-left: -1px; background: rgba(255,255,255,0.8); z-index: 0; }   /* where 50 is, carried under the bar */
   .wpf-pyl { position: absolute; width: 4px; height: 7px; background: #ff6a14; border-radius: 1px 1px 0 0; box-shadow: 0 0 0 1px rgba(0,0,0,0.35); z-index: 1; } .wpf-pyl.t { top: -3px; } .wpf-pyl.b { bottom: -3px; border-radius: 0 0 1px 1px; }
   .wpf-gp { position: absolute; bottom: calc(100% - 3px); width: 14px; height: 20px; z-index: 1; pointer-events: none; } .wpf-gp svg { display: block; width: 100%; height: 100%; }
@@ -89,15 +93,15 @@
     var ev = !done && Date.now() - pr.at < 7000 ? (pr.up ? 'up' : 'down') : '', fin = done || lead >= 99, cheer = fin || lead >= 95;
     var pos = done ? (wp > 50 ? 4 : wp < 50 ? 96 : 50) : fin ? (runL ? 4 : 96) : d.pos, from = pr.pos != null ? pr.pos : pos; pr.pos = pos;
     var pl0 = pw0 >= 50 ? pw0 : 100 - pw0, mvg = Math.abs(pos - from) > 0.4 && !done, small = done || d.coin || lead > 99;
-    var big = mvg && Math.abs(wp - pw0) >= 6, lc = d.coin && !done ? '#9aa3b2' : (runL ? o.left.color : o.right.color);   // the officials turn out only for a real swing (6 points or more), not for drift
-    var chain = '<i class="wpf-tick"></i><span class="wpf-ch' + (small ? ' sm' : '') + '" style="--lc:' + esc(lc) + ';left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '"' + (big ? ' data-mv="1" data-a="' + Math.round(pl0) + '" data-b="' + Math.round(lead) + '"' : mvg ? ' data-sm="1"' : '') + '><i></i><u></u><u></u><b>' + (done ? (d.coin ? 'TIE' : 'WIN') : d.coin ? '50-50' : '<span class="n">' + Math.round(big ? pl0 : lead) + '</span>%') + '</b></span>';
+    var big = !o.compact && mvg && Math.abs(wp - pw0) >= 6, lc = d.coin && !done ? '#9aa3b2' : (runL ? o.left.color : o.right.color);   // the officials turn out only for a real swing (6 points or more), not for drift
+    var chain = '<i class="wpf-tick"></i><span class="wpf-ch' + (small ? ' sm' : '') + '" style="--lc:' + esc(lc) + ';--sh:' + (runL ? 1 : -1) + ';left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '"' + (big ? ' data-mv="1" data-a="' + Math.round(pl0) + '" data-b="' + Math.round(lead) + '"' : mvg ? (o.compact && Math.round(pl0) !== Math.round(lead) ? ' data-ct="1" data-a="' + Math.round(pl0) + '" data-b="' + Math.round(lead) + '"' : ' data-sm="1"') : '') + '><i></i><u></u><u></u><b>' + (done ? (d.coin ? 'TIE' : 'WIN') : d.coin ? '50-50' : '<span class="n">' + Math.round(big ? pl0 : lead) + '</span>%') + '</b></span>';
     var cL = o.left.color, cR = o.right.color, yd = '';
     for (var k = 1; k <= 9; k++) { if (k === 5) continue; yd += '<span class="wpf-yd" style="left:' + (8 + 8.4 * k).toFixed(1) + '%">' + (k < 5 ? 100 - k * 10 : k * 10) + '</span>'; }
     var body = '<div class="wpf-turf"></div><i class="wpf-ez l" style="--c:' + esc(cL) + '"><b>' + esc(o.left.name || '') + '</b><u>' + esc(String(o.left.name || '').charAt(0).toUpperCase()) + '</u></i><i class="wpf-ez r" style="--c:' + esc(cR) + '"><b>' + esc(o.right.name || '') + '</b><u>' + esc(String(o.right.name || '').charAt(0).toUpperCase()) + '</u></i><i class="wpf-mid"></i>' + yd + '<span class="wpf-yd m" style="left:50%">50</span>' + PYL + GP + chain;
     var p = d.coin && !done ? null : o.runner;
-    if (!p) return '<div class="wpf">' + body + '<span class="wpf-av" style="left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '" title="' + esc('A coin flip: ' + wp + '% to win') + '">' + coin() + '</span></div>';
+    if (!p) return '<div class="wpf' + (o.compact ? ' cpt' : '') + '">' + body + '<span class="wpf-av" style="left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '" title="' + esc('A coin flip: ' + wp + '% to win') + '">' + coin() + '</span></div>';
     var who = runL ? o.left : o.right;
-    return '<div class="wpf">' + body + '<span class="wpf-run" style="--g:' + esc(who.color) + ';left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '" data-sid="' + esc(String(p.id)) + '" data-w="' + esc(o.week) + '" data-yr="' + esc(o.season || '') + '" data-pos="' + esc(p.pos || '') + '" data-team="' + esc(p.team || (p.pos === 'DEF' ? String(p.id) : '')) + '" data-home="' + (p.home === false ? 0 : 1) + '" data-opp="' + esc(p.opp || '') + '" data-st="' + esc(String(p.status || '')) + '" data-n="' + esc(p.name || '') + '" data-dir="' + (runL ? -1 : 1) + '" data-ev="' + ev + '" data-mag="' + Math.round(pr.mag || 0) + '" data-fin="' + (cheer ? 1 : 0) + '" title="' + esc((who.name || '') + (p.name ? '\u2019s ' + p.name + ' is carrying it: ' : ' is ahead: ') + lead + '% to win') + '"></span></div>';
+    return '<div class="wpf' + (o.compact ? ' cpt' : '') + '">' + body + '<span class="wpf-run" style="--g:' + esc(who.color) + ';left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '" data-sid="' + esc(String(p.id)) + '" data-w="' + esc(o.week) + '" data-yr="' + esc(o.season || '') + '" data-pos="' + esc(p.pos || '') + '" data-team="' + esc(p.team || (p.pos === 'DEF' ? String(p.id) : '')) + '" data-home="' + (p.home === false ? 0 : 1) + '" data-opp="' + esc(p.opp || '') + '" data-st="' + esc(String(p.status || '')) + '" data-n="' + esc(p.name || '') + '" data-dir="' + (runL ? -1 : 1) + '" data-ev="' + ev + '" data-mag="' + Math.round(pr.mag || 0) + '" data-fin="' + (cheer ? 1 : 0) + '" title="' + esc((who.name || '') + (p.name ? '\u2019s ' + p.name + ' is carrying it: ' : ' is ahead: ') + lead + '% to win') + '"></span></div>';
   };
   function jget(u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); }
   function loadRetro() {
@@ -134,10 +138,10 @@
   WP.mount = function (root) {
     root = root || document;
     requestAnimationFrame(function () { [].forEach.call(root.querySelectorAll('.wpf-av[data-to], .wpf-run[data-to], .wpf-ch[data-to]'), function (n) { n.style.left = n.getAttribute('data-to') + '%'; });
-      [].forEach.call(root.querySelectorAll('.wpf-ch[data-mv]'), function (c) {   // the officials walk it up, the number turning over as they go
+      [].forEach.call(root.querySelectorAll('.wpf-ch[data-mv], .wpf-ch[data-ct]'), function (c) {   // the officials walk it up, the number turning over as they go
         var nn = c.querySelector('.n'), a = +c.getAttribute('data-a'), b = +c.getAttribute('data-b'); if (!nn) return;
         if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { nn.textContent = b; return; }
-        setTimeout(function () { var t0 = Date.now(); c.classList.add('mv'); (function st() { var f = Math.min(1, (Date.now() - t0) / 1400); nn.textContent = Math.round(a + (b - a) * f); if (f < 1 && c.isConnected) requestAnimationFrame(st); else c.classList.remove('mv'); })(); }, 1750);
+        setTimeout(function () { var t0 = Date.now(), dur = c.hasAttribute('data-mv') ? 1400 : 1600; if (c.hasAttribute('data-mv')) c.classList.add('mv'); (function st() { var f = Math.min(1, (Date.now() - t0) / dur); nn.textContent = Math.round(a + (b - a) * f); if (f < 1 && c.isConnected) requestAnimationFrame(st); else c.classList.remove('mv'); })(); }, c.hasAttribute('data-mv') ? 1750 : 0);
       }); });
     var nodes = [].slice.call(root.querySelectorAll('.wpf-run[data-sid]:not([data-done])')); if (!nodes.length) return;
     load().then(function (D) {
