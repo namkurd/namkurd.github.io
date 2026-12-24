@@ -175,15 +175,17 @@
     var A = d.A, B = d.B, past = d.kind === 'past', pos = past ? (d.pct > 50 ? 0 : d.pct < 50 ? 100 : 50) : Math.max(8, Math.min(92, 100 - d.pct)), lead = d.pct >= 50 ? A : B;
     var rec = function (t) { return (t.rm != null ? '<b>' + t.rm + '</b> Rmbls · ' : '') + '<span class="hm-k">H2H </span>' + t.w + '-' + t.l; };
     var pc = function (p) { return '<span class="hm-p ' + (p > 53 ? 'g' : p < 47 ? 'r' : 'y') + '">' + p + '%</span>'; };
-    var pj = function (t) { return d.kind === 'past' ? '' : '<span class="hm-pj"><i>PROJ</i>' + (d.kind === 'fut' ? '' : '<b>' + (d.late ? '\u2013' : t.proj.toFixed(2)) + '</b>') + '</span>'; };
     var big = function (t) { return d.kind === 'fut' ? (d.late ? '\u2013' : t.proj.toFixed(2)) : t.pts.toFixed(2); };
-    return '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-rc">' + rec(A) + '</span></div><span class="hm-v"><i style="display:block;font-style:normal;white-space:nowrap">' + esc(d.label || 'Week ' + d.wk) + '</i></span><div class="hm-r"><span class="hm-rc">' + rec(B) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
-      '<div class="hm-l hm-big"><span class="hm-s">' + big(A) + '</span>' + pj(A) + '</div><span></span><div class="hm-r hm-big">' + pj(B) + '<span class="hm-s">' + big(B) + '</span></div>' +
-      '<div class="hm-bw"><div class="hm-wf">' + (window.DTFWP ? DTFWP.html({ key: 'hm:' + A.name + ':' + B.name, wp: d.pct, done: past, week: d.wk, season: d.season, left: { name: A.name, color: 'var(--c)' }, right: { name: B.name, color: 'var(--dtf-bad,#e5484d)' }, runner: DTFWP.dot(d.pct).coin && !past ? null : DTFWP.pick((lead === A ? A : B).cand) }) : '') + '</div></div>';
+    var sub = function (t) { return d.kind === 'past' ? '' : d.kind === 'fut' ? 'projected' : 'proj <b>' + (d.late ? '\u2013' : t.proj.toFixed(2)) + '</b>'; };
+    return '<span class="hm-wk">' + esc(d.label || 'Week ' + d.wk) + '</span>' +
+      '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-rc">' + rec(A) + '</span></div><span></span><div class="hm-r"><span class="hm-rc">' + rec(B) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
+      '<div class="hm-l"><span class="hm-s">' + big(A) + '</span></div><span></span><div class="hm-r"><span class="hm-s">' + big(B) + '</span></div>' +
+      '<div class="hm-l hm-sm">' + sub(A) + '</div><span></span><div class="hm-r hm-sm">' + sub(B) + '</div>' +
+      '<div class="hm-bw"><div class="hm-wf">' + (window.DTFWP ? DTFWP.html({ compact: true, key: 'hm:' + A.name + ':' + B.name, wp: d.pct, done: past, week: d.wk, season: d.season, left: { name: A.name, color: 'var(--c)' }, right: { name: B.name, color: 'var(--dtf-bad,#e5484d)' }, runner: DTFWP.dot(d.pct).coin && !past ? null : DTFWP.pick((lead === A ? A : B).cand) }) : '') + '</div></div>';
   }
   function mount(el, LG, opts) {
     if (!el) return;
-    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=9'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
+    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=10'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
     var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
     try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = opts && opts.week ? null : 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
     function show(d) {
