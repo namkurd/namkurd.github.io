@@ -414,7 +414,7 @@
     </div>
   </div>
 </div></div>
-<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=15"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
+<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=16"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1189,7 +1189,7 @@
     if (mode === 'quick' || mode === 'q3' || isFB()) {   // the 45-second cut (35 to 55) or the 3-minute cut (2:45 to 3:20): the plays that mattered most, in game order, until it runs that long
       var goal = mode === 'fba' ? [1e6, 1e6] : mode === 'fb' ? [330, 420] : mode === 'fb3' ? [170, 210] : mode === 'q3' ? [170, 200] : [42, 58];   // the Fantasy Bowl: 45 seconds, 3 minutes, the full game (about five) or every play
       var goal0 = goal.slice(); if (isFB() && mode !== 'fba') goal = goal.map(function (v) { return Math.round(v * (FBFIT[mode] || 0.8)); });   // (room for what is added in between: stalled drives, quarter breaks, the catch-up reels, punts and kickoffs)
-      var spd = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5, worth = function (m) { return m.plays.reduce(function (a, p) { return Math.max(a, Math.abs(p.pts) + (/\bTD\b|touchdown/i.test(p.label) ? 6 : 0) + (/interception|fumble|safety|blocked/i.test(p.label) ? 8 : 0)); }, 0); };
+      var spd = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1, worth = function (m) { return m.plays.reduce(function (a, p) { return Math.max(a, Math.abs(p.pts) + (/\bTD\b|touchdown/i.test(p.label) ? 6 : 0) + (/interception|fumble|safety|blocked/i.test(p.label) ? 8 : 0)); }, 0); };
       var secsOf = function (x) { return rrSecs(x, spd) * (mode === 'fbq' ? 0.72 : 1); };   // (the 45-second cut runs its plays quick once they are arranged: counted that way when picking)
       var tot = 0, keepQ = [];
       if (isFB() && mode !== 'fba') {   // the Fantasy Bowl: the plays have to add up to the game it really was. The side that lost gets the share of the screen its points earned
@@ -1262,7 +1262,7 @@
   function rrTitle() {
     if (GMP && !GMR) { titled = true; GMP.then(function () { GMR = 1; titled = false; rrTitle(); }); return; }   // (the week's real games in first)
     titled = true; var keep = mode, est = {}, cs = getComputedStyle(document.documentElement);
-    ['fbq', 'fb3', 'fb', 'fba'].forEach(function (m) { mode = m; build(); var sp = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1.5; est[m] = [mainN, m === 'fbq' ? quickSecs : m !== 'fba' ? Math.max(1, Math.round(quickSecs / 60)) : Math.max(1, Math.round(seq.reduce(function (t, s) { return t + rrSecs(s, sp); }, 0) / 60))]; });
+    ['fbq', 'fb3', 'fb', 'fba'].forEach(function (m) { mode = m; build(); var sp = window.DTFRetro && DTFRetro.speed ? DTFRetro.speed() : 1; est[m] = [mainN, m === 'fbq' ? quickSecs : m !== 'fba' ? Math.max(1, Math.round(quickSecs / 60)) : Math.max(1, Math.round(seq.reduce(function (t, s) { return t + rrSecs(s, sp); }, 0) / 60))]; });
     mode = keep; build();
     var sub = function (m) { return est[m][0] + (est[m][0] === 1 ? ' PLAY' : ' PLAYS') + ' \u00b7 ABOUT ' + est[m][1] + (m === 'fbq' ? ' SEC' : ' MIN'); };
     var fbLast = ''; try { fbLast = localStorage.getItem('dtf.fblen') || ''; } catch (e) { /* private mode */ }   // the length picked last time
