@@ -120,7 +120,8 @@
     var alive = function () { if (n.isConnected) return true; it.stop(); return false; };
     function cel() { if (!alive()) return; var c; do { c = pool[Math.floor(Math.random() * pool.length)]; } while (c === last && pool.length > 1); last = c; it.act([[c, 1.7, 0.5, 0.5]], 1, cel, 'stand'); }
     var mv = ['juke', 'stiff', 'bull', 'spin', 'leap'], m1 = mv[Math.floor(Math.random() * mv.length)], m2 = mv[Math.floor(Math.random() * mv.length)];
-    function go() { if (!alive()) return; if (live) it.act([['run', 1, 0.5, 0.5, true]], 1e6, null, 'stand'); else it.kneel(); }   // live: running in place; otherwise kneeling
+    n._it = it; n._live = live;
+    function go() { if (!alive()) return; if (live) it.stand(); else it.kneel(); }   // live: in his ready stance (he runs only when the line moves); otherwise kneeling
     if (fin) { cel(); return; }
     var act = null;
     if (ev === 'down') act = function () { it.act([['run', 0.35, 0.5, 0.5, true], ['stumble', 0.4, 0.5, 0.5, true], ['laid', 1.0, 0.5, 0.5], ['riseb', 1.0, 0.5, 0.5]], 1, go, 'stand'); };
@@ -128,7 +129,8 @@
     if (!act) go(); else if (n._went) act(); else { n._pending = act; go(); }   // the runner's own action waits for the go: it starts when he starts to move, after the roster sprite has finished
   }
   WP.go = function (n) {
-    n._went = true; if (n._pending) { var pf = n._pending; n._pending = null; pf(); }   // let a marker glide to where it is going; a big swing turns the line yellow while it moves, and the number turns over with it
+    n._went = true; if (n._pending) { var pf = n._pending; n._pending = null; pf(); }
+    else if (n._it && n._live && n.getAttribute('data-from') != null && n.getAttribute('data-from') !== n.getAttribute('data-to')) { try { n._it.act([['run', 1.7, 0.5, 0.5, true]], 1, null, 'stand'); } catch (e) {} }   // the line moves: he runs with it, then is back in his ready stance   // let a marker glide to where it is going; a big swing turns the line yellow while it moves, and the number turns over with it
     n.style.transition = ''; n.style.left = n.getAttribute('data-to') + '%';
     if (n.classList.contains('wpf-los') && n.getAttribute('data-big')) { n.classList.add('mv'); setTimeout(function () { n.classList.remove('mv'); }, 1900); }
     var nn = n.getAttribute('data-ct') && n.querySelector('.n'), a = +n.getAttribute('data-a'), b = +n.getAttribute('data-b'); if (!nn) return;
