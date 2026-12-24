@@ -185,7 +185,7 @@
   function addCss() { if (hmCss || document.getElementById('hm-css')) { hmCss = true; return; } hmCss = true; var st = document.createElement('style'); st.id = 'hm-css'; st.textContent = HMCSS; document.head.appendChild(st); }   // one stylesheet for every page that shows the tile (Home, My Team)
   function html(d) {
     addCss();
-    var rec = function (t) { return (t.rm != null ? '<i class="rk r" title="Rumbles">' + t.rm + '</i>' : '') + '<i class="rk h" title="Head-to-head record">' + t.w + '-' + t.l + '</i>'; };
+    var rec = function (t, mir) { var r = t.rm != null ? '<i class="rk r" title="Rumbles">' + t.rm + '</i>' : '', h = '<i class="rk h" title="Head-to-head record">' + t.w + '-' + t.l + '</i>'; return mir ? h + r : r + h; };   // (the right side is the left one mirrored: the Rumbles chip is the one next to the name on both)
     if (d.note) {
       var t0 = d.A;
       return '<span class="hm-wk">' + esc(d.label || '') + '</span><div class="hm-top"><div class="hm-l"><span class="hm-n">' + esc(t0.name) + '</span><span class="hm-rc">' + rec(t0) + '</span></div><div class="hm-r"><span class="hm-s hm-note ' + d.note + '">' + (d.note === 'bye' ? 'On a bye' : 'Eliminated') + '</span></div></div>' +
@@ -196,7 +196,7 @@
     var sub = function (t) { return d.kind === 'past' ? '&nbsp;' : d.kind === 'fut' ? 'projected' : 'proj <b>' + (d.late ? '\u2013' : t.proj.toFixed(2)) + '</b>'; };
     var field = window.DTFWP ? DTFWP.html({ compact: true, key: 'hm:' + A.name + ':' + B.name, wp: d.pct, done: d.kind === 'past', week: d.wk, season: d.season, left: { name: A.name, color: 'var(--c)' }, right: { name: B.name, color: 'var(--dtf-bad,#e5484d)' }, runner: DTFWP.dot(d.pct).coin && d.kind !== 'past' ? null : DTFWP.pick((lead === A ? A : B).cand) }) : '';
     return '<span class="hm-wk">' + esc(d.label || 'Week ' + d.wk) + '</span>' +
-      '<div class="hm-top"><div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-rc">' + rec(A) + '</span></div><div class="hm-r"><span class="hm-rc">' + rec(B) + '</span><span class="hm-n">' + esc(B.name) + '</span></div></div>' +
+      '<div class="hm-top"><div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-rc">' + rec(A) + '</span></div><div class="hm-r"><span class="hm-rc">' + rec(B, true) + '</span><span class="hm-n">' + esc(B.name) + '</span></div></div>' +
       '<div class="hm-mid"><div class="hm-sc"><span class="hm-s">' + big(A) + '</span><span class="hm-pj">' + sub(A) + '</span></div><div class="hm-wf">' + field + '</div><div class="hm-sc r"><span class="hm-s">' + big(B) + '</span><span class="hm-pj">' + sub(B) + '</span></div></div>';
   }
   function mount(el, LG, opts) {
