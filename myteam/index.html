@@ -39,7 +39,7 @@
   .wide { display: none; } @media (min-width: 760px) { .wide { display: table-cell; } .tw td { padding: 3px 10px; } }
   .chip { display: inline-block; min-width: 36px; text-align: center; font-size: .64rem; font-weight: 700; border-radius: 5px; padding: 1px 4px; margin-left: 3px; color: #0f1115; }
   .tier { display: inline-block; min-width: 26px; text-align: center; font-size: .72rem; font-weight: 800; border-radius: 6px; padding: 1px 5px; color: #0f1115; }
-  .opp { font-weight: 700; } .bye { color: var(--dtf-dim); font-weight: 600; } .wx { font-size: .75rem; margin-left: 3px; }
+  .opp { font-weight: 700; } .bye { color: var(--dtf-dim); font-weight: 600; } .wx { font-size: .75rem; margin-left: 3px; } .pj.pg { color: #3fbf78; } .pj.py { color: #e9a03c; } .pj.pr { color: #e5484d; }
   .pts { font-weight: 700; } .lv { color: var(--dtf-accent); }
   .mf { display: block; width: 100%; border: 0; border-radius: 12px; height: calc(100dvh - var(--dtf-top-pad, 0px) - var(--dtf-nav-h, 0px) - 96px); min-height: 420px; background: var(--dtf-bg); }
   .leg { color: var(--dtf-dim); font-size: .72rem; line-height: 1.5; margin: 8px 2px 0; } .leg b { color: var(--dtf-text); }
@@ -233,7 +233,7 @@
     var gridOn = wins().length > 0 && kick in GW.map, rbs = RB.on && pid && pid !== '0' ? '<span class="rbi" data-pid="' + esc(pid) + '" data-slot="' + (o.ir ? 'ir' : o.cls === 'bn' ? 'bn' : 'st') + '"></span>' : '';
     return '<tr class="' + (o.cls || '') + '"><td class="l' + (rbs && !gridOn ? ' rbp' : '') + '" style="padding-left:9px">' + (gridOn ? '' : rbs) + '<span class="a nm" style="color:' + (PC[x.pos] || 'inherit') + '" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(abbr(x.name)) + '</span><span class="b">' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span> \u00b7 ' : '') + (kc ? '<span style="color:' + kc + '">' + esc(kick) + '</span>' : esc(kick || (x.bye ? 'bye' : ''))) + inj + '</span>' + (D.nick[pid] ? '<span class="nk" title="' + esc(D.nick[pid]) + '">\u201c' + esc(D.nick[pid]) + '\u201d</span>' : '') + '</td>' + (wins().length ? winCells(kick, gridOn ? rbs : '', g, x, true) : '') +
       '<td class="l">' + (g ? '<div class="og" style="--oc:' + (t == null ? 'inherit' : ramp(t)) + '"><span class="ov">' + (g[1] ? 'vs' : '@') + '</span><span class="on">' + esc(g[0]) + (RB.on ? "" : wxIcons(g, g[1] ? x.team : g[0])) + '</span><span class="ln" title="Point spread: green when the team is favored, red when it is the underdog; deeper means a bigger number" style="color:' + lineCol(g[2]) + '">' + spread + '</span><span class="os" title="Implied team score (market total and spread)" style="color:' + impCol + '">' + (g[4] != null ? f1(g[4]) : '') + '</span></div>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
-      '<td class="c"><span class="a">' + (hasPts ? Number(pp).toFixed(2) : f1(x.proj)) + '</span>' + (hasPts ? '<span class="b">proj ' + f1(x.proj) + '</span>' : '') + '</td>' +
+      '<td class="c"><span class="a">' + (hasPts ? Number(pp).toFixed(2) : '<span class="pj" data-pos="' + esc(x.pos) + '" data-v="' + (x.proj == null ? '' : x.proj) + '">' + f1(x.proj) + '</span>') + '</span>' + (hasPts ? '<span class="b">proj <span class="pj" data-pos="' + esc(x.pos) + '" data-v="' + (x.proj == null ? '' : x.proj) + '">' + f1(x.proj) + '</span></span>' : '') + '</td>' +
       '<td class="c">' + tier + '</td>' +
       '<td class="l wide" style="min-width:172px">' + (x.team ? nextOpps(x.team, x.pos) : '') + '</td></tr>';
   }
@@ -427,6 +427,14 @@
   try { var v0 = sessionStorage.getItem('dtf.mt.view'); if (v0) { ST.view = v0; window.DTFViewAs = { name: v0 }; } } catch (e) {}
   window.addEventListener('dtf:me', function (e) { if (e && e.detail && e.detail.view) return; ST.view = null; window.DTFViewAs = null; try { sessionStorage.removeItem('dtf.mt.view'); } catch (e2) {} load(); });
   loadJs('/shell/home-matchup.js?v=34').then(function () { if (window.DTFHomeMatchup) { ST.hmOn = 1; ST.hmw = ST.week; DTFHomeMatchup.mount($('hmu'), null, { week: function () { return ST.week; } }); } });
+  // projections coloured like the player card and Rumble Central: by this league's weekly bars for his position (green strong, yellow usable, red weak)
+  var PJB = null, PJP = null;
+  function paintProj() {
+    var ns = [].slice.call(document.querySelectorAll('.pj[data-pos]:not([data-c])')); if (!ns.length || !window.DTFLog || !window.DTFLog.bars || !D || !D.lid) return;
+    if (!PJB) { if (!PJP) PJP = window.DTFLog.bars(D.lid).then(function (b) { PJB = b || {}; paintProj(); }, function () { PJB = {}; }); return; }
+    ns.forEach(function (n) { var b = PJB[n.getAttribute('data-pos')], v = parseFloat(n.getAttribute('data-v')); if (!b || isNaN(v)) return; n.className = 'pj ' + (v >= b.g ? 'pg' : v >= b.y ? 'py' : 'pr'); n.setAttribute('data-c', '1'); });
+  }
+  try { new MutationObserver(function () { paintProj(); }).observe($('out'), { childList: true, subtree: true }); } catch (e) {}
   load().catch(function () { $('out').innerHTML = '<p class="none">Couldn&rsquo;t load your team. Check your connection and try again.</p>'; });
 })();
 </script>
