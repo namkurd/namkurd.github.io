@@ -85,7 +85,7 @@
   function loadRetro() {
     if (window.DTFRetro && window.DTFRetro.icon) return Promise.resolve();
     if (WP._rp) return WP._rp;
-    return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=38'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+    return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=39'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   }
   function load() {
     if (DATA) return DATA;

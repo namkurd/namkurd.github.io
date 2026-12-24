@@ -5058,7 +5058,7 @@
     var SEAT = null;
     function sit(inTent, pose, tt) {
       var oc = SEAT || (SEAT = document.createElement('canvas')); oc.width = W; oc.height = H; var og = oc.getContext('2d'); og.imageSmoothingEnabled = false;
-      var g0 = g; g = og; put('stand', XS, 0, false, 0, 'b', false, 0, true); g = g0;
+      var g0 = g; g = og; put('stand', XS, 0, false, 0, inTent ? 'f' : 'b', false, 0, true); g = g0;   // on the bench he is seen from behind; in the medical tent he faces out at us, ready to get back in
       var hTop = 3;   // the top of his helmet in the standing picture; every build is a different height, so the part of him that shows above the plank is a fixed share of it
       try { var im = og.getImageData(0, 0, W, H).data; outer: for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < W; xx++) if (im[(yy * W + xx) * 4 + 3] > 200) { hTop = yy; break outer; } } catch (e) { /* the default */ }
       var cr = Math.round((FY - hTop) * .62);   // head, shoulders and back down to about his belt
