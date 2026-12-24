@@ -24,6 +24,9 @@ Phone is the design target, but a wide screen gets the room: one matchup per lin
 If something shows up in two places it is one component: the matchup tile (Home, My Team, Rumble Central), the win bar, the player card (opened from anywhere), the rumble replay. Standardise instead of adding variants, and fill in what's missing everywhere at once (bio info, college, jersey season number).
 *Seen in:* "standardize the player card"; "so it's standardized with the home page tile"; shared `wpbar`/`home-matchup`.
 
+**4b. Everything links to everything it names.**
+A name, sprite, score or tile should take you to where more of it lives: a player opens the player card from any page, a matchup opens its card or recap, a recap play opens its replay, a number that has a breakdown opens it. When adding an element, ask what it names and whether tapping it goes somewhere; when two pages show the same thing, each should lead to the other. Links must not fight an existing tap (a header that toggles a card stays a toggle).
+
 ## B. Information
 
 **5. The big thing is the important thing.**
@@ -50,6 +53,7 @@ Green / yellow / red mean good / middling / bad everywhere. Each manager keeps t
 **10. Mirror, align, centre.**
 The two sides of a matchup are mirror images: left side left-aligned, right side right-aligned, scores and slots centred on the sprites, tags beside their names, columns keeping their alignment (WR, flex, QB, K all line up). Check both sides every time. Jank in text alignment is the first thing Ben sees.
 Mirror is a general rule, not a matchup rule: anywhere two sides face each other (a matchup, a trade, a head-to-head, an opponent lineup, a replay scoreboard, a recap headline) the two sides are built the same, flipped, with the shared numbers meeting in the middle. In the collapsed matchup card the two big scores sit side by side at the centre and the stat lines sit at the outer edges.
+Anything that sits between two elements (a sprite between a name and a score, a score between a sprite and a position badge) is centred between them by measuring the two gaps, not by hugging one side. Leftover room is trimmed from the empty column, not left as a lopsided gap, and the shared column keeps sprites and scores lined up down the page.
 *Seen in:* "should be right aligned there"; "center and align the scores better relative to the sprites"; "keep them centred within the column"; "the scores sit together in the middle... applies the mirror principle".
 
 **11. Readable before pretty.**
