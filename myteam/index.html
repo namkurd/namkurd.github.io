@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="/shell/skeleton.css">
 <style>
   .wrap { max-width: 1250px; margin: 0 auto; padding: 8px 12px 28px; }
-  .head { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; margin-bottom: 8px; }
+  .head { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; margin-bottom: 6px; }
   .head h1 { margin: 0; font-size: 1.25rem; flex: 0 1 auto; min-width: 0; } .head .seg { flex: none; } .mgs { font: inherit; color: inherit; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238a93aa' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right center; border: 0; border-radius: 0; padding: 0 18px 0 0; appearance: none; -webkit-appearance: none; max-width: 62vw; cursor: pointer; } .head .sp { flex: 1; }
   .sub { color: var(--dtf-dim); font-size: .78rem; margin: 0 0 10px; }
   select, button { font: inherit; color: var(--dtf-text); background: var(--dtf-panel); border: 1px solid var(--dtf-border); border-radius: 10px; padding: 5px 10px; font-size: .85rem; cursor: pointer; }
@@ -19,7 +19,7 @@
   .seg select { border: 0; border-radius: 0; background: none; font-weight: 600; font-size: .8rem; padding: 6px 6px; }
   .none { color: var(--dtf-dim); font-size: .85rem; padding: 14px 2px; }
   .up { color: #4fd18b; } .dn { color: #ff7b7b; } .z { color: var(--dtf-dim); }
-  .tabs { display: flex; width: 100%; margin-bottom: 8px; } .tabs button { flex: 1; padding: 7px 4px; }
+  .trow { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; } .tabs { display: flex; flex: 1 1 auto; min-width: 0; width: auto; margin: 0; } .tabs button { flex: 1; padding: 5px 3px; } .trow .rbt { flex: none; padding: 5px 9px; border-radius: 10px; } .trow .rbt[hidden] { display: none; }
   .sub { display: none; }
   #bgl { position: fixed; z-index: 0; left: 50%; width: min(100%, 1250px); transform: translateX(-50%); top: var(--dtf-top-pad, 0px); bottom: var(--dtf-nav-h, 0px); background: center / cover no-repeat; opacity: .07; pointer-events: none; }
   .wrap { position: relative; z-index: 1; }
@@ -64,7 +64,7 @@
 <div id="bgl"></div>
 <div class="wrap">
   <div class="head"><h1 id="ttl">My Team</h1><span class="sp"></span><div class="seg" id="wkc"><button id="pv" aria-label="Previous week">&lsaquo;</button><select id="ws" aria-label="Week"></select><button id="nx" aria-label="Next week">&rsaquo;</button></div></div>
-  <div class="seg tabs" id="tabs"><button data-t="lineup" aria-pressed="true">Lineup</button><button data-t="opp" aria-pressed="false">Opponent</button><button data-t="wire" aria-pressed="false">Waiver</button><button data-t="mu" aria-pressed="false">Matchups</button><button data-t="news" aria-pressed="false">News</button></div>
+  <div class="trow"><div class="seg tabs" id="tabs"><button data-t="lineup" aria-pressed="true">Lineup</button><button data-t="opp" aria-pressed="false">Opponent</button><button data-t="wire" aria-pressed="false">Waiver</button><button data-t="mu" aria-pressed="false">Matchups</button><button data-t="news" aria-pressed="false">News</button></div><button class="rbt" id="rbt" type="button" aria-pressed="false" title="Pixel players for each row" hidden>Rum Bowl</button></div>
   <div id="hmw"><a class="hm" id="hmu" href="/SleeperLiveRumbles/rumbles.html?tab=matchups" hidden></a></div>
   <p class="sub" id="sub"></p>
   <div id="out"><div class="sk-box"><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div>
@@ -164,6 +164,7 @@
     });
   }
   function render() {
+    var rbb = $('rbt'); if (rbb) { rbb.hidden = !(ST.tab === 'lineup' || ST.tab === 'opp' || ST.tab === 'wire'); rbb.setAttribute('aria-pressed', RB.on ? 'true' : 'false'); }
     $('wkc').style.display = (ST.tab === 'mu' || ST.tab === 'news') ? 'none' : '';
     $('hmw').style.display = (ST.tab === 'mu' || ST.tab === 'news') ? 'none' : '';
     if (ST.hmw !== ST.week && ST.tab !== 'mu' && ST.tab !== 'news') { ST.hmw = ST.week; if (ST.hmOn) { try { window.dispatchEvent(new Event('dtf:wk')); } catch (e) {} } }
@@ -376,7 +377,7 @@
     var tok = ST.tok, v = ST.tab === 'opp' ? oppView() : ST.tab === 'wire' ? wireView() : lineupView();
     Promise.resolve(v).then(function (h) {
       if (tok !== ST.tok) return;
-      $('out').innerHTML = (ST.tab === 'lineup' || ST.tab === 'opp' || ST.tab === 'wire' ? '<div class="rbtg"><button class="rbt" id="rbt" type="button" aria-pressed="' + (RB.on ? 'true' : 'false') + '" title="Pixel players for each row">Rum Bowl</button></div>' : '') + h + '<p class="leg"><b>Opp</b> is colored by how soft that defense is for the position (green soft, red tough), with the spread (minus = favorite) and the team\'s implied score (from the spread and total, colored) underneath; &#128168; wind 15+ mph, &#10052;&#65039; freezing, &#127967; dome. <b>Proj</b> is Sleeper\'s projection in your scoring (live games show points, then projection). <b>Boris</b> is the Boris Chen tier (T1 best) and position rank, colored by position, with the flex (FLX PPR) tier and rank stacked beneath in charcoal for RB/WR/TE. Lines and weather: nflverse (' + ago() + '); tiers: borischen.co; kickoffs Eastern.</p>';
+      $('out').innerHTML = h + '<p class="leg"><b>Opp</b> is colored by how soft that defense is for the position (green soft, red tough), with the spread (minus = favorite) and the team\'s implied score (from the spread and total, colored) underneath; &#128168; wind 15+ mph, &#10052;&#65039; freezing, &#127967; dome. <b>Proj</b> is Sleeper\'s projection in your scoring (live games show points, then projection). <b>Boris</b> is the Boris Chen tier (T1 best) and position rank, colored by position, with the flex (FLX PPR) tier and rank stacked beneath in charcoal for RB/WR/TE. Lines and weather: nflverse (' + ago() + '); tiers: borischen.co; kickoffs Eastern.</p>';
       rbMount();
     });
   }
