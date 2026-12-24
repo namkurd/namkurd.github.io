@@ -425,7 +425,7 @@
     <button id="go" disabled>&#9654; Watch</button><span class="kb">← → move · space pause</span><i hidden id="cw"></i><i hidden id="ch"></i></div>
   </div>
 </div></div>
-<script src="/shell/core.js"></script><script>
+<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=1"></script><script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -620,12 +620,17 @@
   }
   // the win-probability swing: the number counts from where it was to where it went while a bar fills and its leading edge glows; the size of the swing pops in at the end
   var wpRaf = 0;
+  function wpField(s, f, t) {   // the shared field bar (DTFWP) for a play's swing: the play-maker's chance, with the man who made the play running for his end zone
+    if (!window.DTFWP) return '';
+    var d = DTFWP.dot(t), run = !d.coin && s.sid ? { id: s.sid, name: '', pos: /^\d+$/.test(String(s.sid)) ? '' : 'DEF', team: /^\d+$/.test(String(s.sid)) ? '' : String(s.sid), home: true, status: 'post_game', proj: 0, actual: 1 } : null;
+    return DTFWP.html({ key: 'rc:' + (s._ck || s.label || '') + ':' + f + ':' + t, wp: t, from: f, week: D.week, season: D.season, left: { name: s.by || '', color: 'var(--win, #2f9a53)' }, right: { name: '', color: 'var(--red, #e5484d)' }, runner: run });
+  }
   function animateWP() {
     cancelAnimationFrame(wpRaf);
     var el = document.querySelector('.wpd'); if (!el) return;
-    var f = Number(el.dataset.f), t = Number(el.dataset.t), up = t >= f, cur = el.querySelector('.cur'), gain = el.querySelector('.gain'), head = el.querySelector('.head'), tick = el.querySelector('.tick'), swg = el.querySelector('.swg');
-    var lo = Math.min(f, t), hi = Math.max(f, t); tick.style.left = f + '%'; el.classList.toggle('down', !up);
-    function paint(v) { cur.textContent = Math.round(v) + '%'; gain.style.left = lo + '%'; gain.style.width = Math.abs(v - f) + '%'; if (!up) gain.style.left = v + '%'; head.style.left = v + '%'; el.classList.toggle('over', up ? v >= 50 && f < 50 : v < 50 && f >= 50); }
+    var f = Number(el.dataset.f), t = Number(el.dataset.t), up = t >= f, cur = el.querySelector('.cur'), swg = el.querySelector('.swg');
+    el.classList.toggle('down', !up); if (window.DTFWP) DTFWP.mount(el);   // the runner on the field glides from where the chance was to where it went
+    function paint(v) { cur.textContent = Math.round(v) + '%'; el.classList.toggle('over', up ? v >= 50 && f < 50 : v < 50 && f >= 50); }
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { paint(t); swg.style.opacity = 1; return; }
     var t0 = performance.now() + 700, D = 1500;
     paint(f);
@@ -806,7 +811,7 @@
       var fa = s.fant, f = s.from == null ? 0 : s.from, t = s.to == null ? 0 : s.to;
       var left = situation(s.sit, s.et), mid = (fa ? '<div class="fa">' + board([{ t: fa.m, tag: fa.ms > fa.os ? 'W' : 'L', slim: 1, c: [{ v: f1(fa.ms), k: fa.ms > fa.os ? 'g' : 'dim' }] }, { t: fa.o, tag: fa.ms > fa.os ? 'L' : 'W', slim: 1, c: [{ v: f1(fa.os), k: 'dim' }] }]) + '</div>' : '');
       var right = hdr(s.label, '', s.rank && !s.isDef ? '#' + s.rank : '') + '<div class="ptb">' + board([{ t: s.title, w: 1, c: [{ v: (s.pts == null ? '' : pts(s.pts)), k: 'g' }] }]) + '</div>' + mid +
-        (s.chart && s.star ? chartHtml(s, WIDE.matches ? 300 : null) : s.from == null ? '' : '<div class="wpd in"' + ds(4) + ' data-f="' + f + '" data-t="' + t + '"><div class="wh"><span class="who">' + esc(s.by || 'Win') + '\u2019s win chance</span><span class="swg" style="opacity:0">' + (t >= f ? '+' : '\u2212') + Math.abs(t - f) + '</span></div><div class="wn"><b class="cur">' + f + '%</b></div><div class="trk"><i class="gain"></i><i class="tick"></i><i class="head"></i><i class="m"></i></div></div>') +
+        (s.chart && s.star ? chartHtml(s, WIDE.matches ? 300 : null) : s.from == null ? '' : '<div class="wpd in"' + ds(4) + ' data-f="' + f + '" data-t="' + t + '"><div class="wh"><span class="who">' + esc(s.by || 'Win') + '\u2019s win chance</span><span class="swg" style="opacity:0">' + (t >= f ? '+' : '\u2212') + Math.abs(t - f) + '</span></div><div class="wn"><b class="cur">' + f + '%</b></div><div class="wfw">' + wpField(s, f, t) + '</div></div>') +
         '<div class="links"><a href="' + esc(s.replay) + '">Replay in Rumble Central</a></div>';
       return '<div class="pcL"><div class="vid"></div>' + left + '</div><div class="pcR">' + right + '</div>';
     }

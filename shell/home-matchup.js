@@ -148,10 +148,10 @@
           var ros = rr(m.roster_id), s = ros.settings || {}, pp = m.players_points || {};
           var st = (m.starters || []).filter(function (p) { return p && p !== '0'; }).map(function (pid) {
             var e = proj[pid] || {}, g = sc[e.team], act = liveWk ? dotA(stats[pid], scoring) : num(pp[pid]), pre = dot(e.s, scoring), rem = g ? (e.pos === 'DEF' && g.rem < 1 ? 0 : g.rem) : null;
-            return { act: act, pos: e.pos, proj: g ? blend(act, pre, rem) : (act > 0 ? act : pre) };
+            return { pid: pid, team: e.team, act: act, pos: e.pos, status: g ? g.status : '', proj: g ? blend(act, pre, rem) : (act > 0 ? act : pre) };
           });
           var h = hist && (hist.standings || []).filter(function (x) { return x.roster_id === m.roster_id; })[0];
-          return { name: (h && h.manager) || un[ros.owner_id] || ('Team ' + m.roster_id), pts: liveWk ? st.reduce(function (t, x) { return t + x.act; }, 0) : num(m.points), proj: st.reduce(function (t, x) { return t + x.proj; }, 0), st: st, w: s.wins || 0, l: s.losses || 0, rm: h ? h.rumbles : null };
+          return { name: (h && h.manager) || un[ros.owner_id] || ('Team ' + m.roster_id), pts: liveWk ? st.reduce(function (t, x) { return t + x.act; }, 0) : num(m.points), proj: st.reduce(function (t, x) { return t + x.proj; }, 0), st: st, w: s.wins || 0, l: s.losses || 0, rm: h ? h.rumbles : null, cand: st.map(function (x) { return { id: x.pid, pos: x.pos, team: x.team, status: x.status, proj: x.proj, actual: x.act, home: true }; }) };
         }
         if (noGame) {   // a playoff week with no game: either a first-round bye, or out
           var bye = !out && RL.round === 1 && RL.teams < RL.pow;
@@ -162,7 +162,7 @@
         if (kind === 'fut') { A.pts = A.proj; B.pts = B.proj; }
         var pct = late ? 50 : kind === 'past' ? (A.pts > B.pts + 0.004 ? 100 : A.pts < B.pts - 0.004 ? 0 : 50) : Math.max(1, Math.min(99, Math.round(winChance(kind === 'fut' ? 0 : A.pts - B.pts, A.st, B.st) * 100)));
         if (late && kind === 'fut') return { late: late, skip: true };   // before kickoff the numbers ARE the projections: wait for them
-        return { A: A, B: B, kind: kind, pct: pct, wk: wk, col: PAL[mine.matchup_id % PAL.length], dtf: !!W.dtf, late: late, label: cons ? 'Consolation' : out ? 'Eliminated' : RL.label };
+        return { A: A, B: B, kind: kind, pct: pct, wk: wk, season: season, col: PAL[mine.matchup_id % PAL.length], dtf: !!W.dtf, late: late, label: cons ? 'Consolation' : out ? 'Eliminated' : RL.label };
       });
     });
   }
@@ -177,14 +177,15 @@
     var pc = function (p) { return '<span class="hm-p ' + (p > 53 ? 'g' : p < 47 ? 'r' : 'y') + '">' + p + '%</span>'; };
     return '<div class="hm-l"><span class="hm-n">' + esc(A.name) + '</span><span class="hm-s">' + (d.kind === 'fut' ? '' : A.pts.toFixed(2)) + '</span></div><span class="hm-v"><i style="display:block;font-style:normal;white-space:nowrap">' + esc(d.label || 'Week ' + d.wk) + '</i><span style="display:block">VS</span></span><div class="hm-r"><span class="hm-s">' + (d.kind === 'fut' ? '' : B.pts.toFixed(2)) + '</span><span class="hm-n">' + esc(B.name) + '</span></div>' +
       '<div class="hm-l hm-sm">' + rec(A) + (d.kind === 'past' ? '' : ' · proj <b>' + (d.late ? '–' : A.proj.toFixed(2)) + '</b>') + '</div><span></span><div class="hm-r hm-sm">' + (d.kind === 'past' ? '' : 'proj <b>' + (d.late ? '–' : B.proj.toFixed(2)) + '</b> · ') + rec(B) + '</div>' +
-      '<div class="hm-bw">' + (past ? '' : pc(d.pct)) + '<div class="hm-bar"><i></i><span class="hm-dot' + (past ? ' win' : '') + '" style="left:' + pos + '%;--c:' + (lead === A ? 'var(--c)' : 'var(--dtf-bad,#e5484d)') + '" title="' + esc(lead.name) + (past ? ' won' : ' is ahead') + '">' + esc(lead.name.charAt(0).toUpperCase()) + '</span></div>' + (past ? '' : pc(100 - d.pct)) + '</div>';
+      '<div class="hm-bw">' + (past ? '' : pc(d.pct)) + '<div class="hm-wf">' + (window.DTFWP ? DTFWP.html({ key: 'hm:' + A.name + ':' + B.name, wp: d.pct, done: past, week: d.wk, season: d.season, left: { name: A.name, color: 'var(--c)' }, right: { name: B.name, color: 'var(--dtf-bad,#e5484d)' }, runner: DTFWP.dot(d.pct).coin && !past ? null : DTFWP.pick((lead === A ? A : B).cand) }) : '') + '</div>' + (past ? '' : pc(100 - d.pct)) + '</div>';
   }
   function mount(el, LG, opts) {
     if (!el) return;
+    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=1'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
     var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
     try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = opts && opts.week ? null : 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
     function show(d) {
-      el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = html(d); el.hidden = false;
+      el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = html(d); el.hidden = false; if (window.DTFWP) DTFWP.mount(el);
       var sig = el.offsetHeight + '|' + (tile && !tile.hidden); if (sig !== lastSig) { lastSig = sig; try { window.dispatchEvent(new Event('dtf:refit')); } catch (e) {} }   // Home re-fits itself to one screen, only when this changed its size
     }
     // The last card we showed, straight from storage: it is on screen before any network request has come back, then the fresh numbers replace it
