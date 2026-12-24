@@ -19,6 +19,7 @@
   .mc .st i { font-style: normal; color: var(--dtf-text, inherit); font-weight: 700; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 8px; }
   .mlist { border: 1px solid var(--dtf-border); border-radius: 12px; background: var(--dtf-panel); overflow: hidden; }
+  @media (min-width: 900px) { .mlist { display: grid; grid-template-columns: 1fr 1fr; } .mlist .mr:nth-child(odd) { border-right: 1px solid var(--dtf-border); } }   /* desktop: two columns instead of a thin list */
   .mr { display: grid; grid-template-columns: minmax(0, 1fr) 46px 62px 56px; gap: 8px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--dtf-border); text-decoration: none; font-size: .9rem; white-space: nowrap; }
   .mr:first-child { border-top: 0; } .mr:hover { background: color-mix(in srgb, var(--dtf-accent) 10%, transparent); }
   .mr b { overflow: hidden; text-overflow: ellipsis; } .mr b i { font-style: normal; font-weight: 400; font-size: .68rem; color: var(--dtf-dim); margin-left: 8px; }
