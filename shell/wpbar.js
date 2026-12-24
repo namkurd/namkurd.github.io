@@ -134,7 +134,7 @@
     if (!act) go(); else if (n._went) act(); else { n._pending = act; go(); }   // the runner's own action waits for the go: it starts when he starts to move, after the roster sprite has finished
   }
   // A big drop in the leader's chance: a man in the other manager's own uniform (the custom kits too) runs in from the end zone the leader is heading for and tackles the runner; the two go down, fade out, and the runner is back where the chance now is.
-  var TACKLE = 10, KITS = null;
+  var TACKLE = 5, KITS = null;
   function hex(c) { return /^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : null; }
   function kitCode(side) {   // -> Promise of a team code the retro engine draws in this manager's colours (data/fbkits.json and its themes, as the Fantasy Bowl does)
     var code = 'FX' + (side.rid != null ? side.rid : String(side.name || '').replace(/\W/g, '').slice(0, 8));
