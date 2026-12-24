@@ -30,7 +30,7 @@
   @container (max-width: 140px) { .wpf-yd:not(.m) { display: none; } }
   .wpf-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: rgba(255,255,255,0.85); z-index: 0; }
   .hm-wf { flex: 1; min-width: 0; }
-  .wpf-run { position: absolute; bottom: -1px; width: var(--rw); height: var(--rh); margin-left: calc(var(--rw) / -2 - var(--dir, 0) * var(--rw) * .2); z-index: 2; transition: left 1.6s cubic-bezier(.3,.7,.2,1); pointer-events: none; }
+  .wpf-run { position: absolute; bottom: -1px; width: var(--rw); height: var(--rh); margin-left: calc(var(--rw) / -2); z-index: 2; transition: left 1.6s cubic-bezier(.3,.7,.2,1); pointer-events: none; }
   .wpf-run canvas { filter: drop-shadow(0 0 5px var(--g, transparent)) drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
   .wpf-run canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
   .wpf-los { position: absolute; top: 0; bottom: 0; left: 0; width: 3px; margin-left: -1.5px; background: #4db3ff; border-radius: 1px; box-shadow: 0 0 5px 1px rgba(77,179,255,0.9), 0 0 1px 0 #fff; z-index: 1; pointer-events: none; transition: left 1.6s cubic-bezier(.3,.7,.2,1), background .3s, box-shadow .3s; } .wpf-los.mv { background: #ffd21f; box-shadow: 0 0 6px 2px rgba(255,210,31,0.9), 0 0 1px 0 #fff; }   /* yellow while a big swing is carried (a first down); the line of scrimmage: blue, glowing a little, where the chance stands; the runner's front foot is on it */
