@@ -538,7 +538,13 @@
   }
   // the player the replay is about (or the Rum Bowl Replay mascot): his own number, skin and build
   function heroOf() {
-    if (!FOCUS) return null; var tm = ''; plays.some(function (p) { if (p.mine) { tm = (p.st && p.st[FOCUS] && p.o) || p.o; return true; } return false; });
+    if (!FOCUS) {   // a whole-game replay: the winning team's top fantasy scorer celebrates at the end (its most-used quarterback when no fantasy points were scored)
+      var fn = plays.length && plays[plays.length - 1].sc1 || [0, 0], wt = fn[0] > fn[1] ? G.ho : fn[1] > fn[0] ? G.aw : '', tot = {}, qbs = {}; if (!wt) return null;
+      plays.forEach(function (p) { if (p.o !== wt) return; if (p.qb) qbs[p.qb] = (qbs[p.qb] || 0) + 1; Object.keys(p.fp || {}).forEach(function (id) { if (p.fp[id] > 0 && PNUM[id] != null) tot[id] = (tot[id] || 0) + p.fp[id]; }); });
+      var best = Object.keys(tot).sort(function (x, y) { return tot[y] - tot[x]; })[0] || Object.keys(qbs).sort(function (x, y) { return qbs[y] - qbs[x]; })[0];
+      return best ? { team: wt, no: PNUM[best], skin: PSKIN[best], ht: (PBLD[best] || [])[0], wt: (PBLD[best] || [])[1], pos: String(PPOS[best] || 'rb').toLowerCase(), name: nameOf(best, '') } : { team: wt };
+    }
+    var tm = ''; plays.some(function (p) { if (p.mine) { tm = (p.st && p.st[FOCUS] && p.o) || p.o; return true; } return false; });
     return tm ? { team: tm, no: PNUM[FOCUS], skin: PSKIN[FOCUS], ht: (PBLD[FOCUS] || [])[0], wt: (PBLD[FOCUS] || [])[1], pos: String(PPOS[FOCUS] || 'rb').toLowerCase(), name: nameOf(FOCUS, '') } : null;
   }
   // the end of what was picked: the final, the biggest fantasy plays of it, and where to go next
