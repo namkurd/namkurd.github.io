@@ -2190,9 +2190,17 @@
  ],
  "ir": {
   "week": 16,
-  "state": "clear",
+  "state": "blocked",
   "violations": [],
-  "blocked": []
+  "blocked": [
+   {
+    "m": "Jake",
+    "player": "D. Maye",
+    "pos": "QB",
+    "status": "Out",
+    "how": "free agent"
+   }
+  ]
  },
- "generatedAt": "2026-12-23T18:02:53Z"
+ "generatedAt": "2026-12-24T23:40:59Z"
 }
