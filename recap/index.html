@@ -425,7 +425,7 @@
     <button id="go" disabled>&#9654; Watch</button><span class="kb">← → move · space pause</span><i hidden id="cw"></i><i hidden id="ch"></i></div>
   </div>
 </div></div>
-<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=16"></script><script>
+<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=17"></script><script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -986,12 +986,12 @@
   function begin(at) { goLandscape(); document.documentElement.classList.add('rgo'); setTimeout(rotChk, 300); audUnlock(); $('cover').hidden = true; started = true; musicStart(); if (segs[0] && segs[0].type === 'intro') voPlay('intro'); ended = false; last = performance.now(); go(at); requestAnimationFrame(tick); }
   function voOn() { try { return localStorage.getItem('dtf.recap.vo') === '1'; } catch (e) { return false; } }
   // ---- the watch chooser (after Watch): video only, the big plays, the scoring plays or your whole matchup, each with how long the recap will run; the
-  // Rumble Replay speed and how much is drawn on them. A first visit starts on scoring plays at 1x, clean
+  // Rumble Replay speed and how much is drawn on them. A first visit starts on scoring plays at 1.25x, clean
   var HOW = { tier: (function () { try { var t = localStorage.getItem('dtf.recap.tier'); if (/^(video|big|scoring|all)$/.test(t || '')) return t; } catch (e) { /* private mode */ } return voOn() ? 'video' : 'scoring'; })(), est: null };
   var TIERN = [['video', 'Video only', 'Real clips, no replays'], ['big', 'Big plays', 'TDs, turnovers, 6+ pts \u00b7 top 5'],
     ['scoring', 'Scoring plays', 'Every scoring play \u00b7 top 10'], ['all', 'Whole matchup', 'Every 2+ pt play \u00b7 top 10']];
-  function rpGet() { try { var r = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); return { speed: [0.5, 1, 1.5, 2, 4].indexOf(r.speed) >= 0 && r.v === 5 ? r.speed : 1, view: /^(clean|tv|coach)$/.test(r.view || '') ? r.view : r.speed == null ? 'clean' : 'tv' }; } catch (e) { return { speed: 1, view: 'clean' }; } }
-  function rpSet(o) { var r = rpGet(); for (var k in o) r[k] = o[k]; try { var all = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); all.speed = r.speed; all.view = r.view; all.v = 5; localStorage.setItem('dtf.rp', JSON.stringify(all)); } catch (e) { /* private mode */ } }
+  function rpGet() { try { var r = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); return { speed: [0.5, 1, 1.25, 1.5, 2, 4].indexOf(r.speed) >= 0 && r.v === 6 ? r.speed : 1.25, view: /^(clean|tv|coach)$/.test(r.view || '') ? r.view : r.speed == null ? 'clean' : 'tv' }; } catch (e) { return { speed: 1.25, view: 'clean' }; } }
+  function rpSet(o) { var r = rpGet(); for (var k in o) r[k] = o[k]; try { var all = JSON.parse(localStorage.getItem('dtf.rp') || '{}'); all.speed = r.speed; all.view = r.view; all.v = 6; localStorage.setItem('dtf.rp', JSON.stringify(all)); } catch (e) { /* private mode */ } }
   function restSecs() { return raw.filter(function (x) { return x.type !== 'clips' && (x.type !== 'matchup' || x.fb); }).reduce(function (t, x) { return t + (x.dur || 8); }, 0); }   // (the Rum Bowl's 45 seconds count here)
   function howPaint() {
     var sp = rpGet().speed, vw = rpGet().view;
@@ -999,7 +999,7 @@
       var e = HOW.est && HOW.est[o[0]], m = e ? Math.round(e.fixed + e.rr / sp) : null;
       return '<button type="button" data-t="' + o[0] + '" class="' + (HOW.tier === o[0] ? 'on' : '') + '"><b>' + o[1] + '</b><span class="tm">' + (m == null ? '&hellip;' : fmt(Math.round(m + restSecs()))) + '</span><small>' + o[2] + '</small><em>' + (m == null ? '' : e.n + ' plays') + '</em></button>';
     }).join('');
-    $('hsp').innerHTML = [1, 1.5, 2].map(function (v) { return '<button type="button" data-v="' + v + '" class="' + (sp === v ? 'on' : '') + '">' + v + '\u00d7</button>'; }).join('');
+    $('hsp').innerHTML = [1, 1.25, 1.5, 2].map(function (v) { return '<button type="button" data-v="' + v + '" class="' + (sp === v ? 'on' : '') + '">' + v + '\u00d7</button>'; }).join('');
     $('hvw').innerHTML = [['clean', 'Clean'], ['tv', 'TV'], ['coach', 'Coach']].map(function (v) { return '<button type="button" data-v="' + v[0] + '" class="' + (vw === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('');
   }
   $('hopts').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; HOW.tier = b.dataset.t; howPaint(); });
