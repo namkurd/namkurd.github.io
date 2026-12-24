@@ -4425,8 +4425,8 @@
         }
         if (FK && who.opp) a.opp = 1;   // the other side's man: drawn with a red aura
         if (FK && a.bench) a.opp = 0;   // the red glow is for the other manager's starters in the play only: not his sideline, not the men in his colours around them
-        var sideC = a.fbCode || (FK && FK[a.o ? 'o' : 'd']), TK = FK && sideC && FBKIT[sideC];
-        if (FK && !TK && (who.own || a.bench) && who.tm && TEAMC[who.tm]) { tm = who.tm; pc = colors(tm); home = HELM[tm] || pc[0]; pants = lum(pc[1]) > .5 ? pc[1] : a.o ? '#e6e6e6' : pc[0]; }   // (a themed team's men all wear its own kit) a real player wears his own team's uniform; the men filling out the roster wear the manager's
+        var sideC = a.fbCode || (FK && FK[a.o ? 'o' : 'd']), TK = FK && sideC && FBKIT[sideC], isDef = !!(FK && !a.o && !a.bench && S.hud.fkDef && TEAMC[S.hud.fkDef]), realN = !!(FK && !isDef && (who.own || a.bench) && who.tm && TEAMC[who.tm]);
+        if (realN) { tm = who.tm; pc = colors(tm); home = HELM[tm] || pc[0]; pants = lum(pc[1]) > .5 ? pc[1] : a.o ? '#e6e6e6' : pc[0]; }   // (a real player, a starter or a man on the bench, always wears his NFL team's kit and helmet; the manager's kit, themed or not, is for the men filling out the roster, and for the defense) a real player wears his own team's uniform; the men filling out the roster wear the manager's
         var skin = who.skin != null ? SKIN[who.skin] : SKIN[[0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][Math.floor(rr() * 11)]];
         var no = who.no != null ? who.no : numFor(a.pos || (a.o ? 'wr' : 'db'), a.o, S.used[a.o ? 't' : 'f'], rr);
         if (who.no != null) S.used[a.o ? 't' : 'f'][who.no] = 1;
@@ -4435,15 +4435,13 @@
         var akey = a.o ? S._alt.o : S._alt.d, AL = akey ? ALTS[akey] : null, oth = a.o ? S._alt.d : S._alt.o, OA = oth ? ALTS[oth] : null;
         a.kit = { sock: pc[0], snow: S.hud && S.hud.wx && S.hud.wx.k === 'snow' && !S.hud.wx.dome, tm: tm, shirt: a.o ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: a.o ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: skin, no: no, logo: LOGOS[tm], bs: buildScale(who, a.pos), look: lookOf(who, tm, a.pos || (a.o ? 'wr' : 'db'), no, who.skin != null ? who.skin : 2, pc) , realNo: who.no != null};
         dressAlt(a.kit, a.o, AL, OA, pc);
-        if (TK) {   // a themed Fantasy Bowl team (data/fbkit_themes.json): every man of his, real players too, in the team's own home or away kit
+        if (TK && !realN) {   // a themed Fantasy Bowl team (data/fbkit_themes.json): the men who are no one's real player, and the defense, in the team's own home or away kit
           var oppC = FK.o === sideC ? FK.d : FK.o, ocol = colors(oppC)[0], rd = function (x, y) { var p = [1, 3, 5].map(function (i) { return parseInt(String(x).substr(i, 2), 16) || 0; }), q = [1, 3, 5].map(function (i) { return parseInt(String(y).substr(i, 2), 16) || 0; }); return Math.sqrt(Math.pow(p[0] - q[0], 2) + Math.pow(p[1] - q[1], 2) + Math.pow(p[2] - q[2], 2)); };
           var atHome = S.hud.fkh === sideC, kv = atHome ? TK.home : TK.away, ko = atHome ? TK.away : TK.home; if (rd(kv.shirt, ocol) < 110 && rd(ko.shirt, ocol) >= 110) kv = ko;
           a.kit.shirt = kv.shirt; a.kit.num = kv.num; a.kit.pants = kv.pants; a.kit.sock = kv.sock; if (kv.helmet) a.kit.helmet = kv.helmet; if (kv.stripe) a.kit.stripe = kv.stripe; a.kit.alt = null;
         }
-        var DT = FK && !a.o && S.hud.fkDef && !TK; if (DT && TEAMC[DT]) {   // the Fantasy Bowl defense: his own helmet, the uniform of the defense he started, home or white, whichever reads against the offense
-          var dc = colors(DT), oc = colors(FK.o), rgb = function (h) { h = String(h).replace('#', ''); return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16) || 0; }); }, dist = function (x, y) { var p = rgb(x), q2 = rgb(y); return Math.sqrt(Math.pow(p[0] - q2[0], 2) + Math.pow(p[1] - q2[1], 2) + Math.pow(p[2] - q2[2], 2)); };
-          if (S._dHome === undefined) S._dHome = dist(dc[0], oc[0]) > 110 && lum(dc[0]) < .75;
-          a.kit.shirt = S._dHome ? dc[0] : '#f2f2f2'; a.kit.num = S._dHome ? (lum(dc[0]) > .7 ? '#111111' : '#ffffff') : dc[0]; a.kit.sock = dc[0]; a.kit.pants = lum(dc[1]) > .5 ? dc[1] : S._dHome ? '#e6e6e6' : dc[0]; a.kit.look = lookOf(who, DT, a.pos || 'db', no, who.skin != null ? who.skin : 2, dc);
+        if (isDef) {   // the Fantasy Bowl defense: the manager's kit (his home or away, or white), under the helmet of the NFL defense he started
+          var DT = S.hud.fkDef; a.kit.tm = DT; a.kit.helmet = HELM[DT] || colors(DT)[0]; a.kit.logo = LOGOS[DT]; if (!TK) { var dc = colors(DT); a.kit.stripe = lum(a.kit.helmet) > .6 ? dc[1] || dc[0] : dc[1] || a.kit.stripe; }
         }
       }
       return { a: a, x: p.x, y: p.y, mv: p.mv, d: p.d || 0, v: p.v || 0 };
