@@ -123,7 +123,7 @@
   var DESK = window.matchMedia ? matchMedia('(min-width: 1060px)') : { matches: false };
   var GW = { list: [], map: {} };   // the grid's windows for the table on screen: only the windows the players on screen play in (starters, bench and IR), games within 35 minutes of each other (4:05 / 4:25 / 4:30, or 8:15 / 8:20) counted as one
   function setGrid(pids, hist) {
-    GW = { list: [], map: {} }; if (!DESK.matches || !D.cur) return;
+    GW = { list: [], map: {} }; if (!DESK.matches || !RB.on || !D.cur) return;   // the grid is part of Rum Bowl mode: off, the table is as it was
     var sc = slotColors(D.cur.w), gs = [];
     pids.forEach(function (pid) { var g = info(pid, hist).g; if (g && g[5] && g[6]) gs.push({ lab: dayName(g[5]) + ' ' + clock(g[6]), ms: etMs(g[5], g[6]) || 0 }); });
     gs.sort(function (a, b) { return a.ms - b.ms; });
