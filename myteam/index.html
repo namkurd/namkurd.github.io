@@ -39,7 +39,7 @@
   .wide { display: none; } @media (min-width: 760px) { .wide { display: table-cell; } .tw td { padding: 3px 10px; } }
   .chip { display: inline-block; min-width: 36px; text-align: center; font-size: .64rem; font-weight: 700; border-radius: 5px; padding: 1px 4px; margin-left: 3px; color: #0f1115; }
   .tier { display: inline-block; min-width: 26px; text-align: center; font-size: .72rem; font-weight: 800; border-radius: 6px; padding: 1px 5px; color: #0f1115; }
-  .opp { font-weight: 700; } .bye { color: var(--dtf-dim); font-weight: 600; } .wx { font-size: .75rem; margin-left: 3px; } .pj.pg { color: #3fbf78; } .pj.py { color: #e9a03c; } .pj.pr { color: #e5484d; }
+  .opp { font-weight: 700; } .bye { color: var(--dtf-dim); font-weight: 600; } .wx { font-size: .75rem; margin-left: 3px; }
   .pts { font-weight: 700; } .lv { color: var(--dtf-accent); }
   .mf { display: block; width: 100%; border: 0; border-radius: 12px; height: calc(100dvh - var(--dtf-top-pad, 0px) - var(--dtf-nav-h, 0px) - 96px); min-height: 420px; background: var(--dtf-bg); }
   .leg { color: var(--dtf-dim); font-size: .72rem; line-height: 1.5; margin: 8px 2px 0; } .leg b { color: var(--dtf-text); }
@@ -69,7 +69,7 @@
   <p class="sub" id="sub"></p>
   <div id="out"><div class="sk-box"><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div>
 </div>
-<script src="/shell/core.js"></script><script src="/shell/player-log.js?v=119"></script>
+<script src="/shell/core.js"></script><script src="/shell/player-log.js?v=120"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -428,11 +428,15 @@
   window.addEventListener('dtf:me', function (e) { if (e && e.detail && e.detail.view) return; ST.view = null; window.DTFViewAs = null; try { sessionStorage.removeItem('dtf.mt.view'); } catch (e2) {} load(); });
   loadJs('/shell/home-matchup.js?v=34').then(function () { if (window.DTFHomeMatchup) { ST.hmOn = 1; ST.hmw = ST.week; DTFHomeMatchup.mount($('hmu'), null, { week: function () { return ST.week; } }); } });
   // projections coloured like the player card and Rumble Central: by this league's weekly bars for his position (green strong, yellow usable, red weak)
-  var PJB = null, PJP = null;
+  var PJPOOL = null, PJKEY = '';
+  function projPool() {   // each position's projections among every rostered player in the league this week
+    var key = D.lid + '|' + (D.cur && D.cur.w) + '|' + (D.cur && D.cur.proj ? Object.keys(D.cur.proj).length : 0); if (PJPOOL && PJKEY === key) return PJPOOL;
+    var by = {}; (D.rosters || []).forEach(function (r) { (r.players || []).forEach(function (pid) { var v = D.cur && D.cur.proj ? D.cur.proj[pid] : null; if (!(v > 0)) return; var x = info(pid); if (!x.pos) return; (by[x.pos] = by[x.pos] || []).push(v); }); });
+    PJKEY = key; return PJPOOL = by;
+  }
   function paintProj() {
-    var ns = [].slice.call(document.querySelectorAll('.pj[data-pos]:not([data-c])')); if (!ns.length || !window.DTFLog || !window.DTFLog.bars || !D || !D.lid) return;
-    if (!PJB) { if (!PJP) PJP = window.DTFLog.bars(D.lid).then(function (b) { PJB = b || {}; paintProj(); }, function () { PJB = {}; }); return; }
-    ns.forEach(function (n) { var b = PJB[n.getAttribute('data-pos')], v = parseFloat(n.getAttribute('data-v')); if (!b || isNaN(v)) return; n.className = 'pj ' + (v >= b.g ? 'pg' : v >= b.y ? 'py' : 'pr'); n.setAttribute('data-c', '1'); });
+    var ns = [].slice.call(document.querySelectorAll('.pj[data-pos]:not([data-c])')); if (!ns.length || !window.DTFLog || !window.DTFLog.projColor || !D || !D.cur) return;
+    var by = projPool(); ns.forEach(function (n) { var c = DTFLog.projColor(parseFloat(n.getAttribute('data-v')), by[n.getAttribute('data-pos')]); if (c) n.style.color = c; n.setAttribute('data-c', '1'); });
   }
   try { new MutationObserver(function () { paintProj(); }).observe($('out'), { childList: true, subtree: true }); } catch (e) {}
   load().catch(function () { $('out').innerHTML = '<p class="none">Couldn&rsquo;t load your team. Check your connection and try again.</p>'; });

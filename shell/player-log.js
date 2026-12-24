@@ -735,5 +735,15 @@
     var p = String(c.getAttribute('data-gm')).split('|'); if (p.length < 3) return;
     location.href = '/recap/game/?w=' + encodeURIComponent(p[0]) + '&g=' + encodeURIComponent(p[1]) + '&p=' + encodeURIComponent(p[2]);
   });
-  window.DTFLog = { bars: function (lid) { return leagueId(lid).then(function (id) { return league(id).then(function (lg) { return seasonAll(String(lg.season || new Date().getFullYear())).then(function (all) { return fptsBars(lg, all, lg.scoring_settings || {}); }); }); }); }, score: score, weekPts: weekPts, injEmoji: injEmoji, injView: injView, injCss: injCss, isDtf: isDtf, leagueHistory: leagueHistory, leagueInjuries: leagueInjuries, render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, ownerInfo: ownerInfo, teamOf: teamOf, fitNames: fitNames, lbTable: lbTable, seasonList: seasonList, css: CSS };
+  // A projection coloured by where it ranks among the projections of the rostered players at his position: the top third green, the middle third yellow, the bottom third red,
+  // and the green and the red deepen the further out the projection is (pool: the position's projections, any order)
+  function projColor(v, pool) {
+    if (v == null || isNaN(v) || !pool || pool.length < 3) return '';
+    var lo = 0, eq = 0; for (var i = 0; i < pool.length; i++) { if (pool[i] < v - 1e-9) lo++; else if (Math.abs(pool[i] - v) <= 1e-9) eq++; }
+    var p = (lo + eq / 2) / pool.length, mix = function (a, b, t) { return 'rgb(' + [0, 1, 2].map(function (k) { return Math.round(a[k] + (b[k] - a[k]) * t); }).join(',') + ')'; };
+    if (p >= 2 / 3) return mix([150, 178, 112], [34, 214, 112], Math.min(1, (p - 2 / 3) * 3));
+    if (p <= 1 / 3) return mix([214, 140, 104], [240, 58, 66], Math.min(1, (1 / 3 - p) * 3));
+    return '#e9a03c';
+  }
+  window.DTFLog = { projColor: projColor, bars: function (lid) { return leagueId(lid).then(function (id) { return league(id).then(function (lg) { return seasonAll(String(lg.season || new Date().getFullYear())).then(function (all) { return fptsBars(lg, all, lg.scoring_settings || {}); }); }); }); }, score: score, weekPts: weekPts, injEmoji: injEmoji, injView: injView, injCss: injCss, isDtf: isDtf, leagueHistory: leagueHistory, leagueInjuries: leagueInjuries, render: render, prior: prior, seasons: seasons, info: info, leaderboard: leaderboard, owners: owners, ownerInfo: ownerInfo, teamOf: teamOf, fitNames: fitNames, lbTable: lbTable, seasonList: seasonList, css: CSS };
 })();
