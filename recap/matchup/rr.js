@@ -40,8 +40,8 @@
     css(); var b = document.createElement(o.href ? 'a' : 'button'); b.className = 'rr-b'; if (o.href) b.href = o.href; b.setAttribute('aria-label', o.label); b.appendChild(label(o.label, 2, o.col || '#ffd23f'));
     if (o.fn) b.addEventListener('click', o.fn); return b;
   }
-  function kitOf(h) {
-    var r = R(); h = h || GIBBS; var k = r._kit(h.team || 'DET', true, h.skin != null ? h.skin : 2, h.no != null ? h.no : 1);
+  function kitOf(h, st) {   // st: which uniform, counting up: his team's home, then away, then each alternate it has, then round again
+    var r = R(); h = h || GIBBS; var tm = h.team || 'DET', al = st && r._altKeys ? r._altKeys(tm) : [], ix = st ? st % (2 + al.length) : 0, k = r._kit(tm, ix !== 1, h.skin != null ? h.skin : 2, h.no != null ? h.no : 1); if (ix >= 2 && r._dressAlt) r._dressAlt(k, al[ix - 2]);
     if (r._bs) k.bs = r._bs({ ht: h.ht, wt: h.wt }, h.pos || 'rb'); k.realNo = h.no != null; if (h.look) k.look = Object.assign({}, k.look || {}, h.look);
     k.tagNo = h.no != null ? String(h.no) : ''; k.tagCol = (r.colors(h.team || 'DET') || ['#333'])[0]; k.last = h.last || ''; return k;
   }
@@ -95,7 +95,7 @@
     var base = [hero || GIBBS, { team: 'KC', no: 1, skin: 2 }, { team: 'PHI', no: 2, skin: 0 }, { team: 'SF', no: 3, skin: 3 }, { team: 'BAL', no: 4, skin: 1 }];
     var cs = base.map(function (h, i) { return carrier(h, i); }); for (var di = 0; di < 2; di++) cs.push({ ty: 'duo', P: 6.4, off: di * 7.3, cyc: null, i: di, n: 2 }); return cs;
   }
-  function carrier(h, i) { return { ty: 'carry', kit: kitOf(h), lane: [146, 139, 143, 148, 141, 137, 145][i % 7], v: [.16, .13, .19, .15, .21, .14, .18][i % 7], off: [0, .37, .71, .19, .55, .84, .1][i % 7], dir: i % 2 ? -1 : 1, move: i ? MOVES[(i - 1) % MOVES.length] : 'stiff', at: [.45, .3, .55, .4, .62, .35, .5][i % 7] }; }
+  function carrier(h, i) { return { ty: 'carry', h: h, kit: kitOf(h), lane: [146, 139, 143, 148, 141, 137, 145][i % 7], v: [.16, .13, .19, .15, .21, .14, .18][i % 7], off: [0, .37, .71, .19, .55, .84, .1][i % 7], dir: i % 2 ? -1 : 1, move: i ? MOVES[(i - 1) % MOVES.length] : 'stiff', at: [.45, .3, .55, .4, .62, .35, .5][i % 7] }; }
   function real(w, hero, yr) {   // a Promise of a cast of real players sized for a stage w wide (the season's top 50 scorers; the newest season's when none is asked for); also every card's parade from then on
     w = w || DW;
     return fetch('/data/replay_cast.json').then(function (r) { return r.json(); }).then(function (all) {
@@ -105,8 +105,8 @@
       var h0 = hero || run[0] || GIBBS; cs.push(carrier(h0, 0));
       run.filter(function (p) { return p.name !== h0.name; }).slice(0, nC - 1).forEach(function (p, i) { cs.push(carrier(p, i + 1)); });
       var r1 = rec.filter(function (p) { return cs.every(function (c) { return c.kit.last !== p.last; }); })[0] || rec[0], r2 = rec.filter(function (p) { return p !== r1 && cs.every(function (c) { return c.kit.last !== p.last; }); })[0];
-      if (qb && r1) cs.push({ ty: 'pass', qb: kitOf(qb), rec: kitOf(r1), lane: 135, dir: Math.random() < .5 ? 1 : -1, P: 6.6, off: Math.random() * 6 });
-      if (r2) cs.push({ ty: 'cele', kit: kitOf(r2), lane: 147, dir: Math.random() < .5 ? -1 : 1, P: 8.5, off: Math.random() * 8, at: .55 + Math.random() * .15, dance: ['dance', 'flex', 'point', 'cheer'].sort(function () { return Math.random() - .5; }) });
+      if (qb && r1) cs.push({ ty: 'pass', qh: qb, rh: r1, qb: kitOf(qb), rec: kitOf(r1), lane: 135, dir: Math.random() < .5 ? 1 : -1, P: 6.6, off: Math.random() * 6 });
+      if (r2) cs.push({ ty: 'cele', h: r2, kit: kitOf(r2), lane: 147, dir: Math.random() < .5 ? -1 : 1, P: 8.5, off: Math.random() * 8, at: .55 + Math.random() * .15, dance: ['dance', 'flex', 'point', 'cheer'].sort(function () { return Math.random() - .5; }) });
       for (var di = 0, nd = Math.max(2, Math.round(w / 110)); di < nd; di++) cs.push({ ty: 'duo', P: 6.4, off: di * 7.3 + Math.random() * 3, cyc: null, i: di, n: nd });
       CAST = cs; CAST.w = w; return cs;
     }).catch(function () { return CAST || (CAST = cast()); });
@@ -128,7 +128,7 @@
         return;
       }
       if (c.ty === 'pass') {   // the quarterback stands in, reads it, throws; the receiver comes across, catches it in stride and celebrates
-        var cyp = Math.floor((t + c.off) / c.P); if (c.cyc == null) c.cyc = cyp; else if (c.cyc !== cyp) { c.cyc = cyp; var tq = pickTeam(); c.qb = randKit('qb', tq); c.rec = randKit('wr', tq); c.cel = null; c.dir = Math.random() < .5 ? 1 : -1; }
+        var cyp = Math.floor((t + c.off) / c.P); if (c.cyc == null) { c.cyc = cyp; c.c0 = cyp; } else if (c.cyc !== cyp) { c.cyc = cyp; c.qb = kitOf(c.qh, cyp - c.c0); c.rec = kitOf(c.rh, cyp - c.c0); c.cel = null; c.dir = Math.random() < .5 ? 1 : -1; }
         var u = (t + c.off) % c.P, D = c.dir, qx = D > 0 ? 34 : w - 34, X = function (x) { return D > 0 ? x : w - x; }, tr = 1.3, tc = 2.45, ts = 4.1, te = 5.5;
         var qp = u < tr ? ['stand', 0, true] : u < tr + .35 ? ['throw', (u - tr) / .35, u < tr + .22] : u > tc + .15 && u < tc + 1.2 ? ['cheer', (u - tc - .15) / 1.05, false] : u > c.P - .8 ? ['stand', 0, true] : ['stand', 0, false];
         list.push([c.lane, qx, c.qb, D, qp[0], qp[1], 0, qp[2]]);
@@ -138,7 +138,7 @@
         return;
       }
       if (c.ty === 'cele') {   // in from one side with the ball, stops, his routine, then off the other side
-        var cyv = Math.floor((t + c.off) / c.P); if (c.cyc == null) c.cyc = cyv; else if (c.cyc !== cyv) { c.cyc = cyv; c.kit = randKit(['wr', 'rb', 'te'][Math.floor(Math.random() * 3)]); c.dir = Math.random() < .5 ? -1 : 1; c.dance = ['dance', 'flex', 'point', 'cheer', 'griddy', 'dab', 'pump', 'heart', 'salute'].sort(function () { return Math.random() - .5; }).slice(0, 4); }
+        var cyv = Math.floor((t + c.off) / c.P); if (c.cyc == null) { c.cyc = cyv; c.c0 = cyv; } else if (c.cyc !== cyv) { c.cyc = cyv; c.kit = kitOf(c.h, cyv - c.c0); c.dir = Math.random() < .5 ? -1 : 1; c.dance = ['dance', 'flex', 'point', 'cheer', 'griddy', 'dab', 'pump', 'heart', 'salute'].sort(function () { return Math.random() - .5; }).slice(0, 4); }
         var v = (t + c.off) % c.P, Dc = c.dir, stopX = w * c.at, runIn = 2.2, act = 4.2, xx, pz, pp;
         if (v < runIn) { xx = -24 + (stopX + 24) * v / runIn; pz = 'run'; pp = (v * 1.8) % 1; }
         else if (v < runIn + act) { xx = stopX; var a = (v - runIn) / act * c.dance.length, ai = Math.floor(a); pz = c.dance[ai]; pp = a - ai; }
@@ -146,7 +146,7 @@
         list.push([c.lane, Dc > 0 ? xx : w - xx, c.kit, Dc, pz, pp, 0, true]);
         return;
       }
-      var cyc = Math.floor(t * c.v * DW / w + c.off); if (c.cyc == null) c.cyc = cyc; else if (c.cyc !== cyc) { c.cyc = cyc; c.kit = randKit(['rb', 'wr', 'rb', 'te'][Math.floor(Math.random() * 4)]); c.move = MOVES[Math.floor(Math.random() * MOVES.length)]; c.at = .3 + Math.random() * .35; }   // a new kit and a new move every pass
+      var cyc = Math.floor(t * c.v * DW / w + c.off); if (c.cyc == null) { c.cyc = cyc; c.c0 = cyc; } else if (c.cyc !== cyc) { c.cyc = cyc; c.kit = kitOf(c.h, cyc - c.c0); c.move = MOVES[Math.floor(Math.random() * MOVES.length)]; c.at = .3 + Math.random() * .35; }   // a new kit and a new move every pass
       var uu = ((t * c.v * DW / w + c.off) % 1 + 1) % 1, x = -30 + uu * span, pose = 'run', ph = (t * 1.7 + c.off * 5) % 1, lift = 0;
       if (c.dir < 0) x = w - x;
       if (c.move === 'dive') { if (uu > .8) { pose = 'dive'; ph = Math.min(1, (uu - .8) / .12); } }
