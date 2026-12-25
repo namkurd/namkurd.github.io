@@ -56,6 +56,7 @@ def main():
     try: cpd = list(csv.DictReader(io.TextIOWrapper(io.BytesIO(urllib.request.urlopen(urllib.request.Request(CPD, headers={'User-Agent': 'rumble-hub'}), timeout=180).read()), encoding='utf-8')))
     except Exception as ex: print('skip arm/hand', ex); cpd = []
     cpg = {'QB': 'QB', 'RB': 'RB', 'FB': 'RB', 'WR': 'WR', 'TE': 'TE'}
+    pday = {}
     body, cbody = {}, {}   # arm length, hand size, wingspan by name (newest class first wins) and their populations by position
     for r in sorted(cpd, key=lambda r: r.get('Year') or ''):
         g = cpg.get(r.get('POS_GP') or '')
@@ -64,6 +65,7 @@ def main():
         ht = num(r.get('Height (in)'))
         if ht and v['arm'] and v['hand']: v['cr'] = round((ht + v['arm'] + v['hand']) / 12, 2)   # catch radius estimate in feet: standing height plus arm plus hand, an overhead reach
         body[(nm(r.get('player')), g)] = v
+        pday[(nm(r.get('player')), g)] = {'pos': g, 'wt': r.get('Weight (lbs)'), 'forty': r.get('40 Yard'), 'vertical': r.get('Vert Leap (in)'), 'broad_jump': r.get('Broad Jump (in)'), 'cone': r.get('3Cone'), 'shuttle': r.get('Shuttle'), 'bench': r.get('Bench Press')}   # pro day numbers cover men who skipped the combine drills
         for k, x in v.items():
             if x: cbody.setdefault((g, k), []).append(x)
     g2p = {r['gsis_id']: r for r in pl if r.get('gsis_id')}
@@ -121,6 +123,11 @@ def main():
         if not c:
             c = cname.get(nm(m.get('full_name')))
             if c and POS.get(c.get('pos') or '', '')[:1] != p[:1]: c = None
+        pdr = pday.get((nm(m.get('full_name')), p))
+        if pdr:
+            c = dict(c or {}); c.setdefault('pos', pdr['pos'])
+            for k, x in pdr.items():
+                if not num(c.get(k)) and num(x): c[k] = x
         if e.get('dp') and e['dp'][2] and dpop.get(p):
             e['pc'] = {'dp': pct(dpop[p], e['dp'][2], True)}
         if c:
