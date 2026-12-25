@@ -137,8 +137,11 @@ def main():
             if k in LOWER or k in HIGHER: pool.setdefault((p, k), []).append(v)
         if e.get('dp') and e['dp'][2]: pool.setdefault((p, 'dp'), []).append(e['dp'][2])
     crmean = {p: sum(v) / len(v) for (p, k), v in pool.items() if k == 'crx' and len(v) >= 30}
+    # drafted rookies the league has never owned are not in the Players index: carry their name, team and school so the Combine view can list them
+    lastdraft = max([e['dp'][0] for sid, (p_, e) in RAW.items() if sid in active and e.get('dp')] or [0])
+    extra = {sid for sid in active if sid in RAW and sid not in ids and (RAW[sid][1].get('dp') or [0])[0] == lastdraft}
     out = {}
-    for sid in ids:
+    for sid in ids | extra:
         if sid not in RAW: continue
         p, e = RAW[sid]; e = dict(e); pc = {}
         for k in (LOWER | HIGHER) - {'crx'}:
@@ -149,6 +152,7 @@ def main():
             if p in crmean and p != 'QB':   # a quarterback does not win contested catches
                 e['cr'] = round(10 * x / crmean[p], 2); pc['cr'] = pct(pool[(p, 'crx')], x, False)
         if pc: e['pc'] = pc
+        if sid in extra: m = sl[sid]; e['x'] = [m.get('full_name') or '', p, m.get('team') or '', m.get('college') or '']
         if e: out[sid] = e
     with open(OUT, 'w') as f: json.dump(out, f, separators=(',', ':'), sort_keys=True)
     print('workout: %d players, %d with combine numbers' % (len(out), sum(1 for v in out.values() if 'pc' in v)))

@@ -247,11 +247,18 @@
     if (/^ic\d$/.test(k)) return r.ic ? r.ic[+k[2]] : null;
     return r[k];
   }
+  function addRookies(W) {   // drafted rookies nobody in the league has owned: name, team and school ride along in workout.json
+    Object.keys(W).forEach(function (id) {
+      var x = W[id].x; if (!x || CI[id]) return;
+      var o = { id: id, name: x[0], pos: x[1], team: x[2], college: x[3], mg: [], _x: true, first: null, last: null }; o._s = (o.name + ' ' + o.team + ' ' + o.college + ' ' + o.pos).toLowerCase(); CI[id] = o; R.push(o);
+    });
+  }
   var ACT = (function () { var d = new Date(); return (d.getMonth() < 7 ? d.getFullYear() - 1 : d.getFullYear()) - 1; })();
   function view() {
     var q = ST.q.toLowerCase().trim().split(/\s+/).filter(Boolean), mi = ST.mgr === '' ? -1 : +ST.mgr;
     var out = R.filter(function (r) {
       if (ST.pos && (ST.pos === 'SFLEX' ? ['QB', 'RB', 'WR', 'TE'].indexOf(r.pos) < 0 : ST.pos === 'FLEX' ? ['RB', 'WR', 'TE'].indexOf(r.pos) < 0 : r.pos !== ST.pos)) return false;
+      if (r._x && ST.g !== 'combine') return false;   // rookies the league has never owned appear only in the Combine view
       if (ST.g === 'combine' && WKO) { var ls = (WKO[r.id] || {}).ls; if (!ls || ls < ACT) return false; }   // the Combine view is for current players: played in a game this season or last
       if (mi >= 0) { r._mg = r.mg.filter(function (x) { return x[0] === mi; })[0]; if (!r._mg) return false; } else r._mg = null;
       if (q.length) { var h = r._s; for (var i = 0; i < q.length; i++) if (h.indexOf(q[i]) < 0) return false; }
@@ -287,7 +294,7 @@
     document.body.classList.toggle('lb', ST.g === 'lb'); $('lbs').hidden = true; $('lbr').hidden = ST.g !== 'lb'; $('lt').hidden = ST.g === 'lb'; $('lbh').hidden = ST.g !== 'lb';
     $('sxt').hidden = !(ST.g === 'lb' && ST.pos !== 'K'); [].forEach.call($('sxt').children, function (x) { x.setAttribute('aria-pressed', (x.dataset.a === '1') === ST.adv); });
     if (ST.g === 'lb') return paintLb();
-    $('lt').classList.toggle('hl', ST.g === 'health'); $('lt').classList.toggle('cb', ST.g === 'combine'); if (ST.g === 'combine' && !WKO) loadWork().then(function () { if (ST.g === 'combine') paint(); }); if (ST.g === 'health' && !IC.state) loadIc();
+    $('lt').classList.toggle('hl', ST.g === 'health'); $('lt').classList.toggle('cb', ST.g === 'combine'); if (ST.g === 'combine' && !WKO) loadWork().then(function (a) { addRookies(a[0]); if (ST.g === 'combine') paint(); }); if (ST.g === 'health' && !IC.state) loadIc();
     var rows = view(), cols = GROUPS[ST.g], s = ST.sort || { k: DEFSORT[ST.g], d: DEFDIR[ST.g] || -1 };
     $('cnt').textContent = rows.length.toLocaleString() + ' players';
     var th = '<th class="l' + (s.k === 'name' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="name" data-tip="Every player who has started a game (2021 on) or been drafted (2012 on)">Player</th><th class="l ps' + (s.k === 'pos' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="pos">Pos</th>';
