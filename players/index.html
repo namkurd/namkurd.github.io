@@ -414,8 +414,8 @@
   function tab() { var t = ST.tab, f = { own: tOwn, prof: tProf, mov: tMov, auc: tAuc, hi: tHi }[t] || tOwn; $('db').innerHTML = f(CUR.r, CUR.d); $('db').scrollTop = 0; if (t === 'prof') fillProf(CUR); if (t === 'own') { bindOwn(); trimPre(CUR); loadLogLib().then(function () { fillUnr(CUR); [].forEach.call($('db').querySelectorAll('.tlr i.o[data-b]'), function (i) { i.textContent = bodyEmoji(i.getAttribute('data-b')); }); }); } if (t === 'hi') bindHi(); if (t === 'auc') loadPriceCharts($('db')); }
 
   // ---- what the combine and the draft say about him (data/workout.json, tools/build_workout.py) and his bio (data/player_bios.json)
-  var WKO = null, BIO = null;
-  function loadWork() { return WKO ? Promise.resolve([WKO, BIO]) : Promise.all([fetch('/data/workout.json').then(function (r) { return r.json(); }).catch(function () { return {}; }), fetch('/data/player_bios.json').then(function (r) { return r.json(); }).catch(function () { return {}; })]).then(function (a) { WKO = a[0]; BIO = a[1]; return a; }); }
+  var WKO = null, BIO = null, COL = null;
+  function loadWork() { return WKO ? Promise.resolve([WKO, BIO, COL]) : Promise.all([fetch('/data/workout.json').then(function (r) { return r.json(); }).catch(function () { return {}; }), fetch('/data/player_bios.json').then(function (r) { return r.json(); }).catch(function () { return {}; }), fetch('/data/college.json').then(function (r) { return r.json(); }).catch(function () { return {}; })]).then(function (a) { WKO = a[0]; BIO = a[1]; COL = a[2]; return a; }); }
   // the week grid skips the years he was not in the NFL: before his rookie season (or after his last), else the leading years with nothing at all
   function trimPre(cur) {
     loadWork().then(function () {
@@ -437,14 +437,19 @@
       var tile = function (v, l) { return v ? '<div><b>' + v + '</b><span>' + l + '</span></div>' : ''; };
       var dp = W.dp ? (W.dp[2] ? W.dp[1] + '.' + String(((W.dp[2] - 1) % 32) + 1).padStart(2, '0') : 'Rd ' + W.dp[1]) + ' (' + W.dp[0] + ')' : (W.rs ? 'Undrafted' : '');
       h += '<div class="bd2 c3">' + tile(ht, 'Height') + tile(B[2] ? B[2] + ' lb' : '', 'Weight') + tile(age, 'Age') + tile(esc(B[3] || r.college || ''), 'College') + tile(dp, 'Draft pick') + tile(W.rs ? W.rs : '', 'Rookie year') + '</div>';
-      var bars = [['dash', '40-yard dash', W.dash, W.dash ? W.dash.toFixed(2) + ' s' : ''], ['spd', 'Speed Score', W.spd, W.spd], ['brs', 'Burst Score', W.brs, W.brs], ['ags', 'Agility Score', W.ags, W.ags]].filter(function (b) { return b[2] != null && W.pc && W.pc[b[0]] != null; });
+      var CL = a[2][cur.r.id] || {}, bar = function (k, lab, val, p, tip) { return '<div class="wob" data-tip="' + esc(tip) + '"><span class="wol">' + lab + '</span><span class="wot"><i style="width:' + Math.max(3, p) + '%;background:' + (p >= 75 ? 'var(--dtf-good,#4fd18b)' : p >= 40 ? 'var(--dtf-accent)' : 'var(--dtf-bad,#ff6b6b)') + '"></i></span><b>' + val + '</b><em>' + ORD(p) + '</em></div>'; };
+      var bars = [['dash', '40-yard dash', W.dash, W.dash ? W.dash.toFixed(2) + ' s' : ''], ['spd', 'Speed Score', W.spd, W.spd], ['brs', 'Jump Score', W.brs, W.brs], ['ags', 'Agility Score', W.ags, W.ags]].filter(function (b) { return b[2] != null && W.pc && W.pc[b[0]] != null; });
       if (bars.length) {
         h += '<h3>Workout metrics <span style="text-transform:none;letter-spacing:0">\u2014 percentile among ' + esc(r.pos) + 's at the combine since 2000</span></h3><div class="wo">' + bars.map(function (b) { var p = W.pc[b[0]];
           return '<div class="wob" data-tip="' + esc(b[1]) + ': ' + p + 'th percentile"><span class="wol">' + b[1] + '</span><span class="wot"><i style="width:' + Math.max(3, p) + '%;background:' + (p >= 75 ? 'var(--dtf-good,#4fd18b)' : p >= 40 ? 'var(--dtf-accent)' : 'var(--dtf-bad,#ff6b6b)') + '"></i></span><b>' + b[3] + '</b><em>' + ORD(p) + '</em></div>'; }).join('') + '</div>';
         var raw = [['vj', 'Vertical', W.vj, '\u2033'], ['bj', 'Broad jump', W.bj, '\u2033'], ['cone', '3-cone', W.cone, ' s'], ['sh', 'Shuttle', W.sh, ' s'], ['bench', 'Bench (225)', W.bench, ' reps']].filter(function (x) { return x[2] != null; });
         if (raw.length) h += '<div class="bd2">' + raw.map(function (x) { return tile(x[2] + x[3], x[1]); }).join('') + '</div>';
-        h += '<div class="gnote">Speed Score is weight \u00D7 200 \u00F7 40-time\u2074, Burst Score is vertical plus broad jump, Agility Score is 3-cone plus shuttle (lower is better). Combine numbers only, no pro-day times. Arm length, catch radius and college production are not in any feed this site can read.</div>';
+        h += '<div class="gnote">Speed Score is weight \u00D7 200 \u00F7 40-time\u2074, Jump Score is vertical plus broad jump (inches), Agility Score is 3-cone plus shuttle (lower is better). Combine numbers only, no pro-day times. Arm length, catch radius and college target share are not in any free feed this site can read.</div>';
       } else h += '<p class="none">No combine numbers on file for him (he skipped the testing or only ran at a pro day).</p>';
+      if (CL.dom != null) {
+        h += '<h3>College production <span style="text-transform:none;letter-spacing:0">\u2014 percentile among ' + esc(r.pos) + 's drafted since 2005</span></h3><div class="wo">' + bar('dom', 'College Dominator', CL.dom.toFixed(1) + '%', CL.pc.dom, 'College Dominator: ' + CL.pc.dom + 'th percentile') + (CL.ba ? bar('ba', 'Breakout Age', CL.ba.toFixed(1), CL.pc.ba, 'Breakout Age: ' + CL.pc.ba + 'th percentile (younger is better)') : '') + '</div>' +
+          '<div class="gnote">College Dominator is his share of his team\u2019s ' + (r.pos === 'RB' ? 'rushing and receiving' : 'receiving') + ' yards and touchdowns, averaged, in his best college season (' + CL.cy + '). Breakout Age is his age in the first season he reached 20%' + (CL.ba ? '' : ' (he never did)') + '. FBS players only; source: College Football Data.</div>';
+      }
       $('prof').innerHTML = h;
     });
   }
