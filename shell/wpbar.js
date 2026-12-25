@@ -30,7 +30,7 @@
   @container (max-width: 140px) { .wpf-yd:not(.m) { display: none; } }
   .wpf-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: rgba(255,255,255,0.85); z-index: 0; }
   .hm-wf { flex: 1; min-width: 0; }
-  .wpf-run { position: absolute; bottom: -1px; width: var(--rw); height: var(--rh); margin-left: calc(var(--rw) / -2); z-index: 2; transition: left 1.6s cubic-bezier(.3,.7,.2,1); pointer-events: none; }
+  .wpf-run { position: absolute; bottom: -1px; width: calc(var(--rw) * 72 / 44); height: var(--rh); margin-left: calc(var(--rw) * -36 / 44);   /* the canvas has room beside him (14 px a side), so a man lying down is not cut off at its edge */ z-index: 2; transition: left 1.6s cubic-bezier(.3,.7,.2,1); pointer-events: none; }
   .wpf-run canvas { filter: drop-shadow(0 0 5px var(--g, transparent)) drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
   .wpf-run.glow canvas { filter: drop-shadow(0 0 3px var(--g)) drop-shadow(0 0 9px var(--g)) drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
   .wpf-run canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
@@ -105,7 +105,7 @@
   function loadRetro() {
     if (window.DTFRetro && window.DTFRetro.icon) return Promise.resolve();
     if (WP._rp) return WP._rp;
-    return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=50'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+    return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=51'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   }
   function load() {
     if (DATA) return DATA;
@@ -183,7 +183,7 @@
       if (!n.isConnected) return; if (!code) { done(); return; }
       var tk = document.createElement('span'), cv = document.createElement('canvas'), startL = dir < 0 ? 4 : 96, hitL = Number(from) + (dir < 0 ? -3.2 : 3.2), D = 1300;
       tk.className = 'wpf-run'; tk.style.left = startL + '%'; tk.style.transition = 'none'; tk.style.setProperty('--g', hex(opp.color) || 'transparent'); tk.appendChild(cv); wpf.appendChild(tk);
-      var ti = R0().icon(cv, { team: code, home: true, name: 'DL', no: 90 + Math.floor(Math.random() * 9), skin: Math.floor(Math.random() * 6), ht: 76, wt: 285, pos: 'dl', dir: -dir, bare: true });
+      var ti = R0().icon(cv, { team: code, home: true, name: 'DL', no: 90 + Math.floor(Math.random() * 9), skin: Math.floor(Math.random() * 6), ht: 76, wt: 285, pos: 'dl', dir: -dir, bare: true, pad: 14 });
       ti.act([['run', D / 1000 - 0.1, 0.5, 0.5, true], ['lunge', 0.4, 0.5, 0.5], ['fallf', 0.45, 0.5, 0.5], ['laidf', 3, 0.5, 0.5]], 1, null, 'stand');
       void tk.offsetWidth; tk.style.transition = 'left ' + D + 'ms linear'; tk.style.left = hitL + '%';
       setTimeout(function () { if (n.isConnected) { it.act([['hit', 0.25, 0.5, 0.5], ['fall', 0.45, 0.5, 0.5], ['laid', 3, 0.5, 0.5]], 1, null, 'stand'); } }, D - 150);
@@ -231,7 +231,7 @@
           if (bd) { nm = bd[12] || bd[0]; no = bd[2]; b = [bd[10], bd[11]]; lp = bd[1] === 'db' ? 'cb' : bd[1]; sk = [0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][String(nm).split('').reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 7) % 11]; }
         }
         var cv = document.createElement('canvas'); n.appendChild(cv);
-        var it = R.icon(cv, { team: team, home: n.getAttribute('data-home') !== '0', opp: n.getAttribute('data-opp'), wk: wk, yr: Number(n.getAttribute('data-yr')) || undefined, name: nm, no: no, skin: sk, ht: b[0], wt: b[1], pos: lp, look: D.lk[String(nm).toLowerCase()], dir: dir, bare: true });
+        var it = R.icon(cv, { pad: 14, team: team, home: n.getAttribute('data-home') !== '0', opp: n.getAttribute('data-opp'), wk: wk, yr: Number(n.getAttribute('data-yr')) || undefined, name: nm, no: no, skin: sk, ht: b[0], wt: b[1], pos: lp, look: D.lk[String(nm).toLowerCase()], dir: dir, bare: true });
         n._it = it; play(n, it, pos);
       });
     });

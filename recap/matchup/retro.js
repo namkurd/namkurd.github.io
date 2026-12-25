@@ -5085,9 +5085,9 @@
     var tm = o.team || '', pc = colors(tm), home = HELM[tm] || pc[0], off = o.home !== false, pants = lum(pc[1]) > .5 ? pc[1] : off ? '#e6e6e6' : pc[0], L = tm ? logo(tm) : null;
     var k = { sock: pc[0], tm: tm, shirt: off ? pc[0] : '#f2f2f2', helmet: home, stripe: lum(home) > .6 ? pc[0] : pc[1], pants: pants, num: off ? (lum(pc[0]) > .7 ? '#111111' : '#ffffff') : pc[0], skin: SKIN[o.skin != null ? o.skin : 2], no: o.no != null ? o.no : 1, realNo: o.no != null, logo: L, bs: buildScale({ ht: o.ht, wt: o.wt }, o.pos), look: lookOf({ name: o.name, look: o.look }, tm, o.pos, o.no, o.skin != null ? o.skin : 2, pc) };
     try { var hudA = o.wk ? { wk: o.wk, yr: o.yr } : null; dressAlt(k, off, altFor(tm, hudA), o.opp ? altFor(o.opp, hudA) : null, pc); } catch (e) { /* the plain uniform */ }
-    var W = 44, H = 46, FY = 41, g = cv.getContext('2d'), D = o.dir < 0 ? -1 : 1, it = { cv: cv, mode: '', t0: 0, seq: null, reps: 1, tot: 0, vis: true, dirty: true, then: null };
+    var PAD = o.pad || 0, W = 44 + 2 * PAD, H = 46 + (o.padTop || 0), FY = H - 5, g = cv.getContext('2d'), D = o.dir < 0 ? -1 : 1, it = { cv: cv, mode: '', t0: 0, seq: null, reps: 1, tot: 0, vis: true, dirty: true, then: null };
     cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
-    var XS = W / 2, XL = D > 0 ? 33 : W - 33;   // where he stands, and where his feet are when he lies (the body stretches back from them)
+    var XS = W / 2, XL = D > 0 ? 33 + PAD : W - 33 - PAD;   // where he stands, and where his feet are when he lies (the body stretches back from them)
     function put(pose, x, ph, ball, t, face, glow, lift, noturf) {
       g.clearRect(0, 0, W, H);
       if (!noturf && !o.bare) { g.fillStyle = '#2c6b34'; g.fillRect(0, FY, W, H - FY); g.fillStyle = '#3f8d49'; g.fillRect(0, FY, W, 1); g.fillStyle = '#1f4d26'; g.fillRect(0, FY + 2, W, 1); g.fillStyle = '#245a2b'; g.fillRect(0, FY + 3, W, 1); g.fillStyle = '#1f4d26'; g.fillRect(0, FY + 4, W, 1); }   // the field runs the full width of the picture and down to its bottom edge, so he is on a field, not a platform   // a thin strip of grass under his feet, so a dark cleat or a knee shows
