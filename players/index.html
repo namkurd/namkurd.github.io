@@ -30,6 +30,9 @@
   table.lt td.l { text-align: left; } table.lt tr { cursor: pointer; } table.lt tbody tr:hover td { background: color-mix(in srgb, var(--dtf-accent) 9%, transparent); }
   table.lt tr.sel td { background: color-mix(in srgb, var(--dtf-accent) 18%, transparent); }
   td.nm { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } td.nm .lg { height: 1.35em; width: 1.35em; object-fit: contain; vertical-align: -.3em; margin-right: 6px; } td.nm small { color: var(--dtf-dim); font-weight: 400; margin-left: 6px; font-size: .72rem; }
+  .seg[hidden] { display: none !important; }
+  table.lt.cb td, table.lt.cb th { padding-left: 5px; padding-right: 5px; } table.lt.cb th { font-size: .62rem; } table.lt.cb td.nm, table.lt.cb th.l:first-child { position: sticky; left: 0; z-index: 1; background: var(--dtf-panel); } table.lt.cb th.l:first-child { z-index: 3; } table.lt.cb td.nm { max-width: 118px; }
+  .pcv.g { color: var(--dtf-good, #4fd18b); } .pcv.y { color: #f2c94c; } .pcv.r { color: var(--dtf-bad, #ff6b6b); }
   table.lt.hl td, table.lt.hl th { padding-left: 4px; padding-right: 4px; } table.lt.hl td.nm { max-width: 132px; } table.lt.hl th { font-size: .95rem; }
   .abv { display: none; } @media (max-width: 899px) { table.lt:not(.hl) .ps { display: none; } td.nm.long .full { display: none; } td.nm.long .abv { display: inline; } .pos { border: 0; padding: 0; } table.lt td, table.lt th { padding-left: 5px; padding-right: 5px; } } @media (max-width: 1250px) { td.nm small { display: none; } }
   .z { color: var(--dtf-dim); opacity: .55; }
@@ -121,7 +124,7 @@
 <div class="shell">
   <div class="head"><span class="cnt" id="cnt"></span><input type="search" id="q" placeholder="Search" aria-label="Search players (name, team or college)"><div id="lbr" class="lbr" hidden></div><select id="lbs" aria-label="Season" hidden></select><select id="mgr" aria-label="View as manager"></select></div>
   <div class="bar2">
-    <div class="seg" id="grp"><button data-g="lb" aria-pressed="true">Leaderboard</button><button data-g="overview" aria-pressed="false">Overview</button><button data-g="moves" aria-pressed="false">Moves</button><button data-g="auction" aria-pressed="false">Auction</button><button data-g="health" aria-pressed="false">Injuries</button></div>
+    <div class="seg" id="grp"><button data-g="lb" aria-pressed="true">Leaderboard</button><button data-g="overview" aria-pressed="false">Overview</button><button data-g="combine" aria-pressed="false">Combine</button><button data-g="moves" aria-pressed="false">Moves</button><button data-g="auction" aria-pressed="false">Auction</button><button data-g="health" aria-pressed="false">Injuries</button></div>
     <div class="seg" id="pos"><button data-p="" aria-pressed="true">All</button><button data-p="QB" aria-pressed="false">QB</button><button data-p="RB" aria-pressed="false">RB</button><button data-p="WR" aria-pressed="false">WR</button><button data-p="TE" aria-pressed="false">TE</button><button data-p="FLEX" aria-pressed="false" data-tip="RB, WR and TE together">FLEX</button><button data-p="SFLEX" aria-pressed="false" data-tip="QB, RB, WR and TE together (superflex)">SFLEX</button><button data-p="K" aria-pressed="false">K</button><button data-p="DEF" aria-pressed="false">DEF</button></div>
     <div class="seg" id="sxt" hidden><button data-a="0" aria-pressed="true">Standard</button><button data-a="1" aria-pressed="false" data-tip="Workload (target, carry and air-yard shares, WOPR, EPA) and Next Gen Stats (separation, time to throw, rush yards over expected), summed over the seasons selected">Advanced</button></div>
   </div>
@@ -194,10 +197,26 @@
     ic2: { h: '\uD83E\uDDB6', tip: 'Games missed with an ankle, foot, toe or Achilles injury (2021 on)', d: -1 },
     ic3: { h: '\uD83D\uDCAA', tip: 'Games missed with a shoulder, arm, elbow or pectoral injury (2021 on)', d: -1 },
     ic4: { h: '\uD83E\uDE7B', tip: 'Games missed with a back, neck, rib or chest injury (2021 on)', d: -1 },
-    best: { h: 'Best', tip: 'His best single game as a starter', d: -1, f: f1 }
+    best: { h: 'Best', tip: 'His best single game as a starter', d: -1, f: f1 },
+    c_dp: { h: 'Draft', tip: 'Draft capital: his overall pick against active players at his position. Shown as a percentile among active players at his position', d: -1 },
+    c_dom: { h: 'Dom', tip: 'College Dominator: share of his team’s receiving (RB: rushing and receiving) yards and touchdowns in his best season. Shown as a percentile among active players at his position', d: -1 },
+    c_ba: { h: 'Brk', tip: 'Breakout Age: his age when he first posted a 20% Dominator Rating (younger is better). Shown as a percentile among active players at his position', d: -1 },
+    c_arm: { h: 'Arm', tip: 'Arm length. Shown as a percentile among active players at his position', d: -1 },
+    c_hand: { h: 'Hand', tip: 'Hand size. Shown as a percentile among active players at his position', d: -1 },
+    c_span: { h: 'Span', tip: 'Wingspan. Shown as a percentile among active players at his position', d: -1 },
+    c_cr: { h: 'Catch', tip: 'Catch Radius: height, arm length and vertical against 40, shuttle and 3-cone, equally weighted. Shown as a percentile among active players at his position', d: -1 },
+    c_dash: { h: '40', tip: '40-yard dash (a hand-timed pro day 40 has .05 s added). Shown as a percentile among active players at his position', d: -1 },
+    c_spd: { h: 'Speed', tip: 'Speed Score: weight × 200 ÷ 40-time to the fourth. Shown as a percentile among active players at his position', d: -1 },
+    c_cone: { h: '3C', tip: '3-cone drill. Shown as a percentile among active players at his position', d: -1 },
+    c_sh: { h: 'Shut', tip: '20-yard shuttle. Shown as a percentile among active players at his position', d: -1 },
+    c_ags: { h: 'Agil', tip: 'Agility Score: 3-cone plus shuttle. Shown as a percentile among active players at his position', d: -1 },
+    c_vj: { h: 'Vert', tip: 'Vertical jump. Shown as a percentile among active players at his position', d: -1 },
+    c_bj: { h: 'Broad', tip: 'Broad jump. Shown as a percentile among active players at his position', d: -1 },
+    c_brs: { h: 'Burst', tip: 'Burst Score: vertical and broad jump weighted equally. Shown as a percentile among active players at his position', d: -1 },
+    c_bench: { h: 'Bench', tip: 'Bench press reps at 225 lb. Shown as a percentile among active players at his position', d: -1 }
   };
-  var GROUPS = { overview: ['pts', 'wins', 'losses', 'titles', 'finals', 'sackos', 'shotguns', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'ic0', 'ic1', 'ic2', 'ic3', 'ic4'] };
-  var DEFSORT = { overview: 'pts', moves: 'trades', auction: 'spent', health: 'injOut' }, DEFDIR = {}, PADP = null;
+  var GROUPS = { combine: ['c_dp', 'c_dom', 'c_ba', 'c_arm', 'c_hand', 'c_span', 'c_cr', 'c_dash', 'c_spd', 'c_cone', 'c_sh', 'c_ags', 'c_vj', 'c_bj', 'c_brs', 'c_bench'], overview: ['pts', 'wins', 'losses', 'titles', 'finals', 'sackos', 'shotguns', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'ic0', 'ic1', 'ic2', 'ic3', 'ic4'] };
+  var DEFSORT = { combine: 'c_dp', overview: 'pts', moves: 'trades', auction: 'spent', health: 'injOut' }, DEFDIR = {}, PADP = null;
   var MGI = { wkRost: 1, wkStart: 2, pts: 3, adds: 4, drops: 5, trades: 6, fab: 7, drafts: 8, spent: 9, titles: 10, plays: 11, shotguns: 12, wins: 13, losses: 14, finals: 15 };
   function val(r, k) {
     if (ST.mgr !== '') {
@@ -218,6 +237,11 @@
       dr = dr.filter(function (x) { return x[3] && (who == null || x[1] === who); }); if (!dr.length) return null;
       var pk = dr.map(function (x) { return x[3]; }), rd = dr.map(function (x) { return x[6] || Math.ceil(x[3] / 12); });
       return k === 'adp' ? pk.reduce(function (a, b) { return a + b; }, 0) / pk.length : k === 'avgRd' ? rd.reduce(function (a, b) { return a + b; }, 0) / rd.length : k === 'bestPk' ? Math.min.apply(null, pk) : Math.max.apply(null, pk);
+    }
+    if (k.slice(0, 2) === 'c_') {   // combine percentiles, from the same files the Profile tab reads
+      if (!WKO) return null;
+      var w = WKO[r.id] || {}, cl = (COL && COL[r.id]) || {}, cp = cl.pc || {}, key = k.slice(2);
+      return key === 'dom' || key === 'ba' ? (cp[key] != null ? cp[key] : null) : ((w.pc || {})[key] != null ? w.pc[key] : null);
     }
     if (k === 'injOut' && r.io != null) return r.io;
     if (/^ic\d$/.test(k)) return r.ic ? r.ic[+k[2]] : null;
@@ -261,11 +285,11 @@
     document.body.classList.toggle('lb', ST.g === 'lb'); $('lbs').hidden = true; $('lbr').hidden = ST.g !== 'lb'; $('lt').hidden = ST.g === 'lb'; $('lbh').hidden = ST.g !== 'lb';
     $('sxt').hidden = !(ST.g === 'lb' && ST.pos !== 'K'); [].forEach.call($('sxt').children, function (x) { x.setAttribute('aria-pressed', (x.dataset.a === '1') === ST.adv); });
     if (ST.g === 'lb') return paintLb();
-    $('lt').classList.toggle('hl', ST.g === 'health'); if (ST.g === 'health' && !IC.state) loadIc();
+    $('lt').classList.toggle('hl', ST.g === 'health'); $('lt').classList.toggle('cb', ST.g === 'combine'); if (ST.g === 'combine' && !WKO) loadWork().then(function () { if (ST.g === 'combine') paint(); }); if (ST.g === 'health' && !IC.state) loadIc();
     var rows = view(), cols = GROUPS[ST.g], s = ST.sort || { k: DEFSORT[ST.g], d: DEFDIR[ST.g] || -1 };
     $('cnt').textContent = rows.length.toLocaleString() + ' players';
     var th = '<th class="l' + (s.k === 'name' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="name" data-tip="Every player who has started a game (2021 on) or been drafted (2012 on)">Player</th><th class="l ps' + (s.k === 'pos' ? ' on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="pos">Pos</th>';
-    cols.forEach(function (k, i) { var c = COLS[k]; th += '<th class="' + (i > 3 && ST.g !== 'health' && k !== 'finals' && k !== 'sackos' && k !== 'shotguns' ? 'x ' : '') + (s.k === k ? 'on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="' + k + '" data-tip="' + esc(c.tip) + '">' + c.h + '</th>'; });
+    cols.forEach(function (k, i) { var c = COLS[k]; th += '<th class="' + (i > 3 && ST.g !== 'health' && ST.g !== 'combine' && k !== 'finals' && k !== 'sackos' && k !== 'shotguns' ? 'x ' : '') + (s.k === k ? 'on' + (s.d > 0 ? ' asc' : '') : '') + '" data-k="' + k + '" data-tip="' + esc(c.tip) + '">' + c.h + '</th>'; });
     var n = Math.min(ST.shown, rows.length), body = '';
     for (var i = 0; i < n; i++) {
       var r = rows[i];
@@ -273,9 +297,10 @@
       cols.forEach(function (k, j) {
         var c = COLS[k], v = val(r, k), t;
         if (v == null) t = '<span class="z">–</span>';
+        else if (k.slice(0, 2) === 'c_') t = '<b class="pcv ' + (v >= 75 ? 'g' : v >= 40 ? 'y' : 'r') + '">' + v + '</b>';
         else if (k === 'first' || k === 'last') t = v;
         else { t = c.f ? c.f(v) : Math.round(v).toLocaleString(); if (v === 0 && !c.f) t = '<span class="z">0</span>'; }
-        body += '<td class="' + (j > 3 && ST.g !== 'health' && k !== 'finals' && k !== 'sackos' && k !== 'shotguns' ? 'x' : '') + '">' + t + '</td>';
+        body += '<td class="' + (j > 3 && ST.g !== 'health' && ST.g !== 'combine' && k !== 'finals' && k !== 'sackos' && k !== 'shotguns' ? 'x' : '') + '">' + t + '</td>';
       });
       body += '</tr>';
     }
@@ -442,13 +467,13 @@
       var row = function (lab, val, p, tip) { return '<div class="wob" data-tip="' + esc(tip) + ' (' + ORD(p) + ' percentile)"><span class="wol">' + lab + '</span><span class="wot"><i style="width:' + Math.max(2, p) + '%;background:' + (p >= 75 ? 'var(--dtf-good,#4fd18b)' : p >= 40 ? 'var(--dtf-accent)' : 'var(--dtf-bad,#ff6b6b)') + '"></i></span><b>' + val + '</b><em>' + ORD(p) + '</em></div>'; };
       var sec = function (title, rows) { rows = rows.filter(Boolean); return rows.length ? '<h3>' + title + '</h3><div class="wo">' + rows.join('') + '</div>' : ''; };
       var m = function (k, lab, val, tip) { return W[k] != null && P[k] != null ? row(lab, val, P[k], tip) : ''; };
-      h += sec('Pedigree', [P.dp != null ? row('Draft capital', dp.split(' ')[0], P.dp, 'Draft capital: his overall pick against every ' + r.pos + ' drafted since 2000') : '', CL.dom != null ? row('Dominator', CL.dom.toFixed(1) + '%', CP.dom, 'College Dominator: the combined percentage of his team\u2019s total ' + (r.pos === 'RB' ? 'rushing and receiving' : 'receiving') + ' yards and touchdowns he accounted for, in his best season (' + CL.cy + ')') : '', CL.ba ? row('Breakout age', CL.ba.toFixed(1), CP.ba, 'Breakout Age: his age at the start of the college season when he first posted a Dominator Rating of 20% or more (younger is better)') : '']);
+      h += sec('Pedigree', [P.dp != null ? row('Draft capital', dp.split(' ')[0], P.dp, 'Draft capital: his overall pick against active ' + r.pos + 's') : '', CL.dom != null ? row('Dominator', CL.dom.toFixed(1) + '%', CP.dom, 'College Dominator: the combined percentage of his team\u2019s total ' + (r.pos === 'RB' ? 'rushing and receiving' : 'receiving') + ' yards and touchdowns he accounted for, in his best season (' + CL.cy + ')') : '', CL.ba ? row('Breakout age', CL.ba.toFixed(1), CP.ba, 'Breakout Age: his age at the start of the college season when he first posted a Dominator Rating of 20% or more (younger is better)') : '']);
       h += sec('Size', [m('arm', 'Arm length', W.arm && W.arm.toFixed(1) + '\u2033', 'Arm length'), m('hand', 'Hand size', W.hand && W.hand.toFixed(2) + '\u2033', 'Hand size'), m('span', 'Wingspan', W.span && W.span.toFixed(1) + '\u2033', 'Wingspan'), m('cr', 'Catch radius', W.cr && W.cr.toFixed(2), 'Catch Radius: how well he reaches the ball in three dimensions. Height, arm length and vertical jump against 40 time, shuttle and 3-cone, all weighted equally (PlayerProfiler\u2019s definition; the score is scaled so the position average is 10)')]);
       h += sec('Speed and agility', [m('dash', '40-yard dash', W.dash && W.dash.toFixed(2) + ' s', '40-yard dash (faster is better). A hand-timed pro day 40 has .05 s added, as PlayerProfiler does'), m('spd', 'Speed Score', W.spd, 'Speed Score: assigns a premium to 40 times run by tall, heavy players (weight \u00D7 200 \u00F7 40-time to the fourth)'), m('cone', '3-cone', W.cone && W.cone.toFixed(2) + ' s', '3-cone (faster is better)'), m('sh', 'Shuttle', W.sh && W.sh.toFixed(2) + ' s', 'Short shuttle (faster is better)'), m('ags', 'Agility Score', W.ags, 'Agility Score: 3-cone plus shuttle, lower is better')]);
       h += sec('Explosion and strength', [m('vj', 'Vertical', W.vj && W.vj + '\u2033', 'Vertical jump'), m('bj', 'Broad jump', W.bj && W.bj + '\u2033', 'Broad jump'), m('brs', 'Burst Score', W.brs, 'Burst Score: vertical and broad jump weighted equally, a measure of zero-inertia explosiveness'), m('bench', 'Bench (225)', W.bench, 'Reps of 225 lb')]);
       if (!P.dash && P.dp == null && CL.dom == null) h += '<p class="none">No combine or college numbers on file for him.</p>';
       else if (!P.dash) h += '<p class="none">No combine numbers on file for him (he skipped the testing or only ran at a pro day).</p>';
-      h += '<div class="gnote">Each bar is a percentile among ' + esc(r.pos) + 's (the tick is the middle): combine since 2000, with pro day numbers where he skipped a drill (a hand-timed pro day 40 has .05 s added), draft capital since 2000, college for those drafted since 2005 (FBS only, College Football Data). Dominator is his share of his team\u2019s yards and touchdowns in his best season; Breakout Age is his age in the first season at 20%. Arm length and hand size are from the combine or his pro day (2007 on). Catch Radius follows PlayerProfiler\u2019s definition (reach and jump against the three timed drills) on our own scale, so its percentile is the number to compare. College target share is not shown.</div>';
+      h += '<div class="gnote">Each bar is a percentile among ' + esc(r.pos) + 's (the tick is the middle): active players at his position (combine, with pro day numbers where he skipped a drill) (a hand-timed pro day 40 has .05 s added), college against those drafted since 2005 (FBS only, College Football Data). Dominator is his share of his team\u2019s yards and touchdowns in his best season; Breakout Age is his age in the first season at 20%. Arm length and hand size are from the combine or his pro day (2007 on). Catch Radius follows PlayerProfiler\u2019s definition (reach and jump against the three timed drills) on our own scale, so its percentile is the number to compare. College target share is not shown.</div>';
       $('prof').innerHTML = h;
     });
   }

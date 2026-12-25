@@ -41,6 +41,10 @@ def inches(v):
 def nm(s): return re.sub(r'(jr|sr|ii|iii|iv)$', '', re.sub(r'[^a-z]', '', (s or '').lower()))
 
 
+LOWER = {'dash', 'cone', 'sh', 'ags'}   # lower is better
+HIGHER = {'spd', 'brs', 'vj', 'bj', 'bench', 'arm', 'hand', 'span', 'crx'}
+
+
 def pct(pop, v, low_better):
     if v is None or not pop: return None
     worse = sum(1 for x in pop if (x > v if low_better else x < v)) + 0.5 * sum(1 for x in pop if x == v)
@@ -86,40 +90,15 @@ def main():
         f, wt, vj, bj, co, sh = [num(c.get(k)) for k in ('forty', 'wt', 'vertical', 'broad_jump', 'cone', 'shuttle')]
         return {'dash': f, 'vj': vj, 'bj': bj, 'cone': co, 'sh': sh, 'bench': num(c.get('bench')),
                 'spd': round(wt * 200 / f ** 4, 1) if f and wt else None, 'brs': round(jm[g][1] / 2 * (vj / jm[g][0] + bj / jm[g][1]), 1) if vj and bj and g in jm else None, 'ags': round(co + sh, 2) if co and sh else None}
-    pops = {}
-    for c in comb:
-        p = POS.get(c.get('pos') or '')
-        if not p or (num(c.get('season')) or 0) < 2000: continue
-        for k, v in metrics(c).items(): 
-            if v is not None: pops.setdefault((p, k), []).append(v)
-    # the 40 is judged against what a man of his weight is expected to run (a 215 lb receiver is not compared with a 180 lb one): a straight line of 40 time on weight per position, then his miss against it ranked among all of them
-    fit, res = {}, {}
-    for g in set(POS.values()):
-        pts = [(num(c['wt']), num(c['forty'])) for c in comb if POS.get(c.get('pos') or '') == g and (num(c.get('season')) or 0) >= 2000 and num(c.get('wt')) and num(c.get('forty'))]
-        if len(pts) < 30: continue
-        mx = sum(x for x, _ in pts) / len(pts); my = sum(y for _, y in pts) / len(pts)
-        b = sum((x - mx) * (y - my) for x, y in pts) / sum((x - mx) ** 2 for x, _ in pts); a = my - b * mx
-        fit[g] = (a, b); res[g] = [y - (a + b * x) for x, y in pts]
-    dpop = {}   # overall draft picks by position, for draft capital
-    for r in pl:
-        g = POS.get(r.get('position') or ''); y = num(r.get('draft_year')); k = num(r.get('draft_pick'))
-        if g and y and y >= 2000 and k: dpop.setdefault(g, []).append(k)
-    # Catch Radius (PlayerProfiler's definition): height, arm length and vertical jump against the 40, shuttle and 3-cone, all weighted equally. Here the product of the three reaches over the product of the three times, scaled so the position average is 10.
+    # PlayerProfiler ranks a player against those currently on active or futures contracts at his position, so the pool here is every NFL player with a team in Sleeper's file, plus this league's players
+    # Catch Radius (PlayerProfiler's definition): height, arm length and vertical jump against the 40, shuttle and 3-cone, all weighted equally: the product of the three reaches over the product of the three times, scaled so the position average is 10
     def cr_raw(ht, arm, vj, d, sh, co):
         return (ht * arm * vj) / (d * sh * co) if ht and arm and vj and d and sh and co else None
-    crpop = {}
-    for (n_, g), v in body.items():
-        d_ = pday.get((n_, g)) or {}
-        co_ = num(d_.get('cone'))
-        if not co_ and cname.get(n_): co_ = num(cname[n_].get('cone'))
-        x = cr_raw(v.get('ht'), v.get('arm'), num(d_.get('vertical')), num(d_.get('forty')), num(d_.get('shuttle')), co_)
-        if x: crpop.setdefault(g, []).append(x)
-    crmean = {g: sum(a) / len(a) for g, a in crpop.items() if len(a) >= 30}
-    out = {}
-    for sid in ids:
+    active = {sid for sid, m in sl.items() if m.get('team') and POS.get(m.get('position') or '')}
+    def raw(sid):
         m = sl.get(sid) or {}
         p = POS.get(m.get('position') or '')
-        if not p: continue
+        if not p: return None, None
         pr = g2p.get((m.get('gsis_id') or '').strip())
         if not pr:
             cand = [r for r in byname.get(nm(m.get('full_name')), []) if (r.get('position') or '')[:1] == p[:1]]
@@ -138,19 +117,37 @@ def main():
             c = dict(c or {}); c.setdefault('pos', pdr['pos'])
             for k, x in pdr.items():
                 if not num(c.get(k)) and num(x): c[k] = round(num(x) + 0.05, 2) if k == 'forty' else x   # a pro day 40 is hand-timed, about .05 s faster than the combine's laser time, so PlayerProfiler adds .05
-        if e.get('dp') and e['dp'][2] and dpop.get(p):
-            e['pc'] = {'dp': pct(dpop[p], e['dp'][2], True)}
-        if c:
-            mt = metrics(c); e.update({k: v for k, v in mt.items() if v is not None})
-            e.setdefault('pc', {}).update({k: pct(pops.get((p, k)), mt[k], k in ('dash', 'ags', 'cone', 'sh')) for k in ('dash', 'spd', 'brs', 'ags', 'vj', 'bj', 'cone', 'sh', 'bench') if mt[k] is not None})
+        if c: e.update({k: v for k, v in metrics(c).items() if v is not None})
         b = body.get((nm(m.get('full_name')), p))
         if b:
             for k, x in b.items():
-                if x and k != 'ht':
-                    e[k] = round(x, 2); e.setdefault('pc', {})[k] = pct(cbody[(p, k)], x, False)
-        if b and p in crmean:
+                if x and k != 'ht': e[k] = round(x, 2)
             x = cr_raw(b.get('ht'), b.get('arm'), e.get('vj'), e.get('dash'), e.get('sh'), e.get('cone'))
-            if x: e['cr'] = round(10 * x / crmean[p], 2); e['pc']['cr'] = pct(crpop[p], x, False)
+            if x: e['crx'] = x
+        return p, e
+    RAW = {}
+    for sid in ids | active:
+        p, e = raw(sid)
+        if p: RAW[sid] = (p, e)
+    pool = {}
+    for sid in active:
+        if sid not in RAW: continue
+        p, e = RAW[sid]
+        for k, v in e.items():
+            if k in LOWER or k in HIGHER: pool.setdefault((p, k), []).append(v)
+        if e.get('dp') and e['dp'][2]: pool.setdefault((p, 'dp'), []).append(e['dp'][2])
+    crmean = {p: sum(v) / len(v) for (p, k), v in pool.items() if k == 'crx' and len(v) >= 30}
+    out = {}
+    for sid in ids:
+        if sid not in RAW: continue
+        p, e = RAW[sid]; e = dict(e); pc = {}
+        for k in (LOWER | HIGHER) - {'crx'}:
+            if k in e and len(pool.get((p, k), [])) >= 20: pc[k] = pct(pool[(p, k)], e[k], k in LOWER)
+        if e.get('dp') and e['dp'][2] and len(pool.get((p, 'dp'), [])) >= 20: pc['dp'] = pct(pool[(p, 'dp')], e['dp'][2], True)
+        if 'crx' in e:
+            x = e.pop('crx')
+            if p in crmean: e['cr'] = round(10 * x / crmean[p], 2); pc['cr'] = pct(pool[(p, 'crx')], x, False)
+        if pc: e['pc'] = pc
         if e: out[sid] = e
     with open(OUT, 'w') as f: json.dump(out, f, separators=(',', ':'), sort_keys=True)
     print('workout: %d players, %d with combine numbers' % (len(out), sum(1 for v in out.values() if 'pc' in v)))
