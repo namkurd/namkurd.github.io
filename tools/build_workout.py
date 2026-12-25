@@ -143,8 +143,6 @@ def main():
         if c:
             mt = metrics(c); e.update({k: v for k, v in mt.items() if v is not None})
             e.setdefault('pc', {}).update({k: pct(pops.get((p, k)), mt[k], k in ('dash', 'ags', 'cone', 'sh')) for k in ('dash', 'spd', 'brs', 'ags', 'vj', 'bj', 'cone', 'sh', 'bench') if mt[k] is not None})
-            wt = num(c.get('wt'))
-            if mt['dash'] and wt and p in fit: e['pc']['dash'] = pct(res[p], mt['dash'] - (fit[p][0] + fit[p][1] * wt), True)   # size-adjusted
         b = body.get((nm(m.get('full_name')), p))
         if b:
             for k, x in b.items():
