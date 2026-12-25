@@ -146,7 +146,8 @@ def main():
         if e.get('dp') and e['dp'][2] and len(pool.get((p, 'dp'), [])) >= 20: pc['dp'] = pct(pool[(p, 'dp')], e['dp'][2], True)
         if 'crx' in e:
             x = e.pop('crx')
-            if p in crmean: e['cr'] = round(10 * x / crmean[p], 2); pc['cr'] = pct(pool[(p, 'crx')], x, False)
+            if p in crmean and p != 'QB':   # a quarterback does not win contested catches
+                e['cr'] = round(10 * x / crmean[p], 2); pc['cr'] = pct(pool[(p, 'crx')], x, False)
         if pc: e['pc'] = pc
         if e: out[sid] = e
     with open(OUT, 'w') as f: json.dump(out, f, separators=(',', ':'), sort_keys=True)

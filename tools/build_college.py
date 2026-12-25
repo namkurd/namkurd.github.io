@@ -64,9 +64,11 @@ def main():
                 k = ky if r['statType'] == 'YDS' else kt; d[k] += num(r['stat'])
                 t = TT.setdefault(r['team'], {'ry': 0, 'rt': 0, 'uy': 0, 'ut': 0}); t[k] += num(r['stat'])
         print(y, len(S), 'players', len(TT), 'teams')
-    byname = {}
+    byname, bylast = {}, {}
     for y, S in L.items():
-        for pid, d in S.items(): byname.setdefault((nm(d['n']), y), []).append((pid, d))
+        for pid, d in S.items():
+            byname.setdefault((nm(d['n']), y), []).append((pid, d))
+            bylast.setdefault((nm((d['n'] or ' ').split()[-1]), y), []).append((pid, d))   # for men the NFL knows by a nickname (Bucky Irving was Mar'Keise Irving at Oregon)
     pl = fetch_csv('players/players.csv')
     idx = json.load(open(os.path.join(HUB, 'data', 'players', 'index.json'))); ids = {r[0] for r in idx['rows']}
     req = urllib.request.Request('https://api.sleeper.app/v1/players/nfl', headers={'User-Agent': 'rumble-hub', 'Accept-Encoding': 'identity'})
@@ -91,19 +93,23 @@ def main():
         cands = byname.get((nm(r.get('display_name')), fy), [])
         if not cands:
             cands = byname.get((nm(r.get('display_name')), fy - 1), []); fy -= 1 if cands else 0   # a player who sat out his last year before the draft
+        if not cands:   # same surname, same school, same season: a nickname or a spelling difference
+            for yy in (fy, fy - 1):
+                cands = [c for c in bylast.get((nm((r.get('display_name') or ' ').split()[-1]), yy), []) if sch(c[1]['team']) & sch(r.get('college_name'))]
+                if cands: fy = yy; break
         if not cands: continue
         pid, d = max(cands, key=lambda c: len(sch(c[1]['team']) & sch(r.get('college_name'))) * 1000 + c[1]['ry'] + c[1]['uy'])
         sh, yds = share(d, T[fy][d['team']], grp)
-        if yds < 100: continue
-        best, bcy, ba = sh, fy, None
+        best, bcy, ba, ymax = sh, fy, None, yds   # an injured last year (Jaxon Smith-Njigba) is judged by his best season, not the final one
         try: bd = dt.date.fromisoformat(r['birth_date'])
         except Exception: bd = None
         for y in range(FIRST, fy + 1):
             e = L[y].get(pid)
             if not e: continue
-            s2, _ = share(e, T[y][e['team']], grp)
+            s2, y2 = share(e, T[y][e['team']], grp); ymax = max(ymax, y2)
             if s2 > best: best, bcy = s2, y
             if s2 >= THRESH and bd and ba is None: ba = round((dt.date(y, 9, 1) - bd).days / 365.25, 1)
+        if ymax < 100: continue
         rows.append({'g': r.get('gsis_id'), 'nm': nm(r.get('display_name')), 'grp': grp, 'dom': best, 'ba': ba, 'cy': bcy})
     pops = {}
     for r in rows: pops.setdefault(r['grp'], {'dom': [], 'ba': []})['dom'].append(r['dom']); (pops[r['grp']]['ba'].append(r['ba']) if r['ba'] else None)
