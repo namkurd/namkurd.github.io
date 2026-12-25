@@ -3,7 +3,7 @@
   rs / ls   rookie season and last season in the NFL (nflverse players), so the history grid skips years he was not in the league
   dp        [draft year, round, overall pick]  (missing for undrafted players)
   dash vj bj cone sh bench   the 40, vertical, broad jump, 3-cone, shuttle, bench press (combine, nflverse)
-  spd brs ags   Speed Score = weight x 200 / 40^2, Burst Score = vertical + broad jump (in), Agility Score = 3-cone + shuttle (s, lower is better)
+  spd brs ags   Speed Score = weight x 200 / 40^2, Burst Score = vertical and broad jump weighted equally (each against his position's average, on the broad jump's scale), Agility Score = 3-cone + shuttle (s, lower is better)
   pc        percentiles (0-99, higher = better) among combine players at his position since 2000: dash, spd, brs, ags, vj, bj, cone, sh, bench
             and dp: draft capital, his overall pick against every drafted player at his position since 2000 (a high pick is a high percentile)
             (dash is size-adjusted: his 40 against what his weight predicts for his position)
@@ -59,10 +59,17 @@ def main():
     cname = {}
     for r in sorted(comb, key=lambda r: r.get('season') or ''): cname[nm(r.get('player_name'))] = r
 
+    # Burst Score weights the two jumps equally: each is put on the same scale (the broad jump's) by his position's average vertical and broad jump, then the two are averaged
+    jm = {}
+    for g in set(POS.values()):
+        vb = [(num(c['vertical']), num(c['broad_jump'])) for c in comb if POS.get(c.get('pos') or '') == g and (num(c.get('season')) or 0) >= 2000 and num(c.get('vertical')) and num(c.get('broad_jump'))]
+        if len(vb) >= 30: jm[g] = (sum(v for v, _ in vb) / len(vb), sum(b for _, b in vb) / len(vb))
+
     def metrics(c):
+        g = POS.get(c.get('pos') or '')
         f, wt, vj, bj, co, sh = [num(c.get(k)) for k in ('forty', 'wt', 'vertical', 'broad_jump', 'cone', 'shuttle')]
         return {'dash': f, 'vj': vj, 'bj': bj, 'cone': co, 'sh': sh, 'bench': num(c.get('bench')),
-                'spd': round(wt * 200 / f ** 4, 1) if f and wt else None, 'brs': round(vj + bj, 1) if vj and bj else None, 'ags': round(co + sh, 2) if co and sh else None}
+                'spd': round(wt * 200 / f ** 4, 1) if f and wt else None, 'brs': round(jm[g][1] / 2 * (vj / jm[g][0] + bj / jm[g][1]), 1) if vj and bj and g in jm else None, 'ags': round(co + sh, 2) if co and sh else None}
     pops = {}
     for c in comb:
         p = POS.get(c.get('pos') or '')
