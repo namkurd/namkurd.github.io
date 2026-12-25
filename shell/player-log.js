@@ -271,7 +271,15 @@
     // bio from Sleeper (incl. college); a failed or empty answer is retried once and never kept, so the card can't get stuck without it
     var q = function () { return fetch('https://api.sleeper.app/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: 'query { get_player(sport:"nfl",player_id:' + JSON.stringify(String(id)) + '){first_name last_name position team age height weight years_exp number birth_date college} }' }) })
       .then(function (r) { return r.json(); }).then(function (j) { var g = j && j.data && j.data.get_player; if (!g || !g.first_name) throw new Error('no bio'); return g; }); };
-    return once('in' + id, function () { return q().catch(function () { return new Promise(function (r) { setTimeout(r, 700); }).then(q); }); }, 24 * 3600 * 1000).catch(function () { return {}; });
+    // Sleeper's live answer can fail or come back with holes (a rookie, a new signing), so what our own nightly copy knows (data/player_bios.json) fills in behind it
+    var live = once('in' + id, function () { return q().catch(function () { return new Promise(function (r) { setTimeout(r, 700); }).then(q); }); }, 24 * 3600 * 1000).catch(function () { return {}; });
+    var bios = once('bios', function () { return get('/data/player_bios.json'); }, 6 * 3600 * 1000).catch(function () { return {}; });
+    return Promise.all([live, bios]).then(function (a) {
+      var g = a[0] || {}, b = a[1] && a[1][String(id)], o = {};
+      if (b) o = { birth_date: b[0] || null, height: b[1] || null, weight: b[2] || null, college: b[3] || null, years_exp: b[4], number: b[5] };
+      Object.keys(g).forEach(function (k) { if (g[k] != null && g[k] !== '' && g[k] !== '0') o[k] = g[k]; });
+      return o;
+    });
   }
   var PSW = {};   // weekly DPI drawn per player (data/pstatsw): season -> { id: { week: [DPI, DPI yards] } }
   function weeksOf(id, season) {

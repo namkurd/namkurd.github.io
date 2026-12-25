@@ -75,8 +75,8 @@
   function fillAbout(p) {
     if (!window.DTFLog || !window.DTFLog.info || p.pos === 'DEF') return;
     window.DTFLog.info(p.id).then(function (i) {
-      var ab = document.getElementById('dtfn-ab'); if (!ab || !i || !i.first_name) return;
-      var age = i.birth_date ? ((Date.now() - new Date(i.birth_date).getTime()) / 31557600000).toFixed(1) : (i.age != null ? String(i.age) : ''), h = Number(i.height), ht = h ? Math.floor(h / 12) + "'" + (h % 12) + '"' : '';
+      var ab = document.getElementById('dtfn-ab'); if (!ab || !i || !(i.first_name || i.height || i.college || i.birth_date || i.age != null)) return;
+      var age = i.birth_date ? ((Date.now() - new Date(i.birth_date).getTime()) / 31557600000).toFixed(1) : (i.age != null ? String(i.age) : ''), h = /^\d+$/.test(String(i.height)) ? Number(i.height) : (/^(\d+)'\s*(\d+)/.exec(String(i.height || '')) ? RegExp.$1 * 12 + Number(RegExp.$2) : 0), ht = h ? Math.floor(h / 12) + "'" + (h % 12) + '"' : '';
       var bits = i.number != null ? '#' + i.number : '', more = [age ? age + ' yrs' : '', ht, i.weight ? i.weight + ' lbs' : '', i.years_exp != null ? 'Exp ' + i.years_exp : ''].filter(Boolean).join(' \u00B7 ');
       var l2 = [age ? age + ' yrs' : '', ht, i.weight ? i.weight + ' lbs' : ''].filter(Boolean).join(' \u00B7 '), l1x = i.years_exp != null ? 'Exp ' + i.years_exp : '';
       ab.innerHTML = '<div class="l1">' + [bits ? '<em>' + esc(bits) + '</em>' : '', l1x ? esc(l1x) : '', (i.college || COL) ? esc(i.college || COL) : ''].filter(Boolean).join(' \u00B7 ') + '</div>' + (l2 ? '<div>' + esc(l2) + '</div>' : ''); ab.setAttribute('data-f', '1'); if (i.college || COL) ab.setAttribute('data-c', '1');
@@ -95,7 +95,7 @@
   }
   function loadLog() {
     if (window.DTFLog) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=120'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = '/shell/player-log.js?v=121'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   }
   var LTP = null, COL = '';
   var SHARDS = 0, CRCT = null;
