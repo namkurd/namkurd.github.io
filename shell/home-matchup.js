@@ -134,7 +134,7 @@
   function build(W) {
     var histP = W.dtf ? get('/SleeperLiveRumbles/rumbles_history.json').catch(function () { return null; }) : Promise.resolve(null), pp = null;
     return Promise.all([get(G + '/league/' + W.lid), get(G + '/league/' + W.lid + '/rosters'), get(G + '/state/nfl').catch(function () { return {}; })]).then(function (a) {
-      var lg = a[0], rosters = a[1], st = a[2], season = lg.season || st.season, wk = Math.max(1, Math.min(18, W.wk || st.leg || st.week || 1)), my = null;
+      var lg = a[0], rosters = a[1], st = a[2], season = lg.season || st.season, wk = Math.max(1, Math.min(18, W.wk || (st.season_type === 'post' || st.season_type === 'off' ? 18 : st.leg || st.week) || 1)), my = null;
       rosters.forEach(function (r) { if ((W.uid && r.owner_id === W.uid) || (!W.uid && W.rid && String(r.roster_id) === String(W.rid))) my = r; });
       if (!my) return null;
       return Promise.all([get(G + '/league/' + W.lid + '/matchups/' + wk), get(G + '/league/' + W.lid + '/users'),
