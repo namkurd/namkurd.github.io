@@ -6,6 +6,7 @@ import json, os, sys, urllib.request
 URL = "https://api.sleeper.app/v1/players/nfl"
 KEEP = {"QB", "RB", "WR", "TE", "K", "DEF"}
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "players_slim.json")
+BIOS = os.path.join(os.path.dirname(__file__), "..", "data", "player_bios.json")
 
 OFF = ("QB", "RB", "WR", "TE")
 
@@ -13,6 +14,25 @@ def off_pos(m):   # a defender also eligible on offense (Travis Hunter DB/WR) pl
     p = m.get("position")
     if p in OFF or p in ("K", "DEF", "FB") or not p: return p
     return next((f for f in (m.get("fantasy_positions") or []) if f in OFF), p)
+
+def inches(h):   # Sleeper gives a height as "70" (inches) for most and 6'3" for some
+    h = str(h or "").strip()
+    if h.isdigit(): return int(h)
+    if "'" in h:
+        f, _, i = h.replace('"', "").partition("'")
+        try: return int(f) * 12 + int(i or 0)
+        except ValueError: return None
+    return None
+
+def bios(data, keep):
+    """The player card's bio line (age, height, weight, college, experience, number) as a fallback for when Sleeper's live answer is empty or late:
+    { id: [birth_date, height in, weight lb, college, years_exp, number] } for every player in the slim file that has any of it."""
+    out = {}
+    for pid in keep:
+        m = data.get(pid) or {}
+        row = [m.get("birth_date") or "", inches(m.get("height")), int(m["weight"]) if str(m.get("weight") or "").isdigit() else None, m.get("college") or "", m.get("years_exp"), m.get("number") or None]
+        if row[0] or row[1] or row[2] or row[3]: out[pid] = row
+    return out
 
 def main():
     req = urllib.request.Request(URL, headers={"Accept-Encoding": "identity", "User-Agent": "rumble-hub"})
@@ -33,6 +53,10 @@ def main():
     with open(OUT, "w") as f:
         json.dump(out, f, separators=(",", ":"), sort_keys=True)
     print(len(out), "players")
+    b = bios(data, out)
+    with open(BIOS, "w") as f:
+        json.dump(b, f, separators=(",", ":"), sort_keys=True)
+    print(len(b), "bios")
 
 if __name__ == "__main__":
     main()
