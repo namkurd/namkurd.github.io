@@ -511,10 +511,10 @@
     if (gen && new Date(gen) < cut) return;
     var v = ir.violations || [], k = ir.blocked || [], who = function (r) { return '<b>' + esc(r.player) + '</b> (<a class="irm" href="/SleeperLiveRumbles/rumbles.html?card=' + encodeURIComponent(r.m) + '">' + esc(r.m) + '</a>)'; };
     function show(el, cls, html, title) { el.className = 'ir ' + cls; el.title = title; el.innerHTML = '<span class="tx">' + html + '</span>'; el.hidden = false; }
-    // two separate lines: a rule being broken right now, and a heads-up about a player who cannot go on IR yet
-    if (v.length) show(b, 'bad', '⛔ ' + v.map(who).join(', '), 'On IR but shouldn’t be · Week ' + ir.week);
-    if (k.length) show(v.length ? b2 : b, 'warn', '🟡 ' + k.map(who).join(', '), 'Not IR eligible until next week · Week ' + ir.week);
-    if (!v.length && !k.length) show(bf, '', '✅ <b>IR check · Wk ' + ir.week + '</b> <span class="dim">· all clear</span>', 'IR check · Week ' + ir.week);
+    // one chip in the footer beside the Rum Bowl Replay link: a rule being broken right now (red), a heads-up about a player who cannot go on IR yet (amber), or all clear
+    var parts = []; if (v.length) parts.push('\u26d4 ' + v.map(who).join(', ')); if (k.length) parts.push('\ud83d\udfe1 ' + k.map(who).join(', '));
+    if (parts.length) show(bf, v.length ? 'bad' : 'warn', parts.join(' &nbsp;'), (v.length ? 'On IR but shouldn\u2019t be' : 'Not IR eligible until next week') + ' \u00b7 Week ' + ir.week);
+    else show(bf, '', '\u2705 <b>IR check \u00b7 Wk ' + ir.week + '</b> <span class="dim">\u00b7 all clear</span>', 'IR check \u00b7 Week ' + ir.week);
   }
   // tapping a manager's name in an alert opens that manager's full card in Rumble Central; tapping anywhere else on the alert expands it
   function irTap(e) {
@@ -534,7 +534,7 @@
     a.hidden = false;
   }).catch(function () {});
   $('ir2').addEventListener('click', irTap);
-  $('ir').addEventListener('click', irTap);
+  $('ir').addEventListener('click', irTap); $('irf').addEventListener('click', irTap);
 
   // ---- the line under the title: you, your standing, and the next key date (from the Sleeper league settings)
   var LEAGUE = null, STANDINGS = [];
