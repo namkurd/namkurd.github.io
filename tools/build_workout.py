@@ -4,6 +4,7 @@
   dp        [draft year, round, overall pick]  (missing for undrafted players)
   dash vj bj cone sh bench   the 40, vertical, broad jump, 3-cone, shuttle, bench press (combine, nflverse)
   spd brs ags   Speed Score = weight x 200 / 40^2, Burst Score = vertical and broad jump weighted equally (each against his position's average, on the broad jump's scale), Agility Score = 3-cone + shuttle (s, lower is better)
+  arm hand span   arm length, hand size and wingspan in inches (2007 on, from R. Carpenter's combine and pro day charting); percentiles among his position
   pc        percentiles (0-99, higher = better) among combine players at his position since 2000: dash, spd, brs, ags, vj, bj, cone, sh, bench
             and dp: draft capital, his overall pick against every drafted player at his position since 2000 (a high pick is a high percentile)
             (dash is size-adjusted: his 40 against what his weight predicts for his position)
@@ -15,6 +16,7 @@ import csv, io, json, os, re, urllib.request
 HUB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(HUB, 'data', 'workout.json')
 REL = 'https://github.com/nflverse/nflverse-data/releases/download/'
+CPD = 'https://raw.githubusercontent.com/array-carpenter/nfl-draft-data/master/data/combine_pro_day.csv'   # arm length, hand size and wingspan, 2007 on (R. Carpenter's charting of the combine and pro days)
 POS = {'QB': 'QB', 'RB': 'RB', 'FB': 'RB', 'WR': 'WR', 'TE': 'TE'}
 
 
@@ -51,6 +53,17 @@ def main():
     req = urllib.request.Request('https://api.sleeper.app/v1/players/nfl', headers={'User-Agent': 'rumble-hub', 'Accept-Encoding': 'identity'})
     sl = json.load(urllib.request.urlopen(req, timeout=90))
     pl = fetch('players/players.csv'); comb = fetch('combine/combine.csv')
+    try: cpd = list(csv.DictReader(io.TextIOWrapper(io.BytesIO(urllib.request.urlopen(urllib.request.Request(CPD, headers={'User-Agent': 'rumble-hub'}), timeout=180).read()), encoding='utf-8')))
+    except Exception as ex: print('skip arm/hand', ex); cpd = []
+    cpg = {'QB': 'QB', 'RB': 'RB', 'FB': 'RB', 'WR': 'WR', 'TE': 'TE'}
+    body, cbody = {}, {}   # arm length, hand size, wingspan by name (newest class first wins) and their populations by position
+    for r in sorted(cpd, key=lambda r: r.get('Year') or ''):
+        g = cpg.get(r.get('POS_GP') or '')
+        if not g: continue
+        v = {'arm': num(r.get('Arm Length (in)')), 'hand': num(r.get('Hand Size (in)')), 'span': num(r.get('Wingspan (in)'))}
+        body[(nm(r.get('player')), g)] = v
+        for k, x in v.items():
+            if x: cbody.setdefault((g, k), []).append(x)
     g2p = {r['gsis_id']: r for r in pl if r.get('gsis_id')}
     byname = {}
     for r in pl:
@@ -113,6 +126,11 @@ def main():
             e.setdefault('pc', {}).update({k: pct(pops.get((p, k)), mt[k], k in ('dash', 'ags', 'cone', 'sh')) for k in ('dash', 'spd', 'brs', 'ags', 'vj', 'bj', 'cone', 'sh', 'bench') if mt[k] is not None})
             wt = num(c.get('wt'))
             if mt['dash'] and wt and p in fit: e['pc']['dash'] = pct(res[p], mt['dash'] - (fit[p][0] + fit[p][1] * wt), True)   # size-adjusted
+        b = body.get((nm(m.get('full_name')), p))
+        if b:
+            for k, x in b.items():
+                if x:
+                    e[k] = round(x, 2); e.setdefault('pc', {})[k] = pct(cbody[(p, k)], x, False)
         if e: out[sid] = e
     with open(OUT, 'w') as f: json.dump(out, f, separators=(',', ':'), sort_keys=True)
     print('workout: %d players, %d with combine numbers' % (len(out), sum(1 for v in out.values() if 'pc' in v)))
