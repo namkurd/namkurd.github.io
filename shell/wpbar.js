@@ -21,7 +21,7 @@
   .wpf-turf::before { content: ""; position: absolute; left: 8%; right: 8%; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.45) 0 1px, transparent 1px 10%); }
   .wpf-ez { position: absolute; top: 0; bottom: 0; width: 8%; background: repeating-linear-gradient(135deg, rgba(255,255,255,0.16) 0 2px, transparent 2px 6px), color-mix(in srgb, var(--c, #888) 74%, #000); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28); z-index: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
   .wpf-ez::after { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; } .wpf-ez.l::after { right: 0; } .wpf-ez.r::after { left: 0; }
-  .wpf-ez u { text-decoration: none; font: 900 12px/1 system-ui, sans-serif; color: var(--k, rgba(255,255,255,0.92)); text-shadow: var(--o, 0 1px 2px rgba(0,0,0,0.6)); position: relative; z-index: 1; }
+  .wpf-ez u { text-decoration: none; font: 900 9px/1 system-ui, sans-serif; color: var(--k, rgba(255,255,255,0.92)); text-shadow: var(--o, 0 1px 2px rgba(0,0,0,0.6)); position: relative; z-index: 1; }
   .wpf-ez.l {  left: 0; border-radius: 3px 0 0 3px; } .wpf-ez.r { right: 0; border-radius: 0 3px 3px 0; }
   .wpf-ez b { display: none; font: 800 9px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--k, rgba(255,255,255,0.92)); text-shadow: var(--o, 0 1px 2px rgba(0,0,0,0.6)); white-space: nowrap; max-width: 100%; position: relative; z-index: 1; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; }
   @container (min-width: 460px) { .wpf-ez b { display: block; } .wpf-ez u { display: none; } }
@@ -157,7 +157,7 @@
     else if (z.pat === 'staff') L.push('repeating-linear-gradient(90deg,' + m(pc, 80) + ' 0 1px,transparent 1px 4px)');
     else if (z.pat === 'speed') L.push('repeating-linear-gradient(0deg,' + m(pc, 60) + ' 0 1px,transparent 1px 5px)');
     else if (z.pat === 'bands') L.push('linear-gradient(90deg,transparent 52%,' + pc + ' 52% 70%,transparent 70%)');
-    if (z.bdr === 'inset') sh.push('inset 0 0 0 2px ' + tr); else if (z.bdr === 'double') sh.push('inset 0 0 0 1px ' + tr, 'inset 0 0 0 3px ' + bg, 'inset 0 0 0 4px ' + tr);
+    if (z.bdr === 'inset' || z.bdr === 'double') sh.push('inset 0 0 0 1px ' + tr);   // a thin outline only: the initial has to sit clear inside it
     else if (z.bdr === 'ends') sh.push('inset ' + (side === 'l' ? '4px' : '-4px') + ' 0 0 ' + tr);
     var o = '1px 0 ' + ed + ',-1px 0 ' + ed + ',0 1px ' + ed + ',0 -1px ' + ed;
     return '--c:' + bg + ';--k:' + ink + ';--o:' + o + ';background:' + L.concat([bg]).join(',') + ';' + (sh.length ? 'box-shadow:' + sh.join(',') + ';' : '');
