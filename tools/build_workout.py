@@ -137,7 +137,7 @@ def main():
         if pdr:
             c = dict(c or {}); c.setdefault('pos', pdr['pos'])
             for k, x in pdr.items():
-                if not num(c.get(k)) and num(x): c[k] = x
+                if not num(c.get(k)) and num(x): c[k] = round(num(x) + 0.05, 2) if k == 'forty' else x   # a pro day 40 is hand-timed, about .05 s faster than the combine's laser time, so PlayerProfiler adds .05
         if e.get('dp') and e['dp'][2] and dpop.get(p):
             e['pc'] = {'dp': pct(dpop[p], e['dp'][2], True)}
         if c:
