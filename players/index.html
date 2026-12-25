@@ -126,6 +126,7 @@
   <div class="bar2">
     <div class="seg" id="grp"><button data-g="lb" aria-pressed="true">Leaderboard</button><button data-g="overview" aria-pressed="false">Overview</button><button data-g="combine" aria-pressed="false">Combine</button><button data-g="moves" aria-pressed="false">Moves</button><button data-g="auction" aria-pressed="false">Auction</button><button data-g="health" aria-pressed="false">Injuries</button></div>
     <div class="seg" id="pos"><button data-p="" aria-pressed="true">All</button><button data-p="QB" aria-pressed="false">QB</button><button data-p="RB" aria-pressed="false">RB</button><button data-p="WR" aria-pressed="false">WR</button><button data-p="TE" aria-pressed="false">TE</button><button data-p="FLEX" aria-pressed="false" data-tip="RB, WR and TE together">FLEX</button><button data-p="SFLEX" aria-pressed="false" data-tip="QB, RB, WR and TE together (superflex)">SFLEX</button><button data-p="K" aria-pressed="false">K</button><button data-p="DEF" aria-pressed="false">DEF</button></div>
+    <div class="seg" id="cbs" hidden><button data-s="all" aria-pressed="false">All players</button><button data-s="act" aria-pressed="true" data-tip="Played in a game this season or last">Active</button><button data-s="rk" aria-pressed="false" data-tip="Drafted this year">Rookies</button></div>
     <div class="seg" id="sxt" hidden><button data-a="0" aria-pressed="true">Standard</button><button data-a="1" aria-pressed="false" data-tip="Workload (target, carry and air-yard shares, WOPR, EPA) and Next Gen Stats (separation, time to throw, rush yards over expected), summed over the seasons selected">Advanced</button></div>
   </div>
   <div class="split"><div class="tw" id="tw"><table class="lt" id="lt"></table><div id="lbh" hidden><div id="gpf" class="gpf"><span>Min games played <b id="gpv">0</b></span><input type="range" id="gpr" min="0" max="0" value="0" step="1" aria-label="Minimum games played"></div><div id="lbt"></div></div></div><aside class="det empty" id="det">Pick a player to see his ownership, moves, auction history, plays and injuries.</aside></div>
@@ -151,7 +152,7 @@
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   var ESPN = { LAR: 'lar', WAS: 'wsh', JAC: 'jax' };
   function logo(t) { return t ? '<img class="lg" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://a.espncdn.com/i/teamlogos/nfl/500/' + esc((ESPN[t] || t).toLowerCase()) + '.png" onerror="this.style.display=\'none\'">' : ''; }
-  var IX = null, R = [], MG = [], MC = [], CI = {}, DET = {}, ST = { g: 'lb', lbs: '', lbShown: 60, lbSort: null, adv: ls('dtf.pl.adv') === '1', pos: '', q: '', mgr: '', sort: null, shown: 80, sel: null, tab: /[?&]embed=1/.test(location.search) ? 'own' : (ls('dtf.pl.tab') || 'own') };   // the card's History tab always opens on Management
+  var IX = null, R = [], MG = [], MC = [], CI = {}, DET = {}, ST = { g: 'lb', lbs: '', lbShown: 60, lbSort: null, adv: ls('dtf.pl.adv') === '1', pos: '', q: '', mgr: '', sort: null, shown: 80, cs: ls('dtf.pl.cs') || 'act', sel: null, tab: /[?&]embed=1/.test(location.search) ? 'own' : (ls('dtf.pl.tab') || 'own') };   // the card's History tab always opens on Management
 
   /* ---------- tooltips (header cells, chips, timeline cells) ---------- */
   var tip = $('tip'), tipT = null;
@@ -259,7 +260,7 @@
     var out = R.filter(function (r) {
       if (ST.pos && (ST.pos === 'SFLEX' ? ['QB', 'RB', 'WR', 'TE'].indexOf(r.pos) < 0 : ST.pos === 'FLEX' ? ['RB', 'WR', 'TE'].indexOf(r.pos) < 0 : r.pos !== ST.pos)) return false;
       if (r._x && ST.g !== 'combine') return false;   // rookies the league has never owned appear only in the Combine view
-      if (ST.g === 'combine' && WKO) { var ls = (WKO[r.id] || {}).ls; if (!ls || ls < ACT) return false; }   // the Combine view is for current players: played in a game this season or last
+      if (ST.g === 'combine' && WKO && ST.cs !== 'all') { var wk = WKO[r.id] || {}; if (ST.cs === 'rk' ? !(wk.rs > ACT) : !(wk.ls >= ACT)) return false; }   // Active: played in a game this season or last; Rookies: this year's class
       if (mi >= 0) { r._mg = r.mg.filter(function (x) { return x[0] === mi; })[0]; if (!r._mg) return false; } else r._mg = null;
       if (q.length) { var h = r._s; for (var i = 0; i < q.length; i++) if (h.indexOf(q[i]) < 0) return false; }
       return true;
@@ -292,6 +293,7 @@
   }
   function paint() {
     document.body.classList.toggle('lb', ST.g === 'lb'); $('lbs').hidden = true; $('lbr').hidden = ST.g !== 'lb'; $('lt').hidden = ST.g === 'lb'; $('lbh').hidden = ST.g !== 'lb';
+    $('cbs').hidden = ST.g !== 'combine'; [].forEach.call($('cbs').children, function (x) { x.setAttribute('aria-pressed', x.dataset.s === ST.cs); });
     $('sxt').hidden = !(ST.g === 'lb' && ST.pos !== 'K'); [].forEach.call($('sxt').children, function (x) { x.setAttribute('aria-pressed', (x.dataset.a === '1') === ST.adv); });
     if (ST.g === 'lb') return paintLb();
     $('lt').classList.toggle('hl', ST.g === 'health'); $('lt').classList.toggle('cb', ST.g === 'combine'); if (ST.g === 'combine' && !WKO) loadWork().then(function (a) { addRookies(a[0]); if (ST.g === 'combine') paint(); }); if (ST.g === 'health' && !IC.state) loadIc();
@@ -325,6 +327,7 @@
   $('q').addEventListener('input', function () { ST.q = this.value; ST.shown = 80; ST.lbShown = 60; $('tw').scrollTop = 0; paint(); });
   $('mgr').addEventListener('change', function () { ST.mgr = this.value; ST.shown = 80; $('tw').scrollTop = 0; if (ST.sel) renderDet(); paint(); });
   $('grp').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.g = b.dataset.g; ST.sort = null; ST.shown = 80; ls('dtf.pl.g2', ST.g); [].forEach.call($('grp').children, function (x) { x.setAttribute('aria-pressed', x === b); }); $('tw').scrollTop = 0; paint(); });
+  $('cbs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.cs = b.dataset.s; ls('dtf.pl.cs', ST.cs); ST.shown = 80; $('tw').scrollTop = 0; paint(); });
   $('sxt').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.adv = b.dataset.a === '1'; ls('dtf.pl.adv', ST.adv ? '1' : '0'); ST.lbSort = null; ST.lbShown = 60; $('tw').scrollTop = 0; paint(); });
   $('pos').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.pos = b.dataset.p; ST.shown = 80; ST.lbShown = 60; [].forEach.call($('pos').children, function (x) { x.setAttribute('aria-pressed', x === b); }); $('tw').scrollTop = 0; paint(); });
 
