@@ -21,9 +21,9 @@
   .wpf-turf::before { content: ""; position: absolute; left: 8%; right: 8%; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.45) 0 1px, transparent 1px 10%); }
   .wpf-ez { position: absolute; top: 0; bottom: 0; width: 8%; background: repeating-linear-gradient(135deg, rgba(255,255,255,0.16) 0 2px, transparent 2px 6px), color-mix(in srgb, var(--c, #888) 74%, #000); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28); z-index: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
   .wpf-ez::after { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; } .wpf-ez.l::after { right: 0; } .wpf-ez.r::after { left: 0; }
-  .wpf-ez u { text-decoration: none; font: 900 10px/1 system-ui, sans-serif; color: rgba(255,255,255,0.92); text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+  .wpf-ez u { text-decoration: none; font: 900 12px/1 system-ui, sans-serif; color: var(--k, rgba(255,255,255,0.92)); text-shadow: var(--o, 0 1px 2px rgba(0,0,0,0.6)); position: relative; z-index: 1; }
   .wpf-ez.l {  left: 0; border-radius: 3px 0 0 3px; } .wpf-ez.r { right: 0; border-radius: 0 3px 3px 0; }
-  .wpf-ez b { display: none; font: 800 9px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,0.92); text-shadow: 0 1px 2px rgba(0,0,0,0.6); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; }
+  .wpf-ez b { display: none; font: 800 9px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--k, rgba(255,255,255,0.92)); text-shadow: var(--o, 0 1px 2px rgba(0,0,0,0.6)); white-space: nowrap; max-width: 100%; position: relative; z-index: 1; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; }
   @container (min-width: 460px) { .wpf-ez b { display: block; } .wpf-ez u { display: none; } }
   .wpf-yd { position: absolute; top: 100%; transform: translateX(-50%); padding-top: 2px; font: 800 var(--lf)/1 system-ui, sans-serif; color: var(--wp-dim); z-index: 0; pointer-events: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
   .wpf-yd.m { color: var(--wp-dim); }
@@ -95,7 +95,7 @@
     var chain = (d.coin && !done ? '' : '<i class="wpf-los" style="left:' + from.toFixed(1) + '%" data-from="' + from.toFixed(1) + '" data-to="' + pos.toFixed(1) + '"' + tkl + (pr.mag >= 5 && mvg ? ' data-big="1"' : '') + '></i>') + cur;
     var cL = o.left.color, cR = o.right.color, yd = '';
     for (var k = 1; k <= 9; k++) { if (k === 5 || (!done && !d.coin && Math.abs(8 + 8.4 * k - pos) < 7.6)) continue; yd += '<span class="wpf-yd" style="left:' + (8 + 8.4 * k).toFixed(1) + '%">' + (k < 5 ? 100 - k * 10 : k * 10) + '</span>'; }
-    var body = '<div class="wpf-turf"></div><i class="wpf-ez l" style="--c:' + esc(cL) + '"><b>' + esc(o.left.name || '') + '</b><u>' + esc(String(o.left.name || '').charAt(0).toUpperCase()) + '</u></i><i class="wpf-ez r" style="--c:' + esc(cR) + '"><b>' + esc(o.right.name || '') + '</b><u>' + esc(String(o.right.name || '').charAt(0).toUpperCase()) + '</u></i><i class="wpf-mid"></i>' + yd + '' + (!done && !d.coin && Math.abs(50 - pos) < 7.6 ? '' : '<span class="wpf-yd m" style="left:50%">50</span>') + PYL + GP + chain;
+    var body = '<div class="wpf-turf"></div><i class="wpf-ez l" data-own="' + esc(o.left.owner || '') + '" style="--c:' + esc(cL) + ';' + ezCss(o.left.owner, 'l') + '"><b>' + esc(o.left.name || '') + '</b><u>' + esc(String(o.left.name || '').charAt(0).toUpperCase()) + '</u></i><i class="wpf-ez r" data-own="' + esc(o.right.owner || '') + '" style="--c:' + esc(cR) + ';' + ezCss(o.right.owner, 'r') + '"><b>' + esc(o.right.name || '') + '</b><u>' + esc(String(o.right.name || '').charAt(0).toUpperCase()) + '</u></i><i class="wpf-mid"></i>' + yd + '' + (!done && !d.coin && Math.abs(50 - pos) < 7.6 ? '' : '<span class="wpf-yd m" style="left:50%">50</span>') + PYL + GP + chain;
     var p = d.coin && !done ? null : o.runner;
     if (!p) return '<div class="wpf' + (o.compact ? ' cpt' : '') + '">' + body + '<span class="wpf-av" style="left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '" title="' + esc('A coin flip: ' + wp + '% to win') + '">' + coin() + '</span></div>';
     var who = runL ? o.left : o.right;
@@ -105,7 +105,7 @@
   function loadRetro() {
     if (window.DTFRetro && window.DTFRetro.icon) return Promise.resolve();
     if (WP._rp) return WP._rp;
-    return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=49'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+    return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=50'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   }
   function load() {
     if (DATA) return DATA;
@@ -140,11 +140,33 @@
   // A big drop in the leader's chance: a man in the other manager's own uniform (the custom kits too) runs in from the end zone the leader is heading for and tackles the runner; the two go down, fade out, and the runner is back where the chance now is.
   var TACKLE = 5, KITS = null;
   function hex(c) { return /^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : null; }
+  function kits() { return KITS || (KITS = Promise.all([jget('/data/fbkits.json'), jget('/data/fbkit_themes.json')]).then(function (a) { var d = a[0] || {}, T = a[1] || {}; Object.keys(T).forEach(function (k) { d[k] = Object.assign({}, d[k] || {}, T[k]); }); KC = d; [].forEach.call(document.querySelectorAll('.wpf-ez[data-own]'), ezApply); return d; })); }
+  /* the end zones of the thin field wear each manager's kit: his colour, a pattern and trim picked from his uniform (the same `ez` the replay's end zone uses), and his initial in the lettering colours */
+  var KC = null;
+  function lm(c) { var n = parseInt(String(c).slice(1, 7), 16) || 0, f = function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(n >> 16) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255); }
+  function cr(a, b) { var x = lm(a), y = lm(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+  function ezCss(owner, side) {   // -> inline style for an end zone (side 'l' or 'r'), '' when there is no kit
+    var e = KC && owner && KC[owner], z = e && e.ez; if (!z || !e.colors) return '';
+    var bg = z.bg || e.colors[0], pc = z.pc || z.trim || '#ffffff', tr = z.trim || pc, ink = z.ink || '#ffffff', ed = z.edge || '#000000', m = function (c, p) { return 'color-mix(in srgb,' + c + ' ' + p + '%,transparent)'; }, L = [], sh = [], goal = side === 'l' ? 'right' : 'left';
+    if (cr(ink, bg) < 3) { ink = lm(bg) > .35 ? '#111111' : '#ffffff'; }
+    if (z.pat === 'stripes') L.push('repeating-linear-gradient(135deg,' + m(pc, 45) + ' 0 3px,transparent 3px 8px)');
+    else if (z.pat === 'chevron' || z.pat === 'flames') L.push('repeating-linear-gradient(45deg,' + m(pc, 40) + ' 0 2px,transparent 2px 7px)', 'repeating-linear-gradient(135deg,' + m(pc, 40) + ' 0 2px,transparent 2px 7px)');
+    else if (z.pat === 'plaid') L.push('repeating-linear-gradient(0deg,' + m(pc, 45) + ' 0 3px,transparent 3px 9px)', 'repeating-linear-gradient(90deg,' + m(pc, 45) + ' 0 3px,transparent 3px 9px)');
+    else if (z.pat === 'dots' || z.pat === 'stars') L.push('radial-gradient(' + m(pc, 70) + ' 1.2px,transparent 1.6px) 0 0/' + (z.pat === 'stars' ? 8 : 6) + 'px ' + (z.pat === 'stars' ? 8 : 6) + 'px');
+    else if (z.pat === 'bolts') L.push('repeating-linear-gradient(62deg,' + m(pc, 50) + ' 0 2px,transparent 2px 7px)');
+    else if (z.pat === 'staff') L.push('repeating-linear-gradient(90deg,' + m(pc, 80) + ' 0 1px,transparent 1px 4px)');
+    else if (z.pat === 'speed') L.push('repeating-linear-gradient(0deg,' + m(pc, 60) + ' 0 1px,transparent 1px 5px)');
+    else if (z.pat === 'bands') L.push('linear-gradient(90deg,transparent 52%,' + pc + ' 52% 70%,transparent 70%)');
+    if (z.bdr === 'inset') sh.push('inset 0 0 0 2px ' + tr); else if (z.bdr === 'double') sh.push('inset 0 0 0 1px ' + tr, 'inset 0 0 0 3px ' + bg, 'inset 0 0 0 4px ' + tr);
+    else if (z.bdr === 'ends') sh.push('inset ' + (side === 'l' ? '4px' : '-4px') + ' 0 0 ' + tr);
+    var o = '1px 0 ' + ed + ',-1px 0 ' + ed + ',0 1px ' + ed + ',0 -1px ' + ed;
+    return '--c:' + bg + ';--k:' + ink + ';--o:' + o + ';background:' + L.concat([bg]).join(',') + ';' + (sh.length ? 'box-shadow:' + sh.join(',') + ';' : '');
+  }
+  function ezApply(el) { var s = ezCss(el.getAttribute('data-own'), el.classList.contains('l') ? 'l' : 'r'); if (s) el.style.cssText = s; }
   function kitCode(side) {   // -> Promise of a team code the retro engine draws in this manager's colours (data/fbkits.json and its themes, as the Fantasy Bowl does)
     var code = 'FX' + (side.rid != null ? side.rid : String(side.name || '').replace(/\W/g, '').slice(0, 8));
     if (!R0() || !R0().fbTeam) return Promise.resolve(null);
-    if (!KITS) KITS = Promise.all([jget('/data/fbkits.json'), jget('/data/fbkit_themes.json')]).then(function (a) { var d = a[0] || {}, T = a[1] || {}; Object.keys(T).forEach(function (k) { d[k] = Object.assign({}, d[k] || {}, T[k]); }); return d; });
-    return KITS.then(function (K) {
+    return kits().then(function (K) {
       var e = side.owner && K[side.owner]; if (!e || !e.colors) e = { colors: [hex(side.color) || '#b3261e', '#1a1a1a'] };
       try { R0().fbTeam(code, { colors: e.colors, pal: e.pal, decal: e.decal, kit: e.kit, helmet: e.helmet, emblem: e.emblem, ez: e.ez, logo: e.field ? '/' + e.field : '', ini: String(side.name || '').replace(/[^A-Za-z]/g, '').charAt(0).toUpperCase() }); } catch (x) { return null; }
       return code;
@@ -214,4 +236,5 @@
       });
     });
   };
+  kits();   // the end zones wear the kits as soon as they are known
 })();

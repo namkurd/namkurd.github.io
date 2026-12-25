@@ -2429,7 +2429,7 @@
     var tw = nm.length * 6 + 4, c = document.createElement('canvas'); c.width = tw; c.height = 10; var tg = c.getContext('2d');
     [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]].forEach(function (o) { text(tg, nm, tw / 2 + o[0], 2 + o[1], 1, ez.edge || '#000000', true, true); });
     text(tg, nm, tw / 2, 2, 1, ez.ink || '#ffffff', true, true);
-    g.save(); g.translate(cx, cy); g.rotate(rot); if (ez.mk === 'ital') g.transform(1, 0, -0.22, 1, 0, 0); g.imageSmoothingEnabled = false; g.scale(4.5, 4.5); g.drawImage(c, -tw / 2, -5); g.restore();
+    g.save(); g.translate(cx, cy); g.rotate(rot); if (ez.mk === 'ital') g.transform(1, 0, -0.22, 1, 0, 0); g.imageSmoothingEnabled = false; var kz = Math.min(4.5, 228 / tw); g.scale(kz, kz); g.drawImage(c, -tw / 2, -5); g.restore();   // a long name shrinks to fit the zone
   }
   function ezDecal(g, td, cx, cy, rot, ez) {
     var bm = td.decal && td.decal.big, pl = td.pal; if (!bm || !pl) return;
@@ -2491,7 +2491,7 @@
     });
     [[0, S.fkz ? S.homeN || S.fkn[S.flip ? 1 : 0] : S.home || (S.flip ? S.defT : S.offT), -Math.PI / 2], [110, S.fkz ? S.homeN || S.fkn[S.flip ? 0 : 1] : S.home || (S.flip ? S.offT : S.defT), Math.PI / 2]].forEach(function (z) {   // the team's name painted in its end zone, with its logo either side
       var nm = String(z[1] || ''), tw = nm.length * 6 + 2, tcv = document.createElement('canvas'); tcv.width = tw; tcv.height = 7; var EZw = S.fkz && S.home && EZ[S.home] || null, PTz = S.hud && S.hud.poT;
-      if (EZw && !PTz) ezWord(g, nm, (X(z[0]) + X(z[0] + 10)) / 2, (Y(0) + Y(53.3)) / 2, z[2], EZw);   // his own lettering: fill, outline and slant
+      if (EZw && !PTz) ezWord(g, String(EZw.nick || nm), (X(z[0]) + X(z[0] + 10)) / 2, (Y(0) + Y(53.3)) / 2, z[2], EZw);   // his own lettering: fill, outline and slant
       else { text(tcv.getContext('2d'), nm, tw / 2, 1, 1, '#ffffffe6', true, true);
       g.save(); g.translate((X(z[0]) + X(z[0] + 10)) / 2, (Y(0) + Y(53.3)) / 2); g.rotate(z[2]); g.imageSmoothingEnabled = false; g.scale(4.5, 4.5); g.drawImage(tcv, -tw / 2, -3.5); g.restore(); }
       if (EZw && !PTz && EZw.decal !== false && FBTS[S.home] && FBTS[S.home].decal) [7.5, 45.8].forEach(function (yy) { ezDecal(g, FBTS[S.home], (X(z[0]) + X(z[0] + 10)) / 2, Y(yy), z[2], EZw); });   // his helmet decal either side of the name, as the NFL puts its logo

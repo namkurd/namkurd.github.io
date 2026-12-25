@@ -62,7 +62,8 @@
    "ink": "#ffc02e",
    "edge": "#17120f",
    "trim": "#17120f",
-   "bdr": "ends"
+   "bdr": "ends",
+   "nick": "MORDOR"
   }
  },
  "473908924727160832": {
@@ -128,7 +129,8 @@
    "ink": "#ffffff",
    "edge": "#41030b",
    "trim": "#41030b",
-   "bdr": "inset"
+   "bdr": "inset",
+   "nick": "DEAR JON"
   }
  },
  "621896714877599744": {
@@ -194,7 +196,8 @@
    "ink": "#e8d3a2",
    "edge": "#2b1a0c",
    "trim": "#e8d3a2",
-   "bdr": "double"
+   "bdr": "double",
+   "nick": "OLD MEN"
   }
  },
  "622233730559348736": {
@@ -260,7 +263,8 @@
    "ink": "#ffffff",
    "edge": "#8f1d5c",
    "trim": "#ffffff",
-   "bdr": "inset"
+   "bdr": "inset",
+   "nick": "PINK HAT"
   }
  },
  "622284153274048512": {
@@ -326,7 +330,8 @@
    "ink": "#ffb000",
    "edge": "#0b1f4a",
    "trim": "#0b1f4a",
-   "bdr": "ends"
+   "bdr": "ends",
+   "nick": "HOT ONES"
   }
  },
  "734157966206455808": {
@@ -392,7 +397,8 @@
    "ink": "#ff6a14",
    "edge": "#1d2b34",
    "trim": "#ff6a14",
-   "bdr": "inset"
+   "bdr": "inset",
+   "nick": "PYLON"
   }
  },
  "735661741740056576": {
@@ -457,7 +463,8 @@
    "ink": "#e35205",
    "edge": "#ffffff",
    "trim": "#e35205",
-   "bdr": "double"
+   "bdr": "double",
+   "nick": "NABERS"
   }
  },
  "740989628160614400": {
@@ -523,7 +530,8 @@
    "ink": "#e3433a",
    "edge": "#5a1a14",
    "trim": "#e3433a",
-   "bdr": "inset"
+   "bdr": "inset",
+   "nick": "SONGS"
   }
  },
  "893989602594234368": {
@@ -590,7 +598,8 @@
    "edge": "#101818",
    "trim": "#101818",
    "bdr": "ends",
-   "mk": "ital"
+   "mk": "ital",
+   "nick": "BANANA"
   }
  },
  "992141374650753024": {
@@ -656,7 +665,8 @@
    "ink": "#ffffff",
    "edge": "#c8102e",
    "trim": "#c8102e",
-   "bdr": "ends"
+   "bdr": "ends",
+   "nick": "ALLEN"
   }
  },
  "1389426153571229696": {
@@ -723,7 +733,8 @@
    "edge": "#ffffff",
    "trim": "#1c2a5a",
    "bdr": "inset",
-   "mk": "ital"
+   "mk": "ital",
+   "nick": "GREYHOUNDS"
   }
  },
  "683108507217653760": {
@@ -785,7 +796,8 @@
    "ink": "#e6dcd2",
    "edge": "#3a1d00",
    "trim": "#e6dcd2",
-   "bdr": "inset"
+   "bdr": "inset",
+   "nick": "1 CUP"
   }
  },
  "622238358105575424": {
@@ -847,7 +859,8 @@
    "ink": "#d8d5ca",
    "edge": "#2a0810",
    "trim": "#d8d5ca",
-   "bdr": "double"
+   "bdr": "double",
+   "nick": "POWERS"
   }
  },
  "732065507691356160": {
@@ -909,7 +922,8 @@
    "ink": "#e4d8ea",
    "edge": "#3b1109",
    "trim": "#a088a9",
-   "bdr": "ends"
+   "bdr": "ends",
+   "nick": "TWITCH"
   }
  }
 }
