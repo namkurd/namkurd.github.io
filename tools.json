@@ -222,6 +222,7 @@
       "path": "/scoring/",
       "description": "Re-score a season under any scoring, see what it favors and value over replacement by position",
       "sq": true,
+      "menuOnly": true,
       "label": "Lab"
     },
     {
@@ -269,8 +270,7 @@
       "leagues": false,
       "description": "A fantasy matchup, an NFL game or a player, as a pixel replay",
       "sq": true,
-      "label": "Rum Bowl Replay",
-      "menuOnly": true
+      "label": "Rum Bowl"
     }
   ],
   "external": [
