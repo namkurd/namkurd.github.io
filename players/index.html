@@ -89,6 +89,9 @@
   .pl .l3 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .72rem; margin-top: 1px; } .pl .l3 b { font-weight: 800; } .pl .l3.win b { color: #4ade80; } .pl .l3.loss b { color: #f87171; } .pl .l3 .rc { color: var(--dtf-dim); }
   .gm { display: grid; grid-template-columns: 44px 72px minmax(0, 1fr) auto; gap: 8px; padding: 5px 0; border-top: 1px solid var(--dtf-border); font-size: .8rem; white-space: nowrap; align-items: center; } .gm:first-of-type { border-top: 0; } .gm b { color: #4ade80; } .gm .w { overflow: hidden; text-overflow: ellipsis; } .gm .d { color: var(--dtf-dim); }
   .win { color: #34d399; font-weight: 700; } .loss { color: #f87171; font-weight: 700; }
+  .bd2.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gnote { font-size: .66rem; color: var(--dtf-dim); margin-top: 6px; line-height: 1.35; }
+  .wo { display: grid; gap: 7px; margin: 4px 0 8px; } .wob { display: grid; grid-template-columns: 7.2em minmax(0, 1fr) 3.4em 2.6em; gap: 8px; align-items: center; font-size: .78rem; } .wol { color: var(--dtf-dim); font-weight: 700; }
+  .wot { height: 9px; border-radius: 5px; background: color-mix(in srgb, var(--dtf-bg) 55%, var(--dtf-panel)); border: 1px solid var(--dtf-border); overflow: hidden; } .wot i { display: block; height: 100%; border-radius: 4px; } .wob b { text-align: right; font-variant-numeric: tabular-nums; } .wob em { font-style: normal; color: var(--dtf-dim); font-size: .7rem; font-variant-numeric: tabular-nums; }
   .bd2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 5px; margin-bottom: 6px; } .bd2 div { background: color-mix(in srgb, var(--dtf-bg) 55%, var(--dtf-panel)); border: 1px solid var(--dtf-border); border-radius: 9px; padding: 5px 8px; } .bd2 b { display: block; font-size: 1.05rem; } .bd2 span { font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dtf-dim); }
   .db p { font-size: .82rem; margin: 4px 0; }
   .note { color: var(--dtf-dim); font-size: .72rem; margin: 8px 0 0; }
@@ -400,7 +403,7 @@
     var kp = [['Mgrs', me || !nm ? r.owners : nm, 'Managers who have owned him'], ['Rost', r.wkRost, 'Weeks on a roster (bye weeks not counted)'], ['Start', r.wkStart, 'Weeks started'], ['W-L', r.wins + '-' + r.losses, 'Record of his managers\u2019 teams in weeks he started'],
       ['Pts', f0(r.pts), 'Points as a starter'], ['Titles', (d.ch || []).length, 'Championship rosters'], ['Trades', r.trades, 'Times traded'], ['Drops', r.drops, 'Times dropped']];
     var h = '<div class="dh"><button class="x1" aria-label="Close" id="dx">×</button><h2>' + logo(r.team) + rip(r.id) + esc(r.name) + '</h2><div class="sub">' + esc(sub) + (me ? ' \u00B7 <b>' + esc(MG[mi]) + '\u2019s numbers</b>' : '') + '</div><div class="kp">' + kp.map(function (k) { return '<div data-tip="' + esc(k[2]) + '"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>'; }).join('') + '</div>' + (honors ? '<div class="hon">' + honors + '</div>' : '') + '</div>';
-    var tabs = [['own', 'Management'], ['mov', 'Moves'], ['auc', 'Auction'], ['hi', 'Highlights']]; if (ST.tab === 'inj') ST.tab = 'own';
+    var tabs = [['own', 'Management'], ['prof', 'Profile'], ['mov', 'Moves'], ['auc', 'Auction'], ['hi', 'Highlights']]; if (ST.tab === 'inj') ST.tab = 'own';
     h += '<div class="dtabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (t[0] === ST.tab) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="db" id="db"></div>';
     $('det').className = 'det'; $('det').innerHTML = h;
     $('dx').onclick = closeDet;
@@ -408,7 +411,43 @@
     tab();
     if (EMBED) { try { parent.postMessage({ dtfHist: 1 }, location.origin); } catch (e) {} }
   }
-  function tab() { var t = ST.tab, f = { own: tOwn, mov: tMov, auc: tAuc, hi: tHi }[t] || tOwn; $('db').innerHTML = f(CUR.r, CUR.d); $('db').scrollTop = 0; if (t === 'own') { bindOwn(); loadLogLib().then(function () { fillUnr(CUR); [].forEach.call($('db').querySelectorAll('.tlr i.o[data-b]'), function (i) { i.textContent = bodyEmoji(i.getAttribute('data-b')); }); }); } if (t === 'hi') bindHi(); if (t === 'auc') loadPriceCharts($('db')); }
+  function tab() { var t = ST.tab, f = { own: tOwn, prof: tProf, mov: tMov, auc: tAuc, hi: tHi }[t] || tOwn; $('db').innerHTML = f(CUR.r, CUR.d); $('db').scrollTop = 0; if (t === 'prof') fillProf(CUR); if (t === 'own') { bindOwn(); trimPre(CUR); loadLogLib().then(function () { fillUnr(CUR); [].forEach.call($('db').querySelectorAll('.tlr i.o[data-b]'), function (i) { i.textContent = bodyEmoji(i.getAttribute('data-b')); }); }); } if (t === 'hi') bindHi(); if (t === 'auc') loadPriceCharts($('db')); }
+
+  // ---- what the combine and the draft say about him (data/workout.json, tools/build_workout.py) and his bio (data/player_bios.json)
+  var WKO = null, BIO = null;
+  function loadWork() { return WKO ? Promise.resolve([WKO, BIO]) : Promise.all([fetch('/data/workout.json').then(function (r) { return r.json(); }).catch(function () { return {}; }), fetch('/data/player_bios.json').then(function (r) { return r.json(); }).catch(function () { return {}; })]).then(function (a) { WKO = a[0]; BIO = a[1]; return a; }); }
+  // the week grid skips the years he was not in the NFL: before his rookie season (or after his last), else the leading years with nothing at all
+  function trimPre(cur) {
+    loadWork().then(function () {
+      if (CUR !== cur) return; var box = $('wkst'); if (!box) return; var w = WKO[cur.r.id] || {}, rows = [].slice.call(box.querySelectorAll('.tlr'));
+      if (!w.rs) return;
+      rows.forEach(function (row) { var t = row.querySelector('.tm'), y = t && +t.getAttribute('data-y'); if (y && (y < w.rs || (w.ls && w.ls < +IX.season - 1 && y > w.ls))) row.style.display = 'none'; });
+    });
+  }
+  function trimEmpty(box, cur) {   // no rookie year on file: the oldest seasons with nothing in them (not rostered, no points, not hurt) are years before he played
+    var rows = [].slice.call(box.querySelectorAll('.tlr')).reverse(), seen = false;
+    rows.forEach(function (row) { if (row.style.display === 'none') return; if (!seen && !row.querySelector('i.s,i.b,i.bye,i.up,i.o,i[data-pt]')) row.style.display = 'none'; else seen = true; });
+  }
+  var ORD = function (n) { var v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); };
+  function tProf() { return '<div id="prof"><p class="none">Loading…</p></div>'; }
+  function fillProf(cur) {
+    loadWork().then(function (a) {
+      if (CUR !== cur || !$('prof')) return; var W = a[0][cur.r.id] || {}, B = a[1][cur.r.id] || [], r = cur.r, h = '';
+      var ht = B[1] ? Math.floor(B[1] / 12) + '\u2032' + (B[1] % 12) + '\u2033' : '', age = B[0] ? ((Date.now() - Date.parse(B[0])) / 31557600000).toFixed(1) : '';
+      var tile = function (v, l) { return v ? '<div><b>' + v + '</b><span>' + l + '</span></div>' : ''; };
+      var dp = W.dp ? (W.dp[2] ? W.dp[1] + '.' + String(((W.dp[2] - 1) % 32) + 1).padStart(2, '0') : 'Rd ' + W.dp[1]) + ' (' + W.dp[0] + ')' : (W.rs ? 'Undrafted' : '');
+      h += '<div class="bd2 c3">' + tile(ht, 'Height') + tile(B[2] ? B[2] + ' lb' : '', 'Weight') + tile(age, 'Age') + tile(esc(B[3] || r.college || ''), 'College') + tile(dp, 'Draft pick') + tile(W.rs ? W.rs : '', 'Rookie year') + '</div>';
+      var bars = [['dash', '40-yard dash', W.dash, W.dash ? W.dash.toFixed(2) + ' s' : ''], ['spd', 'Speed Score', W.spd, W.spd], ['brs', 'Burst Score', W.brs, W.brs], ['ags', 'Agility Score', W.ags, W.ags]].filter(function (b) { return b[2] != null && W.pc && W.pc[b[0]] != null; });
+      if (bars.length) {
+        h += '<h3>Workout metrics <span style="text-transform:none;letter-spacing:0">\u2014 percentile among ' + esc(r.pos) + 's at the combine since 2000</span></h3><div class="wo">' + bars.map(function (b) { var p = W.pc[b[0]];
+          return '<div class="wob" data-tip="' + esc(b[1]) + ': ' + p + 'th percentile"><span class="wol">' + b[1] + '</span><span class="wot"><i style="width:' + Math.max(3, p) + '%;background:' + (p >= 75 ? 'var(--dtf-good,#4fd18b)' : p >= 40 ? 'var(--dtf-accent)' : 'var(--dtf-bad,#ff6b6b)') + '"></i></span><b>' + b[3] + '</b><em>' + ORD(p) + '</em></div>'; }).join('') + '</div>';
+        var raw = [['vj', 'Vertical', W.vj, '\u2033'], ['bj', 'Broad jump', W.bj, '\u2033'], ['cone', '3-cone', W.cone, ' s'], ['sh', 'Shuttle', W.sh, ' s'], ['bench', 'Bench (225)', W.bench, ' reps']].filter(function (x) { return x[2] != null; });
+        if (raw.length) h += '<div class="bd2">' + raw.map(function (x) { return tile(x[2] + x[3], x[1]); }).join('') + '</div>';
+        h += '<div class="gnote">Speed Score is weight \u00D7 200 \u00F7 40-time\u2074, Burst Score is vertical plus broad jump, Agility Score is 3-cone plus shuttle (lower is better). Combine numbers only, no pro-day times. Arm length, catch radius and college production are not in any feed this site can read.</div>';
+      } else h += '<p class="none">No combine numbers on file for him (he skipped the testing or only ran at a pro day).</p>';
+      $('prof').innerHTML = h;
+    });
+  }
 
   var OWNSORT = { k: 'S', d: -1 };
   // the icon for the body part a week was missed with (suspension and personal reasons have their own)
@@ -444,13 +483,15 @@
   // weeks nobody rostered him: show what he scored (dim), from Sleeper's weekly stats under the league's scoring
   function fillUnr(cur) {
     var box = $('wkst'); if (!box || !cur || !window.DTFLog || !DTFLog.weekPts) return;
+    var done = [];
     [].forEach.call(box.querySelectorAll('.tlr'), function (row) {
       var y = row.querySelector('.tm').getAttribute('data-y');
-      DTFLog.weekPts(cur.r.id, y).then(function (wp) {
+      done.push(DTFLog.weekPts(cur.r.id, y).then(function (wp) {
         if (CUR !== cur) return;
         for (var w = 1; w <= 17; w++) { var cell = row.children[w], v = wp[w]; if (!cell || v == null || !(cell.className === '' || (cell.className === 'up' && !cell.getAttribute('data-pt')))) continue; if (cell.className === '' && cell.textContent) continue; cell.className = 'up'; cell.setAttribute('data-pt', Math.round(v)); unrFace(cell); if (!cell.getAttribute('data-sq')) cell.setAttribute('data-tip', 'Not rostered \u00B7 ' + f1(v)); }
-      }).catch(function () {});
+      }).catch(function () {}));
     });
+    Promise.all(done).then(function () { loadWork().then(function (a) { if (CUR === cur && !(a[0][cur.r.id] || {}).rs) trimEmpty(box, cur); }); });
   }
   // an unrostered week: grey cell with what he scored; Questionable / Doubtful / Inactive keeps the points and adds the letter in the corner
   function unrFace(cell) { var pt = cell.getAttribute('data-pt'), sq = cell.getAttribute('data-sq'); cell.innerHTML = pt != null ? '<span class="pp">' + pt + '</span>' + (sq ? '<sup>' + sq + '</sup>' : '') : (sq || ''); }

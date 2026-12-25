@@ -127,6 +127,9 @@ jobs:
       - name: "Heights and weights for the pixel replay's little players"
         continue-on-error: true
         run: python3 tools/build_builds.py
+      - name: "Combine and draft numbers for the Players page's Profile tab (workout.json)"
+        continue-on-error: true
+        run: python3 tools/build_workout.py
       - name: "Madden-style rating cards (combine, broken tackles) for how the replays' players move (weekly)"
         continue-on-error: true
         run: python3 tools/build_ratings.py --weekly
