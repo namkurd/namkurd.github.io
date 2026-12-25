@@ -6,6 +6,7 @@
   spd brs ags   Speed Score = weight x 200 / 40^2, Burst Score = vertical + broad jump (in), Agility Score = 3-cone + shuttle (s, lower is better)
   pc        percentiles (0-99, higher = better) among combine players at his position since 2000: dash, spd, brs, ags, vj, bj, cone, sh, bench
             and dp: draft capital, his overall pick against every drafted player at his position since 2000 (a high pick is a high percentile)
+            (dash is size-adjusted: his 40 against what his weight predicts for his position)
 Arm length, hand size, college dominator and breakout age are not in any free feed this build can reach, so they are not here.
 
     python3 tools/build_workout.py"""
@@ -68,6 +69,14 @@ def main():
         if not p or (num(c.get('season')) or 0) < 2000: continue
         for k, v in metrics(c).items(): 
             if v is not None: pops.setdefault((p, k), []).append(v)
+    # the 40 is judged against what a man of his weight is expected to run (a 215 lb receiver is not compared with a 180 lb one): a straight line of 40 time on weight per position, then his miss against it ranked among all of them
+    fit, res = {}, {}
+    for g in set(POS.values()):
+        pts = [(num(c['wt']), num(c['forty'])) for c in comb if POS.get(c.get('pos') or '') == g and (num(c.get('season')) or 0) >= 2000 and num(c.get('wt')) and num(c.get('forty'))]
+        if len(pts) < 30: continue
+        mx = sum(x for x, _ in pts) / len(pts); my = sum(y for _, y in pts) / len(pts)
+        b = sum((x - mx) * (y - my) for x, y in pts) / sum((x - mx) ** 2 for x, _ in pts); a = my - b * mx
+        fit[g] = (a, b); res[g] = [y - (a + b * x) for x, y in pts]
     dpop = {}   # overall draft picks by position, for draft capital
     for r in pl:
         g = POS.get(r.get('position') or ''); y = num(r.get('draft_year')); k = num(r.get('draft_pick'))
@@ -94,7 +103,9 @@ def main():
             e['pc'] = {'dp': pct(dpop[p], e['dp'][2], True)}
         if c:
             mt = metrics(c); e.update({k: v for k, v in mt.items() if v is not None})
-            e['pc'] = dict(e.get('pc') or {}, **{k: pct(pops.get((p, k)), mt[k], k in ('dash', 'ags', 'cone', 'sh')) for k in ('dash', 'spd', 'brs', 'ags', 'vj', 'bj', 'cone', 'sh', 'bench') if mt[k] is not None})
+            e.setdefault('pc', {}).update({k: pct(pops.get((p, k)), mt[k], k in ('dash', 'ags', 'cone', 'sh')) for k in ('dash', 'spd', 'brs', 'ags', 'vj', 'bj', 'cone', 'sh', 'bench') if mt[k] is not None})
+            wt = num(c.get('wt'))
+            if mt['dash'] and wt and p in fit: e['pc']['dash'] = pct(res[p], mt['dash'] - (fit[p][0] + fit[p][1] * wt), True)   # size-adjusted
         if e: out[sid] = e
     with open(OUT, 'w') as f: json.dump(out, f, separators=(',', ':'), sort_keys=True)
     print('workout: %d players, %d with combine numbers' % (len(out), sum(1 for v in out.values() if 'pc' in v)))
