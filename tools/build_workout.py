@@ -4,7 +4,8 @@
   dp        [draft year, round, overall pick]  (missing for undrafted players)
   dash vj bj cone sh bench   the 40, vertical, broad jump, 3-cone, shuttle, bench press (combine, nflverse)
   spd brs ags   Speed Score = weight x 200 / 40^2, Burst Score = vertical + broad jump (in), Agility Score = 3-cone + shuttle (s, lower is better)
-  pc        percentiles (0-99, higher = better) among combine players at his position since 2000: dash, spd, brs, ags
+  pc        percentiles (0-99, higher = better) among combine players at his position since 2000: dash, spd, brs, ags, vj, bj, cone, sh, bench
+            and dp: draft capital, his overall pick against every drafted player at his position since 2000 (a high pick is a high percentile)
 Arm length, hand size, college dominator and breakout age are not in any free feed this build can reach, so they are not here.
 
     python3 tools/build_workout.py"""
@@ -67,6 +68,10 @@ def main():
         if not p or (num(c.get('season')) or 0) < 2000: continue
         for k, v in metrics(c).items(): 
             if v is not None: pops.setdefault((p, k), []).append(v)
+    dpop = {}   # overall draft picks by position, for draft capital
+    for r in pl:
+        g = POS.get(r.get('position') or ''); y = num(r.get('draft_year')); k = num(r.get('draft_pick'))
+        if g and y and y >= 2000 and k: dpop.setdefault(g, []).append(k)
     out = {}
     for sid in ids:
         m = sl.get(sid) or {}
@@ -85,9 +90,11 @@ def main():
         if not c:
             c = cname.get(nm(m.get('full_name')))
             if c and POS.get(c.get('pos') or '', '')[:1] != p[:1]: c = None
+        if e.get('dp') and e['dp'][2] and dpop.get(p):
+            e['pc'] = {'dp': pct(dpop[p], e['dp'][2], True)}
         if c:
             mt = metrics(c); e.update({k: v for k, v in mt.items() if v is not None})
-            e['pc'] = {k: pct(pops.get((p, k)), mt[k], k in ('dash', 'ags')) for k in ('dash', 'spd', 'brs', 'ags') if mt[k] is not None}
+            e['pc'] = dict(e.get('pc') or {}, **{k: pct(pops.get((p, k)), mt[k], k in ('dash', 'ags', 'cone', 'sh')) for k in ('dash', 'spd', 'brs', 'ags', 'vj', 'bj', 'cone', 'sh', 'bench') if mt[k] is not None})
         if e: out[sid] = e
     with open(OUT, 'w') as f: json.dump(out, f, separators=(',', ':'), sort_keys=True)
     print('workout: %d players, %d with combine numbers' % (len(out), sum(1 for v in out.values() if 'pc' in v)))
