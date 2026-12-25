@@ -62,8 +62,7 @@ def main():
         g = cpg.get(r.get('POS_GP') or '')
         if not g: continue
         v = {'arm': num(r.get('Arm Length (in)')), 'hand': num(r.get('Hand Size (in)')), 'span': num(r.get('Wingspan (in)'))}
-        ht = num(r.get('Height (in)'))
-        if ht and v['arm'] and v['hand']: v['cr'] = round((ht + v['arm'] + v['hand']) / 12, 2)   # catch radius estimate in feet: standing height plus arm plus hand, an overhead reach
+        v['ht'] = num(r.get('Height (in)'))
         body[(nm(r.get('player')), g)] = v
         pday[(nm(r.get('player')), g)] = {'pos': g, 'wt': r.get('Weight (lbs)'), 'forty': r.get('40 Yard'), 'vertical': r.get('Vert Leap (in)'), 'broad_jump': r.get('Broad Jump (in)'), 'cone': r.get('3Cone'), 'shuttle': r.get('Shuttle'), 'bench': r.get('Bench Press')}   # pro day numbers cover men who skipped the combine drills
         for k, x in v.items():
@@ -105,6 +104,17 @@ def main():
     for r in pl:
         g = POS.get(r.get('position') or ''); y = num(r.get('draft_year')); k = num(r.get('draft_pick'))
         if g and y and y >= 2000 and k: dpop.setdefault(g, []).append(k)
+    # Catch Radius (PlayerProfiler's definition): height, arm length and vertical jump against the 40, shuttle and 3-cone, all weighted equally. Here the product of the three reaches over the product of the three times, scaled so the position average is 10.
+    def cr_raw(ht, arm, vj, d, sh, co):
+        return (ht * arm * vj) / (d * sh * co) if ht and arm and vj and d and sh and co else None
+    crpop = {}
+    for (n_, g), v in body.items():
+        d_ = pday.get((n_, g)) or {}
+        co_ = num(d_.get('cone'))
+        if not co_ and cname.get(n_): co_ = num(cname[n_].get('cone'))
+        x = cr_raw(v.get('ht'), v.get('arm'), num(d_.get('vertical')), num(d_.get('forty')), num(d_.get('shuttle')), co_)
+        if x: crpop.setdefault(g, []).append(x)
+    crmean = {g: sum(a) / len(a) for g, a in crpop.items() if len(a) >= 30}
     out = {}
     for sid in ids:
         m = sl.get(sid) or {}
@@ -138,8 +148,11 @@ def main():
         b = body.get((nm(m.get('full_name')), p))
         if b:
             for k, x in b.items():
-                if x:
+                if x and k != 'ht':
                     e[k] = round(x, 2); e.setdefault('pc', {})[k] = pct(cbody[(p, k)], x, False)
+        if b and p in crmean:
+            x = cr_raw(b.get('ht'), b.get('arm'), e.get('vj'), e.get('dash'), e.get('sh'), e.get('cone'))
+            if x: e['cr'] = round(10 * x / crmean[p], 2); e['pc']['cr'] = pct(crpop[p], x, False)
         if e: out[sid] = e
     with open(OUT, 'w') as f: json.dump(out, f, separators=(',', ':'), sort_keys=True)
     print('workout: %d players, %d with combine numbers' % (len(out), sum(1 for v in out.values() if 'pc' in v)))
