@@ -247,10 +247,12 @@
     if (/^ic\d$/.test(k)) return r.ic ? r.ic[+k[2]] : null;
     return r[k];
   }
+  var ACT = (function () { var d = new Date(); return (d.getMonth() < 7 ? d.getFullYear() - 1 : d.getFullYear()) - 1; })();
   function view() {
     var q = ST.q.toLowerCase().trim().split(/\s+/).filter(Boolean), mi = ST.mgr === '' ? -1 : +ST.mgr;
     var out = R.filter(function (r) {
       if (ST.pos && (ST.pos === 'SFLEX' ? ['QB', 'RB', 'WR', 'TE'].indexOf(r.pos) < 0 : ST.pos === 'FLEX' ? ['RB', 'WR', 'TE'].indexOf(r.pos) < 0 : r.pos !== ST.pos)) return false;
+      if (ST.g === 'combine' && WKO) { var ls = (WKO[r.id] || {}).ls; if (!ls || ls < ACT) return false; }   // the Combine view is for current players: played in a game this season or last
       if (mi >= 0) { r._mg = r.mg.filter(function (x) { return x[0] === mi; })[0]; if (!r._mg) return false; } else r._mg = null;
       if (q.length) { var h = r._s; for (var i = 0; i < q.length; i++) if (h.indexOf(q[i]) < 0) return false; }
       return true;
