@@ -61,6 +61,8 @@ def main():
         g = cpg.get(r.get('POS_GP') or '')
         if not g: continue
         v = {'arm': num(r.get('Arm Length (in)')), 'hand': num(r.get('Hand Size (in)')), 'span': num(r.get('Wingspan (in)'))}
+        ht = num(r.get('Height (in)'))
+        if ht and v['arm'] and v['hand']: v['cr'] = round((ht + v['arm'] + v['hand']) / 12, 2)   # catch radius estimate in feet: standing height plus arm plus hand, an overhead reach
         body[(nm(r.get('player')), g)] = v
         for k, x in v.items():
             if x: cbody.setdefault((g, k), []).append(x)
