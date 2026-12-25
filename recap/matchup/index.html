@@ -414,7 +414,7 @@
     </div>
   </div>
 </div></div>
-<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=30"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
+<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=31"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1291,7 +1291,7 @@
       '<span class="hm-v"><i>' + esc(WKL || 'Week ' + week) + '</i><span>VS</span></span>' +
       '<div class="hm-r"><span class="hm-s' + (b > a + .004 ? ' lead' : '') + '">' + chip(dB) + f2(b) + '</span><span class="hm-n" style="color:var(--b)">' + esc(B.name) + '</span></div>' +
       '<div class="hm-l hm-sm">' + recOf(A) + '</div><span></span><div class="hm-r hm-sm">' + recOf(B) + '</div>' +
-      '<div class="hm-bw"><div class="hm-wf">' + (window.DTFWP ? DTFWP.html({ key: 'rb:' + A.rid + ':' + B.rid, wp: wp, week: week, season: YR || undefined, left: { name: A.name, color: 'var(--a)' }, right: { name: B.name, color: 'var(--b)' }, runner: DTFWP.dot(wp).coin ? null : topStarter(lead) }) : '') + '</div></div>';
+      '<div class="hm-bw"><div class="hm-wf">' + (window.DTFWP ? DTFWP.html({ key: 'rb:' + A.rid + ':' + B.rid, wp: wp, week: week, season: YR || undefined, left: { name: A.name, color: 'var(--a)', owner: (rosters[A.rid] || {}).owner_id }, right: { name: B.name, color: 'var(--b)', owner: (rosters[B.rid] || {}).owner_id }, runner: DTFWP.dot(wp).coin ? null : topStarter(lead) }) : '') + '</div></div>';
     if (window.DTFWP) DTFWP.mount($('hm'));
   }
   var span = { t0: 0, t1: 1, max: 1 };

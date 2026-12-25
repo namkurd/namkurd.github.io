@@ -172,7 +172,7 @@
             return { pid: pid, team: e.team, act: act, pos: e.pos, status: g ? g.status : '', proj: g ? blend(act, pre, rem) : (act > 0 ? act : pre) };
           });
           var h = hist && (hist.standings || []).filter(function (x) { return x.roster_id === m.roster_id; })[0];
-          return { name: (h && h.manager) || un[ros.owner_id] || ('Team ' + m.roster_id), pts: liveWk ? st.reduce(function (t, x) { return t + x.act; }, 0) : num(m.points), proj: st.reduce(function (t, x) { return t + x.proj; }, 0), st: st, w: s.wins || 0, l: s.losses || 0, rm: h ? h.rumbles : null, cand: st.map(function (x) { return { id: x.pid, pos: x.pos, team: x.team, status: x.status, proj: x.proj, actual: x.act, home: true }; }) };
+          return { owner: ros.owner_id, name: (h && h.manager) || un[ros.owner_id] || ('Team ' + m.roster_id), pts: liveWk ? st.reduce(function (t, x) { return t + x.act; }, 0) : num(m.points), proj: st.reduce(function (t, x) { return t + x.proj; }, 0), st: st, w: s.wins || 0, l: s.losses || 0, rm: h ? h.rumbles : null, cand: st.map(function (x) { return { id: x.pid, pos: x.pos, team: x.team, status: x.status, proj: x.proj, actual: x.act, home: true }; }) };
         }
         if (noGame) {   // a playoff week with no game: either a first-round bye, or out
           var bye = !out && RL.round === 1 && RL.teams < RL.pow;
@@ -202,13 +202,13 @@
     var pj = function (t, mir) { if (d.kind === 'past') return ''; var v = d.late ? '\u2013' : t.proj.toFixed(2); return '<span class="hm-hpj">' + (mir ? '<b>' + v + '</b> proj' : 'proj <b>' + v + '</b>') + '</span>'; };
     var stat = function (t, mir) { var r = t.rm != null ? '<b>' + t.rm + '</b> Rmbls' : '', h = 'H2H <b>' + t.w + '-' + t.l + '</b>'; return '<span class="hm-hst">' + (mir ? (r ? h + ' \u00b7 ' + r : h) : (r ? r + ' \u00b7 ' + h : h)) + '</span>'; };
     var side = function (t, mir) { return '<div class="hm-hs' + (mir ? ' r' : '') + '"><div class="hm-ht"><span class="hm-n">' + esc(t.name) + '</span>' + pj(t, mir) + '</div><div class="hm-hrow"><span class="hm-s">' + big(t) + '</span><div class="hm-hinf">' + stat(t, mir) + '</div></div></div>'; };   // (both sides are built the same and flipped: the scores meet in the middle)
-    var field = window.DTFWP ? DTFWP.html({ compact: true, key: 'hm:' + A.name + ':' + B.name, wp: d.pct, done: d.kind === 'past', week: d.wk, season: d.season, left: { name: A.name, color: 'var(--c)' }, right: { name: B.name, color: 'var(--dtf-bad,#e5484d)' }, runner: DTFWP.dot(d.pct).coin && d.kind !== 'past' ? null : DTFWP.pick((lead === A ? A : B).cand) }) : '';
+    var field = window.DTFWP ? DTFWP.html({ compact: true, key: 'hm:' + A.name + ':' + B.name, wp: d.pct, done: d.kind === 'past', week: d.wk, season: d.season, left: { name: A.name, color: 'var(--c)', owner: A.owner }, right: { name: B.name, color: 'var(--dtf-bad,#e5484d)', owner: B.owner }, runner: DTFWP.dot(d.pct).coin && d.kind !== 'past' ? null : DTFWP.pick((lead === A ? A : B).cand) }) : '';
     return '<span class="hm-wk">' + esc(d.label || 'Week ' + d.wk) + '</span>' +
       '<div class="hm-hd">' + side(A, false) + '<span class="hm-vs">vs</span>' + side(B, true) + '</div><div class="hm-wf">' + field + '</div>';
   }
   function mount(el, LG, opts) {
     if (!el) return;
-    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=30'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
+    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=31'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
     var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
     try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = opts && opts.week ? null : 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
     function show(d) {
