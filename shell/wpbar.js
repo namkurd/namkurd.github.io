@@ -105,7 +105,7 @@
   function loadRetro() {
     if (window.DTFRetro && window.DTFRetro.icon) return Promise.resolve();
     if (WP._rp) return WP._rp;
-    return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=48'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+    return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=49'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   }
   function load() {
     if (DATA) return DATA;
@@ -146,7 +146,7 @@
     if (!KITS) KITS = Promise.all([jget('/data/fbkits.json'), jget('/data/fbkit_themes.json')]).then(function (a) { var d = a[0] || {}, T = a[1] || {}; Object.keys(T).forEach(function (k) { d[k] = Object.assign({}, d[k] || {}, T[k]); }); return d; });
     return KITS.then(function (K) {
       var e = side.owner && K[side.owner]; if (!e || !e.colors) e = { colors: [hex(side.color) || '#b3261e', '#1a1a1a'] };
-      try { R0().fbTeam(code, { colors: e.colors, pal: e.pal, decal: e.decal, kit: e.kit, helmet: e.helmet, emblem: e.emblem, logo: e.field ? '/' + e.field : '', ini: String(side.name || '').replace(/[^A-Za-z]/g, '').charAt(0).toUpperCase() }); } catch (x) { return null; }
+      try { R0().fbTeam(code, { colors: e.colors, pal: e.pal, decal: e.decal, kit: e.kit, helmet: e.helmet, emblem: e.emblem, ez: e.ez, logo: e.field ? '/' + e.field : '', ini: String(side.name || '').replace(/[^A-Za-z]/g, '').charAt(0).toUpperCase() }); } catch (x) { return null; }
       return code;
     });
   }
