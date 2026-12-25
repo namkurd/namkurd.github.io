@@ -55,7 +55,15 @@
     "helmet": "#17120f"
    }
   },
-  "emblem": true
+  "emblem": true,
+  "ez": {
+   "pat": "flames",
+   "pc": "#f08a1c",
+   "ink": "#ffc02e",
+   "edge": "#17120f",
+   "trim": "#17120f",
+   "bdr": "ends"
+  }
  },
  "473908924727160832": {
   "name": "Dear Jon (Taylor's Version): Red",
@@ -113,6 +121,14 @@
     "stripe": "#41030b",
     "helmet": "#6e0f1e"
    }
+  },
+  "ez": {
+   "pat": "plaid",
+   "pc": "#41030b",
+   "ink": "#ffffff",
+   "edge": "#41030b",
+   "trim": "#41030b",
+   "bdr": "inset"
   }
  },
  "621896714877599744": {
@@ -171,6 +187,14 @@
     "stripe": "#5a3a1e",
     "helmet": "#4a2e17"
    }
+  },
+  "ez": {
+   "pat": "stars",
+   "pc": "#e8d3a2",
+   "ink": "#e8d3a2",
+   "edge": "#2b1a0c",
+   "trim": "#e8d3a2",
+   "bdr": "double"
   }
  },
  "622233730559348736": {
@@ -229,6 +253,14 @@
     "stripe": "#ff8cc6",
     "helmet": "#8f1d5c"
    }
+  },
+  "ez": {
+   "pat": "dots",
+   "pc": "#ffffff",
+   "ink": "#ffffff",
+   "edge": "#8f1d5c",
+   "trim": "#ffffff",
+   "bdr": "inset"
   }
  },
  "622284153274048512": {
@@ -287,6 +319,14 @@
     "stripe": "#ffb000",
     "helmet": "#0b1f4a"
    }
+  },
+  "ez": {
+   "pat": "chevron",
+   "pc": "#ffb000",
+   "ink": "#ffb000",
+   "edge": "#0b1f4a",
+   "trim": "#0b1f4a",
+   "bdr": "ends"
   }
  },
  "734157966206455808": {
@@ -345,6 +385,14 @@
     "stripe": "#ff6a14",
     "helmet": "#38505f"
    }
+  },
+  "ez": {
+   "pat": "stripes",
+   "pc": "#ff6a14",
+   "ink": "#ff6a14",
+   "edge": "#1d2b34",
+   "trim": "#ff6a14",
+   "bdr": "inset"
   }
  },
  "735661741740056576": {
@@ -403,6 +451,13 @@
     "stripe": "#e35205",
     "helmet": "#1c2a48"
    }
+  },
+  "ez": {
+   "pat": "solid",
+   "ink": "#e35205",
+   "edge": "#ffffff",
+   "trim": "#e35205",
+   "bdr": "double"
   }
  },
  "740989628160614400": {
@@ -461,6 +516,14 @@
     "stripe": "#e3433a",
     "helmet": "#e3433a"
    }
+  },
+  "ez": {
+   "pat": "staff",
+   "pc": "#b8671a",
+   "ink": "#e3433a",
+   "edge": "#5a1a14",
+   "trim": "#e3433a",
+   "bdr": "inset"
   }
  },
  "893989602594234368": {
@@ -519,6 +582,15 @@
     "stripe": "#ffd23f",
     "helmet": "#15191a"
    }
+  },
+  "ez": {
+   "pat": "bolts",
+   "pc": "#ffd23f",
+   "ink": "#ffd23f",
+   "edge": "#101818",
+   "trim": "#101818",
+   "bdr": "ends",
+   "mk": "ital"
   }
  },
  "992141374650753024": {
@@ -577,6 +649,14 @@
     "stripe": "#c8102e",
     "helmet": "#1f3f8f"
    }
+  },
+  "ez": {
+   "pat": "bands",
+   "pc": "#c8102e",
+   "ink": "#ffffff",
+   "edge": "#c8102e",
+   "trim": "#c8102e",
+   "bdr": "ends"
   }
  },
  "1389426153571229696": {
@@ -635,6 +715,15 @@
     "stripe": "#4f9bd9",
     "helmet": "#1c2a5a"
    }
+  },
+  "ez": {
+   "pat": "speed",
+   "pc": "#ffffff",
+   "ink": "#1c2a5a",
+   "edge": "#ffffff",
+   "trim": "#1c2a5a",
+   "bdr": "inset",
+   "mk": "ital"
   }
  },
  "683108507217653760": {
@@ -690,6 +779,137 @@
     "stripe": "#804000",
     "helmet": "#5c2e00"
    }
+  },
+  "ez": {
+   "pat": "solid",
+   "ink": "#e6dcd2",
+   "edge": "#3a1d00",
+   "trim": "#e6dcd2",
+   "bdr": "inset"
+  }
+ },
+ "622238358105575424": {
+  "name": "Austin's Powers",
+  "colors": [
+   "#7a1727",
+   "#d8d5ca"
+  ],
+  "helmet": "#4a0e18",
+  "pal": [
+   "#d8d5ca",
+   "#7a1727",
+   "#ffffff",
+   "#101018"
+  ],
+  "decal": {
+   "big": [
+    "...aaaaa...",
+    "..aabbbaa..",
+    ".abbbcbbba.",
+    "aabcccccbaa",
+    "abbcbbbcbba",
+    "abbcbbbcbba",
+    "aabcccccbaa",
+    ".abbbcbbba.",
+    "..aabbbaa..",
+    "...aaaaa..."
+   ],
+   "small": [
+    ".aaaa.",
+    "abccba",
+    "abbbba",
+    "abccba",
+    ".aaaa."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#7a1727",
+    "num": "#d8d5ca",
+    "pants": "#d8d5ca",
+    "sock": "#7a1727",
+    "stripe": "#d8d5ca",
+    "helmet": "#4a0e18"
+   },
+   "away": {
+    "shirt": "#d8d5ca",
+    "num": "#4a0e18",
+    "pants": "#4a0e18",
+    "sock": "#7a1727",
+    "stripe": "#7a1727",
+    "helmet": "#4a0e18"
+   }
+  },
+  "ez": {
+   "pat": "stripes",
+   "pc": "#d8d5ca",
+   "ink": "#d8d5ca",
+   "edge": "#2a0810",
+   "trim": "#d8d5ca",
+   "bdr": "double"
+  }
+ },
+ "732065507691356160": {
+  "name": "Twitch Plays Fantasy",
+  "colors": [
+   "#902415",
+   "#a088a9"
+  ],
+  "helmet": "#5c150c",
+  "pal": [
+   "#a088a9",
+   "#902415",
+   "#ffffff",
+   "#101018"
+  ],
+  "decal": {
+   "big": [
+    "..aaaaaaa..",
+    ".abbbbbbba.",
+    ".abcbbbbba.",
+    ".abccbbbba.",
+    ".abcccbbba.",
+    ".abccbbbba.",
+    ".abcbbbbba.",
+    ".abbbbbbba.",
+    "..aaaabbba.",
+    "......aaa.."
+   ],
+   "small": [
+    "aaaaa.",
+    "abcbba",
+    "abccba",
+    "abcbba",
+    "aaaaa."
+   ]
+  },
+  "emblem": true,
+  "kit": {
+   "home": {
+    "shirt": "#902415",
+    "num": "#e4d8ea",
+    "pants": "#a088a9",
+    "sock": "#902415",
+    "stripe": "#e4d8ea",
+    "helmet": "#5c150c"
+   },
+   "away": {
+    "shirt": "#a088a9",
+    "num": "#3b1109",
+    "pants": "#3b1109",
+    "sock": "#902415",
+    "stripe": "#902415",
+    "helmet": "#5c150c"
+   }
+  },
+  "ez": {
+   "pat": "chevron",
+   "pc": "#a088a9",
+   "ink": "#e4d8ea",
+   "edge": "#3b1109",
+   "trim": "#a088a9",
+   "bdr": "ends"
   }
  }
 }
