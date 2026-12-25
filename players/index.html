@@ -458,12 +458,9 @@
   function tProf() { return '<div id="prof"><p class="none">Loading…</p></div>'; }
   function fillProf(cur) {
     loadWork().then(function (a) {
-      if (CUR !== cur || !$('prof')) return; var W = a[0][cur.r.id] || {}, B = a[1][cur.r.id] || [], CL = a[2][cur.r.id] || {}, r = cur.r, P = W.pc || {}, CP = CL.pc || {};
-      var ht = B[1] ? Math.floor(B[1] / 12) + '\u2032' + (B[1] % 12) + '\u2033' : '', age = B[0] ? ((Date.now() - Date.parse(B[0])) / 31557600000).toFixed(1) + ' yrs' : '';
+      if (CUR !== cur || !$('prof')) return; var W = a[0][cur.r.id] || {}, CL = a[2][cur.r.id] || {}, r = cur.r, P = W.pc || {}, CP = CL.pc || {};
       var dp = W.dp ? (W.dp[2] ? W.dp[1] + '.' + String(((W.dp[2] - 1) % 32) + 1).padStart(2, '0') + ' (' + W.dp[0] + ')' : 'Round ' + W.dp[1] + ' (' + W.dp[0] + ')') : (W.rs ? 'Undrafted' : '');
-      // the same two lines as the player card's header: "#17 \u00B7 Exp 8 \u00B7 Wyoming" over "30.6 yrs \u00B7 6'5" \u00B7 237 lbs", then the draft pick
-      var l1 = [B[5] != null && B[5] !== '' ? '<em>#' + esc(B[5]) + '</em>' : '', B[4] != null ? 'Exp ' + B[4] : '', esc(B[3] || r.college || '')].filter(Boolean).join(' \u00B7 '), l2 = [age, ht, B[2] ? B[2] + ' lbs' : ''].filter(Boolean).join(' \u00B7 ');
-      var h = '<div class="pbio">' + (l1 ? '<div>' + l1 + '</div>' : '') + (l2 ? '<div>' + l2 + '</div>' : '') + (dp ? '<div>Drafted ' + dp + '</div>' : '') + '</div>';
+      var h = '';
       var row = function (lab, val, p, tip) { return '<div class="wob" data-tip="' + esc(tip) + ' (' + ORD(p) + ' percentile)"><span class="wol">' + lab + '</span><span class="wot"><i style="width:' + Math.max(2, p) + '%;background:' + (p >= 75 ? 'var(--dtf-good,#4fd18b)' : p >= 40 ? 'var(--dtf-accent)' : 'var(--dtf-bad,#ff6b6b)') + '"></i></span><b>' + val + '</b><em>' + ORD(p) + '</em></div>'; };
       var sec = function (title, rows) { rows = rows.filter(Boolean); return rows.length ? '<h3>' + title + '</h3><div class="wo">' + rows.join('') + '</div>' : ''; };
       var m = function (k, lab, val, tip) { return W[k] != null && P[k] != null ? row(lab, val, P[k], tip) : ''; };
