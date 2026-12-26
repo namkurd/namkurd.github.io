@@ -33,7 +33,7 @@
   .hm-wf { flex: 1; min-width: 0; }
   .wpf-run { position: absolute; bottom: -1px; width: calc(var(--rw) * 72 / 44); height: var(--rh); margin-left: calc(var(--rw) * -36 / 44);   /* the canvas has room beside him (14 px a side), so a man lying down is not cut off at its edge */ z-index: 2; transition: left 1.6s cubic-bezier(.3,.7,.2,1); pointer-events: none; }
   .wpf-run canvas { filter: drop-shadow(0 0 5px var(--g, transparent)) drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
-  .wpf-run canvas { transition: opacity .25s; } .wpf-run.fade canvas { opacity: .3; }
+  .wpf-run canvas { transition: opacity .25s; } .wpf-run.see canvas { opacity: .3; }
   .wpf-run canvas { position: relative; z-index: 1; }
   .wpf-run[data-ball="1"]::before { content: ""; position: absolute; left: 50%; bottom: 0; width: calc(var(--rw) * 1.05); height: 6px; margin-left: calc(var(--rw) * -.525); border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255,214,64,.95) 0 30%, rgba(255,214,64,0) 72%); z-index: 0; }   /* his side has the ball: a steady gold pool under his feet */
   .wpf-run.glow canvas { filter: drop-shadow(0 0 3px var(--g)) drop-shadow(0 0 9px var(--g)) drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
@@ -199,11 +199,16 @@
       }, D + 3950);   // the glide done, he fades back in there
     });
   }
+  WP.see = function (n) {   // at rest: if the sprite covers the number under the line, make it see-through so the score reads
+    var f = n.closest && n.closest('.wpf'), c = f && f.querySelector('.wpf-cur'), cv = n.querySelector('canvas'); if (!c || !cv || !n.isConnected) return;
+    var a = cv.getBoundingClientRect(), b = c.getBoundingClientRect(), ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    n.classList.toggle('see', ox > 4 && oy > 3);
+  };
   WP.go = function (n) {
     n._went = true; n.removeAttribute('data-tk'); if (n._pending) { var pf = n._pending; n._pending = null; pf(); }
     else if (n._it && n._live && n.getAttribute('data-from') != null && n.getAttribute('data-from') !== n.getAttribute('data-to')) { try { n._it.act([['run', 1.7, 0.5, 0.5, true]], 1, null, n._base || 'stand'); } catch (e) {} }   // the line moves: he runs with it, then is back in his ready stance   // let a marker glide to where it is going; a big swing turns the line yellow while it moves, and the number turns over with it
     var tk0 = !!n._tackle; n.style.transition = ''; if (n._tackle) { var tkf = n._tackle; n._tackle = null; tkf(); } else n.style.left = n.getAttribute('data-to') + '%';
-    if (n.classList.contains('wpf-run') && (n._tackle || n.getAttribute('data-from') !== n.getAttribute('data-to'))) { n.classList.add('fade'); clearTimeout(n._fd); n._fd = setTimeout(function () { n.classList.remove('fade'); }, tk0 ? 3600 : 2100); }   // while he runs the score under him must stay readable: the sprite turns see-through until he settles
+    if (n.classList.contains('wpf-run')) { n.classList.remove('see'); clearTimeout(n._fd); n._fd = setTimeout(function () { WP.see(n); }, tk0 ? 3800 : 2300); }   // he is solid while he moves; once he settles, if he stands over the score, he goes see-through
     if (n.classList.contains('wpf-los') && n.getAttribute('data-big')) { n.classList.add('mv'); setTimeout(function () { n.classList.remove('mv'); }, 1900); }
     var nn = n.getAttribute('data-ct') && n.querySelector('.n'), a = +n.getAttribute('data-a'), b = +n.getAttribute('data-b'); if (!nn) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { nn.textContent = b; return; }
@@ -222,6 +227,7 @@
   };
   WP.mount = function (root) {
     root = root || document;
+    setTimeout(function () { [].forEach.call(root.querySelectorAll('.wpf-run'), WP.see); }, 2600);
     requestAnimationFrame(function () { [].forEach.call(root.querySelectorAll('.wpf-av[data-to], .wpf-run[data-to], .wpf-los[data-to], .wpf-cur[data-to]'), function (n) { if (!n._held && !n.hasAttribute('data-tk')) WP.go(n); }); });
     setTimeout(function () { [].forEach.call(root.querySelectorAll('[data-tk]'), function (x) { if (x.isConnected && !x._went) WP.go(x); }); }, 9000);   // (a held line always moves in the end, even if the tackle never played)
     var nodes = [].slice.call(root.querySelectorAll('.wpf-run[data-sid]:not([data-done])')); if (!nodes.length) return;
