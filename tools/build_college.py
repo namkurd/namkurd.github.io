@@ -89,7 +89,7 @@ def main():
                 d[k] += num(r['stat'])
                 t = TT.setdefault(r['team'], dict(ZERO)); t[k] += num(r['stat'])
         PP[y] = {r['id']: r['averagePPA']['all'] for r in cfbd(y, 'ppa', 'ppa/players/season?year=%d') if (r.get('averagePPA') or {}).get('all') is not None}
-        US[y] = {r['id']: r['usage']['overall'] for r in cfbd(y, 'usage', 'player/usage?year=%d') if (r.get('usage') or {}).get('overall') is not None}
+        US[y] = {r['id']: r['usage'] for r in cfbd(y, 'usage', 'player/usage?year=%d') if (r.get('usage') or {}).get('overall') is not None}
         print(y, len(S), 'players', len(TT), 'teams', len(PP[y]), 'ppa')
     GFROM = 2015
     A, TG = {}, {}   # A[id][season] = games with a stat; TG[season][team] = games the team played
@@ -227,7 +227,8 @@ def main():
         t = d['team']
         if t in SOS.get(y, {}): m['sos'] = SOS[y][t]; row['sr'] = SRK[y][t]
         if pid in PP[y]: m['ppa'] = PP[y][pid]
-        if pid in US[y]: m['usg'] = 100 * US[y][pid]
+        if pid in US[y]:   # a quarterback's share of ALL plays says how run-heavy his team was (Indiana's Heisman winner read 43%): for him it is his share of the team's passes instead
+            u = US[y][pid]; m['usg'] = 100 * (u.get('pass') if grp == 'QB' and u.get('pass') is not None else u['overall'])
         return m
     for r in rows:
         r['m'] = metrics(r) if r.get('line') else {}
