@@ -202,7 +202,10 @@
     best: { h: 'Best', tip: 'His best single game as a starter', d: -1, f: f1 },
     c_dp: { h: 'Draft', tip: 'Draft capital: his overall pick against active players at his position. Shown as a percentile among active players at his position', d: -1 },
     c_rc: { h: 'Recr', tip: 'High school recruiting rating (247 composite, via College Football Data) as a percentile among active players at his position. Blank for players who weren’t ranked recruits', d: -1 },
-    c_ppa: { h: 'PPA', tip: 'College points added per play, in his best season (College Football Data, 2013 on): how much each of his plays moved the team’s expected points. Shown as a percentile among active players at his position', d: -1 },
+    c_prod: { h: 'Prod', tip: 'College production: his best season on the measures for his position (passing, rushing or receiving rates and totals, plus points added per play), averaged and ranked among players drafted since 2005. Shown as a percentile among active players at his position', d: -1 },
+    c_sos: { h: 'Sched', tip: 'Strength of his college schedule in that season: the average rating of the FBS teams his team played. A higher percentile means tougher opponents', d: -1 },
+    c_usg: { h: 'Usage', tip: 'The share of his college team’s plays he was involved in, in his best season (2013 on). Shown as a percentile among active players at his position', d: -1 },
+    c_tr: { h: 'Xfer', tip: 'Times he transferred in college (from the stats and the transfer portal; the portal starts in 2021)', d: -1 },
     c_dom: { h: 'Dom', tip: 'College Dominator: share of his team’s receiving (RB: rushing and receiving) yards and touchdowns in his best season. Shown as a percentile among active players at his position', d: -1 },
     c_ba: { h: 'Brk', tip: 'Breakout Age: his age when he first posted a 20% Dominator Rating (younger is better). Shown as a percentile among active players at his position', d: -1 },
     c_arm: { h: 'Arm', tip: 'Arm length. Shown as a percentile among active players at his position', d: -1 },
@@ -219,7 +222,7 @@
     c_brs: { h: 'Burst', tip: 'Burst Score: vertical and broad jump weighted equally. Shown as a percentile among active players at his position', d: -1 },
     c_bench: { h: 'Bench', tip: 'Bench press reps at 225 lb. Shown as a percentile among active players at his position', d: -1 }
   };
-  var GROUPS = { combine: ['c_dp', 'c_rc', 'c_dom', 'c_ba', 'c_ppa', 'c_arm', 'c_hand', 'c_span', 'c_cr', 'c_dash', 'c_spd', 'c_cone', 'c_sh', 'c_ags', 'c_vj', 'c_bj', 'c_brs', 'c_bench'], overview: ['pts', 'wins', 'losses', 'titles', 'finals', 'sackos', 'shotguns', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'ic0', 'ic1', 'ic2', 'ic3', 'ic4'] };
+  var GROUPS = { combine: ['c_dp', 'c_rc', 'c_dom', 'c_ba', 'c_prod', 'c_sos', 'c_usg', 'c_tr', 'c_arm', 'c_hand', 'c_span', 'c_cr', 'c_dash', 'c_spd', 'c_cone', 'c_sh', 'c_ags', 'c_vj', 'c_bj', 'c_brs', 'c_bench'], overview: ['pts', 'wins', 'losses', 'titles', 'finals', 'sackos', 'shotguns', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'ic0', 'ic1', 'ic2', 'ic3', 'ic4'] };
   var DEFSORT = { combine: 'c_dp', overview: 'pts', moves: 'trades', auction: 'spent', health: 'injOut' }, DEFDIR = {}, PADP = null;
   var MGI = { wkRost: 1, wkStart: 2, pts: 3, adds: 4, drops: 5, trades: 6, fab: 7, drafts: 8, spent: 9, titles: 10, plays: 11, shotguns: 12, wins: 13, losses: 14, finals: 15 };
   function val(r, k) {
@@ -245,7 +248,8 @@
     if (k.slice(0, 2) === 'c_') {   // combine percentiles, from the same files the Profile tab reads
       if (!WKO) return null;
       var w = WKO[r.id] || {}, cl = (COL && COL[r.id]) || {}, cp = cl.pc || {}, key = k.slice(2);
-      return key === 'dom' || key === 'ba' || key === 'rc' || key === 'ppa' ? (cp[key] != null ? cp[key] : null) : ((w.pc || {})[key] != null ? w.pc[key] : null);
+      if (key === 'tr') return cl.tr ? cl.tr[0] : null;
+      return key === 'dom' || key === 'ba' || key === 'rc' || key === 'prod' || key === 'sos' || key === 'usg' ? (cp[key] != null ? cp[key] : null) : ((w.pc || {})[key] != null ? w.pc[key] : null);
     }
     if (k === 'injOut' && r.io != null) return r.io;
     if (/^ic\d$/.test(k)) return r.ic ? r.ic[+k[2]] : null;
@@ -311,6 +315,7 @@
       cols.forEach(function (k, j) {
         var c = COLS[k], v = val(r, k), t;
         if (v == null) t = '<span class="z">–</span>';
+        else if (k === 'c_tr') t = '<b>' + v + '</b>';
         else if (k.slice(0, 2) === 'c_') t = '<b class="pcv ' + (v >= 75 ? 'g' : v >= 40 ? 'y' : 'r') + '">' + v + '</b>';
         else if (k === 'first' || k === 'last') t = v;
         else { t = c.f ? c.f(v) : Math.round(v).toLocaleString(); if (v === 0 && !c.f) t = '<span class="z">0</span>'; }
