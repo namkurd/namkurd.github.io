@@ -4,8 +4,10 @@
   ba   Breakout Age: his age in the first college season he reached a 20% dominator (age on Sept 1 of that season)
   cy   his best college season (QB: most passing yards; others: highest Dominator)
   rc   [stars, national rank, rating, class year]: his high school recruiting profile
-  m    that season's line: QB cmp ypa tdr intr rsh; WR/TE ryd ypr rtd; RB uyd ypc utd ryd; all: ppa (points added per play, College Football Data) usg (share of team plays)
-  pc   percentiles (0-99, higher = better; breakout age and interception rate: lower is better) among every player of his position drafted 2005 or later whose line was found
+  sr   the rank (1 = toughest) of his team's strength of schedule that season (the average rating of the FBS teams it played)
+  tr   [number of transfers, school1, school2, ...]: from the teams on his college lines plus College Football Data's transfer portal (2021 on)
+  m    that season's line: QB cmp ypa tdr intr rsh; WR/TE ryd ypr rtd; RB uyd ypc utd ryd; all: ppa (points added per play, College Football Data) usg (share of team plays) sos (his schedule's strength)
+  pc   (prod is the average of his production percentiles, ranked again among his position)  percentiles (0-99, higher = better; breakout age and interception rate: lower is better) among every player of his position drafted 2005 or later whose line was found
 Source: College Football Data (collegefootballdata.com, free key in CFBD_API_KEY), FBS players only; matched to the NFL by name and draft year.
 Target share is not here: college football data has catches, not targets.
 
@@ -72,6 +74,19 @@ def main():
         PP[y] = {r['id']: r['averagePPA']['all'] for r in cfbd(y, 'ppa', 'ppa/players/season?year=%d') if (r.get('averagePPA') or {}).get('all') is not None}
         US[y] = {r['id']: r['usage']['overall'] for r in cfbd(y, 'usage', 'player/usage?year=%d') if (r.get('usage') or {}).get('overall') is not None}
         print(y, len(S), 'players', len(TT), 'teams', len(PP[y]), 'ppa')
+    SOS = {}   # SOS[season][team] = average rating (College Football Data's SRS) of the FBS opponents it played
+    for y in range(FIRST, last + 1):
+        srs = {r['team']: r['rating'] for r in cfbd(y, 'srs', 'ratings/srs?year=%d') if r.get('rating') is not None}
+        opp = {}
+        for g in cfbd(y, 'games', 'games?year=%d&seasonType=regular'):
+            a, b = g.get('homeTeam'), g.get('awayTeam')
+            if g.get('completed') and a in srs and b in srs: opp.setdefault(a, []).append(srs[b]); opp.setdefault(b, []).append(srs[a])
+        SOS[y] = {t: sum(v) / len(v) for t, v in opp.items() if len(v) >= 6}
+    SRK = {y: {t: i + 1 for i, (t, _) in enumerate(sorted(S.items(), key=lambda kv: -kv[1]))} for y, S in SOS.items()}
+    PORTAL = {}   # name -> [(origin, destination)] since 2021
+    for y in range(2021, last + 1):
+        for r in cfbd(y, 'portal', 'player/portal?year=%d'):
+            PORTAL.setdefault(nm(r.get('lastName') or ''), []).append((r.get('origin'), r.get('destination'), r.get('transferDate') or '', nm(r.get('firstName') or '')[:3]))
     REC = {}   # high school recruiting classes: by CFBD athlete id, and by (name, class)
     RN = {}
     for y in range(2002, last + 1):
@@ -138,6 +153,16 @@ def main():
                     if s2 >= THRESH and bd and ba is None: ba = round((dt.date(y, 9, 1) - bd).days / 365.25, 1)
                 ok = ymax >= 100
                 if ok: row.update(dom=best, ba=ba, cy=bcy, line=L[bcy][pid], team=T[bcy][L[bcy][pid]['team']], ykey=(bcy, pid))
+            # schools he played for, in order, plus the portal's account (it also knows the FCS or junior college he left)
+            seq = []
+            for y in range(FIRST, fy + 1):
+                if pid in L[y] and (not seq or seq[-1] != L[y][pid]['team']): seq.append(L[y][pid]['team'])
+            fi = nm(r.get('display_name'))[:3]
+            pt = sorted((e for e in PORTAL.get(nm((r.get('display_name') or ' ').split()[-1]), []) if e[1] and e[3] == fi and any(sch(e[1]) & sch(t) or sch(e[0]) & sch(t) for t in seq + [r.get('college_name')])), key=lambda e: e[2])
+            if len(pt) > len(seq) + 1: pt = []   # a common surname matched other men
+            route = [pt[0][0]] + [e[1] for e in pt] if len(pt) >= len(seq) - 1 and pt else list(seq)
+            route = [t for i, t in enumerate(route) if i == 0 or not (sch(t) == sch(route[i - 1]))]
+            row['tr'] = [len(route) - 1] + route
         # high school profile: by the CFBD athlete id, else the one recruit of that name in the five classes before his last season at his position
         rc = REC.get(pid) if pid else None
         if not rc:
@@ -158,11 +183,14 @@ def main():
         else:
             m['ryd'] = d['ry']; m['rtd'] = d['rt']
             if d['rc'] >= 20: m['ypr'] = d['ry'] / d['rc']
+        t = d['team']
+        if t in SOS.get(y, {}): m['sos'] = SOS[y][t]; row['sr'] = SRK[y][t]
         if pid in PP[y]: m['ppa'] = PP[y][pid]
         if pid in US[y]: m['usg'] = 100 * US[y][pid]
         return m
     for r in rows:
         r['m'] = metrics(r) if r.get('line') else {}
+    PROD = {'QB': ('cmp', 'ypa', 'tdr', 'intr', 'rsh', 'ppa'), 'RB': ('uyd', 'ypc', 'utd', 'ryd', 'ppa'), 'WR': ('ryd', 'ypr', 'rtd', 'ppa'), 'TE': ('ryd', 'ypr', 'rtd', 'ppa')}
     pops = {}
     def add(grp, k, v):
         if v is not None: pops.setdefault(grp, {}).setdefault(k, []).append(v)
@@ -175,6 +203,10 @@ def main():
         worse = sum(1 for x in pop if (x > v if low else x < v)) + 0.5 * sum(1 for x in pop if x == v)
         return min(99, int(round(100 * worse / len(pop))))
     LOW = {'ba', 'intr'}
+    PROD = {'QB': ('cmp', 'ypa', 'tdr', 'intr', 'rsh', 'ppa'), 'RB': ('uyd', 'ypc', 'utd', 'ryd', 'ppa'), 'WR': ('ryd', 'ypr', 'rtd', 'ppa'), 'TE': ('ryd', 'ypr', 'rtd', 'ppa')}
+    for r in rows:   # one production score: the average of his percentiles on the measures for his position (at least three), ranked again among his position
+        ps = [pct(pops[r['grp']][k], r['m'][k], k in LOW) for k in PROD[r['grp']] if k in r['m']]
+        if len(ps) >= 3: r['prod'] = sum(ps) / len(ps); add(r['grp'], 'prod', r['prod'])
     out = {}
     for r in rows:
         sid = g2s.get(r['g']) or nmap.get((r['nm'], r['grp']))
@@ -188,6 +220,11 @@ def main():
             if r.get('ba'): e['ba'] = r['ba']; put('ba', r['ba'])
             e['m'] = {k: round(v, 3 if k == 'ppa' else 1) for k, v in r['m'].items()}
             for k, v in r['m'].items(): put(k, v)
+            if r.get('prod') is not None: put('prod', r['prod'])
+            if r.get('sr'): e['sr'] = r['sr']
+            e['tm'] = r['line']['team']
+        e['tr'] = r['tr'] if r.get('tr') else None
+        if e['tr'] is None: del e['tr']
         if r.get('rc'): e['rc'] = [r['rc'][0], r['rc'][1], round(r['rc'][2], 4), r['rc'][3]]; put('rc', r['rc'][2])
         out[sid] = e
     out['_built'] = dt.date.today().isoformat()
