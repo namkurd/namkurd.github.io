@@ -274,9 +274,10 @@
     // Sleeper's live answer can fail or come back with holes (a rookie, a new signing), so what our own nightly copy knows (data/player_bios.json) fills in behind it
     var live = once('in' + id, function () { return q().catch(function () { return new Promise(function (r) { setTimeout(r, 700); }).then(q); }); }, 24 * 3600 * 1000).catch(function () { return {}; });
     var bios = once('bios', function () { return get('/data/player_bios.json'); }, 6 * 3600 * 1000).catch(function () { return {}; });
-    return Promise.all([live, bios]).then(function (a) {
+    var slow = new Promise(function (r) { setTimeout(function () { r({}); }, 4000); });   // a Sleeper answer that never comes (a tablet on a weak connection) must not hold the bio back
+    return Promise.all([Promise.race([live, slow]), bios]).then(function (a) {
       var g = a[0] || {}, b = a[1] && a[1][String(id)], o = {};
-      if (b) o = { birth_date: b[0] || null, height: b[1] || null, weight: b[2] || null, college: b[3] || null, years_exp: b[4], number: b[5] };
+      if (b) o = { birth_date: b[0] || null, height: b[1] || null, weight: b[2] || null, college: b[3] || null, years_exp: b[4], number: b[5], draft: b[6] || null };
       Object.keys(g).forEach(function (k) { if (g[k] != null && g[k] !== '' && g[k] !== '0') o[k] = g[k]; });
       return o;
     });

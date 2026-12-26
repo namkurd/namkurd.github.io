@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Slim copy of Sleeper's player database (~2.5 MB gz) for the apps: only the fields they read (plus the depth-chart slot),
 only players who can score. Written to data/players_slim.json (~10x smaller)."""
-import json, os, sys, urllib.request
+import csv, io, json, os, sys, urllib.request
 
 URL = "https://api.sleeper.app/v1/players/nfl"
 KEEP = {"QB", "RB", "WR", "TE", "K", "DEF"}
@@ -24,13 +24,28 @@ def inches(h):   # Sleeper gives a height as "70" (inches) for most and 6'3" for
         except ValueError: return None
     return None
 
+def nk(x): return "".join(c for c in (x or "").lower() if c.isalpha())
+
+def drafts():   # {gsis_id or (name, position): [year, round, pick]} from nflverse's player list (Sleeper lacks a gsis id for many players); empty if it can't be fetched
+    try:
+        raw = urllib.request.urlopen(urllib.request.Request("https://github.com/nflverse/nflverse-data/releases/download/players/players.csv", headers={"User-Agent": "rumble-hub"}), timeout=120).read()
+        out = {}
+        for r in csv.DictReader(io.StringIO(raw.decode("utf-8"))):
+            try: d = [int(r["draft_year"]), int(r["draft_round"]), int(r["draft_pick"])]
+            except (ValueError, KeyError, TypeError): continue
+            if r.get("gsis_id"): out[r["gsis_id"]] = d
+            out[(nk(r.get("display_name")), r.get("position"))] = d
+        return out
+    except Exception as e:
+        print("no draft info:", e); return {}
+
 def bios(data, keep):
     """The player card's bio line (age, height, weight, college, experience, number) as a fallback for when Sleeper's live answer is empty or late:
-    { id: [birth_date, height in, weight lb, college, years_exp, number] } for every player in the slim file that has any of it."""
-    out = {}
+    { id: [birth_date, height in, weight lb, college, years_exp, number, [draft year, round, pick] or null] } for every player in the slim file that has any of it."""
+    out, dr = {}, drafts()
     for pid in keep:
         m = data.get(pid) or {}
-        row = [m.get("birth_date") or "", inches(m.get("height")), int(m["weight"]) if str(m.get("weight") or "").isdigit() else None, m.get("college") or "", m.get("years_exp"), m.get("number") or None]
+        row = [m.get("birth_date") or "", inches(m.get("height")), int(m["weight"]) if str(m.get("weight") or "").isdigit() else None, m.get("college") or "", m.get("years_exp"), m.get("number") or None, dr.get(m.get("gsis_id")) or dr.get((nk(m.get("full_name")), m.get("position")))]
         if row[0] or row[1] or row[2] or row[3]: out[pid] = row
     return out
 
