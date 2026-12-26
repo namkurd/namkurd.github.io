@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""data/college.json: college production for the Players page's Profile tab, {sleeper_id: {...}} for the WR, TE and RB on that page:
+"""data/college.json: the Players page's Profile tab, {sleeper_id: {...}} for the QB, RB, WR and TE on that page:
   dom  College Dominator: his share of his team's yards and touchdowns, averaged, in his best college season (WR/TE: receiving; RB: rushing + receiving)
   ba   Breakout Age: his age in the first college season he reached a 20% dominator (age on Sept 1 of that season)
-  cy   the college season behind dom (his best)
-  pc   percentiles (0-99, higher = better; breakout age: younger is better) among every WR/TE/RB drafted 2005 or later whose college line was found
+  cy   his best college season (QB: most passing yards; others: highest Dominator)
+  rc   [stars, national rank, rating, class year]: his high school recruiting profile
+  m    that season's line: QB cmp ypa tdr intr rsh; WR/TE ryd ypr rtd; RB uyd ypc utd ryd; all: ppa (points added per play, College Football Data) usg (share of team plays)
+  pc   percentiles (0-99, higher = better; breakout age and interception rate: lower is better) among every player of his position drafted 2005 or later whose line was found
 Source: College Football Data (collegefootballdata.com, free key in CFBD_API_KEY), FBS players only; matched to the NFL by name and draft year.
 Target share is not here: college football data has catches, not targets.
 
@@ -15,7 +17,7 @@ OUT = os.path.join(HUB, 'data', 'college.json')
 CACHE = os.environ.get('CFBD_CACHE', '/tmp/cfbd_cache')
 KEY = os.environ.get('CFBD_API_KEY', '')
 REL = 'https://github.com/nflverse/nflverse-data/releases/download/'
-POS = {'QB': None, 'RB': 'RB', 'FB': 'RB', 'WR': 'WR', 'TE': 'TE'}
+POS = {'QB': 'QB', 'RB': 'RB', 'FB': 'RB', 'WR': 'WR', 'TE': 'TE'}
 FIRST = 2003
 THRESH = 0.20
 
@@ -29,10 +31,10 @@ def get(url, tries=3):
     return b'[]'
 
 
-def cfbd(year, cat):
+def cfbd(year, cat, path=None):
     os.makedirs(CACHE, exist_ok=True); p = os.path.join(CACHE, '%d_%s.json' % (year, cat))
     if os.path.exists(p) and (year < dt.date.today().year - 1): return json.load(open(p))
-    raw = get('https://api.collegefootballdata.com/stats/player/season?year=%d&category=%s' % (year, cat))
+    raw = get('https://api.collegefootballdata.com/' + (path or 'stats/player/season?year=%d&category=%s') % ((year, cat) if not path else (year,)))
     open(p, 'wb').write(raw); return json.loads(raw)
 
 
@@ -50,20 +52,34 @@ def fetch_csv(path):
 def main():
     last = dt.date.today().year
     if not KEY: print('college: no CFBD_API_KEY, nothing to do'); return
-    try:   # the free key allows 1,000 calls a month and a full build is about 50: once every four weeks is plenty (a new draft class is the only news)
+    try:   # the free key allows 1,000 calls a month and a full build is about 120: once every four weeks is plenty (a new draft class is the only news)
         if '--force' not in sys.argv and (dt.date.today() - dt.date.fromisoformat(json.load(open(OUT)).get('_built', '2000-01-01'))).days < 28: print('college is fresh'); return
     except Exception: pass
-    # lines[season][playerId] = {n, team, pos, ry, rt, uy, ut} (receiving, rushing); team totals per season
-    L, T = {}, {}
+    # L[season][playerId] = {n, team, pos, ry rc rt (receiving yards, catches, TDs), uy uc ut (rushing), py pa pc pt pi (passing yards, attempts, completions, TDs, INTs)}; team totals per season
+    L, T, PP, US = {}, {}, {}, {}
+    K = {('receiving', 'YDS'): 'ry', ('receiving', 'REC'): 'rc', ('receiving', 'TD'): 'rt', ('rushing', 'YDS'): 'uy', ('rushing', 'CAR'): 'uc', ('rushing', 'TD'): 'ut',
+         ('passing', 'YDS'): 'py', ('passing', 'ATT'): 'pa', ('passing', 'COMPLETIONS'): 'pc', ('passing', 'TD'): 'pt', ('passing', 'INT'): 'pi'}
+    ZERO = dict.fromkeys(K.values(), 0)
     for y in range(FIRST, last + 1):
         S = L[y] = {}; TT = T[y] = {}
-        for cat, ky, kt in (('receiving', 'ry', 'rt'), ('rushing', 'uy', 'ut')):
+        for cat in ('receiving', 'rushing', 'passing'):
             for r in cfbd(y, cat):
-                if r['statType'] not in ('YDS', 'TD'): continue
-                d = S.setdefault(r['playerId'], {'n': r['player'], 'team': r['team'], 'pos': r['position'], 'ry': 0, 'rt': 0, 'uy': 0, 'ut': 0})
-                k = ky if r['statType'] == 'YDS' else kt; d[k] += num(r['stat'])
-                t = TT.setdefault(r['team'], {'ry': 0, 'rt': 0, 'uy': 0, 'ut': 0}); t[k] += num(r['stat'])
-        print(y, len(S), 'players', len(TT), 'teams')
+                k = K.get((cat, r['statType']))
+                if not k: continue
+                d = S.setdefault(r['playerId'], dict(ZERO, n=r['player'], team=r['team'], pos=r['position']))
+                d[k] += num(r['stat'])
+                t = TT.setdefault(r['team'], dict(ZERO)); t[k] += num(r['stat'])
+        PP[y] = {r['id']: r['averagePPA']['all'] for r in cfbd(y, 'ppa', 'ppa/players/season?year=%d') if (r.get('averagePPA') or {}).get('all') is not None}
+        US[y] = {r['id']: r['usage']['overall'] for r in cfbd(y, 'usage', 'player/usage?year=%d') if (r.get('usage') or {}).get('overall') is not None}
+        print(y, len(S), 'players', len(TT), 'teams', len(PP[y]), 'ppa')
+    REC = {}   # high school recruiting classes: by CFBD athlete id, and by (name, class)
+    RN = {}
+    for y in range(2002, last + 1):
+        for r in cfbd(y, 'recruits', 'recruiting/players?year=%d&classification=HighSchool'):
+            if r.get('rating') is None: continue
+            e = (r['stars'], r['ranking'], r['rating'], y, r.get('committedTo'), r.get('position'))
+            if r.get('athleteId'): REC[str(r['athleteId'])] = e
+            RN.setdefault((nm(r['name']), y), []).append(e)
     byname, bylast = {}, {}
     for y, S in L.items():
         for pid, d in S.items():
@@ -83,6 +99,7 @@ def main():
         if grp == 'RB': y, t, ty, tt = d['ry'] + d['uy'], d['rt'] + d['ut'], tm['ry'] + tm['uy'], tm['rt'] + tm['ut']
         else: y, t, ty, tt = d['ry'], d['rt'], tm['ry'], tm['rt']
         return (0.5 * (y / ty if ty else 0) + 0.5 * (t / tt if tt else 0)), y
+    OKPOS = {'QB': {'QB', 'ATH'}, 'RB': {'RB', 'APB', 'ATH', 'FB'}, 'WR': {'WR', 'ATH'}, 'TE': {'TE', 'ATH', 'WR'}}
     rows = []
     for r in pl:
         grp = POS.get(r.get('position') or '')
@@ -90,6 +107,7 @@ def main():
         if not grp or not yr or int(yr) < 2005: continue
         fy = int(yr) - 1
         if fy > last: continue
+        row = {'g': r.get('gsis_id'), 'nm': nm(r.get('display_name')), 'grp': grp}
         cands = byname.get((nm(r.get('display_name')), fy), [])
         if not cands:
             cands = byname.get((nm(r.get('display_name')), fy - 1), []); fy -= 1 if cands else 0   # a player who sat out his last year before the draft
@@ -97,36 +115,84 @@ def main():
             for yy in (fy, fy - 1):
                 cands = [c for c in bylast.get((nm((r.get('display_name') or ' ').split()[-1]), yy), []) if sch(c[1]['team']) & sch(r.get('college_name'))]
                 if cands: fy = yy; break
-        if not cands: continue
-        pid, d = max(cands, key=lambda c: len(sch(c[1]['team']) & sch(r.get('college_name'))) * 1000 + c[1]['ry'] + c[1]['uy'])
-        sh, yds = share(d, T[fy][d['team']], grp)
-        best, bcy, ba, ymax = sh, fy, None, yds   # an injured last year (Jaxon Smith-Njigba) is judged by his best season, not the final one
-        try: bd = dt.date.fromisoformat(r['birth_date'])
-        except Exception: bd = None
-        for y in range(FIRST, fy + 1):
-            e = L[y].get(pid)
-            if not e: continue
-            s2, y2 = share(e, T[y][e['team']], grp); ymax = max(ymax, y2)
-            if s2 > best: best, bcy = s2, y
-            if s2 >= THRESH and bd and ba is None: ba = round((dt.date(y, 9, 1) - bd).days / 365.25, 1)
-        if ymax < 100: continue
-        rows.append({'g': r.get('gsis_id'), 'nm': nm(r.get('display_name')), 'grp': grp, 'dom': best, 'ba': ba, 'cy': bcy})
+        pid = None
+        if cands:
+            pid, d = max(cands, key=lambda c: len(sch(c[1]['team']) & sch(r.get('college_name'))) * 1000 + c[1]['ry'] + c[1]['uy'] + c[1]['py'])
+            try: bd = dt.date.fromisoformat(r['birth_date'])
+            except Exception: bd = None
+            if grp == 'QB':
+                best, bcy, ymax = d['py'], fy, d['py']
+                for y in range(FIRST, fy + 1):
+                    e = L[y].get(pid)
+                    if e and e['py'] > best: best, bcy = e['py'], y
+                ok = best >= 300
+                if ok: row.update(cy=bcy, line=L[bcy][pid], ykey=(bcy, pid))
+            else:
+                sh, yds = share(d, T[fy][d['team']], grp)
+                best, bcy, ba, ymax = sh, fy, None, yds   # an injured last year (Jaxon Smith-Njigba) is judged by his best season, not the final one
+                for y in range(FIRST, fy + 1):
+                    e = L[y].get(pid)
+                    if not e: continue
+                    s2, y2 = share(e, T[y][e['team']], grp); ymax = max(ymax, y2)
+                    if s2 > best: best, bcy = s2, y
+                    if s2 >= THRESH and bd and ba is None: ba = round((dt.date(y, 9, 1) - bd).days / 365.25, 1)
+                ok = ymax >= 100
+                if ok: row.update(dom=best, ba=ba, cy=bcy, line=L[bcy][pid], team=T[bcy][L[bcy][pid]['team']], ykey=(bcy, pid))
+        # high school profile: by the CFBD athlete id, else the one recruit of that name in the five classes before his last season at his position
+        rc = REC.get(pid) if pid else None
+        if not rc:
+            cs = [e for y in range(fy - 5, fy) for e in RN.get((nm(r.get('display_name')), y), []) if (e[5] or '') in OKPOS[grp] or sch(e[4]) & sch(r.get('college_name'))]
+            if len(cs) == 1 or (cs and len({c[:4] for c in cs}) == 1): rc = cs[0]
+        if rc: row['rc'] = rc
+        if row.get('line') or rc: rows.append(row)
+    def metrics(row):
+        d, grp, m = row['line'], row['grp'], {}
+        y, pid = row['ykey']
+        if grp == 'QB':
+            if d['pa'] >= 100:
+                m['cmp'] = 100 * d['pc'] / d['pa']; m['ypa'] = d['py'] / d['pa']; m['tdr'] = 100 * d['pt'] / d['pa']; m['intr'] = 100 * d['pi'] / d['pa']
+            m['rsh'] = d['uy']
+        elif grp == 'RB':
+            m['uyd'] = d['uy']; m['utd'] = d['ut']; m['ryd'] = d['ry']
+            if d['uc'] >= 50: m['ypc'] = d['uy'] / d['uc']
+        else:
+            m['ryd'] = d['ry']; m['rtd'] = d['rt']
+            if d['rc'] >= 20: m['ypr'] = d['ry'] / d['rc']
+        if pid in PP[y]: m['ppa'] = PP[y][pid]
+        if pid in US[y]: m['usg'] = 100 * US[y][pid]
+        return m
+    for r in rows:
+        r['m'] = metrics(r) if r.get('line') else {}
     pops = {}
-    for r in rows: pops.setdefault(r['grp'], {'dom': [], 'ba': []})['dom'].append(r['dom']); (pops[r['grp']]['ba'].append(r['ba']) if r['ba'] else None)
+    def add(grp, k, v):
+        if v is not None: pops.setdefault(grp, {}).setdefault(k, []).append(v)
+    for r in rows:
+        add(r['grp'], 'dom', r.get('dom')); add(r['grp'], 'ba', r.get('ba'))
+        if r.get('rc'): add(r['grp'], 'rc', r['rc'][2])
+        for k, v in r['m'].items(): add(r['grp'], k, v)
 
     def pct(pop, v, low):
         worse = sum(1 for x in pop if (x > v if low else x < v)) + 0.5 * sum(1 for x in pop if x == v)
         return min(99, int(round(100 * worse / len(pop))))
+    LOW = {'ba', 'intr'}
     out = {}
     for r in rows:
         sid = g2s.get(r['g']) or nmap.get((r['nm'], r['grp']))
         if sid not in ids: continue
-        e = {'dom': round(100 * r['dom'], 1), 'cy': r['cy'], 'pc': {'dom': pct(pops[r['grp']]['dom'], r['dom'], False)}}
-        if r['ba']: e['ba'] = r['ba']; e['pc']['ba'] = pct(pops[r['grp']]['ba'], r['ba'], True)
+        e = {'pc': {}}
+        def put(k, v):
+            e['pc'][k] = pct(pops[r['grp']][k], v, k in LOW)
+        if r.get('line'):
+            e['cy'] = r['cy']
+            if r.get('dom') is not None: e['dom'] = round(100 * r['dom'], 1); put('dom', r['dom'])
+            if r.get('ba'): e['ba'] = r['ba']; put('ba', r['ba'])
+            e['m'] = {k: round(v, 3 if k == 'ppa' else 1) for k, v in r['m'].items()}
+            for k, v in r['m'].items(): put(k, v)
+        if r.get('rc'): e['rc'] = [r['rc'][0], r['rc'][1], round(r['rc'][2], 4), r['rc'][3]]; put('rc', r['rc'][2])
         out[sid] = e
     out['_built'] = dt.date.today().isoformat()
     json.dump(out, open(OUT, 'w'), separators=(',', ':'), sort_keys=True)
-    print('college: %d in the population, %d players written' % (len(rows), len(out) - 1))
+    print('college: %d in the population, %d players written (%d recruits)' % (len(rows), len(out) - 1, sum(1 for v in out.values() if isinstance(v, dict) and 'rc' in v)))
 
 
 if __name__ == '__main__': main()
