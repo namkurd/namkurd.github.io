@@ -5,6 +5,7 @@
   cy   his best college season (QB: most passing yards; others: highest Dominator)
   rc   [stars, national rank, rating, class year]: his high school recruiting profile
   sr   the rank (1 = toughest) of his team's strength of schedule that season (the average rating of the FBS teams it played)
+  ga   [games he recorded a stat in, his team's games] across his college seasons from 2015 on (CFBD box scores; college injury reports don't exist, so a missed game is a game with no stat)
   tr   [number of transfers, school1, school2, ...]: from the teams on his college lines plus College Football Data's transfer portal (2021 on)
   ty   the seasons he spent at each school in tr, as text ("2021-22"), same order
   m    that season's line: QB cmp ypa tdr intr rsh; WR/TE ryd ypr rtd; RB uyd ypc utd ryd; all: ppa (points added per play, College Football Data) usg (share of team plays) sos (his schedule's strength)
@@ -41,6 +42,21 @@ def cfbd(year, cat, path=None):
     open(p, 'wb').write(raw); return json.loads(raw)
 
 
+def boxes(year):
+    """[(team, set of athlete ids with a stat)] for every FBS game side that season, from College Football Data's weekly box scores; cached in a compact form."""
+    os.makedirs(CACHE, exist_ok=True); p = os.path.join(CACHE, '%d_box.json' % year)
+    if os.path.exists(p) and year < dt.date.today().year - 1: return [(t, set(i)) for t, i in json.load(open(p))]
+    out = []
+    for stype, weeks in (('regular', range(1, 16)), ('postseason', (1,))):
+        for w in weeks:
+            for g in json.loads(get('https://api.collegefootballdata.com/games/players?year=%d&seasonType=%s&week=%d' % (year, stype, w))):
+                for side in g.get('teams') or []:
+                    ids = {a['id'] for c in side.get('categories') or [] for t in c.get('types') or [] for a in t.get('athletes') or [] if a.get('id')}
+                    out.append((side['team'], ids))
+    json.dump([[t, sorted(i)] for t, i in out], open(p, 'w'), separators=(',', ':'))
+    return out
+
+
 def nm(s): return re.sub(r'(jr|sr|ii|iii|iv|v)$', '', re.sub(r'[^a-z]', '', (s or '').lower()))
 def num(v):
     try: return float(v)
@@ -75,6 +91,13 @@ def main():
         PP[y] = {r['id']: r['averagePPA']['all'] for r in cfbd(y, 'ppa', 'ppa/players/season?year=%d') if (r.get('averagePPA') or {}).get('all') is not None}
         US[y] = {r['id']: r['usage']['overall'] for r in cfbd(y, 'usage', 'player/usage?year=%d') if (r.get('usage') or {}).get('overall') is not None}
         print(y, len(S), 'players', len(TT), 'teams', len(PP[y]), 'ppa')
+    GFROM = 2015
+    A, TG = {}, {}   # A[id][season] = games with a stat; TG[season][team] = games the team played
+    for y in range(GFROM, last + 1):
+        for team, ids in boxes(y):
+            TG.setdefault(y, {}); TG[y][team] = TG[y].get(team, 0) + 1
+            for i in ids: A.setdefault(i, {}); A[i][y] = A[i].get(y, 0) + 1
+        print(y, 'box scores', sum(TG[y].values()), 'team games')
     SOS = {}   # SOS[season][team] = average rating (College Football Data's SRS) of the FBS opponents it played
     for y in range(FIRST, last + 1):
         srs = {r['team']: r['rating'] for r in cfbd(y, 'srs', 'ratings/srs?year=%d') if r.get('rating') is not None}
@@ -173,6 +196,14 @@ def main():
                 elif i == 0 and pt: yrs.append(span((r.get('rc') or [0] * 4)[3] if False else None, int(pt[0][2][:4]) - 1 if pt[0][2][:4].isdigit() else None))
                 else: yrs.append('')
             row['tr'] = [len(route) - 1] + route; row['ty'] = yrs
+            # games with a stat out of his team's games, from his first season on the stat lines (2015 on) to his last
+            ap = A.get(pid, {})
+            if ap and min(ap) >= GFROM and fy >= GFROM:
+                played = possible = 0; tm = None
+                for y in range(min(ap), fy + 1):
+                    if pid in L[y]: tm = L[y][pid]['team']
+                    played += ap.get(y, 0); possible += TG.get(y, {}).get(tm, 0)
+                if possible >= 8: row['ga'] = [played, possible]
         # high school profile: by the CFBD athlete id, else the one recruit of that name in the five classes before his last season at his position
         rc = REC.get(pid) if pid else None
         if not rc:
@@ -208,6 +239,7 @@ def main():
         add(r['grp'], 'dom', r.get('dom')); add(r['grp'], 'ba', r.get('ba'))
         if r.get('rc'): add(r['grp'], 'rc', r['rc'][2])
         for k, v in r['m'].items(): add(r['grp'], k, v)
+        if r.get('ga'): add(r['grp'], 'ca', r['ga'][0] / r['ga'][1])
 
     def pct(pop, v, low):
         worse = sum(1 for x in pop if (x > v if low else x < v)) + 0.5 * sum(1 for x in pop if x == v)
@@ -234,6 +266,7 @@ def main():
             if r.get('sr'): e['sr'] = r['sr']
             e['tm'] = r['line']['team']
         if r.get('tr'): e['tr'] = r['tr']; e['ty'] = r['ty']
+        if r.get('ga'): e['ga'] = r['ga']; put('ca', r['ga'][0] / r['ga'][1])
         if r.get('rc'): e['rc'] = [r['rc'][0], r['rc'][1], round(r['rc'][2], 4), r['rc'][3]]; put('rc', r['rc'][2])
         out[sid] = e
     out['_built'] = dt.date.today().isoformat()
