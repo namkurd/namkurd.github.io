@@ -212,7 +212,7 @@
     var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
     try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = opts && opts.week ? null : 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
     function show(d) {
-      el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = html(d); el.hidden = false; if (window.DTFWP) DTFWP.mount(el);
+      el.href = '/myteam/?tab=mu'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = html(d); el.hidden = false; if (window.DTFWP) DTFWP.mount(el);
       var sig = el.offsetHeight + '|' + (tile && !tile.hidden); if (sig !== lastSig) { lastSig = sig; try { window.dispatchEvent(new Event('dtf:refit')); } catch (e) {} }   // Home re-fits itself to one screen, only when this changed its size
     }
     // The last card we showed, straight from storage: it is on screen before any network request has come back, then the fresh numbers replace it
