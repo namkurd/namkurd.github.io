@@ -227,8 +227,8 @@ def main():
         t = d['team']
         if t in SOS.get(y, {}): m['sos'] = SOS[y][t]; row['sr'] = SRK[y][t]
         if pid in PP[y]: m['ppa'] = PP[y][pid]
-        if pid in US[y]:   # a quarterback's share of ALL plays says how run-heavy his team was (Indiana's Heisman winner read 43%): for him it is his share of the team's passes instead
-            u = US[y][pid]; m['usg'] = 100 * (u.get('pass') if grp == 'QB' and u.get('pass') is not None else u['overall'])
+        if pid in US[y] and grp != 'QB':   # not for a quarterback: nearly every one is his team's passer, so usage does not tell them apart
+            m['usg'] = 100 * US[y][pid]['overall']
         return m
     for r in rows:
         r['m'] = metrics(r) if r.get('line') else {}
