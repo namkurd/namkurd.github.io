@@ -6,6 +6,7 @@
   rc   [stars, national rank, rating, class year]: his high school recruiting profile
   sr   the rank (1 = toughest) of his team's strength of schedule that season (the average rating of the FBS teams it played)
   tr   [number of transfers, school1, school2, ...]: from the teams on his college lines plus College Football Data's transfer portal (2021 on)
+  ty   the seasons he spent at each school in tr, as text ("2021-22"), same order
   m    that season's line: QB cmp ypa tdr intr rsh; WR/TE ryd ypr rtd; RB uyd ypc utd ryd; all: ppa (points added per play, College Football Data) usg (share of team plays) sos (his schedule's strength)
   pc   (prod is the average of his production percentiles, ranked again among his position)  percentiles (0-99, higher = better; breakout age and interception rate: lower is better) among every player of his position drafted 2005 or later whose line was found
 Source: College Football Data (collegefootballdata.com, free key in CFBD_API_KEY), FBS players only; matched to the NFL by name and draft year.
@@ -154,15 +155,24 @@ def main():
                 ok = ymax >= 100
                 if ok: row.update(dom=best, ba=ba, cy=bcy, line=L[bcy][pid], team=T[bcy][L[bcy][pid]['team']], ykey=(bcy, pid))
             # schools he played for, in order, plus the portal's account (it also knows the FCS or junior college he left)
-            seq = []
+            seq, ys = [], {}
             for y in range(FIRST, fy + 1):
-                if pid in L[y] and (not seq or seq[-1] != L[y][pid]['team']): seq.append(L[y][pid]['team'])
+                if pid in L[y]:
+                    t = L[y][pid]['team']; ys.setdefault(t, []).append(y)
+                    if not seq or seq[-1] != t: seq.append(t)
             fi = nm(r.get('display_name'))[:3]
             pt = sorted((e for e in PORTAL.get(nm((r.get('display_name') or ' ').split()[-1]), []) if e[1] and e[3] == fi and any(sch(e[1]) & sch(t) or sch(e[0]) & sch(t) for t in seq + [r.get('college_name')])), key=lambda e: e[2])
             if len(pt) > len(seq) + 1: pt = []   # a common surname matched other men
             route = [pt[0][0]] + [e[1] for e in pt] if len(pt) >= len(seq) - 1 and pt else list(seq)
             route = [t for i, t in enumerate(route) if i == 0 or not (sch(t) == sch(route[i - 1]))]
-            row['tr'] = [len(route) - 1] + route
+            def span(a, b): return '' if not a and not b else str(a or b) if (not a or not b or a == b) else '%d-%s' % (a, str(b)[2:] if str(a)[:2] == str(b)[:2] else b)
+            yrs = []
+            for i, t in enumerate(route):
+                m = [k for k in ys if sch(k) & sch(t)]
+                if m: yrs.append(span(min(ys[m[0]]), max(ys[m[0]])))
+                elif i == 0 and pt: yrs.append(span((r.get('rc') or [0] * 4)[3] if False else None, int(pt[0][2][:4]) - 1 if pt[0][2][:4].isdigit() else None))
+                else: yrs.append('')
+            row['tr'] = [len(route) - 1] + route; row['ty'] = yrs
         # high school profile: by the CFBD athlete id, else the one recruit of that name in the five classes before his last season at his position
         rc = REC.get(pid) if pid else None
         if not rc:
@@ -223,8 +233,7 @@ def main():
             if r.get('prod') is not None: put('prod', r['prod'])
             if r.get('sr'): e['sr'] = r['sr']
             e['tm'] = r['line']['team']
-        e['tr'] = r['tr'] if r.get('tr') else None
-        if e['tr'] is None: del e['tr']
+        if r.get('tr'): e['tr'] = r['tr']; e['ty'] = r['ty']
         if r.get('rc'): e['rc'] = [r['rc'][0], r['rc'][1], round(r['rc'][2], 4), r['rc'][3]]; put('rc', r['rc'][2])
         out[sid] = e
     out['_built'] = dt.date.today().isoformat()
