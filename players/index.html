@@ -95,6 +95,7 @@
   .bd2.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gnote { font-size: .66rem; color: var(--dtf-dim); margin-top: 6px; line-height: 1.35; }
   .wo { display: grid; gap: 7px; margin: 4px 0 8px; } .wob { display: grid; grid-template-columns: 7.4em minmax(0, 1fr) 5.2em 2.4em; gap: 7px; align-items: center; font-size: .78rem; } .wol { color: var(--dtf-dim); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wob b { white-space: nowrap; text-align: right; } .wob em { text-align: right; } .wob .wot[style] { visibility: hidden; } .nal { color: var(--dtf-dim); font-size: .74rem; opacity: .75; }
   .pbio { margin: 2px 0 8px; font-size: .74rem; font-weight: 800; letter-spacing: .03em; line-height: 1.35; color: var(--dtf-dim); } .pbio em { font-style: normal; color: #9cc2ff; } #prof h3 { margin: 10px 0 4px; }
+  .rdw { display: flex; justify-content: center; margin: 2px 0 0; } .rdw .rdr { width: min(100%, 340px); height: auto; display: block; }
   .wob.na .wol, .wob.na em { opacity: .5; } .wob.na b { color: var(--dtf-dim); font-weight: 700; } .wob.na .wot { opacity: .45; background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--dtf-border) 70%, transparent) 4px 5px); }
   .wot { position: relative; height: 9px; border-radius: 5px; background: color-mix(in srgb, var(--dtf-bg) 55%, var(--dtf-panel)); border: 1px solid var(--dtf-border); overflow: hidden; } .wot i { display: block; height: 100%; border-radius: 4px; } .wot::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--dtf-text) 35%, transparent); } .wob b { text-align: right; font-variant-numeric: tabular-nums; } .wob em { font-style: normal; color: var(--dtf-dim); font-size: .7rem; font-variant-numeric: tabular-nums; }
   .bd2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 5px; margin-bottom: 6px; } .bd2 div { background: color-mix(in srgb, var(--dtf-bg) 55%, var(--dtf-panel)); border: 1px solid var(--dtf-border); border-radius: 9px; padding: 5px 8px; } .bd2 b { display: block; font-size: 1.05rem; } .bd2 span { font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dtf-dim); }
@@ -206,6 +207,8 @@
     c_sos: { h: 'Sched', tip: 'Strength of his college schedule in that season: the average rating of the FBS teams his team played. A higher percentile means tougher opponents', d: -1 },
     c_usg: { h: 'Usage', tip: 'The share of his college team’s plays he was involved in, in his best season (2013 on). Shown as a percentile among active players at his position', d: -1 },
     c_tr: { h: 'Xfer', tip: 'Times he transferred in college (from the stats and the transfer portal; the portal starts in 2021)', d: -1 },
+    c_area: { h: 'Area', tip: 'Overall grade: the area of the twelve-dimension radar on his Profile (pedigree, college, athletic testing and availability, each a percentile at his position), as a share of a perfect one, ranked among players at his position', d: -1 },
+    c_av: { h: 'Avail', tip: 'Availability: games played out of games possible in the NFL since 2016, with games lost to injury counting against him. Shown as a percentile among players at his position', d: -1 },
     c_dom: { h: 'Dom', tip: 'College Dominator: share of his team’s receiving (RB: rushing and receiving) yards and touchdowns in his best season. Shown as a percentile among active players at his position', d: -1 },
     c_ba: { h: 'Brk', tip: 'Breakout Age: his age when he first posted a 20% Dominator Rating (younger is better). Shown as a percentile among active players at his position', d: -1 },
     c_arm: { h: 'Arm', tip: 'Arm length. Shown as a percentile among active players at his position', d: -1 },
@@ -222,8 +225,8 @@
     c_brs: { h: 'Burst', tip: 'Burst Score: vertical and broad jump weighted equally. Shown as a percentile among active players at his position', d: -1 },
     c_bench: { h: 'Bench', tip: 'Bench press reps at 225 lb. Shown as a percentile among active players at his position', d: -1 }
   };
-  var GROUPS = { combine: ['c_dp', 'c_rc', 'c_dom', 'c_ba', 'c_prod', 'c_sos', 'c_usg', 'c_tr', 'c_arm', 'c_hand', 'c_span', 'c_cr', 'c_dash', 'c_spd', 'c_cone', 'c_sh', 'c_ags', 'c_vj', 'c_bj', 'c_brs', 'c_bench'], overview: ['pts', 'wins', 'losses', 'titles', 'finals', 'sackos', 'shotguns', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'ic0', 'ic1', 'ic2', 'ic3', 'ic4'] };
-  var DEFSORT = { combine: 'c_dp', overview: 'pts', moves: 'trades', auction: 'spent', health: 'injOut' }, DEFDIR = {}, PADP = null;
+  var GROUPS = { combine: ['c_area', 'c_dp', 'c_rc', 'c_dom', 'c_ba', 'c_prod', 'c_sos', 'c_usg', 'c_tr', 'c_arm', 'c_hand', 'c_span', 'c_cr', 'c_dash', 'c_spd', 'c_cone', 'c_sh', 'c_ags', 'c_vj', 'c_bj', 'c_brs', 'c_bench', 'c_av'], overview: ['pts', 'wins', 'losses', 'titles', 'finals', 'sackos', 'shotguns', 'ppg', 'wkStart', 'wkRost', 'owners', 'plays'], moves: ['trades', 'adds', 'drops', 'fab', 'titles', 'owners', 'wkRost'], auction: ['spent', 'drafts', 'avg', 'titles', 'maxBid', 'first', 'last'], health: ['injOut', 'ic0', 'ic1', 'ic2', 'ic3', 'ic4'] };
+  var DEFSORT = { combine: 'c_area', overview: 'pts', moves: 'trades', auction: 'spent', health: 'injOut' }, DEFDIR = {}, PADP = null;
   var MGI = { wkRost: 1, wkStart: 2, pts: 3, adds: 4, drops: 5, trades: 6, fab: 7, drafts: 8, spent: 9, titles: 10, plays: 11, shotguns: 12, wins: 13, losses: 14, finals: 15 };
   function val(r, k) {
     if (ST.mgr !== '') {
@@ -249,6 +252,8 @@
       if (!WKO) return null;
       var w = WKO[r.id] || {}, cl = (COL && COL[r.id]) || {}, cp = cl.pc || {}, key = k.slice(2);
       if (key === 'tr') return cl.tr ? cl.tr[0] : null;
+      if (key === 'area') { var rd = radar()[r.id]; return rd ? rd.pc : null; }
+      if (key === 'av') return AVL && AVL[r.id] ? AVL[r.id][4] : null;
       return key === 'dom' || key === 'ba' || key === 'rc' || key === 'prod' || key === 'sos' || key === 'usg' ? (cp[key] != null ? cp[key] : null) : ((w.pc || {})[key] != null ? w.pc[key] : null);
     }
     if (k === 'injOut' && r.io != null) return r.io;
@@ -460,8 +465,35 @@
   function tab() { var t = ST.tab, f = { own: tOwn, prof: tProf, mov: tMov, auc: tAuc, hi: tHi }[t] || tOwn; $('db').innerHTML = f(CUR.r, CUR.d); $('db').scrollTop = 0; if (t === 'prof') fillProf(CUR); if (t === 'own') { bindOwn(); trimPre(CUR); loadLogLib().then(function () { fillUnr(CUR); [].forEach.call($('db').querySelectorAll('.tlr i.o[data-b]'), function (i) { i.textContent = bodyEmoji(i.getAttribute('data-b')); }); }); } if (t === 'hi') bindHi(); if (t === 'auc') loadPriceCharts($('db')); }
 
   // ---- what the combine and the draft say about him (data/workout.json, tools/build_workout.py) and his bio (data/player_bios.json)
-  var WKO = null, BIO = null, COL = null;
-  function loadWork() { return WKO ? Promise.resolve([WKO, BIO, COL]) : Promise.all([fetch('/data/workout.json').then(function (r) { return r.json(); }).catch(function () { return {}; }), fetch('/data/player_bios.json').then(function (r) { return r.json(); }).catch(function () { return {}; }), fetch('/data/college.json').then(function (r) { return r.json(); }).catch(function () { return {}; })]).then(function (a) { WKO = a[0]; BIO = a[1]; COL = a[2]; return a; }); }
+  var WKO = null, BIO = null, COL = null, AVL = null;
+  // the radar: twelve dimensions (each a 0-99 percentile at his position) fanned out from the centre; the polygon's area, as a share of a perfect one, is his overall grade, ranked again among his position
+  var RAX = ['Draft', 'Recruit', 'College', 'Breakout', 'Usage', 'Schedule', 'Size', 'Speed', 'Agility', 'Explosion', 'Strength', 'Avail'], RADC = null, RADN = -1;
+  function mean(a) { a = a.filter(function (x) { return x != null; }); return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; }
+  function raxes(id) {
+    var P = (WKO && WKO[id] || {}).pc || {}, C = (COL && COL[id] || {}).pc || {}, A = AVL && AVL[id];
+    return [P.dp, C.rc, C.prod, mean([C.dom, C.ba]), C.usg, C.sos, mean([P.arm, P.hand, P.span, P.cr]), mean([P.dash, P.spd]), mean([P.cone, P.sh, P.ags]), mean([P.vj, P.bj, P.brs]), P.bench, A ? A[4] : null].map(function (x) { return x == null ? null : Math.round(x); });
+  }
+  function rarea(ax) { var v = ax.map(function (x) { return x == null ? 50 : x; }), t = 0; for (var i = 0; i < v.length; i++) t += v[i] * v[(i + 1) % v.length]; return t / (v.length * 100); }   // 0-100: all fifties is 25, a perfect twelve is 100
+  function radar() {
+    if (!WKO || !R) return {}; if (RADC && RADN === R.length) return RADC; RADN = R.length; RADC = {};
+    var pops = {}, ids = {}; R.forEach(function (r) { ids[r.id] = r.pos; }); Object.keys(WKO).concat(Object.keys(COL || {})).forEach(function (k) { if (!ids[k] && WKO[k] && WKO[k].x) ids[k] = WKO[k].x[1]; });
+    Object.keys(ids).forEach(function (id) { var ax = raxes(id); if (ax.filter(function (x) { return x != null; }).length < 6) return; var a = rarea(ax); RADC[id] = { ax: ax, a: a, pos: ids[id] }; (pops[ids[id]] = pops[ids[id]] || []).push(a); });
+    Object.keys(RADC).forEach(function (id) { var e = RADC[id], pop = pops[e.pos], w = 0; pop.forEach(function (x) { w += x < e.a ? 1 : x === e.a ? 0.5 : 0; }); e.pc = Math.min(99, Math.round(100 * w / pop.length)); });
+    return RADC;
+  }
+  function radarSvg(e) {
+    var n = RAX.length, cx = 150, cy = 150, R0 = 92, col = e.pc >= 75 ? 'var(--dtf-good,#4fd18b)' : e.pc >= 40 ? 'var(--dtf-accent)' : 'var(--dtf-bad,#ff6b6b)', pt = function (i, v) { var t = -Math.PI / 2 + 2 * Math.PI * i / n; return [cx + Math.cos(t) * R0 * v / 100, cy + Math.sin(t) * R0 * v / 100]; }, f = function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); };
+    var g = '', i;
+    [25, 50, 75, 100].forEach(function (v) { var ps = []; for (i = 0; i < n; i++) ps.push(f(pt(i, v))); g += '<polygon points="' + ps.join(' ') + '" fill="none" stroke="var(--dtf-border)" stroke-width="' + (v === 50 ? 1.4 : 1) + '"' + (v === 50 ? ' stroke-dasharray="3 3"' : '') + '/>'; });
+    for (i = 0; i < n; i++) g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + f(pt(i, 100)).split(',')[0] + '" y2="' + f(pt(i, 100)).split(',')[1] + '" stroke="var(--dtf-border)"/>';
+    var poly = []; for (i = 0; i < n; i++) poly.push(f(pt(i, e.ax[i] == null ? 50 : e.ax[i])));
+    g += '<polygon points="' + poly.join(' ') + '" fill="' + col + '" fill-opacity=".28" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>';
+    for (i = 0; i < n; i++) { var q = pt(i, e.ax[i] == null ? 50 : e.ax[i]); g += e.ax[i] == null ? '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3" fill="var(--dtf-panel)" stroke="var(--dtf-dim)" stroke-width="1.2"/>' : '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3" fill="' + col + '"/>'; }
+    for (i = 0; i < n; i++) { var l = pt(i, 100), t2 = -Math.PI / 2 + 2 * Math.PI * i / n, lx = cx + Math.cos(t2) * (R0 + 10), ly = cy + Math.sin(t2) * (R0 + 10), an = Math.abs(Math.cos(t2)) < 0.2 ? 'middle' : Math.cos(t2) > 0 ? 'start' : 'end';
+      g += '<text x="' + lx.toFixed(1) + '" y="' + (ly + 3.5).toFixed(1) + '" text-anchor="' + an + '" font-size="10" font-weight="700" fill="var(--dtf-dim)"' + (e.ax[i] == null ? ' opacity=".5"' : '') + '>' + RAX[i] + (e.ax[i] == null ? '' : ' ' + e.ax[i]) + '</text>'; }
+    return '<svg class="rdr" viewBox="-30 38 360 226" role="img" aria-label="Overall grade ' + e.pc + 'th percentile">' + g + '</svg>';
+  }
+  function loadWork() { return WKO ? Promise.resolve([WKO, BIO, COL, AVL]) : Promise.all([fetch('/data/workout.json').then(function (r) { return r.json(); }).catch(function () { return {}; }), fetch('/data/player_bios.json').then(function (r) { return r.json(); }).catch(function () { return {}; }), fetch('/data/college.json').then(function (r) { return r.json(); }).catch(function () { return {}; }), fetch('/data/avail.json').then(function (r) { return r.json(); }).catch(function () { return {}; })]).then(function (a) { WKO = a[0]; BIO = a[1]; COL = a[2]; AVL = a[3]; return a; }); }
   // the week grid skips the years he was not in the NFL: before his rookie season (or after his last), else the leading years with nothing at all
   function trimPre(cur) {
     loadWork().then(function () {
@@ -491,6 +523,8 @@
       var need = function (list) { var lack = list.filter(function (x) { return W[x[0]] == null; }).map(function (x) { return x[1]; }); return lack.length ? 'Needs his ' + lack.join(', ') : skip; };
       var m = function (k, lab, val, tip, why) { return W[k] != null && P[k] != null ? row(lab, val, P[k], tip) : na(lab, why || skip); };
       var skill = r.pos === 'WR' || r.pos === 'TE' || r.pos === 'RB', nofbs = 'No FBS college line found (small school, junior college, or before 2003)', RCV = CL.rc;
+      var RD = radar()[r.id];
+      if (RD) h += '<div class="rdw" data-tip="' + esc('Overall: the twelve dimensions fanned out from the centre (each a percentile among ' + r.pos + 's; the dashed ring is the middle), the shaded area as a share of a perfect one, ranked among ' + r.pos + 's. A dimension he has no number for sits at the middle ring, hollow') + '">' + radarSvg(RD) + '</div><div class="wo">' + row('Overall', RD.a.toFixed(0), RD.pc, 'Overall grade: the area of the radar above, 0 to 100 (all dimensions at the middle is 25, perfect is 100), ranked among ' + r.pos + 's') + '</div>';
       h += sec('Pedigree', [P.dp != null ? row('Draft capital', dp.split(' ')[0], P.dp, 'Draft capital: his overall pick against active ' + r.pos + 's') : na('Draft capital', W.rs ? 'Went undrafted, so there is no pick to rank' : 'No draft record on file', W.rs ? 'Undrafted' : ''),
         RCV ? row('Recruit rating', RCV[0] + '\u2605 #' + RCV[1], CP.rc, 'High school recruiting: ' + RCV[0] + '-star, ' + ORD(RCV[1]) + ' in his ' + RCV[3] + ' class (247 composite rating ' + RCV[2].toFixed(4) + ', via College Football Data). Percentile is the rating against ' + r.pos + 's drafted since 2005 who were ranked recruits') : na('Recruit rating', 'Not a ranked high school recruit (walk-on, junior college or small-school transfer, or before 2002)'),
         CL.tr ? '<div class="wob" data-tip="' + esc((CL.tr[0] ? 'Transferred ' + CL.tr[0] + (CL.tr[0] > 1 ? ' times: ' : ' time: ') : 'Stayed at ') + CL.tr.slice(1).join(' \u2192 ')) + '"><span class="wol">Transfers</span><span class="wot" style="visibility:hidden"></span><b>' + (CL.tr[0] || 'None') + '</b><em></em></div>' : '',
@@ -510,6 +544,8 @@
         r.pos === 'QB' ? '' : m('cr', 'Catch radius', W.cr && W.cr.toFixed(2), 'Catch Radius: how well he reaches the ball in three dimensions. Height, arm length and vertical jump against 40 time, shuttle and 3-cone, all weighted equally (PlayerProfiler\u2019s definition; the score is scaled so the position average is 10)', need([['dash', '40'], ['sh', 'shuttle'], ['cone', '3-cone'], ['vj', 'vertical'], ['arm', 'arm length']]))]);
       h += sec('Speed and agility', [m('dash', '40-yard dash', W.dash && W.dash.toFixed(2) + ' s', '40-yard dash (faster is better). A hand-timed pro day 40 has .05 s added, as PlayerProfiler does'), m('spd', 'Speed Score', W.spd, 'Speed Score: assigns a premium to 40 times run by tall, heavy players (weight \u00D7 200 \u00F7 40-time to the fourth)', need([['dash', '40']])), m('cone', '3-cone', W.cone && W.cone.toFixed(2) + ' s', '3-cone (faster is better)'), m('sh', 'Shuttle', W.sh && W.sh.toFixed(2) + ' s', 'Short shuttle (faster is better)'), m('ags', 'Agility Score', W.ags, 'Agility Score: 3-cone plus shuttle, lower is better', need([['cone', '3-cone'], ['sh', 'shuttle']]))]);
       h += sec('Explosion and strength', [m('vj', 'Vertical', W.vj && W.vj + '\u2033', 'Vertical jump'), m('bj', 'Broad jump', W.bj && W.bj + '\u2033', 'Broad jump'), m('brs', 'Burst Score', W.brs, 'Burst Score: vertical and broad jump weighted equally, a measure of zero-inertia explosiveness', need([['vj', 'vertical'], ['bj', 'broad jump']])), m('bench', 'Bench (225)', W.bench, 'Reps of 225 lb')]);
+      var AV = a[3] && a[3][r.id];
+      h += sec('NFL', [AV ? row('Availability', AV[0] + '/' + AV[1], AV[4], 'Availability: games played out of games possible since he came into the league (or 2016), ' + AV[0] + ' of ' + AV[1] + ', with ' + AV[2] + ' missed to injury (IR, out, or inactive with an injury). Half the score is games played, half is the share not lost to injury; ranked among ' + r.pos + 's') : na('Availability', 'Fewer than eight NFL games possible so far')]);
       h += '<div class="gnote">Bars are percentiles among ' + esc(r.pos) + 's: the tick is the middle, green is good, red is poor. Greyed rows are numbers he doesn\u2019t have. Hover a row for what it is and how it\u2019s measured.</div>';
       $('prof').innerHTML = h;
     });
