@@ -212,7 +212,7 @@
     var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
     try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = opts && opts.week ? null : 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
     function show(d) {
-      el.href = '/SleeperLiveRumbles/rumbles.html?tab=matchups'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = html(d); el.hidden = false; if (window.DTFWP) DTFWP.mount(el);
+      el.href = '/SleeperLiveRumbles/matchups.html'; el.style.setProperty('--c', d.col); el.setAttribute('aria-label', 'Week ' + d.wk + ' matchup: open Matchups'); el.innerHTML = html(d); el.hidden = false; if (window.DTFWP) DTFWP.mount(el);
       var sig = el.offsetHeight + '|' + (tile && !tile.hidden); if (sig !== lastSig) { lastSig = sig; try { window.dispatchEvent(new Event('dtf:refit')); } catch (e) {} }   // Home re-fits itself to one screen, only when this changed its size
     }
     // The last card we showed, straight from storage: it is on screen before any network request has come back, then the fresh numbers replace it
@@ -226,7 +226,7 @@
         if (!d) { el.hidden = true; try { localStorage.removeItem(sk); } catch (e) {} return; }
         show(d);
         // the home screen, once per visit, with a game of his or his opponent's on right now: go straight to the full Matchups page in Rumble Central
-        try { if (d.kind === 'live' && d.dtf && /^\/(index\.html)?$/.test(location.pathname) && !sessionStorage.getItem('dtf.autoMu')) { sessionStorage.setItem('dtf.autoMu', '1'); location.replace(el.getAttribute('href') || '/SleeperLiveRumbles/rumbles.html?tab=matchups'); return; } } catch (e) { /* stays home */ }
+        try { if (d.kind === 'live' && d.dtf && /^\/(index\.html)?$/.test(location.pathname) && !sessionStorage.getItem('dtf.autoMu') && !/[?&]stay\b/.test(location.search)) { sessionStorage.setItem('dtf.autoMu', '1'); try { if (!localStorage.getItem('dtf.mu.hint')) localStorage.setItem('dtf.mu.hint', JSON.stringify({ lid: localStorage.getItem('dtf.league') || '', w: [[Date.now() - 60000, Date.now() + 3.5 * 3600000]], at: Date.now() })); } catch (e) { /* fine */ } location.replace('/SleeperLiveRumbles/matchups.html'); return; } } catch (e) { /* stays home */ }
         if (!d.late && sk) try { localStorage.setItem(sk, JSON.stringify({ t: Date.now(), d: d }, function (k, v) { return k === 'st' || k === 'late' ? undefined : v; })); } catch (e) {}
       }).catch(function () { busy = 0; clearTimeout(guard); if (!el.innerHTML) el.hidden = true; });
     }
