@@ -109,6 +109,7 @@
   function loadRetro() {
     if (window.DTFRetro && window.DTFRetro.icon) return Promise.resolve();
     if (WP._rp) return WP._rp;
+    if (window.__muRetro) return WP._rp = window.__muRetro;   // the Matchups page already asked for it in its <head>
     return WP._rp = new Promise(function (res) { var s = document.createElement('script'); s.src = '/recap/matchup/retro.js?v=52'; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   }
   function load() {
