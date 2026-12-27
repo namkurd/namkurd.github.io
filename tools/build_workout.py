@@ -155,6 +155,16 @@ def main():
         if sid in extra: m = sl[sid]; e['x'] = [m.get('full_name') or '', p, m.get('team') or '', m.get('college') or '']
         if e: out[sid] = e
     with open(OUT, 'w') as f: json.dump(out, f, separators=(',', ':'), sort_keys=True)
+    # the player card's bio line says "Undrafted" for a man nflverse has no draft slot for yet (this year's class): fill it from the pick found here
+    try:
+        bp = os.path.join(HUB, 'data', 'player_bios.json'); bios = json.load(open(bp)); n = 0
+        for k, v in out.items():
+            b = bios.get(k)
+            if b and len(b) > 6 and not b[6] and v.get('dp'): b[6] = list(v['dp']); n += 1
+        if n:
+            with open(bp, 'w') as f: json.dump(bios, f, separators=(',', ':'), sort_keys=True)
+            print('bios: draft slot filled for', n)
+    except Exception as e: print('bios draft fill skipped:', e)
     print('workout: %d players, %d with combine numbers' % (len(out), sum(1 for v in out.values() if 'pc' in v)))
 
 
