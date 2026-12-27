@@ -2199,8 +2199,15 @@
     "pos": "QB",
     "status": "Out",
     "how": "free agent"
+   },
+   {
+    "m": "Stephanie",
+    "player": "Mike Washington Jr.",
+    "pos": "RB",
+    "status": "Out",
+    "how": "waiver"
    }
   ]
  },
- "generatedAt": "2026-12-27T06:06:17Z"
+ "generatedAt": "2026-12-27T23:02:50Z"
 }
