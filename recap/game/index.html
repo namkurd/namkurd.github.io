@@ -547,6 +547,26 @@
     var tm = ''; plays.some(function (p) { if (p.mine) { tm = (p.st && p.st[FOCUS] && p.o) || p.o; return true; } return false; });
     return tm ? { team: tm, no: PNUM[FOCUS], skin: PSKIN[FOCUS], ht: (PBLD[FOCUS] || [])[0], wt: (PBLD[FOCUS] || [])[1], pos: String(PPOS[FOCUS] || 'rb').toLowerCase(), name: nameOf(FOCUS, '') } : null;
   }
+  // a big play as the feed writes it: "24yd TD Rec", "1yd TD Rush", "41yd FG", "INT", "Sack"; no direction, depth or tacklers
+  function playTag(p, id) {
+    var st = (p.st && p.st[id]) || {}, y = function (n) { return n ? Math.abs(Math.round(n)) + 'yd ' : ''; }, td = function (k) { return st[k] ? 'TD ' : ''; };
+    if (st.rec_td || st.rush_td || st.pass_td) { var tdy = st.rec_td ? st.rec_yd : st.rush_td ? st.rush_yd : st.pass_yd; return y(tdy) + 'TD ' + (st.rec_td ? 'Rec' : st.rush_td ? 'Rush' : 'Pass'); }
+    if (st.def_td || st.int_td || st.pr_td) return (st.pr_td ? 'PR' : st.int_td ? 'INT' : 'Def') + ' TD';
+    if (st.pass_int) return 'INT';
+    if (st.fum_lost) return 'Fumble lost';
+    if (st.pass_sack) return 'Sack';
+    if (st.fgm) return y(p.y) + 'FG';
+    if (st.fgmiss) return y(p.y) + 'FG miss';
+    if (st.xpm || st.xpmiss) return st.xpm ? 'XP' : 'XP miss';
+    if (st.safe) return 'Safety';
+    if (st.rec) return y(st.rec_yd) + 'Rec';
+    if (st.rush_att) return y(st.rush_yd) + 'Rush';
+    if (st.pass_cmp) return y(st.pass_yd) + 'Pass';
+    if (st.kr_yd) return y(st.kr_yd) + 'KR';
+    if (st.pr_yd) return y(st.pr_yd) + 'PR';
+    if (st.int || st.sack) return st.int ? 'INT' : 'Sack';
+    return short(p).replace(/^\S*\d+-[A-Z]\.\S+\s*/, '').replace(/\s*\(.*$/, '').split(/\s+/).slice(0, 2).join(' ');
+  }
   // the end of what was picked: the final, the biggest fantasy plays of it, and where to go next
   window.__rrSummary = function () { summaryCard(); };   // for tests: the end screen without watching the game
   function summaryCard() {
@@ -554,7 +574,7 @@
     var fin = plays[plays.length - 1].sc1 || [0, 0], top = shown.slice().filter(function (p) { return p.maxfp; });
     var val = function (p) { return FOCUS && p.fp[FOCUS] != null ? p.fp[FOCUS] : p.maxfp; };
     top.sort(function (a, b) { return Math.abs(val(b)) - Math.abs(val(a)); });
-    var lines = top.slice(0, 4).map(function (p) { var id = FOCUS && p.fp[FOCUS] != null ? FOCUS : Object.keys(p.fp).sort(function (a, b) { return Math.abs(p.fp[b]) - Math.abs(p.fp[a]); })[0], v = p.fp[id]; return (v >= 0 ? '+' : '') + v.toFixed(1) + ' ' + nameOf(id, '').split(' ').slice(-1)[0] + ' ' + short(p).replace(/^\S*\d+-[A-Z]\.\S+\s*/, '').replace(/\s*\(.*$/, '').replace(/\bfor (-?\d+) yards?.*$/, '$1 YDS'); });
+    var lines = top.slice(0, 4).map(function (p) { var id = FOCUS && p.fp[FOCUS] != null ? FOCUS : Object.keys(p.fp).sort(function (a, b) { return Math.abs(p.fp[b]) - Math.abs(p.fp[a]); })[0], v = p.fp[id]; return (v >= 0 ? '+' : '') + v.toFixed(1) + ' ' + nameOf(id, '').split(' ').slice(-1)[0] + ' ' + playTag(p, id); });
     var tot = 0; if (FOCUS) plays.forEach(function (p) { if (p.fp[FOCUS]) tot += p.fp[FOCUS]; });
     DTFRR.summary({ head: 'FINAL \u00b7 ' + (YR ? YR + ' WK ' : 'WEEK ') + G.w, rows: [{ name: G.aw, score: fin[1], col: DTFRetro.colors(G.aw)[0], win: fin[1] > fin[0] }, { name: G.ho, score: fin[0], col: DTFRetro.colors(G.ho)[0], win: fin[0] > fin[1] }].concat(FOCUS ? [{ name: nameOf(FOCUS, '').split(' ').slice(-1)[0] + ' FPTS', score: tot.toFixed(2), col: '#ffd23f', win: false }] : []),
       linesHead: 'BIGGEST FANTASY PLAYS', lines: lines, hero: heroOf(),
