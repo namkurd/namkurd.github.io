@@ -5064,10 +5064,13 @@
   }
   // a tiny player for a list row (Rumble Central's Matchups): lying flat while his game has not started (or is over), getting up when it kicks off, standing, and acting out each play he makes.
   // All the little players share one timer, and one that is scrolled off screen or whose canvas has left the page is not drawn.
-  var ICONS = [], ICONT = 0, ICONLAST = 0;
+  var ICONS = [], ICONT = 0, ICONLAST = 0, SCROLLT = 0;
+  // While the page is being scrolled the idle sprites (standing, lined up, on the bench) hold still: about thirty canvases redrawing their drifting sky was most of a phone's frame budget.
+  // A sprite in the middle of a play keeps going; the rest pick up again 160 ms after the scroll stops.
+  try { addEventListener('scroll', function () { SCROLLT = performance.now(); }, { passive: true, capture: true }); } catch (e) { /* old browser */ }
   function iconTick(now) {
     ICONT = 0; if (!ICONS.length) return;
-    if (!document.hidden && now - ICONLAST >= 40) { ICONLAST = now; ICONS = ICONS.filter(function (it) { if (!it.cv.isConnected) { if (it.io) it.io.disconnect(); return false; } if (it.vis) it.draw(now); return true; }); }
+    if (!document.hidden && now - ICONLAST >= 40) { ICONLAST = now; var scrolling = now - SCROLLT < 160; ICONS = ICONS.filter(function (it) { if (!it.cv.isConnected) { if (it.io) it.io.disconnect(); return false; } if (it.vis && (!scrolling || /^(act|rise|benchcheer)$/.test(it.mode))) it.draw(now); return true; }); }
     ICONT = requestAnimationFrame(iconTick);
   }
   // the sky at a game: from its kickoff (epoch ms) and its stadium's clock, against a sunset that moves with the season (about 4:40 in late December, 8:30 in late June)
@@ -5269,7 +5272,7 @@
       var draw0 = it.draw, drew = false, clr0 = g.clearRect; g.clearRect = function () { drew = true; return clr0.apply(g, arguments); };   // (every picture starts with a clear: that is how to tell the frame was redrawn)
       it.draw = function (now) {
         var m0 = it.mode, always = /^(field|act|rise|benchcheer)$/.test(m0);
-        if (!always) { if (animW) it.dirty = true; else if (now - (it._fa || 0) > 60) { it._fa = now; it.dirty = true; } }   // (rain, snow and wind redraw every tick; the drifting sky about ten times a second)
+        if (!always) { if (animW) it.dirty = true; else if (now - (it._fa || 0) > 100) { it._fa = now; it.dirty = true; } }   // (rain, snow and wind redraw every tick; the drifting sky about ten times a second)
         drew = false; draw0(now);
         if (drew) envPaint(now / 1000, /^(act|rise|field)$/.test(m0));
       };
