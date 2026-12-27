@@ -65,7 +65,7 @@
 <div class="wrap">
   <div class="head"><h1 id="ttl">My Team</h1><span class="sp"></span><div class="seg" id="wkc"><button id="pv" aria-label="Previous week">&lsaquo;</button><select id="ws" aria-label="Week"></select><button id="nx" aria-label="Next week">&rsaquo;</button></div></div>
   <div class="trow"><div class="seg tabs" id="tabs"><button data-t="lineup" aria-pressed="true">Lineup</button><button data-t="opp" aria-pressed="false">Opponent</button><button data-t="wire" aria-pressed="false">Waiver</button><button data-t="mu" aria-pressed="false">Matchups</button><button data-t="news" aria-pressed="false">News</button></div><button class="rbt" id="rbt" type="button" aria-pressed="false" title="Pixel players for each row" hidden>Rum Bowl</button></div>
-  <div id="hmw"><a class="hm" id="hmu" href="/myteam/?tab=mu" hidden></a></div>
+  <div id="hmw"><a class="hm" id="hmu" href="/SleeperLiveRumbles/rumbles.html?tab=matchups" hidden></a></div>
   <p class="sub" id="sub"></p>
   <div id="out"><div class="sk-box"><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div>
 </div>
@@ -78,7 +78,7 @@
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   var SL = 'https://api.sleeper.app/v1', POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'], PC = { QB: '#f87171', RB: '#34d399', WR: '#60a5fa', TE: '#fbbf24', K: '#c084fc', DEF: '#c08457' };
   function f1(n) { return n == null || isNaN(n) ? '–' : Number(n).toFixed(2); }
-  var D = {}, ST = { week: 0, tab: (/[?&]tab=mu\b/.test(location.search) ? 'mu' : ls('dtf.mt.tab')) || 'lineup' }, CACHE = {};
+  var D = {}, ST = { week: 0, tab: ls('dtf.mt.tab') || 'lineup' }, CACHE = {};
 
   /* ---------- colors ---------- */
   var SCALE = [[207, 54, 54], [232, 112, 58], [233, 160, 60], [140, 190, 70], [79, 174, 67]];
@@ -159,25 +159,16 @@
         var cur = D.state.season_type === 'regular' ? (D.state.leg || D.state.week) : D.state.season_type === 'post' || D.state.season_type === 'off' ? 18 : (D.my && D.my.g ? Object.keys(D.my.g).length : 1); var wk0 = Math.max(1, Math.min(18, cur || 1)); D.nowWeek = wk0; ST.week = keepWeek && ST.week ? ST.week : wk0;
         $('ws').innerHTML = Array.apply(null, Array(18)).map(function (_, i) { return '<option value="' + (i + 1) + '">Week ' + (i + 1) + (i + 1 === D.nowWeek ? ' (now)' : '') + '</option>'; }).join('');
         $('sub').textContent = (I.m.name || 'Your') + ' · ' + (a[1].name || 'DTF Club') + ' · ' + season;
-        if (ST.auto || ST.tab === 'mu') return render();
-        ST.auto = 1;
-        return jget(SL + '/league/' + lid + '/matchups/' + D.nowWeek).catch(function () { return []; }).then(function (ms) {
-          var mm = (ms || []).filter(function (x) { return x.roster_id === D.mr.roster_id; })[0], op = mm && mm.matchup_id != null ? (ms || []).filter(function (x) { return x.matchup_id === mm.matchup_id && x.roster_id !== mm.roster_id; })[0] : null;
-          try { if (liveNow(((mm && mm.starters) || D.mr.starters || []).concat((op && op.starters) || []).filter(function (p) { return p && p !== '0'; }))) ST.tab = 'mu'; } catch (e) { /* stays on his tab */ }
-          return render();
-        });
+        return render();
       });
     });
   }
-  function render0() { [].forEach.call($('tabs').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.dataset.t === 'mu' ? 'true' : 'false'); }); $('wkc').style.display = 'none'; $('hmw').style.display = 'none'; $('out').innerHTML = '<iframe class="mf" src="/mine/?embed=1' + (ST.view ? '&as=' + encodeURIComponent(ST.view) : '') + '" title="Matchups"></iframe>'; }
-  // a game of his, or of his opponent's, is on right now: open on Matchups (once per visit; his saved tab is left alone)
-  function liveNow(ids) { var now = Date.now(), w = D.nowWeek; return ids.some(function (pid) { var p = D.slim[pid] || {}, team = p.team || (p.position === 'DEF' || /^[A-Z]{2,3}$/.test(pid) ? pid : ''), g = team && gameOf(team, w), ko = g ? etMs(g[5], g[6]) : null; return ko != null && now >= ko && now < ko + 3.5 * 3600e3; }); }
   function render() {
     var rbb = $('rbt'); if (rbb) { rbb.hidden = !(ST.tab === 'lineup' || ST.tab === 'opp' || ST.tab === 'wire'); rbb.setAttribute('aria-pressed', RB.on ? 'true' : 'false'); }
     $('wkc').style.display = (ST.tab === 'mu' || ST.tab === 'news') ? 'none' : '';
     $('hmw').style.display = (ST.tab === 'mu' || ST.tab === 'news') ? 'none' : '';
     if (ST.hmw !== ST.week && ST.tab !== 'mu' && ST.tab !== 'news') { ST.hmw = ST.week; if (ST.hmOn) { try { window.dispatchEvent(new Event('dtf:wk')); } catch (e) {} } }
-    if (ST.tab === 'mu') { [].forEach.call($('tabs').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.dataset.t === ST.tab ? 'true' : 'false'); }); var msrc = '/mine/?embed=1' + (ST.view ? '&as=' + encodeURIComponent(ST.view) : ''), mex = $('out').querySelector('iframe.mf'); if (!mex || mex.getAttribute('src') !== msrc) $('out').innerHTML = '<iframe class="mf" src="' + msrc + '" title="Matchups"></iframe>'; return Promise.resolve(); }
+    if (ST.tab === 'mu') { [].forEach.call($('tabs').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.dataset.t === ST.tab ? 'true' : 'false'); }); $('out').innerHTML = '<iframe class="mf" src="/mine/?embed=1' + (ST.view ? '&as=' + encodeURIComponent(ST.view) : '') + '" title="Matchups"></iframe>'; return Promise.resolve(); }
     if (ST.tab === 'news') { [].forEach.call($('tabs').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.dataset.t === ST.tab ? 'true' : 'false'); }); return newsView(); }
     var w = ST.week; $('ws').value = w; $('pv').disabled = w <= 1; $('nx').disabled = w >= 18;
     [].forEach.call($('tabs').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.dataset.t === ST.tab ? 'true' : 'false'); });
@@ -429,7 +420,7 @@
       var mo = new MutationObserver(function () { if (!document.getElementById('mynews')) { mo.disconnect(); if (ST.tab === 'news') { ST.tab = 'lineup'; ls('dtf.mt.tab', 'lineup'); render(); } } });
       mo.observe(document.body, { childList: true });
     };
-    return loadJs('/shell/home-matchup.js?v=50').then(function () { return loadJs('/shell/my-news.js?v=12'); }).then(function () { setTimeout(go, 150); });
+    return loadJs('/shell/home-matchup.js?v=51').then(function () { return loadJs('/shell/my-news.js?v=12'); }).then(function () { setTimeout(go, 150); });
   }
   function ago() { var b = D.my && D.my.built ? Math.round((Date.now() / 1000 - D.my.built) / 60) : null; return b == null ? '' : 'updated ' + (b < 90 ? b + ' min' : Math.round(b / 60) + ' h') + ' ago'; }
   document.addEventListener('change', function (e) { if (e.target.id === 'ws') { ST.week = +e.target.value; render(); } });
@@ -460,9 +451,8 @@
   }
   document.addEventListener('change', function (e) { if (e.target.id === 'mgs') { fitSel(); setView(e.target.value); } });
   try { var v0 = sessionStorage.getItem('dtf.mt.view'); if (v0) { ST.view = v0; window.DTFViewAs = { name: v0 }; } } catch (e) {}
-  if (ST.tab === 'mu') { try { render0(); } catch (e) { /* load() paints it */ } }   // Matchups does not need the league data this page loads: put its frame up at once
   window.addEventListener('dtf:me', function (e) { if (e && e.detail && e.detail.view) return; ST.view = null; window.DTFViewAs = null; try { sessionStorage.removeItem('dtf.mt.view'); } catch (e2) {} load(); });
-  loadJs('/shell/home-matchup.js?v=50').then(function () { if (window.DTFHomeMatchup) { ST.hmOn = 1; ST.hmw = ST.week; DTFHomeMatchup.mount($('hmu'), null, { week: function () { return ST.week; } }); } });
+  loadJs('/shell/home-matchup.js?v=51').then(function () { if (window.DTFHomeMatchup) { ST.hmOn = 1; ST.hmw = ST.week; DTFHomeMatchup.mount($('hmu'), null, { week: function () { return ST.week; } }); } });
   // projections coloured like the player card and Rumble Central: by this league's weekly bars for his position (green strong, yellow usable, red weak)
   var PJPOOL = null, PJKEY = '';
   function projPool() {   // each position's projections among every rostered player in the league this week
