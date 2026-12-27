@@ -1706,7 +1706,8 @@
     })(S.key);
     // dynamic evasion: wherever the carrier really meets a pursuer he beats him, a different way each time; a long run or catch-and-run can beat two men. Start and end of the play stay put
     if (S.evade) (function (ev) {
-      var rb = ev.a, sg = rb.o ? 1 : -1, tEnd = Math.min(S.keyEnd || 99, rb.p[rb.p.length - 1][0]), tFrom = (ev.t0 || 0.5) + 0.36, used = [], nMax = ev.t1 - tFrom > 1.3 ? 2 : 1;
+      // (a man who went up for the catch lands before his first move: no second jump on the way down)
+      var rb = ev.a, sg = rb.o ? 1 : -1, tEnd = Math.min(S.keyEnd || 99, rb.p[rb.p.length - 1][0]), tFrom = Math.max((ev.t0 || 0.5) + 0.36, S.poses.reduce(function (m, e) { return e.a === (ev.a) && /^(leap|dive|toetap|osc|one)$/.test(e.p) && e.t0 < (ev.t0 || 0.5) + 0.5 ? Math.max(m, e.t1 + 0.34) : m; }, 0)), used = [], nMax = ev.t1 - tFrom > 1.3 ? 2 : 1;
       var ct = contactOf(S, rb, RL); if (ct) nMax = Math.min(nMax, Math.max(ct.budget, ct.yac >= 8 ? 1 : 0));   // charted: he beats as many men as PFR says, no more
       if (tEnd < 0.9) return;
       var reroute = function (pts) {   // his path through pts ([t, lag in s behind where he was, lateral yards]); the last offset then bleeds away over the rest of the run, so where he is tackled never moves
@@ -1722,6 +1723,7 @@
         else if (how === 'back') { P(d, tA + 0.04, tL, 'hit', fd); P(d, tL, tR, 'down', fd); P(d, tR, tR + 0.3, 'riseb', fd); }
         else { P(d, tA + 0.04, tL - 0.34, 'lunge', fd); P(d, tL - 0.34, tL, 'dive', fd); P(d, tL, tR, 'pile', fd); P(d, tR, tR + 0.3, 'rise', fd); }
       };
+      var airN = function (tq) { return S.poses.some(function (e) { return e.a === rb && /^(leap|dive|toetap)$/.test(e.p) && e.t1 > tq - 1.2 && e.t1 <= tq + 0.05; }); };   // he has only just come down from one jump: no hurdle straight after it
       S.poses = S.poses.filter(function (e) { return !(e.a === rb && e.p === 'stiff'); });
       // his build sets the mix: heavier carriers lower the shoulder and stiff-arm, lighter ones juke and spin; only backs and big receivers truck anyone
       var wh1 = rb.role && hud && hud.ppl && hud.ppl[rb.role] || {}, wt1 = wh1.wt || (rb.pos === 'rb' ? 215 : rb.pos === 'te' ? 250 : 200), hv = clamp((wt1 - 190) / 40, 0, 1), canTruck = rb.pos === 'rb' || rb.pos === 'wr' && wt1 >= 215;
@@ -1739,13 +1741,13 @@
         var d = best.d, tm = best.t, prev = n ? used[n - 1].mv : '', agF = RTG ? clamp(.55 + .9 * ((RTG.juk != null ? (RTG.juk + RTG.agi) / 2 : RTG.agi) - 50) / 50, .4, 1.5) * (abJuke ? 1.4 : 1) : 1, spF = RTG && RTG.spn != null ? clamp(.55 + .9 * (RTG.spn - 50) / 50, .4, 1.5) * (abJuke ? 1.3 : 1) : agF, bkF = RTG ? clamp(.6 + 1.2 * ((RTG.stf != null ? (RTG.stf + RTG.btk) / 2 : RTG.btk) - 50) / 50, .4, 1.8) * (abPower ? 1.35 : 1) : 1, tkF = RTG && RTG.trk != null ? clamp(.6 + 1.2 * (RTG.trk - 50) / 50, .4, 1.8) * (abPower ? 1.35 : 1) : bkF, forced = !!(RL && RL.bt && !n),   // agility sets the jukes and spins, break-tackle the stiff arms and trucks; a tackle the box score says he really broke is always one of the second kind
           dW = d.who || {}, dPrc = dW.prc || 70, dAgi = dW.agi || 78, dStr = dW.str || 70, dWt = dW.wt || ({ dl: 290, lb: 240, sf: 205, db: 195 }[d.pos] || 215), dTak = dW.tak || 70,
           jkV = clamp(1 + ((dPrc + dAgi) / 2 - 75) / -40, .55, 1.5), pwV = clamp(1 + ((dStr + (dWt - 200) / 3) / 2 - 62) / -45, .5, 1.6),   // who he is beating: a slow-reading, stiff-hipped man bites on a juke; a small, weak one gets run over or shoved off
-          mv = br('move' + (n || ''), [['juke', (prev === 'juke' ? .8 : 3) * (1.35 - hv) * agF * jkV * (forced ? .4 : 1)], ['spin', (prev === 'spin' ? .6 : 2.2) * (1.35 - hv) * spF * jkV * (forced ? .6 : 1)], ['stiff', 1.3 * (0.7 + hv) * bkF * pwV * (forced ? 2.5 : 1)], ['hurdle', .9 * (1.2 - hv) * (d.pos === 'db' || d.pos === 'sf' ? 1.3 : .7) * (RTG && RTG.jmp ? clamp((RTG.jmp - 60) / 25, .4, 1.5) : 1)], ['truck', canTruck ? 1.2 * (0.5 + 1.5 * hv) * tkF * pwV * (forced ? 3 : 1) : 0]]),
+          mv = br('move' + (n || ''), [['juke', (prev === 'juke' ? .8 : 3) * (1.35 - hv) * agF * jkV * (forced ? .4 : 1)], ['spin', (prev === 'spin' ? .6 : 2.2) * (1.35 - hv) * spF * jkV * (forced ? .6 : 1)], ['stiff', 1.3 * (0.7 + hv) * bkF * pwV * (forced ? 2.5 : 1)], ['hurdle', airN(tm) ? 0 : .9 * (1.2 - hv) * (d.pos === 'db' || d.pos === 'sf' ? 1.3 : .7) * (RTG && RTG.jmp ? clamp((RTG.jmp - 60) / 25, .4, 1.5) : 1)], ['truck', canTruck ? 1.2 * (0.5 + 1.5 * hv) * tkF * pwV * (forced ? 3 : 1) : 0]]),
           cPow = (RTG ? ((RTG.stf || RTG.btk || 70) + (RTG.str || 70) + (RTG.trk || RTG.btk || 70)) / 3 : 72) + (wt1 - 215) / 4, dPow = (dStr + dTak) / 2 + (dWt - 215) / 4 + (RB() - .5) * 16, power = cPow > dPow;   // power: he puts the man on the ground; otherwise it only buys him space
         if (forced) S.texts.push({ t: tm + 0.3, s: 'BROKEN TACKLE!', big: true });
         var u0 = at(rb.p, tm), w0 = at(d.p, tm), side = u0.y >= w0.y ? 1 : -1, sq;
         if (mv === 'juke') {   // he gears down, sells one way with a jab step and his shoulders, plants and cuts back the other; the defender bites on the fake, lunges at air and goes down
           sq = at(rb.p, tm - 0.14);
-          reroute([[tm - 0.34, 0, 0], [tm - 0.14, 0.05, -side * 0.85], [tm + 0.14, 0.06, side * 0.9], [tm + 0.5, 0.01, side * 2.0]]);
+          reroute([[tm - 0.34, 0, 0], [tm - 0.14, 0.05, -side * 1.5], [tm + 0.14, 0.06, side * 1.6], [tm + 0.5, 0.01, side * 2.9]]);   // a wide swing: the jab step one way and the cut the other cover about two yards across, enough to read on screen
           imp('juke', tm - 0.12, sq.x, sq.y, []); P(rb, tm - 0.32, tm + 0.3, 'juke'); whiff(d, tm - 0.36, [sq.x + 0.3 * sg, sq.y - side * 2.0], tm + 0.14, 0.5); S.fx.push({ t: tm - 0.1, x: sq.x, y: sq.y - side * 0.8, s: 1 });
         } else if (mv === 'spin') {   // as the tackler gets there he plants, whirls a full circle off the contact and comes out on the far side of him; the tackler grabs where he was and hits the turf
           sq = at(rb.p, tm);
@@ -2707,9 +2709,9 @@
     // a spin move is a real pirouette: the body turns through a full circle, so from the side it narrows to a sliver, comes round facing the other way and back again; a juke is a head-and-shoulders fake one way, then a hard plant and lean the other
     if (pose === 'spin') { var th0 = ph * 2 * Math.PI, cs0 = Math.cos(th0); hsq = Math.max(.36, Math.abs(cs0)); if (cs0 < 0) dir = -dir; lift = Math.round(Math.sin(Math.PI * ph) * 2.4); pose = 'run'; lean = dir * .3 * Math.sin(th0); }
     else if (pose === 'juke') {   // gears down and sits back as he sells it (shoulders turned toward the fake), plants hard, then explodes out the other way leaning into it
-      if (ph < .33) { lean = -dir * .35 * ph / .33; hsq = 1 - .3 * Math.sin(Math.PI * ph / .33); }
-      else if (ph < .45) { lean = -dir * .45; hsq = .78; dust = 1; pose = 'ready'; }
-      else { var jq = (ph - .45) / .55; lean = dir * .55 * (1 - jq * .5); hsq = .8 + .2 * Math.min(1, jq * 2); lift = jq > .08 && jq < .25 ? 1 : 0; }
+      if (ph < .33) { lean = -dir * .55 * ph / .33; hsq = 1 - .4 * Math.sin(Math.PI * ph / .33); }
+      else if (ph < .45) { lean = -dir * .7; hsq = .7; dust = 1; pose = 'ready'; }
+      else { var jq = (ph - .45) / .55; lean = dir * .8 * (1 - jq * .5); hsq = .8 + .2 * Math.min(1, jq * 2); lift = jq > .08 && jq < .25 ? 1 : 0; }
       if (pose === 'juke') pose = 'run';
     }
     else if (pose === 'hips') { var hp0 = Math.cos(ph * Math.PI); hsq = Math.max(.42, Math.abs(hp0)); if (hp0 < 0) dir = -dir; pose = ph < .5 ? 'back' : 'run'; lean = dir * .2 * ph; }   // a corner opens his hips: from the backpedal he turns side-on and comes round running with the receiver
@@ -2940,7 +2942,7 @@
     // ---- the pose: torso vector, head offset, legs [thigh angle, knee bend] far/near, arms [shoulder, elbow] far/near
     var T = [0, -7.6], hd = [1, -4], lg = [[-8, 0], [8, 0]], ar = [[-8, 12], [8, 12]], tuck = false, running = false, th = t * 21, sa = 1, we = 0;
     var ss = Math.sin, cs = Math.cos, mx = Math.max;
-    var trl = pose === 'trail', osc = pose === 'osc', one = pose === 'one'; if (trl || osc || one) pose = 'run';
+    var trl = pose === 'trail', osc = pose === 'osc', one = pose === 'one', htilt = 0; if (trl || osc || one) pose = 'run';   // htilt: how far the helmet is thrown back (radians), chin up, to look at a ball above or behind him
     var rch = pose === 'reachn' ? 1 : pose === 'reachf' ? 0 : -1; if (rch >= 0) pose = 'run';   // reaching the ball out: 1 the near arm, 0 the far one   // trailing a receiver deep: flat out, head turned back for the ball, the near arm coming up to play it
     if (pose === 'run' || pose === 'stiff' || pose === 'back' || pose === 'hand') {
       var bk = pose === 'back', gv = GAIT ? clamp(GAIT.v / 8, 0, 1.15) : 1, sw = bk ? 26 : 50 * (.5 + .5 * gv); running = true; th = GAIT ? GAIT.d * (bk ? 3.6 : 2.5) * (GAIT.sf || 1) : t * (bk ? 15 : 21);   // the legs turn over with the ground covered: short choppy steps jogging, long strides flat out
@@ -2959,7 +2961,7 @@
       ex = pose === 'stiff' || GAIT && GAIT.two ? 'grit' : 'calm';
       if (rch >= 0 && hasBall) { var rk = Math.min(1, ph * 3.5); ar[rch] = [34 + 60 * rk, 60 * (1 - rk)]; ar[1 - rch] = [-40 + 20 * ss(th), 60]; ex = 'grit'; }   // the ball held out at arm's length in the inside hand, for every inch before he goes out
       if (trl) { hd = [0.1, -4.3]; if (ph > .4) ar[1] = [140 + 50 * Math.min(1, (ph - .4) * 2.5), 10]; ex = 'grit'; }
-      if (osc && !hasBall) { hd = [-0.5, -4.5]; ar = [[164, 8], [150, 12]]; ex = 'grit'; }   // over the shoulder: still in full stride, eyes back, both hands up for a ball dropping in behind his helmet
+      if (osc && !hasBall) { hd = [-0.5, -4.5]; ar = [[164, 8], [150, 12]]; ex = 'grit'; htilt = 0.78 * Math.min(1, ph * 5); }   // the helmet thrown back 45 degrees, eyes on the ball over his shoulder   // over the shoulder: still in full stride, eyes back, both hands up for a ball dropping in behind his helmet
       if (one && !hasBall) { hd = [0.6, -4.4]; ar[1] = [176, -10]; ex = 'grit'; }   // one hand at full stretch, the other still pumping
     }
     else if (pose === 'drop') {   // the quarterback's drop, side on: shoulders square to the sideline and eyes downfield while he gets depth with quick crossover steps, the ball up at his chest in both hands
@@ -3013,6 +3015,7 @@
     else if (pose === 'helm') { var hb0 = Math.floor(t * 1.5) % 2; T = [-.4, -7]; hd = [hb0 ? .2 : .6, -4.1]; lg = [[-8, 0], [8, 0]]; ar = [[122, 128], [112, 134]]; ex = 'calm'; }   // hands on his helmet: he can't believe it
     else if (pose === 'catch') {   // eyes and hands to the ball, then it is put away; on the run the legs keep going (no skid to a stop to catch it), in the air they tuck under him
       var cv0 = GAIT ? clamp(GAIT.v / 8, 0, 1.1) : 0, cth = GAIT ? GAIT.d * 2.5 : 0, rl = [[40 * cv0 * ss(cth), -(18 + 50 * cv0 * mx(0, cs(cth + .5)))], [40 * cv0 * ss(cth + Math.PI), -(18 + 50 * cv0 * mx(0, cs(cth + Math.PI + .5)))]];
+      if (leapt && !hasBall && ph < .62) htilt = 0.5 * Math.min(1, ph * 6);   // up for it: chin up, eyes on the ball
       if (ph < .6) { T = [1, -6.9]; lg = leapt ? [[34, -70], [8, -40]] : cv0 > .35 ? rl : GAIT && GAIT.toe ? [[2, 0], [-30, -36]] : [[-10, 0], [28, -48]]; ar = leapt ? [[160, 6], [152, 10]] : cv0 > .7 && ph < .45 ? [[148, 14], [140, 18]] : [[132, 8], [122, 12]]; ex = 'grit'; running = cv0 > .35 && !leapt; }   // a high point with both arms full stretch; reaching out in stride over the shoulder on a ball he runs under
       else { T = [1.4 + cv0, -6.8]; lg = cv0 > .35 ? rl : [[-8, 0], [12, -10]]; ar = [[14, 104], [36, 105]]; tuck = true; running = cv0 > .35; }
     }
@@ -3171,6 +3174,8 @@
     F(lk.neck || shade(k.skin, .8), S[0] - 1, S[1] - 3, 3, 3);   // the neck, or a turtleneck over it
     if (lk.roll) { F('#0a0a12', S[0] - 4, S[1] - 3, 8, 3); F(lk.roll === 'big' ? '#e6e6e0' : shade(k.shirt, 1.15), S[0] - 3, S[1] - 2.5, 6, 2); }   // a neck roll on the shoulder pads (a big 'washboard' one in white)
     var hcv = helmetCanvas(k.tm, false, k.alt), ART = !!hcv.art, H0 = hx - 1, V0 = hy2 - (ART ? 2 : 1), HP = function (c, cx2, cy2, w, h) { F(c, H0 + cx2, V0 + cy2, w || 1, h || 1); };   // a pixel in the helmet's own grid (19 x 13 art, or the 17 x 12 stand-in), facing right
+    var htOn = htilt && HEADT !== 'f' && HEADT !== 'k', htX = x + D * (H0 + 9), htY = y + V0 + 11, htA = -D * htilt, htSet = function (gg) { gg.save(); gg.translate(htX, htY); gg.rotate(htA); gg.translate(-htX, -htY); };
+    if (htOn) htSet(g);   // the head (face, hair, helmet) turns about the base of the neck; the pixels turn with it
     if (HEADT === 'f' || HEADT === 'k') { } else if (ART) {   // the face, from the same hand-drawn grid as the mask in front of it: the helmet's dark inside, the cheek and jaw in skin, one bright eye
       var FPL = { D: '#141018', K: k.skin, k: shade(k.skin, .7), E: ex === 'shock' ? '#ffffff' : '#f2ece0' };
       FACEMASK.forEach(function (row, ry) { for (var rx = 0; rx < row.length; rx++) { var fc = FPL[row.charAt(rx)]; if (fc) HP(fc, 11 + rx, 4 + ry); } });
@@ -3198,8 +3203,8 @@
     if (HEADT === 'f' || HEADT === 'k') {   // his head turned to the camera ('f') or away from it ('k', over the far shoulder): drawn last (below), in front of his shoulder pads
     } else {
     var stamp = function (gg, im) { if (D > 0) gg.drawImage(im, x + H0, y + V0); else if (im.lf) gg.drawImage(im.lf, x - H0 - im.width, y + V0); else { gg.save(); gg.translate(x, y); gg.scale(-1, 1); gg.drawImage(im, H0, V0); gg.restore(); } };
-    if (ART) { if (MASKQ) MASKQ.push(function (gg) { stamp(gg, hcv); }); else stamp(g, hcv); }   // the art has its own rim: laid on after the ink outline, so the outline never runs round the mask
-    else { stamp(g, hcv); if (hcv.mask) { if (MASKQ) MASKQ.push(function (gg) { stamp(gg, hcv.mask); }); else stamp(g, hcv.mask); } }
+    if (ART) { if (MASKQ) MASKQ.push(function (gg) { if (htOn) htSet(gg); stamp(gg, hcv); if (htOn) gg.restore(); }); else stamp(g, hcv); }   // the art has its own rim: laid on after the ink outline, so the outline never runs round the mask
+    else { stamp(g, hcv); if (hcv.mask) { if (MASKQ) MASKQ.push(function (gg) { if (htOn) htSet(gg); stamp(gg, hcv.mask); if (htOn) gg.restore(); }); else stamp(g, hcv.mask); } }
     if (k.snow) { HP('#ffffff', 4, -1, 6, 1); HP('#e6eefc', 5, 0, 4, 1); }
     var FX = ART ? 1 : 0, FY = ART ? 0 : 0;   // the art's face sits a column further forward
     if (ART) {   // expressions on the hand-drawn face: eye black under the eye, a straining brow, a yell, a beard on the jaw, a visor over the eye
@@ -3215,6 +3220,7 @@
     if (lk.visor) HP(lk.visor === 2 ? '#1c2f66dd' : '#a9d4ffcc', 12 + FX, 7, 3, 1);
     }
     }
+    if (htOn) g.restore();
     // the near shoulder pad: a rounded cap over the top of the arm (the shape that says "football" side on), lit on the screen's left, the trim stripe across it
     var cpx = S[0] - 2.5 + (V2 ? .5 : 0), cpy = S[1] - (V2 ? 2.5 : 1.5), cpl = D > 0;
     F(k.shirt, cpx + 1, cpy, 4, 1); F(k.shirt, cpx, cpy + 1, 6, 3); F(k.shirt, cpx + 1, cpy + 4, 4, 1); F(shade(k.shirt, 1.28), cpl ? cpx + 1 : cpx + 3, cpy, 2, 1); F(shade(k.shirt, 1.14), cpl ? cpx : cpx + 5, cpy + 1, 1, 2);
