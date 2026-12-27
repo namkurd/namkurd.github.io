@@ -1757,7 +1757,7 @@
   }
   // ---- win probability: Rumble Central's model (rbWinChance, as in the hub's matchup card): the gap now plus what each starter is still expected to add
   // (the pregame projection blended with his pace, "still to come" following his game's clock), spread by sqrt(points to come)
-  var WPC = {}, WIN_SD = { QB: 2.05, RB: 2.25, WR: 2.3, TE: 2.25, K: 1.85, DEF: 2.7 };
+  var WPC = {}, WIN_SD = { QB: 3.18, RB: 3.49, WR: 3.57, TE: 3.49, K: 2.87, DEF: 4.19 };
   function cdf(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
   function blendP(act, pre, rem) {
     if (rem <= 0) return act;
