@@ -816,6 +816,7 @@
         var fdT = style === 'behind' || style === 'ankle' ? sg : -sg;
         P(tk, te - (tdv ? 0.3 : 0.26), te + 0.02, tdv ? 'dive' : 'lunge', fdT); P(tk, te + 0.02, tL, tdv ? 'dive' : style === 'behind' ? 'drag' : 'drive2', fdT);   // a dive stays down at his heels; a man arriving from behind hangs on round the waist; one meeting him square drives through
         P(tk, tL, tF, style === 'over' ? 'fall' : 'fallf', fdT); P(tk, tF, 99, style === 'over' ? 'laid' : 'laidf', fdT);
+        if (!S.poses.some(function (e) { return e.a === carrier && e.t1 > te - 0.4 && e.t0 < te - 0.04; })) P(carrier, te - 0.4, te - 0.04, 'cover');   // the ball tucked in with both arms before contact (nothing else going on)
         P(carrier, te - 0.04, tL, style === 'boom' || style === 'side' && !cfwd ? 'hit' : 'trip');
         if (S.down && S.down.a === carrier) { S.down.t = tL; S.down.dur = fdur; S.down.fwd = cfwd; }
         var hk = style === 'boom' || heavy > .8 ? 'boom' : 'tkl'; imp(hk, te, c.x + ofx * .5, c.y + ofy * .5, [tk, carrier]);
@@ -1108,6 +1109,7 @@
       else if (ctyp === 'osc') P(wr, tc - 0.32, tc + 0.14, 'osc');
       else if (ctyp === 'one') P(wr, tc - 0.2, tc + 0.12, 'one');
       else { var accQ = QBR ? (air >= 20 ? QBR.tad : air >= 10 ? QBR.tam : QBR.tas) : null, behind = !curlB && accQ != null && !K.inc && RB() < clamp((84 - accQ) / 40, 0, .35); if (behind) S.behind = 1;   // a less accurate passer puts it behind him: he has to reach back for it
+        if (air >= 8 && !curlB && !behind && !toeTap) P(wr, tc - 0.6, tc - 0.18, 'look');   // he turns to find it as it comes in
         P(wr, tc - 0.18, tc + 0.12, 'catch', curlB || behind ? -1 : 0); var ty0 = at(wr.p, tc).y; if (ty0 < 3.2 || ty0 > 50.1) S.poses[S.poses.length - 1].toe = true; }   // right at the sideline he drags a toe in
       if (cb1 && cb1.pos === 'db' && rt !== 'screen') {   // the man on him reads the route: on a vertical one he opens his hips and runs with him, eyes back for the ball late; on a break he sticks his foot in the ground and drives on it
         var deep = /^(go|post|corner|wheel)$/.test(rt) || air >= 15, tq9 = null, tLk = jump ? tc - 0.25 : tc - 0.02;
@@ -2942,7 +2944,7 @@
     // ---- the pose: torso vector, head offset, legs [thigh angle, knee bend] far/near, arms [shoulder, elbow] far/near
     var T = [0, -7.6], hd = [1, -4], lg = [[-8, 0], [8, 0]], ar = [[-8, 12], [8, 12]], tuck = false, running = false, th = t * 21, sa = 1, we = 0;
     var ss = Math.sin, cs = Math.cos, mx = Math.max;
-    var trl = pose === 'trail', osc = pose === 'osc', one = pose === 'one', htilt = 0; if (trl || osc || one) pose = 'run';   // htilt: how far the helmet is thrown back (radians), chin up, to look at a ball above or behind him
+    var trl = pose === 'trail', osc = pose === 'osc', one = pose === 'one', look = pose === 'look', cov = pose === 'cover', htilt = 0; if (trl || osc || one || look || cov) pose = 'run';   // htilt: how far the helmet is thrown back (radians), chin up, to look at a ball above or behind him
     var rch = pose === 'reachn' ? 1 : pose === 'reachf' ? 0 : -1; if (rch >= 0) pose = 'run';   // reaching the ball out: 1 the near arm, 0 the far one   // trailing a receiver deep: flat out, head turned back for the ball, the near arm coming up to play it
     if (pose === 'run' || pose === 'stiff' || pose === 'back' || pose === 'hand') {
       var bk = pose === 'back', gv = GAIT ? clamp(GAIT.v / 8, 0, 1.15) : 1, sw = bk ? 26 : 50 * (.5 + .5 * gv); running = true; th = GAIT ? GAIT.d * (bk ? 3.6 : 2.5) * (GAIT.sf || 1) : t * (bk ? 15 : 21);   // the legs turn over with the ground covered: short choppy steps jogging, long strides flat out
@@ -2960,7 +2962,9 @@
       }
       ex = pose === 'stiff' || GAIT && GAIT.two ? 'grit' : 'calm';
       if (rch >= 0 && hasBall) { var rk = Math.min(1, ph * 3.5); ar[rch] = [34 + 60 * rk, 60 * (1 - rk)]; ar[1 - rch] = [-40 + 20 * ss(th), 60]; ex = 'grit'; }   // the ball held out at arm's length in the inside hand, for every inch before he goes out
-      if (trl) { hd = [0.1, -4.3]; if (ph > .4) ar[1] = [140 + 50 * Math.min(1, (ph - .4) * 2.5), 10]; ex = 'grit'; }
+      if (trl) { hd = [0.1, -4.3]; if (ph > .4) ar[1] = [140 + 50 * Math.min(1, (ph - .4) * 2.5), 10]; ex = 'grit'; htilt = 0.4 * Math.min(1, ph * 3); }   // the trailing corner's head is back too, looking for the ball
+      if (look && !hasBall) { hd = [-0.3, -4.4]; ex = 'grit'; htilt = 0.32 * Math.min(1, ph * 4); }   // a receiver at full speed picks the ball up: his helmet turns back toward the passer
+      if (cov && hasBall) { ar = [[50, 86], [42, 94]]; T = [T[0] + 1.4, T[1] + 0.3]; ex = 'grit'; }   // both arms clamped round the ball as the hit comes
       if (osc && !hasBall) { hd = [-0.5, -4.5]; ar = [[164, 8], [150, 12]]; ex = 'grit'; htilt = 0.78 * Math.min(1, ph * 5); }   // the helmet thrown back 45 degrees, eyes on the ball over his shoulder   // over the shoulder: still in full stride, eyes back, both hands up for a ball dropping in behind his helmet
       if (one && !hasBall) { hd = [0.6, -4.4]; ar[1] = [176, -10]; ex = 'grit'; }   // one hand at full stretch, the other still pumping
     }
@@ -2980,7 +2984,7 @@
     else if (pose === 'four') { var fb = Math.floor(t * 2.4) % 2 ? .5 : 0; T = [7.2, 1 - fb * .3]; hd = [14, 4.6]; lg = [[-30, -6], [28, -58]]; ar = [[56, -38], [50, -32]]; ex = 'grit'; }   // a defensive lineman's four-point stance: weight on the fingertips, hips up and back, shoulders low over the hands, eyes up, the heart barely moving
     else if (pose === 'wrset') { T = [2.6, -6.4]; hd = [1.6, -3.9]; lg = [[26, -34], [-20, -8]]; ar = [[-34, 50], [44, 62]]; ex = 'grit'; }   // a receiver's staggered two-point stance, leaning over the front foot
     else if (pose === 'gun' || pose === 'uc') { var gb = Math.floor(t * 2) % 2 ? 0.3 : 0; T = [1.2, -6.8 + gb]; hd = [1.8, -4]; lg = [[10, -16], [-8, -14]]; ar = [[40, 74], [32, 80]]; ex = 'calm'; }   // in the shotgun: tall, knees soft, hands together at the belt for the snap
-    else if (pose === 'pblock') { var pf = Math.floor(t * 6) % 2; T = [2, -6.5]; lg = [[-30, 25], [30, -45]]; ar = [[84 + pf * 6, 8], [80 - pf * 6, 14]]; ex = 'grit'; }
+    else if (pose === 'pblock') { var pf = Math.floor(t * 6) % 2, pj = Math.floor(t * 9) % 2; T = [2 + pj * .8, -6.5]; lg = [[-30, 25], [30, -45]]; ar = [[72 + pj * 26 + pf * 4, 8], [98 - pj * 26 - pf * 4, 14]]; ex = 'grit'; }   // hands punching out at the rusher, one then the other
     else if (pose === 'rblock') { T = [4.4, -5.6]; var cu = ss(t * 14); lg = [[-34 + cu * 8, 30], [34 - cu * 8, -50]]; ar = [[88, 4], [84, 10]]; ex = 'grit'; }
     else if (pose === 'wrap') { var wq = ss(t * 10); T = [5.6, -5.6]; lg = [[-36 + wq * 4, 30], [34, -52]]; ar = [[82 + wq * 6, 36], [74, 42]]; ex = 'grit'; }   // the wrap-up tackle: low and driving, both arms closing round the carrier
     else if (pose === 'pop') { T = [6.4, -5.5]; lg = [[-28, 18], [30, -30]]; ar = [[36, 82], [28, 88]]; ex = 'grit'; }   // the shoulder hit: arms tucked, the pads doing the work
@@ -3286,6 +3290,7 @@
     else if (pose === 'pblock') { var pf = Math.floor(t * 6) % 2; RS(dir > 0 ? 3 : -6, -12 + lo + pf, 3, 1); RS(dir > 0 ? 3 : -6, -10 + lo - pf, 3, 1); RU(k.shirt, -6, -13 + lo, 1, 2); RU(k.shirt, 5, -13 + lo, 1, 2); }   // hands out in pass protection
     else if (pose === 'rblock') { RS(dir > 0 ? 3 : -6, -11 + lo, 3, 2); RU(k.shirt, -6, -13 + lo, 1, 2); RU(k.shirt, 5, -13 + lo, 1, 2); }   // driving with the hands inside
     else if (pose === 'swim') { var sw2 = Math.floor(t * 5) % 2; RS(dir > 0 ? 2 : -3, sw2 ? -22 : -19, 1, 7); RS(dir > 0 ? 3 : -6, -10 + lo, 3, 1); RU(k.shirt, -6, -13 + lo, 1, 2); RU(k.shirt, 5, -13 + lo, 1, 2); }   // a swim move over the blocker
+    else if (pose === 'groan') { var gq = Math.floor(t * 4) % 2; RU(k.shirt, -7, -13, 2, 3); RU(k.shirt, 5, -13, 2, 3); RS(-7, -20 + gq, 1, 5); RS(6, -20 + gq, 1, 5); RS(-5, -21 + gq, 2, 1); RS(4, -21 + gq, 2, 1); }   // both hands on his helmet
     else if (pose === 'signal') { var sg = Math.floor(t * 3) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RS(dir > 0 ? 4 : -5, sg ? -21 : -19, 1, 8); RS(dir > 0 ? -6 : 5, -11, 1, 3); }   // the quarterback calls it out
     else if (pose === 'stagger') { RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RS(-8, -14, 2, 1); RS(6, -14, 2, 1); RS(-9, -15, 1, 2); RS(8, -15, 1, 2); }   // arms flung out, knocked off balance
     else if (pose === 'dance') { var dl = Math.floor(t * 5) % 2; RU(k.shirt, -6, -13, 1, 2); RU(k.shirt, 5, -13, 1, 2); RS(-6, dl ? -20 : -14, 1, dl ? 7 : 3); RS(5, dl ? -14 : -20, 1, dl ? 3 : 7); }   // arms pumping
