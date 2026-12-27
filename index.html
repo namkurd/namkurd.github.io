@@ -1,5 +1,17 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
+<script>
+/* While a game of his or his opponent's is on (the Matchups page keeps those hours in dtf.mu.hint), the Home is skipped: straight to the Matchups page, once per visit. */
+(function () {
+  try {
+    if (!/^\/(index\.html)?$/.test(location.pathname) || sessionStorage.getItem("dtf.autoMu") || /[?&]stay\b/.test(location.search)) return;
+    var h = JSON.parse(localStorage.getItem("dtf.mu.hint") || "null"), n = Date.now();
+    if (h && h.lid === (localStorage.getItem("dtf.league") || "") && h.w && h.w.some(function (w) { return n >= w[0] && n <= w[1]; })) {
+      sessionStorage.setItem("dtf.autoMu", "1"); location.replace("/SleeperLiveRumbles/matchups.html?from=hint");
+    }
+  } catch (e) { /* stays Home */ }
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rumble Hub</title>
 <link rel="preconnect" href="https://api.sleeper.app" crossorigin>
@@ -339,8 +351,8 @@
 <div class="actrow" id="actrow"><a class="rcp" id="rcp" href="/recap/" hidden></a><button class="newsb" id="newsb" type="button" hidden aria-label="League Moves: every add, drop, waiver claim and trade in the league">🔁 League Moves</button><a class="hmt" id="hmt" href="/mine/" hidden aria-label="My Matchups: this week's matchup in every saved league"><img src="/shell/icons/tools/mine.svg" alt="" width="24" height="24"><span>My matchups</span></a></div>
 <div class="irrow" id="irrow"><button class="ir" id="ir" type="button" hidden></button></div>
   <button class="ir warn" id="ir2" type="button" hidden></button>
-<div class="hmrow" id="hmrow"><a class="hm" id="hmu" href="/SleeperLiveRumbles/rumbles.html?tab=matchups" hidden></a></div>
-<script src="/shell/core.js"></script><script src="/shell/home-matchup.js?v=52"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script>
+<div class="hmrow" id="hmrow"><a class="hm" id="hmu" href="/SleeperLiveRumbles/matchups.html" hidden></a></div>
+<script src="/shell/core.js"></script><script src="/shell/home-matchup.js?v=53"></script><script>DTFHomeMatchup.mount(document.getElementById("hmu"), (function () { try { var id = localStorage.getItem("dtf.league"); if (!id) return null; var l = JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return String(x.id) === String(id); })[0]; return l || null; } catch (e) { return null; } })());</script>
 <div class="grid" id="grid" aria-live="polite">
   <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
   <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
