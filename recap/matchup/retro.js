@@ -1164,7 +1164,7 @@
       if (dvC) { P(wr, tc + 0.04, te + 0.55, 'pile'); P(wr, te + 0.55, te + 0.85, 'rise'); if (S.down) S.down.up = te + 0.85; }
       var yacN = Math.max(0, y - Math.round(air)); if (air >= 2 && te - tc > 0.45 && !K.two) S.texts.push({ t: tc + 0.05, s: Math.round(air) + ' YD IN THE AIR', big: true, until: Math.min(te - 0.05, tc + 1.5) });   // where the catch is made: the air yards, then what he adds after it
       S.cue = { yac: tc + (yacN >= 3 ? 0.35 : 0.1) };   // the sound board's call on the run after the catch lands once he is really running
-      if (K.td) { tdText(te + 0.05, null, K.two); celebrate(wr, dvC ? te + 0.85 : te, S.ball); if (ctyp === 'toe' || dvC) slow(tc - 0.3, tc + 0.35, 0.4); else slow(te - 0.5, te, 0.5); } else { S.texts.push({ t: te + 0.05, s: yacN >= 2 ? y + ' YD (+' + yacN + ' YAC)' : y + ' YD CATCH', big: true, res: true }); if (ctyp === 'toe' || dvC) slow(tc - 0.3, tc + 0.35, 0.4); else slow(tc - 0.2, tc + 0.2, 0.55); if (!K.inc) bigCheer(wr, te, y); }
+      if (K.td) { tdText(te + 0.05, null, K.two); celebrate(wr, dvC ? te + 0.85 : te, S.ball); if (ctyp === 'toe' || dvC) slow(tc - 0.3, tc + 0.35, 0.4); } else { S.texts.push({ t: te + 0.05, s: yacN >= 2 ? y + ' YD (+' + yacN + ' YAC)' : y + ' YD CATCH', big: true, res: true }); if (ctyp === 'toe' || dvC) slow(tc - 0.3, tc + 0.35, 0.4); else slow(tc - 0.2, tc + 0.2, 0.55); if (!K.inc) bigCheer(wr, te, y); }
       var fd1 = firstDown(y, te + 0.45); if (S.obT && fd1) { var fx0 = S.texts.filter(function (x) { return x.s === 'FIRST DOWN!'; })[0]; if (fx0) fx0.t = te + 0.75; }   // out of bounds is called as he crosses; the first down after it
       S.end = te + (K.td ? 1.5 : S.obT ? (fd1 ? 1.55 : 1.0) : fd1 ? 1.35 : 0.8); S.key = wr; S.keyEnd = te;   // no dead time after he steps out
       S.name = (playAct ? 'PLAY ACTION ' : '') + (tight && !K.inc ? 'CONTESTED ' : '') + { screen: 'SCREEN PASS', flat: 'FLAT ROUTE', angle: 'ANGLE ROUTE', slant: 'SLANT', out: 'OUT ROUTE', curl: 'CURL ROUTE', dig: 'DIG ROUTE', post: 'POST ROUTE', cross: 'CROSSER', corner: 'CORNER ROUTE', wheel: 'WHEEL ROUTE', go: y >= 40 ? 'BOMB' : 'GO ROUTE' }[rt];
@@ -1279,7 +1279,7 @@
       else if (q2) { P(q2, 0.1, 0.52, 'hand'); P(rb, 0.16, 0.5, 'mesh'); }   // the mesh: the quarterback rides the ball into the back's belly, the back closes his arms over it
       S.down = K.td ? null : { a: rb, t: te2 }; if (!K.td) wrap(rb, te2, y2 >= 8);
       S.cue = { yac: te2 * 0.42 };   // the breakaway call lands a little way into the carry
-      if (K.td) { tdText(te2 + 0.05, null, K.two); celebrate(rb, te2, S.ball); slow(te2 - 0.5, te2, 0.5); } else { S.texts.push({ t: te2 + 0.05, s: y2 + ' YD RUN', big: true, res: true }); slow(tm - 0.15, tm + 0.25, 0.55); bigCheer(rb, te2, y2); }
+      if (K.td) { tdText(te2 + 0.05, null, K.two); celebrate(rb, te2, S.ball); } else { S.texts.push({ t: te2 + 0.05, s: y2 + ' YD RUN', big: true, res: true }); slow(tm - 0.15, tm + 0.25, 0.55); bigCheer(rb, te2, y2); }
       var fd2 = firstDown(y2, te2 + 0.45); if (S.obT && fd2) { var fx2 = S.texts.filter(function (x) { return x.s === 'FIRST DOWN!'; })[0]; if (fx2) fx2.t = te2 + 0.75; }   // out of bounds is called as he crosses; the first down after it
       S.end = te2 + (K.td ? 1.5 : S.obT ? (fd2 ? 1.55 : 1.0) : fd2 ? 1.35 : 0.8); S.key = rb; S.keyEnd = te2;
       S.name = { dive: 'GOAL LINE DIVE', inside: 'INSIDE RUN', cut: 'CUTBACK RUN', sweep: mp === 'TE' ? 'TIGHT END AROUND' : 'SWEEP', jet: 'JET SWEEP', rev: 'END AROUND', toss: 'WR TOSS', break: 'POWER RUN', scramble: bkS ? bkS.n.toUpperCase() : 'DROPBACK PASS', draw: 'QB DRAW', sneak: 'QB SNEAK' }[rtype];
@@ -1378,7 +1378,7 @@
       S.texts.push({ t: tc3, s: 'INTERCEPTED!', big: true, until: td3 ? te3 : 99 }); S.texts.push({ t: tc3 + 0.12, s: nm3 + '!', until: tc3 + 1.0 });
       if (!td3) P(q3, hit3 ? tt3 + 1.6 : tc3 + 0.35, hit3 ? tt3 + 2.8 : tc3 + 1.7, 'helm');   // on a pick six he has no time for that: he is the last man back   // the passer, hands on his helmet
       if (te3 - tc3 > 1.0) S.evade = { a: pick3, t0: tc3 + 0.35, t1: te3 - 0.3 };   // a long return: he has to make somebody miss
-      if (td3) { turnover(pick3, tc3 + 0.1); tdText(te3 + 0.05, 'PICK SIX!'); celebrate(pick3, te3, S.ball); slow(te3 - 0.5, te3, 0.5); }
+      if (td3) { turnover(pick3, tc3 + 0.1); tdText(te3 + 0.05, 'PICK SIX!'); celebrate(pick3, te3, S.ball); }
       else if (downAt) { S.down = { a: pick3, t: te3 }; slow(tc3 - 0.3, tc3 + 0.35, 0.4); S.texts.push({ t: te3 + 0.05, s: ry3 > 0 ? ry3 + ' YD RETURN' : 'INTERCEPTION', big: true, res: true }); S.down.up = iv3 === 'dive' ? te3 + 0.6 : te3 + 0.35; var tj1 = jogUp(pick3, S.down.up + 0.05, 2.8); celebrate(pick3, tj1, null); }
       else { S.down = { a: pick3, t: te3 }; wrap(pick3, te3, ry3 >= 15); slow(tc3 - 0.2, tc3 + 0.2, 0.55); S.texts.push({ t: te3 + 0.05, s: ry3 > 0 ? ry3 + ' YD RETURN' : 'NO RETURN', big: true, res: true }); S.down.up = S.down.t + (S.down.dur || .3) + .4; P(pick3, S.down.up, S.down.up + 0.35, 'riseb'); var tj2 = jogUp(pick3, S.down.up + 0.35, 2.8); celebrate(pick3, tj2, null); }   // the defense celebrates a pick: he pops up and his teammates mob him
       if (!ourIsDef) S.texts.forEach(function (x) { x.nmA = pick3; });   // the call-outs name the man who made the play
@@ -1397,7 +1397,7 @@
       S.los = null; S.kicker = kk; P(ret, tcr - 0.18, tcr + 0.12, 'catch');
       if (ry >= 8) S.evade = { a: ret, t0: tcr + 0.3, t1: ter - 0.3 };
       S.texts.push({ t: tcr, s: K.loose ? 'FUMBLE!' : K.punt ? 'PUNT!' : 'KICKOFF!', big: true, until: tcr + 0.7 });
-      if (K.td) { tdText(ter + 0.05, K.loose ? 'FUMBLE SIX!' : K.punt ? 'PUNT RETURN TD!' : 'KICK RETURN TD!'); celebrate(ret, ter, S.ball); slow(ter - 0.5, ter, 0.5); }
+      if (K.td) { tdText(ter + 0.05, K.loose ? 'FUMBLE SIX!' : K.punt ? 'PUNT RETURN TD!' : 'KICK RETURN TD!'); celebrate(ret, ter, S.ball); }
       else { S.down = { a: ret, t: ter }; wrap(ret, ter, ry >= 25); S.texts.push({ t: ter + 0.05, s: ry + ' YD RETURN', big: true }); if (K.loose) { S.down.up = S.down.t + (S.down.dur || .3) + .4; P(ret, S.down.up, S.down.up + 0.35, 'riseb'); celebrate(ret, S.down.up + 0.35, null); } }   // a takeaway: the defense celebrates it
       S.end = K.td ? ter + 1.5 : K.loose ? S.down.up + 1.5 : ter + 0.9; S.name = K.loose ? 'FUMBLE RECOVERY' : K.punt ? 'PUNT RETURN' : 'KICKOFF RETURN'; S.key = ret; S.keyEnd = ter;
     } else {   // sack or fumble: the rusher (ours, unless our ball carrier lost it) gets home
@@ -1497,7 +1497,7 @@
         if (fRet && !fEZ) {   // the scoop and the return: the offense turn and chase, the defense turn and block
           S.texts.push({ t: tr + 0.1, s: fTD ? 'SCOOP AND SCORE!' : 'SCOOPED UP!', until: tr + 1.1 }); S.fum = { t: hit, rec: tr, v: fv, ret: true };
           turnover(rec, tr); if (rtE - tr > 1.3) S.evade = { a: rec, t0: tr + 0.5, t1: rtE - 0.3 };
-          if (fTD) { tdText(rtE + 0.05, 'FUMBLE SIX!'); celebrate(rec, rtE, S.ball); slow(rtE - 0.5, rtE, 0.5); S.end = rtE + 1.5; }
+          if (fTD) { tdText(rtE + 0.05, 'FUMBLE SIX!'); celebrate(rec, rtE, S.ball); S.end = rtE + 1.5; }
           else { if (S.down && S.down.a === carrier) { P(carrier, hit, hit + 0.4, 'fall'); P(carrier, hit + 0.4, 99, 'laid'); } S.down = { a: rec, t: rtE }; wrap(rec, rtE, fRY >= 15); S.texts.push({ t: rtE + 0.05, s: fRY + ' YD RETURN', big: true, res: true }); S.down.up = S.down.t + (S.down.dur || .3) + .4; P(rec, S.down.up, S.down.up + 0.35, 'riseb'); celebrate(rec, S.down.up + 0.35, null); S.end = S.down.up + 1.5; S.noConf = true; }
           S.key = rec; S.keyEnd = rtE;
         } else {
