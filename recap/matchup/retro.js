@@ -2140,7 +2140,7 @@
         });
       }
     })();
-    S.snap = SNAP; S.tempo = S.posts ? Math.max(1.25, S.end / (wall0 * 1.15)) * 0.7 : clamp(0.92 + (S.end - SNAP) * 0.03, 0.95, 1.15) * 0.78;   // close to real game speed: routes and the pocket have time to develop, long plays a touch quicker
+    S.snap = SNAP; S.tempo = 0.82;   // ONE game speed for every play (it used to stretch with the length of the play): close to real game speed, routes and the pocket have time to develop
     if (S.presnap) S.presnap(SNAP);
     S.scoreT = S.tdT != null ? S.tdT : S.texts.length ? Math.max(S.keyEnd || 0, S.texts.reduce(function (m, x) { return Math.max(m, x.t); }, 0)) : S.end * 0.6;   // when the fantasy score ticks up: the end of the play, never a mid-run call like TRUCKED!
     S.intro = 0;   // straight to the snap (no play-call board)
@@ -2298,9 +2298,9 @@
         var rt = (a.who && a.who.rt) || a.rt || null, sp = rt && rt.spd ? rt.spd : (a.spd || 86), vmax = 6.5 + (sp - 60) * 0.11, P = [];   // (99 speed: about 10.8 yards a second; 85: 9.2)
         for (var tt = T0; tt <= S.end; tt += 0.1) P.push(at(a.p, tt));
         for (var k = 3; k < P.length; k++) { var v = Math.sqrt((P[k].x - P[k - 3].x) * (P[k].x - P[k - 3].x) + (P[k].y - P[k - 3].y) * (P[k].y - P[k - 3].y)) / 0.3 * S.tempo; if (v > 2) worst = Math.max(worst, v / vmax); } });
-      if (worst > 1.06) S.tempo /= Math.min(1.3, worst / 1.03);
+      if (worst > 1.06) S.tempo /= Math.min(1.1, worst / 1.03);   // (a man never moves faster than he really can, but the play is only ever a touch slower for it: the speed stays even)
     })();
-    if (hud && hud.quick && (hud.quick < 1.5 || K.td || S.tdT != null)) { S.tempo *= Math.min(hud.quick, hud.q45 ? 1.35 : 1.2);   // a big moment in the every-play cut: all of it, a little quicker
+    if (hud && hud.quick && (hud.quick < 1.5 || K.td || S.tdT != null)) { /* (a big moment keeps the same speed as every other play: the every-play cut trims dead time, it never speeds the play up) */
       if (hud.q45 && SNAP > 1.2) S.skip = [0.02, SNAP - 0.9];   // the 45-second cut: straight to the snap, the last play too
       if (hud.q45 && !S.qcard && !S.pcard && !S.koT && !S.reelT && !S.whcard) S.intro *= 0.6;
       if (hud.q45 && !hud.fbEnd) {   // and on to the next one once his card has had its moment
@@ -2308,7 +2308,7 @@
       }
     }
     else if (hud && hud.quick) {   // a routine play in the every-play cut: no slow motion or hit-stops, a quicker clock, and off the field soon after the whistle
-      S.slow = null; S.noStop = 1; S.tempo *= hud.quick; if (S.pcard && !S.koT && !S.reelT) S.intro *= 0.7;   // (and the line-up is cut to a beat before the snap; the possession screen is brief)
+      S.slow = null; S.noStop = 1; if (S.pcard && !S.koT && !S.reelT) S.intro *= 0.7;   // (and the line-up is cut to a beat before the snap; the possession screen is brief)
       if (SNAP > 1.2) S.skip = [0.02, SNAP - 0.85]; if (hud.q45 && !S.qcard && !S.pcard && !S.koT && !S.reelT && !S.whcard) S.intro *= 0.6;
       var ke = S.keyEnd || S.end; if (S.end > ke + 0.8) { S.end = ke + 0.8; S.texts.forEach(function (x) { if (x.until == null || x.until > S.end) x.until = S.end; }); }
     }
@@ -4715,14 +4715,14 @@
       var al = t > oe - 0.3 ? clamp((oe - t) / 0.3, 0, 1) : 1;
       if (S.hud && S.hud.otf && S.hud.cap !== false && (S.snap || 0) > 0.4 && t > (S.snap || 0) + 0.5) { var bk9 = S.sting != null ? S.sting - 0.2 : S.scoreT != null ? S.scoreT : S.end - 1; al *= 1 - clamp((t - bk9) / 0.3, 0, 1); }   // (the call's bar steps aside when the ON FIELD boards come back up over it)
       g.globalAlpha = al;
-      var sm = false, nl = (dd ? 1 : 0) + (S.formation ? 1 : 0) + (S.shell ? 1 : 0), lh = sm ? 15 : 9;   // a small screen: the down and distance alone, twice the size (the play-call lines would be a smudge)
+      var sm = false, nl = (dd ? 1 : 0) + (S.formation ? 1 : 0) + (S.shell ? 1 : 0) + (S.hud && S.hud.drv ? 1 : 0), lh = sm ? 15 : 9;   // a small screen: the down and distance alone, twice the size (the play-call lines would be a smudge)
       var sh0 = nl ? 14 : 0, by0 = H - 12 - sh0;   // in play it is one slim line along the bottom (the call), small helmets at its ends: the field stays the picture   // tall enough for the helmets at each end to show whole   // along the bottom, just above the score bug, so the play itself has the screen
       // while the offense gets set the whole call sits big across the top of the field (over the far sideline, clear of the formation and its play art), so the eye starts in one place; at the snap it settles into the bar along the bottom
       var sn9 = S.snap || 0, kk = sn9 > 0.4 && nl && !barOnly ? clamp((t - sn9) / 0.35, 0, 1) : 1; kk = kk * kk * (3 - 2 * kk);
       // in the middle the panel hugs its words (narrower, helmets close in) and the words are big; as it drops to the bar they shrink and it spreads edge to edge
       var big = kk < 0.5, MX = 300, ln = [], hwA = S.offT && S.defT ? Math.round((helmetIcon(hT(S, 1)).width || 46) * 1.6) + 14 : 6, avail = W - 42 - 2 * hwA, fit = function (str, mx) { for (var z = mx; z > 1; z--) if (str.length * 6 * z <= avail) return z; return 1; };   // each line as big as fits between the helmets, never under them
       var MD = RLo && (RLo.dn === 3 || RLo.dn === 4) && S.snap && t < S.snap + 0.45 ? RLo.dn : 0;   // a money down: the call panel itself becomes the third-down plate (amber) or the fourth-down one (red, hazard stripes), one plate instead of two stacked
-      if (dd) ln.push([dd, MD === 4 ? (Math.floor(t * 7) % 2 ? '#ffffff' : '#ff6a5a') : MD === 3 ? '#ffb21e' : '#ffffff', fit(dd, 2)]); if (S.formation && !sm) { var fm = S.formation.slice(0, Math.max(42, Math.floor(avail / 6))); ln.push([fm, '#9fd0ff', 1]); /* (one size every play: down and distance is the headline) */ } if (S.shell && !sm) ln.push([('D: ' + S.shell).slice(0, 42), '#ffd27a', 1]);
+      if (dd) ln.push([dd, MD === 4 ? (Math.floor(t * 7) % 2 ? '#ffffff' : '#ff6a5a') : MD === 3 ? '#ffb21e' : '#ffffff', fit(dd, 2)]); if (S.formation && !sm) { var fm = S.formation.slice(0, Math.max(42, Math.floor(avail / 6))); ln.push([fm, '#9fd0ff', 1]); /* (one size every play: down and distance is the headline) */ } if (S.shell && !sm) ln.push([('D: ' + S.shell).slice(0, 42), '#ffd27a', 1]); if (S.hud && S.hud.drv && !sm) ln.push([String(S.hud.drv).slice(0, 42), '#9fe8b0', 1]);   // where this snap sits in its drive
       if (!big) ln = ln.filter(function (l) { return l[1] === '#9fd0ff'; }).concat(ln.length && !ln.some(function (l) { return l[1] === '#9fd0ff'; }) ? [ln[0]] : []).slice(0, 1);   // in the bar: the call alone (down and distance are in the score bug below it)   // the offence's call is the biggest line; down and distance next, the defence's look small
       var midH = ln.reduce(function (a, l) { return a + 7 * l[2] + 4; }, 0) + 6, tw = ln.reduce(function (a, l) { return Math.max(a, l[0].length * 6 * l[2]); }, 0), hs = 1.6 - 1.18 * kk;
       var hO0 = S.offT && S.defT && nl ? helmetIcon(hT(S, 1)) : null, hwM = hO0 ? Math.round(hO0.width * 1.6) : 0, wMid = Math.min(W - 40, Math.max(230, tw + 2 * (hwM + 12)));
@@ -4996,6 +4996,10 @@
       pv: function () { RP.pv = !RP.pv; rpSave(); say(RP.pv ? 'PRIME VISION \u00b7 POCKET + EYES' : 'PRIME VISION OFF'); },
       view: function (v) { rpView(v); rpSave(); say(VIEWN[RP.view] + (RP.view === 'clean' ? ' \u00b7 NO OVERLAYS' : RP.view === 'tv' ? ' \u00b7 BROADCAST' : ' \u00b7 ALL THE ART')); }
     };
+    var SPC = [0.75, 1, 1.25, 1.5, 2, 3], chip = document.createElement('button'); chip.type = 'button'; chip.title = 'Game speed: tap to change'; chip.setAttribute('aria-label', 'Game speed, tap to change');   // the speed, always on screen (the rest of the options fade while it plays)
+    chip.style.cssText = PXBTN + ';position:absolute;left:6px;bottom:calc(4.04% + 16px);z-index:6;opacity:.7;min-height:0;padding:2px 6px';
+    chip.onclick = function (e) { e.stopPropagation(); var nx = SPC.filter(function (v) { return v > RP.speed + 0.001; })[0]; api.speed(0, nx != null ? nx : SPC[0]); }; ['pointerdown', 'touchstart', 'mousedown', 'dblclick'].forEach(function (ev) { chip.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true }); });
+    par.appendChild(chip);
     var br = mk('\u21ba', 'Replay this play (R)', api.replay);
     var bs = document.createElement('label'); bs.style.cssText = PXBTN + ';cursor:default;gap:6px;padding:3px 7px'; bs.title = 'Game speed ([ and ])';   // the game speed: a slider, 0.5x to 3x in quarter steps
     var bsl = document.createElement('span'), bsr = document.createElement('input'); bsr.type = 'range'; bsr.min = SPMIN; bsr.max = SPMAX; bsr.step = 0.25; bsr.value = RP.speed; bsr.setAttribute('aria-label', 'Game speed');
@@ -5055,14 +5059,14 @@
     function setClose() { if (!SET) return; SET.off(); SET.unp(); SET.ov.remove(); SET = null; var S3 = hk.scene && hk.scene(); if (S3) S3.cam = null; if (hk.hold) hk.hold(0); }
     api.settings = function (on) { if (on === false || (on == null && SET)) setClose(); else setOpen(); }; api.setOpen = function () { return !!SET; };
     function paint() {
-      lab(br, '', false, 'replay'); bsl.innerHTML = ''; bsl.appendChild(pxLab(String(RP.speed) + 'X', RP.speed !== 1 ? '#6fd6ff' : '#c8d0f0', 2)); if (document.activeElement !== bsr) bsr.value = RP.speed; bsr.setAttribute('aria-valuetext', RP.speed + ' times');
+      lab(br, '', false, 'replay'); bsl.innerHTML = ''; bsl.appendChild(pxLab(String(RP.speed) + 'X', RP.speed !== 1 ? '#6fd6ff' : '#c8d0f0', 2)); chip.innerHTML = ''; chip.appendChild(pxLab(String(RP.speed) + 'X', RP.speed !== 1 ? '#6fd6ff' : '#c8d0f0', 2)); if (document.activeElement !== bsr) bsr.value = RP.speed; bsr.setAttribute('aria-valuetext', RP.speed + ' times');
       lab(bg9, '', false, 'gear'); bp._on = '#6fd6ff'; lab(bp, narrow ? 'PV' : 'PRIME', RP.pv); bp.setAttribute('aria-pressed', RP.pv ? 'true' : 'false');
       vb.forEach(function (b, i) { var on = VIEWS[i] === RP.view; lab(b, narrow && VIEWS[i] === 'coach' ? 'PRO' : VIEWN[VIEWS[i]], on); });
     }
     var fTm = 0, fOn = true, fade0 = RPW.n++ > 0 && Date.now() - RPW.t > 2400, fade = function (on) { fOn = on; bar.style.transition = 'opacity ' + (on ? '.15s' : '.6s'); bar.style.opacity = on ? 1 : 0; bar.style.pointerEvents = on ? '' : 'none'; if (bar._sk) { bar._sk.style.opacity = on ? .35 : 0; bar._sk.style.pointerEvents = on ? '' : 'none'; } };
     var wake = function () { RPW.t = Date.now(); if (!fOn) fade(true); clearTimeout(fTm); fTm = setTimeout(function () { if ((hk && hk.paused && hk.paused()) || SET || bar.matches(':hover') || (bar._sk && bar._sk.matches(':active'))) return wake(); fade(false); }, 2400); };   // the overlay options fade while the replay plays; a touch or a mouse move brings them back (paused: they stay)
     ['pointermove', 'pointerdown', 'touchstart'].forEach(function (k) { par.addEventListener(k, wake, { passive: true }); }); bar._wake = wake;
-    window.addEventListener('dtf-rp', paint); bar._off = function () { setClose(); window.removeEventListener('dtf-rp', paint); clearTimeout(tTm); clearTimeout(fTm); ['pointermove', 'pointerdown', 'touchstart'].forEach(function (k) { par.removeEventListener(k, wake); }); bar.remove(); toast.remove(); if (RPACT === api) RPACT = null; };
+    window.addEventListener('dtf-rp', paint); bar._off = function () { setClose(); chip.remove(); window.removeEventListener('dtf-rp', paint); clearTimeout(tTm); clearTimeout(fTm); ['pointermove', 'pointerdown', 'touchstart'].forEach(function (k) { par.removeEventListener(k, wake); }); bar.remove(); toast.remove(); if (RPACT === api) RPACT = null; };
     paint(); par.appendChild(bar); par.appendChild(toast); RPACT = api; bar._api = api;
     if (hk && hk.seek) {   // the seeker: drag along the play to rewind or skip ahead inside it
       var sk = document.createElement('input'); sk.type = 'range'; sk.min = 0; sk.max = 1000; sk.step = 1; sk.value = 0; sk.className = 'dtf-rpsk'; sk.setAttribute('aria-label', 'Seek within the play');

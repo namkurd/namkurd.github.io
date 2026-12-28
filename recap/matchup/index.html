@@ -414,7 +414,7 @@
     </div>
   </div>
 </div></div>
-<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=54"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
+<script src="/shell/core.js"></script><script src="/shell/wpbar.js?v=55"></script><script src="/recap/matchup/retro.js"></script><script src="/recap/matchup/rr.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1577,7 +1577,7 @@
   function retroPlay(i, sc) {
     $('vid').classList.add('on', 'rt'); $('vid').classList.remove('held', 'idle');
     $('vsrc').textContent = ''; $('vid').style.borderColor = sc.hud && sc.hud.col || '';   // the frame takes the colour of the side the play is for
-    var cap = seq[i] && seq[i].cap && seq[i].cap - END_HOLD * .6; if (cap && sc.dur > cap) { var kq = Math.min(1.2, sc.dur / cap); sc.tempo = (sc.tempo || 1) * kq; sc.dur /= kq; }   // your game's replays run a little quicker to fit three minutes
+    var cap = seq[i] && seq[i].cap && seq[i].cap - END_HOLD * .6; if (cap && sc.dur > cap) { var kq = Math.min(1.2, sc.dur / cap); /* (every play runs at the same speed: nothing is sped up to fit the cut) */ }
     var sq = seq[i], fb = sq && !sq.reel && !sq.top && sq.W && sc.hud && fantasyBar(sq.m);   // the fantasy score inside the field, the same scoreboard Rumble Central's replays draw: shown when the page's own board is out of sight (a phone on its side, full screen)
     if (fb) { var pc1 = function (x) { return Math.max(1, Math.min(99, Math.round(x))); }; sc.hud.mu = { a: fb.an, b: fb.bn, ca: fb.ac, cb: fb.bc, sa: fb.a0, sb: fb.b0, sa2: fb.a1, sb2: fb.b1, pa: pc1(sq.W.pre), pb: 100 - pc1(sq.W.pre), pa2: pc1(sq.W.post), pb2: 100 - pc1(sq.W.post), off: !boardHidden() }; curMu = sc.hud.mu; }
     sc.endCard = true; sc.dur = (sc.dur || sc.end) + (sc.noStop ? 0 : END_HOLD);   // the play's card is drawn in the game: hold the last frame long enough to read it

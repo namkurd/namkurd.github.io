@@ -328,6 +328,15 @@
     if (kh.ko) hud.ko = kh.ko; else hud.chg = kh.chg;
     return DTFRetro.scene('1 yd run', kh.R, kh.K, false, hud, p.i * 7919 + 17);
   }
+  // the drive this snap belongs to: the plays before it by the same offense with no change of possession between, and the ground they covered
+  function driveLine(p) {
+    if (!p || !/^(run|pass|sack|int|2pt)$/.test(p.t) || p.ydl == null || p.o == null) return '';
+    var n = 0, first = p, j = p.i - 1;
+    while (j >= 0 && plays[j] && plays[j].o === p.o && /^(run|pass|sack|2pt)$/.test(plays[j].t) && plays[j].ydl != null && plays[j].q != null && !plays[j].td) { first = plays[j]; n++; j--; }
+    if (!n) return 'NEW DRIVE';
+    var yds = first.ydl - p.ydl, ps = n + ' PLAY' + (n === 1 ? '' : 'S');
+    return 'DRIVE: ' + ps + (yds > 0 ? ' - ' + yds + ' YD' + (yds === 1 ? '' : 'S') : yds < 0 ? ' - ' + (-yds) + ' YDS BACK' : ' - NO GAIN');
+  }
   function sceneOf(p) {
     var kc = kickCard(p); if (kc) return kc;
     var lab = labelOf(p); if (!lab || !window.DTFRetro) return null;
@@ -352,6 +361,7 @@
       hud.endc = { who: p.o + '  Q' + p.q + ' ' + String(p.c || '').replace(/^0/, ''), col: kit(p.t === 'int' && p.td ? p.d : p.o).sock, name: String(ename || nameOf(eid, '')).replace(/[^A-Za-z0-9'\-. ]+/g, ' ').trim() || p.o, lab: elab, td: !!p.td && p.t !== 'fg', link: p.t === 'pass' && p.qn && !p.fl ? 'from ' + (PN[p.qb] || p.qn) : p.t === 'int' && !p.td && (p.ip || [])[1] ? 'picked off by ' + (p.ip || [])[1] : '',
         pts: epl != null ? (epl >= 0 ? '+' : '-') + f1(Math.abs(epl)) + ' FPTS' : p.pts ? '+' + p.pts + ' PTS' : p.t === 'int' || p.fl ? 'TURNOVER' : 'NO GOOD', neg: epl != null ? epl < 0 : !p.pts, stat: cumLine(p, eid), fb: fpTo(p.i - 1, eid), fa: fpTo(p.i, eid), photo: eid ? (eid.length <= 3 ? 'https://sleepercdn.com/images/team_logos/nfl/' + eid.toLowerCase() + '.png' : 'https://sleepercdn.com/content/nfl/players/thumb/' + eid + '.jpg') : '', def: !!eid && eid.length <= 3, pos: PPOS[eid] || (p.t === 'fg' ? 'K' : '') };
     }
+    var drv = driveLine(p); if (drv) hud.drv = drv;   // where this snap sits in its drive
     var sl = statLines(p, main); if (sl.length) hud.sl = sl;
     var pr = plays[p.i - 1], clk = function (x) { var m = String(x && x.c || '').split(':'); return (+m[0] || 0) * 60 + (+m[1] || 0); };
     var kh0 = pr && shown.indexOf(pr) < 0 && pr.o !== undefined ? kickHud(pr) : null;
@@ -468,7 +478,7 @@
     if (j < 0 || j >= shown.length) return; clear(); cur = j; var p = shown[j], cv = $('cv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false; markRow(); board(p, false);
     var sc = null; try { sc = sceneOf(p); } catch (e) { sc = null; }
     var prevI = j ? shown[j - 1].i : -1, skip = p.i - prevI - 1;
-    $('cap').innerHTML = '<b>' + tag(p) + '</b> · Q' + p.q + ' ' + esc(String(p.c).replace(/^0/, '')) + (dnd(p) ? ' · ' + dnd(p) : '') + ' · ' + esc(p.o) + ' ball' + '<br>' + esc(short(p)) + trk(p) + onField(p) + (skip > 0 && j ? '<small>' + skip + ' play' + (skip > 1 ? 's' : '') + ' skipped since the last one</small>' : '');
+    $('cap').innerHTML = '<b>' + tag(p) + '</b> · Q' + p.q + ' ' + esc(String(p.c).replace(/^0/, '')) + (dnd(p) ? ' · ' + dnd(p) : '') + ' · ' + esc(p.o) + ' ball' + (driveLine(p) ? ' · ' + esc(driveLine(p).toLowerCase().replace(/^drive: /, 'drive ').replace(/^new drive$/, 'new drive')) : '') + '<br>' + esc(short(p)) + trk(p) + onField(p) + (skip > 0 && j ? '<small>' + skip + ' play' + (skip > 1 ? 's' : '') + ' skipped since the last one</small>' : '');
     var od = $('cap').querySelector('.onf'); if (od) od.addEventListener('toggle', function () { ONF = od.open; });
     curScene = sc; tstart = performance.now(); var scoreAt = 0; clearTimeout(SND.tm); if (!SND.a && SND.on) musicNext();
     if (sc) {
