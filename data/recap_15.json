@@ -2113,16 +2113,9 @@
     {
      "t": "That's a MetLife injury. He doesn't get hurt if his cleats don't stick in like that",
      "ch": "gameday",
-     "n": 83,
-     "p": 6,
+     "n": 113,
+     "p": 7,
      "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1798396257618869"
-    },
-    {
-     "t": "If I get there, I think im good",
-     "ch": "gameday",
-     "n": 16,
-     "p": 6,
-     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797808387952629"
     },
     {
      "t": "I joked with my Jets fan uncle that he'd somehow win just enough games to stay on",
@@ -2130,6 +2123,13 @@
      "n": 15,
      "p": 4,
      "href": "https://dtf-club.slack.com/archives/CCH72430F/p1798393318994519"
+    },
+    {
+     "t": "Lafleur getting fired. Mismanaged the shit out of multiple games this year including today’s",
+     "ch": "gameday",
+     "n": 8,
+     "p": 5,
+     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1798233448256659"
     }
    ],
    "id": 5
@@ -2456,5 +2456,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=15",
- "generatedAt": "2026-12-28T11:59:14Z"
+ "generatedAt": "2026-12-28T22:48:30Z"
 }
