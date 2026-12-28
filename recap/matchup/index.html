@@ -90,6 +90,12 @@
   .card .bar { background: var(--a); } .card.B .bar { background: var(--b); } .card.L .bar { background: var(--gold); }
   .tph { align-self: stretch; background: linear-gradient(180deg, var(--red), var(--red2)); border-bottom: 3px solid var(--gold); padding: 5px 12px; font-size: 1.25rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
   html.reel .worm { display: none; }
+  /* the weekly recap's real clips: what the play did to the win chance of the game it was in, along the bottom of the video until the pixel summary pops up */
+  .wpov { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: none; align-items: flex-end; justify-content: space-between; gap: 3%; padding: 9% 3% 2.2%; box-sizing: border-box; pointer-events: none; background: linear-gradient(to top, rgba(8,12,10,.88) 0%, rgba(8,12,10,.62) 55%, rgba(8,12,10,0) 100%); font-size: 12px; line-height: 1.15; }
+  .wpov.on { display: flex; animation: wpovin .3s ease-out both; } @keyframes wpovin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .wpov .l { min-width: 0; } .wpov .t { font-size: 1.32em; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000c; }
+  .wpov .m { margin-top: .22em; font-size: .95em; font-weight: 600; color: #aab3a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wpov .m b { font-weight: 800; color: #4ade80; } .wpov.neg .m b { color: #f87171; }
+  .wpov .r { flex: none; font-size: 1.55em; font-weight: 800; font-variant-numeric: tabular-nums; color: #4ade80; white-space: nowrap; text-shadow: 0 0 .6em rgba(74,222,128,.55), 0 1px 3px #000c; } .wpov.neg .r { color: #f87171; text-shadow: 0 0 .6em rgba(248,113,113,.5), 0 1px 3px #000c; }
   html.cardm #vid { display: none; } html.cardm #cards { width: 100%; max-width: none !important; grid-column: 1 / -1 !important; grid-row: 1 !important; align-self: start !important; }
   .mcard { width: 100%; background: var(--ink); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; align-self: stretch; }
   .mh { display: none; }
@@ -380,7 +386,7 @@
   <div class="top"><a href="/recap/" id="back" aria-label="Back to the weekly recap">&larr; Recap</a><button class="ttl" id="ttl" aria-label="Pick a week and matchup">Matchup recap</button><span id="clock"></span></div>
   <div class="board" id="board"><div class="hm" id="hm"></div><div class="when" id="when"><span id="wday"></span><b id="wgame"></b></div></div>
   <div class="seg" id="seg" aria-live="polite">
-    <div class="vid" id="vid"><button class="navz l" id="navl" aria-label="Previous play">&#8249;</button><button class="navz r" id="navr" aria-label="Next play">&#8250;</button><button class="navz r s" id="navs" aria-label="Skip to the next score">&#187;</button><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="528" height="297"></canvas><canvas class="rcard" id="rcard" width="528" height="297" hidden></canvas><span class="src" id="vsrc"></span><span class="opp" id="vopp"></span></div>
+    <div class="vid" id="vid"><button class="navz l" id="navl" aria-label="Previous play">&#8249;</button><button class="navz r" id="navr" aria-label="Next play">&#8250;</button><button class="navz r s" id="navs" aria-label="Skip to the next score">&#187;</button><div class="wpov" id="wpov"></div><div class="yt" id="ytA"></div><div class="yt" id="ytB"></div><canvas class="retro" id="retro" width="528" height="297"></canvas><canvas class="rcard" id="rcard" width="528" height="297" hidden></canvas><span class="src" id="vsrc"></span><span class="opp" id="vopp"></span></div>
     <div id="cards"></div>
     <div class="meanwhile" id="mw"></div>
   </div>
@@ -1591,6 +1597,7 @@
     prepared = {}; $('vid').classList.remove('on');
   }
   function go(i) {
+    ovHide();
     document.documentElement.classList.remove('cardm'); if (!seq[i] || !seq[i].reel) voStop();
     clearTimers(); retroStop(); musicDuck(false);
     $('rcard').hidden = true; ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); var r = pool[k]; if (r && r.playing) { try { r.p.pauseVideo(); r.p.setPlaybackRate(1); } catch (e) { /* gone */ } r.playing = false; r.onState = null; r.onFail = null; release(k); } });
@@ -1809,7 +1816,19 @@
       '<path d="' + d + '" class="ln"/><circle cx="' + X(last).toFixed(1) + '" cy="' + Y(cur).toFixed(1) + '" r="3.4" class="dt"/></svg>' +
       '<div class="wpl"><span style="color:var(--a)">' + esc(A.name) + '</span><span style="color:var(--b)">' + esc(B.name) + '</span></div>';
   }
-  function reveal() { var c = $('cards').querySelector('.card.hold'); if (c) { c.classList.remove('hold'); c.classList.add('rev'); } }
+  var ovPend = null;
+  function ovHide() { ovPend = null; var o = $('wpov'); if (o) o.classList.remove('on', 'neg'); }
+  function ovOn() {   // the clip is really playing: its win-chance line appears along the bottom
+    var o = $('wpov'); if (!o || !ovPend) return; var v = $('vid'), w = v.clientWidth || 360;
+    o.style.fontSize = Math.max(9, Math.round(w * 0.031)) + 'px'; o.innerHTML = ovPend.h; o.classList.toggle('neg', !!ovPend.neg); o.classList.remove('on'); void o.offsetWidth; o.classList.add('on');
+  }
+  function ovSet(p, W, r) {   // the scoring manager's chance in the game the play was in: before it, and after
+    if (!REEL || !W || !(W.pre >= 0) || !(W.post >= 0)) { ovPend = null; return; }
+    var a = p.side === 'A', pre = Math.round(a ? W.pre : 100 - W.pre), post = Math.round(a ? W.post : 100 - W.post), nm = String(nameOf(p.sid)).replace(/^(\S)\S*\s+(?=\S)/, '$1. ');
+    var pts = p.pts, sg = (pts > 0 ? '+' : pts < 0 ? '\u2212' : '') + Math.abs(pts).toFixed(2) + ' pts';
+    ovPend = { neg: pts < 0 || post < pre, h: '<div class="l"><div class="t">' + esc(nm) + ' ' + esc(String(p.label || '').replace(/\s+/g, ' ').trim()) + '</div><div class="m">' + esc(A.name) + ' vs ' + esc(B.name) + ' \u00b7 Wk ' + week + ' \u00b7 <b>' + sg + '</b></div></div><div class="r">' + pre + '% \u2192 ' + post + '%</div>' };
+  }
+  function reveal() { ovHide(); var c = $('cards').querySelector('.card.hold'); if (c) { c.classList.remove('hold'); c.classList.add('rev'); } }
   function goReel(i, s) {
     if (s.reel.card) return goCard(i, s);
     var m = s.m, p = m.plays[0], r = s.reel; A = r.A; B = r.B;
@@ -1819,7 +1838,7 @@
     $('when').hidden = !!r.mine; $('vid').classList.toggle('opp', !!r.opp); $('vopp').textContent = r.opp ? 'Opponent \u00b7 ' + (p.side === 'A' ? A : B).name : '';   // your game: the pixel replay carries the NFL game; the other side's plays get a red frame
     $('wday').textContent = r.mine ? 'Your game' : 'Game ' + (r.gi + 1) + ' of ' + r.n; $('seg').classList.add('lg'); $('wgame').textContent = (m.game ? m.game.replace('@', ' @ ') : '') + (p.clk ? ' \u00b7 ' + p.clk : '');
     $('cards').innerHTML = card(p) + '<div class="wpc" id="wpc"></div>';
-    fitNames(); $('mw').innerHTML = ''; $('clock').textContent = (i + 1) + '/' + seq.length; $('wpc').innerHTML = wpHtml(W, full ? 'full' : 'pre');
+    fitNames(); $('mw').innerHTML = ''; $('clock').textContent = (i + 1) + '/' + seq.length; $('wpc').innerHTML = wpHtml(W, full ? 'full' : 'pre'); if (m.clips.length) ovSet(p, W, r);
     if (r.first) { var vk = r.mine ? ['g' + r.id + 'm', 'g' + r.id] : ['g' + r.id]; if (r.gi === 0) setTimeout(function () { if (idx >= i && idx < i + 3) voPlay(vk, i); }, 6500); else voPlay(vk, i); }
     s.tick = function (delay) {   // the play ends: its details pop in, the score takes its points and the win chance moves
       clearTimeout(s.tk); s.tk = setTimeout(function () {
@@ -1954,7 +1973,7 @@
       if (idx !== i) return;
       if (st === 2 && !began && rec.sound && !paused) { rec.sound = false; try { rec.p.mute(); rec.p.playVideo(); } catch (e) { /* gone */ } return; }
       if (st === 1) { var loud = false; try { loud = !muted && !rec.p.isMuted(); } catch (e) { /* not ready */ } musicDuck(loud); }
-      if (st === 1 && !began) { began = true; setTimeout(function () { if (idx === i && rec.playing) $(rec.slot).classList.add('show'); }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) clipOutro(i, rec); }, (len + 0.6) * 1000); }
+      if (st === 1 && !began) { began = true; setTimeout(function () { if (idx === i && rec.playing) { $(rec.slot).classList.add('show'); ovOn(); } }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) clipOutro(i, rec); }, (len + 0.6) * 1000); }
       if (st === 0) { clearTimeout(clipWatch); if (!paused) go(i + 1); }
     };
     try { clipSound(rec); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return cardOrRetro(i); }
