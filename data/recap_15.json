@@ -2111,25 +2111,25 @@
    "comment": null,
    "items": [
     {
-     "t": "We’ve got ourselves a ballgame folks",
+     "t": "That's a MetLife injury. He doesn't get hurt if his cleats don't stick in like that",
      "ch": "gameday",
-     "n": 26,
+     "n": 83,
      "p": 6,
-     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797790784649419"
+     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1798396257618869"
     },
     {
-     "t": "Lafleur getting fired. Mismanaged the shit out of multiple games this year including today’s",
+     "t": "If I get there, I think im good",
      "ch": "gameday",
-     "n": 8,
-     "p": 5,
-     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1798233448256659"
+     "n": 16,
+     "p": 6,
+     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1797808387952629"
     },
     {
-     "t": "Are their prizes for 2nd and 3rd? And I assume there I'll be a third place matchup ?",
-     "ch": "general",
-     "n": 9,
-     "p": 3,
-     "href": "https://dtf-club.slack.com/archives/CCFN6K3EX/p1797900724558759"
+     "t": "I joked with my Jets fan uncle that he'd somehow win just enough games to stay on",
+     "ch": "news",
+     "n": 15,
+     "p": 4,
+     "href": "https://dtf-club.slack.com/archives/CCH72430F/p1798393318994519"
     }
    ],
    "id": 5
@@ -2424,13 +2424,13 @@
      "label": "Mount Rushmore vote closes",
      "sub": "Episode 58: All-Time Upsets",
      "when": "Mon Dec 28, 8:10 AM ET",
-     "days": 1,
+     "days": 0,
      "kind": "vote"
     },
     {
      "label": "Championship",
      "when": "Thu Dec 31",
-     "days": 4,
+     "days": 3,
      "kind": "championship"
     }
    ],
@@ -2456,5 +2456,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=15",
- "generatedAt": "2026-12-27T23:02:57Z"
+ "generatedAt": "2026-12-28T03:01:46Z"
 }
