@@ -469,7 +469,7 @@
         rk = function (x) { var k = pr.indexOf(x.type); return k < 0 ? 99 : k; };
     rest = rest.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return rk(a.x) - rk(b.x) || a.i - b.i; }).map(function (o) { return o.x; });   // the fastest two minutes, then the league, the chat and the pod, then the numbers
     var gw = list.filter(function (x) { return x.type === 'game'; })[0], fbw = [{ type: 'matchup', fb: 1, dur: 50, m: gw && [gw.w, gw.l].filter(Boolean).join(','), me: !!meName() }];   // (the page plays his own game when he has one this week: in the playoffs, only if he is still playing and not on a bye)   // first after Watch: the watcher's own Rum Bowl, the 45-second cut (kickoff and all); nobody picked, the game of the week's
-    return it.concat(fbw, [{ type: 'matchup', dur: 90 }], fin, rest, cl);
+    return it.concat([{ type: 'matchup', dur: 90 }], fbw, fin, rest, cl);   // the real video plays first, then the Rum Bowl replay
   }
   function meName() { try { var m = JSON.parse(localStorage.getItem('dtf.me') || 'null'); return m && m.name || ''; } catch (e) { return ''; } }
   function load() {

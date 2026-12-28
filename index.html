@@ -771,7 +771,7 @@
   }
   // Plays views: League / Mine and Season / last finished week. The feed carries the league's season list; the rest comes from data/topplays.json.
   var PLYEAR = '';
-  var PL = { year: '', type: 'all', byYear: {}, mode: ls('dtf.plays.mode') === 'biggest' ? 'biggest' : 'impact', scope: ls('dtf.plays.scope') === 'mine' ? 'mine' : 'league', span: (/^(season|week|\d+)$/.test(ls('dtf.plays.span') || '') ? ls('dtf.plays.span') : 'season'), feed: [], data: null, want: false };
+  var PL = { year: '', type: 'all', byYear: {}, mode: ls('dtf.plays.mode') === 'biggest' ? 'biggest' : 'impact', scope: ls('dtf.plays.scope') === 'mine' ? 'mine' : 'league', span: 'week', feed: [], data: null, want: false };
   function playsData() { return PL.year ? PL.byYear[PL.year] : PL.data; }
   function playsLoad() {   // this season's plays (data/topplays.json), an archived season's (data/topplays_<year>.json) or, for All-time, all of them together
     var y = PL.year, cur = Number(PLYEAR) || new Date().getFullYear();
@@ -883,7 +883,7 @@
     list.innerHTML = items.length ? items.map(function (it) { return rowHtml(it, 'plays'); }).join('') : '<p class="none">' + (PL.type !== 'all' ? 'No plays of that type here.' : (PL.scope === 'mine' ? (PL.span === 'season' ? 'None of your plays yet.' : 'None of your plays in week ' + PL.span + '.') : 'Nothing yet.') ) + '</p>';
     ++PVTOK; markMine(); fitAll(); verifyPlays();
   }
-  function playsSet(k, v) { PL[k] = v; ls('dtf.plays.' + k, v); playsLoad().then(paintPlays); }
+  function playsSet(k, v) { PL[k] = v; if (k !== 'span') ls('dtf.plays.' + k, v); playsLoad()   /* (the week is never remembered: Plays always opens on the latest finished week) */.then(paintPlays); }
   function playsToggle(k, v) {
     if (v === 'league') return playsSet('scope', 'league');
     if (!meName()) { PL.want = true; if (window.DTF && DTF.pickMe) DTF.pickMe(); return; }   // no manager picked yet: ask who you are, then show yours
@@ -959,7 +959,7 @@
       if (m) playsSet('mode', m.value);
       var t = e.target.closest('.ptp'); if (t) playsSet('type', t.value);
     });
-    $('feed').addEventListener('change', function (e) { var y = e.target.closest('.pyr'); if (y) { PL.year = y.value; PL.span = 'season'; ls('dtf.plays.span', 'season'); playsLoad().then(paintPlays); } });
+    $('feed').addEventListener('change', function (e) { var y = e.target.closest('.pyr'); if (y) { PL.year = y.value; PL.span = 'season'; playsLoad().then(paintPlays); } });
     $('feed').addEventListener('click', function (e) {
       var tg = e.target.closest('.ptog button'); if (tg) { if (!tg.classList.contains('on')) playsToggle(tg.parentNode.dataset.k, tg.dataset.v); return; }
       var r = e.target.closest('.row.play'); if (!r || e.metaKey || e.ctrlKey || r.classList.contains('yt')) return;   // an orange row is a plain link out to YouTube
