@@ -27,6 +27,10 @@ If something shows up in two places it is one component: the matchup tile (Home,
 **4b. Everything links to everything it names.**
 A name, sprite, score or tile should take you to where more of it lives: a player opens the player card from any page, a matchup opens its card or recap, a recap play opens its replay, a number that has a breakdown opens it. When adding an element, ask what it names and whether tapping it goes somewhere; when two pages show the same thing, each should lead to the other. Links must not fight an existing tap (a header that toggles a card stays a toggle).
 
+**4c. A player's weekly points and a game's score open the game summary.**
+Wherever a player's points for a week or an NFL game's final score appears (matchup rows, My Team, Rumble Central, the player card's game log), tapping it opens the same game summary: the scoring plays newest first, then every fantasy scorer by position, both teams mirrored. It is one component (`shell/game-summary.js`); a page only marks the element with `data-gs="TEAM" data-gw="WEEK"` (core.js loads it on first tap). Don't build a second version.
+*Seen in:* "make it consistent across screens and tools"; the Dec 2026 game summary.
+
 ## B. Information
 
 **5. The big thing is the important thing.**

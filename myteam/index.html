@@ -57,6 +57,7 @@
   .rbi { cursor: pointer; } .rbi canvas { width: 33px; height: 35px; image-rendering: pixelated; display: block; }
   .tw td.wc, .tw th.wc { width: 48px; min-width: 48px; padding: 0; text-align: center; border-left: 1px solid var(--dtf-border); line-height: 1.15; position: relative; } .tw th.wc { font-size: .66rem; font-weight: 800; padding: 2px 0; color: var(--dtf-dim); }
   .rbi[data-st="complete"] canvas { filter: grayscale(1) brightness(0.82); }   /* his game is over: the sprite loses its colour (as on Matchups) */
+  .og .gr { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--dim, #9aa1b0); white-space: nowrap; text-decoration: underline dotted 1px; text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); } .og .gr b { font-weight: 800; } .og .gr b.w { color: var(--good, #3fbf78); } .og .gr b.l { color: var(--bad, #e5484d); }
   .wc .rbi { position: absolute; inset: 0; left: 0; top: 0; width: 100%; height: 100%; margin: 0; } .wc .rbi canvas { width: 100%; height: 100%; display: block; }   /* the sprite's picture is the whole cell */
   .wcb { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: .68rem; font-weight: 800; color: var(--dtf-text); background: var(--dtf-panel); border: 1px solid var(--dtf-border); border-radius: 6px; padding: 2px 6px; } .wcw { position: absolute; left: 2px; bottom: 1px; font-size: .72rem; line-height: 1; z-index: 3; text-shadow: 0 1px 2px #000; }
 </style>
@@ -70,7 +71,7 @@
   <p class="sub" id="sub"></p>
   <div id="out"><div class="sk-box"><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div><div class="sk-row"><span class="sk t"></span><span class="sk n"></span></div></div></div>
 </div>
-<script src="/shell/core.js"></script><script src="/shell/rbx-hint.js"></script><script src="/shell/player-log.js?v=122"></script>
+<script src="/shell/core.js"></script><script src="/shell/rbx-hint.js"></script><script src="/shell/player-log.js?v=123"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -229,12 +230,12 @@
     var impCol = g && g[4] != null ? ramp((g[4] - 16) / 12) : null;
     var tier = x.t ? '<span class="a" style="color:' + (PC[x.pos] || 'inherit') + '"><span class="rk">#' + x.t[1] + '</span><span class="tier" style="background:' + (PC[x.pos] || '#888') + '" title="Boris Chen tier ' + x.t[0] + ' of ' + x.t[2] + ' at ' + x.pos + '">T' + x.t[0] + '</span></span>' + (x.t[4] ? '<span class="a fx" style="color:' + FXC + '" title="Boris Chen flex ranking (FLX PPR): tier ' + x.t[3] + ', rank ' + x.t[4] + '"><span class="rk">#' + x.t[4] + '</span><span class="tier" style="background:' + FXB + ';color:#fff;box-shadow:inset 0 0 0 1px #5a606b">T' + x.t[3] + '</span></span>' : '') : '<span class="a">&ndash;</span>';
     var inj = x.inj ? '<span class="inj ' + x.inj + '" title="' + esc(x.injs) + '">' + (o.ir ? 'IR' : x.inj === 'O' ? 'OUT' : x.inj) + '</span>' : '';
-    var pp = (o.pp || C.pp)[pid], show = o.live != null ? o.live : C.live, hasPts = show && pp != null;
+    var pp = (o.pp || C.pp)[pid], show = o.live != null ? o.live : C.live, hasPts = show && pp != null, gTeam = x.team || (x.pos === 'DEF' ? pid : ''), began = g && (C.w < D.nowWeek || (C.w === D.nowWeek && etMs(g[5], g[6]) != null && etMs(g[5], g[6]) <= Date.now()));   // (his game has kicked off: its points and score open the game summary)
     var kick = g ? dayName(g[5]) + ' ' + clock(g[6]) : '', kc = kick && slotColors(D.cur.w)[kick];
     var gridOn = wins().length > 0 && kick in GW.map, rbs = RB.on && pid && pid !== '0' ? '<span class="rbi" data-pid="' + esc(pid) + '" data-slot="' + (o.ir ? 'ir' : o.cls === 'bn' ? 'bn' : 'st') + '"></span>' : '';
     return '<tr class="' + (o.cls || '') + '"><td class="l' + (rbs && !gridOn ? ' rbp' : '') + '" style="padding-left:9px">' + (gridOn ? '' : rbs) + '<span class="a nm" style="color:' + (PC[x.pos] || 'inherit') + '" data-news="' + esc(pid) + '" data-n="' + esc(x.name) + '" data-pos="' + esc(x.pos) + '" data-team="' + esc(x.team) + '">' + esc(abbr(x.name)) + '</span><span class="b">' + (x.pos !== 'DEF' ? '<span class="tm">' + esc(x.team || 'FA') + '</span> \u00b7 ' : '') + (kc ? '<span style="color:' + kc + '">' + esc(kick) + '</span>' : esc(kick || (x.bye ? 'bye' : ''))) + inj + '</span>' + (D.nick[pid] ? '<span class="nk" title="' + esc(D.nick[pid]) + '">\u201c' + esc(D.nick[pid]) + '\u201d</span>' : '') + '</td>' + (wins().length ? winCells(kick, gridOn ? rbs : '', g, x, true) : '') +
-      '<td class="l">' + (g ? '<div class="og" style="--oc:' + (t == null ? 'inherit' : ramp(t)) + '"><span class="ov">' + (g[1] ? 'vs' : '@') + '</span><span class="on">' + esc(g[0]) + (RB.on ? "" : wxIcons(g, g[1] ? x.team : g[0])) + '</span><span class="ln" title="Point spread: green when the team is favored, red when it is the underdog; deeper means a bigger number" style="color:' + lineCol(g[2]) + '">' + spread + '</span><span class="os" title="Implied team score (market total and spread)" style="color:' + impCol + '">' + (g[4] != null ? Number(g[4]).toFixed(1) : '') + '</span></div>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
-      '<td class="c"><span class="a">' + (hasPts ? Number(pp).toFixed(2) : '<span class="pj" data-pos="' + esc(x.pos) + '" data-v="' + (x.proj == null ? '' : x.proj) + '">' + f1(x.proj) + '</span>') + '</span>' + (hasPts ? '<span class="b">proj <span class="pj" data-pos="' + esc(x.pos) + '" data-v="' + (x.proj == null ? '' : x.proj) + '">' + f1(x.proj) + '</span></span>' : '') + '</td>' +
+      '<td class="l">' + (g ? '<div class="og" data-og="' + esc(gTeam) + '" data-ow="' + C.w + '" style="--oc:' + (t == null ? 'inherit' : ramp(t)) + '"><span class="ov">' + (g[1] ? 'vs' : '@') + '</span><span class="on">' + esc(g[0]) + (RB.on ? "" : wxIcons(g, g[1] ? x.team : g[0])) + '</span><span class="ln" title="Point spread: green when the team is favored, red when it is the underdog; deeper means a bigger number" style="color:' + lineCol(g[2]) + '">' + spread + '</span><span class="os" title="Implied team score (market total and spread)" style="color:' + impCol + '">' + (g[4] != null ? Number(g[4]).toFixed(1) : '') + '</span></div>' : '<span class="a bye">' + (x.bye ? 'BYE' : '\u2013') + '</span>') + '</td>' +
+      '<td class="c"><span class="a"' + (hasPts && began && gTeam ? ' data-gs="' + esc(gTeam) + '" data-gw="' + C.w + '"' : '') + '>' + (hasPts ? Number(pp).toFixed(2) : '<span class="pj" data-pos="' + esc(x.pos) + '" data-v="' + (x.proj == null ? '' : x.proj) + '">' + f1(x.proj) + '</span>') + '</span>' + (hasPts ? '<span class="b">proj <span class="pj" data-pos="' + esc(x.pos) + '" data-v="' + (x.proj == null ? '' : x.proj) + '">' + f1(x.proj) + '</span></span>' : '') + '</td>' +
       '<td class="c">' + tier + '</td>' +
       '<td class="l wide" style="min-width:172px">' + (x.team ? nextOpps(x.team, x.pos) : '') + '</td></tr>';
   }
@@ -314,6 +315,24 @@
         if (hm) m[hm] = e; if (aw) m[aw] = e;
       }); return m;
     }).catch(function () { return {}; });
+  }
+  /* a game that has kicked off shows its score where the spread and implied score were (final: W 27-20; live: 10-7), and tapping it opens the game summary (shell/game-summary.js) */
+  function gsLib() { return window.DTFGame ? Promise.resolve() : (gsLib.p = gsLib.p || new Promise(function (res) { var sc = document.createElement('script'); sc.src = '/shell/game-summary.js?v=1'; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); })); }
+  function grFill() {
+    var nodes = [].slice.call(document.querySelectorAll('.og[data-og]:not([data-gr])')); if (!nodes.length) return;
+    gsLib().then(function () {
+      if (!window.DTFGame) return; var seen = {};
+      nodes.forEach(function (n) {
+        if (!n.isConnected) return; n.setAttribute('data-gr', '1'); var t = n.getAttribute('data-og'), w = n.getAttribute('data-ow'), k = t + w; if (!t) return;
+        (seen[k] = seen[k] || DTFGame.result(t, w, D.season)).then(function (r) {
+          if (!r || r.state === 'pre' || !n.isConnected) return;
+          var ln = n.querySelector('.ln'), os = n.querySelector('.os'); if (ln) ln.remove(); if (os) os.remove();
+          var sp = document.createElement('span'); sp.className = 'gr'; sp.setAttribute('data-gs', t); sp.setAttribute('data-gw', w);
+          sp.innerHTML = r.state === 'post' ? '<b class="' + r.win.toLowerCase() + '">' + r.win + '</b> ' + r.mine + '\u2013' + r.theirs : r.mine + '\u2013' + r.theirs;
+          n.appendChild(sp);
+        });
+      });
+    });
   }
   function rbMount() {
     if (!RB.on) return;
@@ -415,7 +434,7 @@
     Promise.resolve(v).then(function (h) {
       if (tok !== ST.tok) return;
       $('out').innerHTML = h + '<p class="leg"><b>Opp</b> is colored by how soft that defense is for the position (green soft, red tough), with the spread (minus = favorite) and the team\'s implied score (from the spread and total, colored) underneath; &#128168; wind 15+ mph, &#10052;&#65039; freezing, &#127967; dome. <b>Proj</b> is Sleeper\'s projection in your scoring (live games show points, then projection). <b>Boris</b> is the Boris Chen tier (T1 best) and position rank, colored by position, with the flex (FLX PPR) tier and rank stacked beneath in charcoal for RB/WR/TE. Lines and weather: nflverse (' + ago() + '); tiers: borischen.co; kickoffs Eastern.</p>';
-      rbMount();
+      rbMount(); grFill();
     });
   }
   /* ---------- news: the same full-screen My News as Home (shell/my-news.js), opened over this page ---------- */
