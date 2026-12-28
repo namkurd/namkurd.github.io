@@ -77,6 +77,14 @@ Green / yellow / red for a player's score is one definition: the player card's p
 The roster player acts first, then the win bar's line moves, then the runner follows. Don't pile up simultaneous effects. Animation is information, never decoration, and a replay plays at a pace you can follow (default speed 1.25x).
 *Seen in:* "so it's not overwhelming, like multiple things happening at once"; "the runner waits, then acts".
 
+**14b. Every animation has three moments: anticipation, execution, recovery.**
+The wind-up, the thing itself, and the settle. A tackler breaks down before he lunges; a blocker sets before he drives; a safety signals before he rotates; after the whistle men get up. An animation that skips the first or last moment reads as a snap, not as a person.
+*Seen in:* Ben's rule for all animations (Dec 2026).
+
+**14c. Big moments leave a mark in three places: the subject, the light, and the ground.**
+The subject changes (pose, burst, shake), the light flares on the turf for a beat, and the ground keeps a scar (torn turf, a scuff) for the rest of the play. A big hit with only one of the three feels weightless.
+*Seen in:* Ben's rule for all animations (Dec 2026).
+
 **15. Details are the product.**
 Small stuff counts: the first-down marker glows only on a close one, the "switching sides" text is clear, mirrored helmet letters get fixed, one extra pixel of grass keeps the immersion. When Ben points at a pixel, he's pointing at a standard.
 

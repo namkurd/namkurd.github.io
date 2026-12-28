@@ -814,7 +814,7 @@
         var tpre = tk.p.filter(function (z) { return z[0] < te - 0.07; }), tdv = style === 'ankle' || ts === 'dive' && style !== 'behind';   // he ends up across the carrier: on top of a man knocked back, draped over the legs of one who fell forward
         tk.p = tpre.concat([[te - 0.06, c.x + ofx, c.y + ofy], [tL, c.x + ofx * .7 + ux * dist * .45, c.y + ofy * .6 + uy * dist * .45], [tF, c.x + ux * dist + (cfwd ? -.5 : .55) * sg + ofx * .2, c.y + uy * dist + ofy * .3]]);
         var fdT = style === 'behind' || style === 'ankle' ? sg : -sg;
-        P(tk, te - (tdv ? 0.3 : 0.26), te + 0.02, tdv ? 'dive' : 'lunge', fdT); P(tk, te + 0.02, tL, tdv ? 'dive' : style === 'behind' ? 'drag' : 'drive2', fdT);   // a dive stays down at his heels; a man arriving from behind hangs on round the waist; one meeting him square drives through
+        P(tk, te - 0.62, te - (tdv ? 0.3 : 0.26), 'ready', fdT); P(tk, te - (tdv ? 0.3 : 0.26), te + 0.02, tdv ? 'dive' : 'lunge', fdT); P(tk, te + 0.02, tL, tdv ? 'dive' : style === 'behind' ? 'drag' : 'drive2', fdT);   // a dive stays down at his heels; a man arriving from behind hangs on round the waist; one meeting him square drives through
         P(tk, tL, tF, style === 'over' ? 'fall' : 'fallf', fdT); P(tk, tF, 99, style === 'over' ? 'laid' : 'laidf', fdT);
         if (!S.poses.some(function (e) { return e.a === carrier && e.t1 > te - 0.4 && e.t0 < te - 0.04; })) P(carrier, te - 0.4, te - 0.04, 'cover');   // the ball tucked in with both arms before contact (nothing else going on)
         P(carrier, te - 0.04, tL, style === 'boom' || style === 'side' && !cfwd ? 'hit' : 'trip');
@@ -1263,7 +1263,7 @@
       if (pull) {
         var gd = S.actors.filter(function (a) { return a.o && a.pos === 'ol'; }).sort(function (u, v) { return Math.abs(u.p[0][2] - (26.5 - dr * 1.6)) - Math.abs(v.p[0][2] - (26.5 - dr * 1.6)); })[0];
         if (gd) { S.poses = S.poses.filter(function (e) { return e.a !== gd; }); var g0 = gd.p[0], hp = at(path, Math.max(tm, 0.8));
-          gd.p = [[0, g0[1], g0[2]], [0.25, g0[1], g0[2]], [0.6, los2 - 1.4, g0[2] + dr * 1.2], [1.0, los2 + 0.6, hp.y + dr * 0.6], [Math.max(te2, 1.6), los2 + 4 + (endX2 - los2) * 0.35, hp.y + dr * 0.9]]; P(gd, 0.9, 3.5, 'rblock'); S.pulled = 1; }
+          gd.p = [[0, g0[1], g0[2]], [0.25, g0[1], g0[2]], [0.6, los2 - 1.4, g0[2] + dr * 1.2], [1.0, los2 + 0.6, hp.y + dr * 0.6], [Math.max(te2, 1.6), los2 + 4 + (endX2 - los2) * 0.35, hp.y + dr * 0.9]]; P(gd, 0.9, 3.5, 'rblock'); S.pulled = 1; gd.pulling = 1; }
       }
       var lbq = S.actors.filter(function (a) { return !a.o && a.pos === 'lb' && a.taken; })[0], lbY = lbq ? lbq.p[0][2] : 26.5, away = (lbY >= mid.y ? -1 : 1);   // he reads the linebacker and goes the other way
       var rd = br('read', rtype === 'dive' || sneak || wrun ? [['press', 1]] : rtype === 'sweep' ? [['press', 2], ['bounce', 2], ['cutback', 1.5]] : [['press', 3], ['bounce', 1.5], ['cutback', 2]]);
@@ -1933,7 +1933,7 @@
       S.actors.forEach(function (d) {   // the defense reads it: man coverage trails the motion man across the field, zone stays home and slides a step; everyone has a disguise of their own
         if (d.o || d.p.length < 2 || !live) return; var f = al(d), cv = d.cvr;
         if (m && cv && cv.t === 'man' && cv.tgt === m) { var ox = mstart[0] - mal[0], oy = mstart[1] - mal[1]; pre(d, [[0, f[0] + ox, f[1] + oy], [mt0 + .12, f[0] + ox, f[1] + oy]]); d.trail = true; }
-        else if (d.pos === 'sf' && R() < .6) { var dd = S.shk === 'c2' || S.shk === 'c4' ? [f[0] - 1, 26.5 + (f[1] < 26.5 ? -3 : 3)] : [f[0] - 1, f[1] < 26.5 ? 13 : 40]; pre(d, [[0, dd[0], dd[1]], [.62 * SNAP, dd[0], dd[1]]]); }   // a one-high look turns two-high late, or the other way
+        else if (d.pos === 'sf' && R() < .6) { var dd = S.shk === 'c2' || S.shk === 'c4' ? [f[0] - 1, 26.5 + (f[1] < 26.5 ? -3 : 3)] : [f[0] - 1, f[1] < 26.5 ? 13 : 40]; pre(d, [[0, dd[0], dd[1]], [.62 * SNAP, dd[0], dd[1]]]); d.disg = 1; P(d, .2 * SNAP, .56 * SNAP, 'point', f[1] < 26.5 ? 1 : -1); }   // a one-high look turns two-high late, or the other way
         else if (d.pos === 'lb' && R() < .4) pre(d, [[0, los + 1.8, f[1] + (R() < .5 ? -1.2 : 1.2)], [.66 * SNAP, los + 1.8, f[1]]]);   // a linebacker walks up into the gap as if he is coming, then bails out
         else if (d.pos === 'db' && R() < .3) pre(d, [[0, f[0] < los + 3 ? f[0] + 5 : los + 1.6, f[1]], [.62 * SNAP, f[0] < los + 3 ? f[0] + 5 : los + 1.6, f[1]]]);   // the corner shows press or shows off, then flips it
         else if (m && cv && cv.t === 'zone' && d.pos !== 'dl') pre(d, [[0, f[0], f[1]], [mt0 + .1, f[0], f[1]], [mt0 + .5 * (SNAP - mt0), f[0], f[1] + (mstart[1] - mal[1]) * .12]]);
@@ -1947,13 +1947,39 @@
       }
       var qb = qb0;
       if (qb && live) { P(qb, SNAP * .3, SNAP * .55, 'signal'); P(qb, SNAP * .58, SNAP * .8, 'point'); P(qb, SNAP * .84, SNAP + (gun ? 0.3 : 0.08), gun ? 'gun' : 'uc'); }   // he calls the protection, points out the front, then gets his hands ready for the snap on the cadence
-      S.actors.forEach(function (a) { if (!a.o && a.pos !== 'dl') { P(a, 0, SNAP * .6, 'stand'); P(a, SNAP * .6, SNAP + .2, 'ready'); } });   // the back seven loosen up, then get into their stance
+      S.actors.forEach(function (a) { if (!a.o && a.pos !== 'dl') { if (!a.disg) P(a, 0, SNAP * .6, 'stand'); P(a, SNAP * .6, SNAP + .2, 'ready'); } });   // the back seven loosen up, then get into their stance
       if (live) S.actors.forEach(function (a) { if (!a.o && a.pos === 'db' && a.chase && a.chase.cov && a.chase.cov.t === 'man' && a.p[0][1] < los + 3) {   // a press corner jams his man at the line: who wins it is his press against the receiver's release
         var tg = a.chase.cov.tgt, tr = tg && tg.role && hud && hud.ppl && hud.ppl[tg.role] && hud.ppl[tg.role].rt, rls = tr && tr.rls || (tg === S.key && RTG && RTG.rls) || 72, prs = a.who && a.who.prs || 70, dv = prs - rls;
         if (tg && dv <= -8) { P(a, SNAP + .02, SNAP + .2, 'jam', -1); P(a, SNAP + .2, SNAP + .5, 'stagger', -1); P(tg, SNAP + .04, SNAP + .32, 'swim'); if (tg === S.key && !S.posts) S.texts.push({ t: SNAP + .25, s: 'BEATS THE JAM!', until: SNAP + .9 }); }   // a clean release: he swims over the punch and is gone
         else if (tg && dv >= 8) { P(a, SNAP + .02, SNAP + .55, 'jam', -1); P(tg, SNAP + .1, SNAP + .34, 'stagger'); }   // the corner gets his hands on him and knocks him off his line
         else P(a, SNAP + .02, SNAP + .42, 'jam', -1); } });
     };
+    // blocking has a shape. On a run the two men at the point of attack double-team the lineman in front of them (one on each shoulder, the man driven back),
+    // and the lineman furthest from the play climbs to the second level to take a linebacker; the rest stay on their men
+    (function () {
+      if (S.posts || K.k !== 'run' || !S.key || !S.key.p || S.key.p.length < 2) return;
+      var car = S.key, ce = at(car.p, Math.min(2.2, S.end)), tAt = function (a, t) { return at(a.p, t); };
+      var ols = S.actors.filter(function (a) { return a.o && a.pos === 'ol' && a.p.length > 1 && !a.pulling && !a.blk; }).sort(function (u, v) { return u.p[0][2] - v.p[0][2]; });
+      var dls = S.actors.filter(function (a) { return !a.o && a.pos === 'dl' && a.p.length > 1; });
+      if (ols.length < 4 || !dls.length) return;
+      var poa = ols.slice().sort(function (u, v) { return Math.abs(u.p[0][2] - ce.y) - Math.abs(v.p[0][2] - ce.y); })[0];
+      var nb = ols.filter(function (a) { return a !== poa; }).sort(function (u, v) { return Math.abs(u.p[0][2] - poa.p[0][2]) - Math.abs(v.p[0][2] - poa.p[0][2]); })[0];
+      var my = (poa.p[0][2] + nb.p[0][2]) / 2, dt0 = dls.slice().sort(function (u, v) { return Math.abs(u.p[0][2] - my) - Math.abs(v.p[0][2] - my); })[0];
+      if (Math.abs(dt0.p[0][2] - my) < 3.2) {   // a double team: both of them go to the same man, one on each shoulder
+        var up = poa.p[0][2] <= nb.p[0][2] ? poa : nb, dn = up === poa ? nb : poa;
+        [[up, -0.62], [dn, 0.62]].forEach(function (u) { var a = u[0], off = u[1]; a.p = a.p.map(function (z) { if (z[0] < 0.55 || z[0] > 3.6) return z; var q = tAt(dt0, z[0]); return [z[0], z[1] - 0.15, z[2] + (q.y + off - z[2]) * clamp((z[0] - 0.5) / 0.35, 0, 1)]; }); a.dbl = 1; });
+        S.poses = S.poses.filter(function (e) { return !((e.a === poa || e.a === nb) && e.t0 >= 0.29 && e.t0 <= 0.31); });
+        P(poa, 0.3, 3.5, 'rblock', 1); P(nb, 0.3, 3.5, 'rblock', 1);
+      }
+      var far = ols.filter(function (a) { return a !== poa && a !== nb; }).sort(function (u, v) { return Math.abs(v.p[0][2] - ce.y) - Math.abs(u.p[0][2] - ce.y); })[0];
+      var lbs = S.actors.filter(function (a) { return !a.o && a.pos === 'lb' && !a.taken && a.p.length > 1; });
+      if (far && lbs.length && Math.abs(far.p[0][2] - ce.y) > 4) {   // the climb: off his man after the first step, up to a linebacker, and onto him
+        var lb = lbs.sort(function (u, v) { return Math.abs(tAt(u, 1.3).y - far.p[0][2]) - Math.abs(tAt(v, 1.3).y - far.p[0][2]); })[0], f0 = far.p[0], pts = [[0, f0[1], f0[2]], [0.3, f0[1], f0[2]], [0.62, f0[1] + 0.5, f0[2]]];
+        for (var tq = 1.2; tq <= 3.5; tq += 0.3) { var lq = tAt(lb, tq); pts.push([tq, lq.x - 0.85, lq.y + (far.p[0][2] < lq.y ? -0.3 : 0.3)]); }
+        far.p = pts; far.climb = 1; S.poses = S.poses.filter(function (e) { return !(e.a === far && e.t0 >= 0.29); });
+        P(far, 0.3, 0.62, 'rblock', 1); P(far, 0.62, 1.2, 'run', 1); P(far, 1.2, 3.5, 'rblock', 1); P(lb, 1.25, 2.4, 'rblock', -1);
+      }
+    })();
     // near the goal line nobody runs out of the back of the end zone or off the field: on a run, a wideout, tight end or back with no part in it
     // picks up a defender and stays on him; on a pass, a route that would leave the field stops at the end line or the sideline
     (function () {
@@ -3952,6 +3978,33 @@
   // impact screens, each one fitted to the football: a pick is a turnover, so the screen flashes the defense's colour and a shockwave rings out
   // from the catch; a fumble pops like a balloon with bits flying; a truck is a big comic-book collision star with a white flash; a stiff arm is
   // a few strike lines at the hand; a juke leaves a skid and speed streaks; a spin leaves swoosh arcs. All short (a quarter to half a second).
+  // a big moment leaves a mark in three places: the subject (the pose, the burst), the light (a flash of it on the turf) and the ground (torn-up turf that stays for the rest of the play).
+  // This is the ground and the light: every impact, hit and planted cut is turned into a scuff of dirt and torn blades under the players, bigger for a bigger moment, and the turf
+  // it lands on lights up for a moment. Drawn under the players, so they stand in what they did.
+  var MARKK = { boom: 1, sack: 1, qbhit: .9, land: .75, fum: .8, int: .8, tkl: .7, truck: .8, dive: .7, stiff: .5, shove: .5, press: .4, cut: .45, cutk: .5, juke: .3, spin: .35, toe: .3 };
+  function markGround(g, S, t, X, Y) {
+    var mk = [];
+    (S.imp || []).forEach(function (e) { var z = MARKK[e.k]; if (z) mk.push({ t: e.t, x: e.x, y: e.y, z: z, k: e.k }); });
+    (S.hits || []).forEach(function (e) { mk.push({ t: e.t, x: e.x, y: e.y, z: .6, k: 'hit' }); });
+    (S.fx || []).forEach(function (e) { if (e.x != null) mk.push({ t: e.t, x: e.x, y: e.y, z: e.s ? .45 : .7, k: e.s ? 'plant' : 'dust' }); });
+    mk.forEach(function (e) {
+      var dt = t - e.t; if (dt < 0) return;
+      var cx = Math.round(X(e.x)), cy = Math.round(Y(e.y)) + 1, seed = Math.floor(e.x * 7 + e.y * 13 + e.t * 11) & 255, rn = function () { seed = (seed * 73 + 41) & 255; return seed / 255; };
+      if (dt < 0.32 && e.z >= .6) {   // the light: the grass under it flares for a moment, a warm white that fades
+        var lk = dt / 0.32, rw = Math.round(5 + e.z * 9), rh = Math.round(2 + e.z * 3);
+        g.fillStyle = '#fff6c4'; g.globalAlpha = (e.k === 'boom' ? .42 : .26) * (1 - lk) * e.z;
+        for (var yy = -rh; yy <= rh; yy++) { var ww = Math.round(rw * Math.sqrt(1 - yy * yy / (rh * rh + .01))); g.fillRect(cx - ww, cy + yy, ww * 2, 1); }
+        g.globalAlpha = 1;
+      }
+      if (e.k === 'boom' && dt < 0.1) { g.fillStyle = '#ffffff'; g.globalAlpha = .1 * (1 - dt / 0.1); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }   // the world flinches
+      var ap = clamp(dt / 0.1, 0, 1), w = Math.round(3 + e.z * 6), h = Math.round(1 + e.z * 2.4);
+      g.globalAlpha = (e.k === 'plant' || e.k === 'dust' ? .5 : .62) * ap;
+      g.fillStyle = '#34401d'; for (var ry = -h; ry <= h; ry++) { var wd = Math.round(w * Math.sqrt(1 - ry * ry / (h * h + .01))); g.fillRect(cx - wd, cy + ry, wd * 2, 1); }   // the bare patch
+      g.globalAlpha = .75 * ap; var nf = Math.round(3 + e.z * 6);
+      for (var q = 0; q < nf; q++) { var ax = (rn() - .5) * (w * 2.4), ay = (rn() - .5) * (h * 2.6); g.fillStyle = q % 3 === 0 ? '#7a6638' : q % 3 === 1 ? '#a8d46c' : '#5d4a26'; g.fillRect(cx + Math.round(ax), cy + Math.round(ay), q % 4 === 0 ? 2 : 1, 1); }   // flecks of dirt and torn blades thrown round it
+      g.globalAlpha = 1;
+    });
+  }
   function impactFX(g, S, t, X, Y) {
     var px = function (x, y, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
     var star = function (cx, cy, n, r0, r1, rot, fill, edge) {   // a jagged comic-book burst
@@ -4503,6 +4556,7 @@
     // y-sorting: back to front by where the feet meet the grass on screen (whichever way the camera faces), ties kept in a fixed order so two men side by side never flicker over each other
     list.forEach(function (q, i) { q.i = i; q.sy = Y(q.y); });
     list.sort(function (u, v) { return (u.sy - v.sy) || (u.i - v.i); });
+    try { markGround(g, S, t, X, Y); } catch (e) { /* no marks this frame */ }   // the turf torn up by the big moments so far, and the flare of light on it as they land
     if (RP.art && t > (S.snap || 0)) trailArt(g, S, t, X, Y);   // the trails run along the grass, under the players, never over them
     if (RP.pv && S.pv && !S.posts) primeVision(g, S, t, X, Y);   // the passer's pocket and his eyes, laid on the grass under everyone
     var relB = (function () { var h = S.ball.hold.filter(function (z) { return z[2] && z[2].pos === 'qb' && z[2].o; })[0]; return h ? h[1] : S.end; })();
