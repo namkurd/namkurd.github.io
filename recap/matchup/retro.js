@@ -887,7 +887,11 @@
         ball.hold[ball.hold.length - 1][1] = t0 + 0.14; ball.fly.push([t0 + 0.14, t0 + 0.6, 4, from, to, 3.0, 0]); ball.rest = to;
         P(a, t0, t0 + 0.3, 'throw'); P(a, t0 + 0.3, t0 + 1.2, 'cheer'); P(a, t0 + 1.2, 99, c2);
       } else { P(a, t0, t0 + 1.3, c === 'spike' ? 'cheer' : c); P(a, t0 + 1.3, 99, c2); }
-      (S.shake = S.shake || []);
+      var cp = at(a.p, t0), sgc = a.o ? 1 : -1, cdd = at(a.p, t0 + 1.9);   // the mark of the score: light and turf where he crosses (and where the ball is spiked), the camera jolts, then he trots off (the recovery)
+      imp('td', t0, cp.x, cp.y); (S.shake = S.shake || []).push({ t: t0, a: .7 });
+      if (c === 'spike' && ball) imp('land', t0 + 0.6, to[0], to[1]);
+      a.p = a.p.filter(function (z) { return z[0] <= t0 + 1.9; }).concat([[t0 + 1.9, cdd.x, cdd.y], [t0 + 3.2, clamp(cdd.x - 2.2 * sgc, 1, 116.4), clamp(cdd.y + (cdd.y < 26.5 ? -1 : 1) * 3.4, 1, 52.3)]]);
+      S.tdTail = Math.max(S.tdTail || 0, t0 + 2.7);
     };
     var slow = function (a, b, f) { S.slow = { a: Math.max(0, a), b: b, f: f }; };
     // an impact: what kind of football moment it is (pick, fumble, truck, stiff arm, juke, spin), where, and who takes the hit (they flash white)
@@ -1300,10 +1304,12 @@
         if (off) { var pk2 = [120, 26.5 + wide * 3.1]; S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl * 0.8, 6 + K.y * 0.07, null, pk2, null, 9], [kt + fl * 0.8, kt + fl * 0.8 + 0.35, 1.2, pk2, [117.5, 26.5 + wide * 5.5], 9, 0]], to: [117.5, 26.5 + wide * 5.5], from: [spot, fy2] }; fl = fl * 0.8 + 0.35; S.texts.push({ t: kt + fl * 0.78, s: 'DOINK!', big: true, until: kt + fl }); }
         else S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl, 6 + K.y * 0.07, null, [126, 26.5 + wide * 6.5], null, 0, wide * 4]], to: [126, 26.5 + wide * 6.5], from: [spot, fy2] };
       } else { var lx = Math.min(134, 120 + (120 - spot) * 0.16 + 4); S.ball = { hold: [[0, kt, holder]], fly: [[kt, kt + fl * 1.08, (fv2 === 'low' ? 6 : 8) + K.y * 0.09, null, [lx, 26.5], null, 0, fv2 === 'bend' ? pick([-3, 3]) : 0]], to: [lx, 26.5], from: [spot, fy2] }; fl *= 1.08; }   // it lands out behind the posts, so it is seen to clear the bar on its way   // a draw or a fade bends the flight
-      P(holder, 0.25, 99, 'kneel'); P(snapper, 0.001, 99, 'pblock'); S.ball.hold = [[0, 0.001, snapper, 0.45], [0.3, kt, holder, 0.55]]; S.ball.fly.unshift([0.001, 0.3, 0.6, [spot + 7.6, fy2], null, 0.45, null]); if (S.ball.fly[1][5] == null) S.ball.fly[1][5] = 0.5;   // the long snap back to the holder, who spots it on the turf for the kick
-      S.posts = true; P(kicker, kt - 0.12, kt + 0.28, 'kick'); P(kicker, kt + 0.28, kt + fl, 'stand'); P(kicker, kt + fl, 99, K.miss ? 'stand' : pick(['cheer', 'cheer', 'point', 'flex'])); slow(kt + 0.15, kt + 0.9, 0.5);
+      P(holder, 0.25, kt + 0.45, 'kneel'); P(snapper, 0.001, kt + 0.45, 'pblock'); S.ball.hold = [[0, 0.001, snapper, 0.45], [0.3, kt, holder, 0.55]]; S.ball.fly.unshift([0.001, 0.3, 0.6, [spot + 7.6, fy2], null, 0.45, null]); if (S.ball.fly[1][5] == null) S.ball.fly[1][5] = 0.5;   // the long snap back to the holder, who spots it on the turf for the kick
+      S.posts = true; P(kicker, kt - 0.12, kt + 0.28, 'kick'); P(kicker, kt + 0.28, kt + fl, 'stand'); P(kicker, kt + fl, 99, K.miss ? 'hips' : pick(['cheer', 'cheer', 'point', 'flex']));
+      P(holder, kt + 0.45, kt + 0.75, 'rise', 1); P(holder, kt + 0.75, kt + fl, 'stand', 1); P(holder, kt + fl, 99, K.miss ? 'hips' : 'cheer', 1); P(snapper, kt + 0.45, kt + fl, 'stand', 1); P(snapper, kt + fl, 99, K.miss ? 'hips' : 'cheer', 1);   // the recovery: the holder and the snapper get up and watch it, then celebrate it or hang their heads
+      S.fx.push({ t: kt - 0.02, x: spot - 0.6, y: fy2 - 0.3, s: 1 }); imp('kick', kt + 0.28, spot + 0.6, fy2);   // the plant foot tears up the turf, and the boot leaves its mark slow(kt + 0.15, kt + 0.9, 0.5);
       S.name = K.miss ? 'FIELD GOAL TRY' : 'FIELD GOAL'; S.key = kicker; S.keyEnd = kt + 0.3; S.fgGood = !K.miss;
-      for (var fz = kt + 0.3; fz <= kt + fl + 0.4; fz += 0.02) { var fb = ballAt(S, fz); if (fb && fb.x >= 119.9) { S.fgX = { t: fz, y: fb.y, x0: spot, y0: fy2 }; slow(fz - 0.4, fz + 0.25, 0.4); break; } }   // when it crosses the line of the posts, and where
+      for (var fz = kt + 0.3; fz <= kt + fl + 0.4; fz += 0.02) { var fb = ballAt(S, fz); if (fb && fb.x >= 119.9) { S.fgX = { t: fz, y: fb.y, x0: spot, y0: fy2 }; slow(fz - 0.4, fz + 0.25, 0.4); if (!K.miss) imp('td', fz, 120, fb.y); break; } }   // when it crosses the line of the posts, and where
       if (K.miss) S.texts.push({ t: kt + fl + 0.05, s: 'NO GOOD!', big: true }); else { S.tdT = kt + fl + 0.05; S.texts.push({ t: kt + fl + 0.05, s: "IT'S GOOD!", big: true, flash: true }); }
       S.end = kt + fl + 1.6; S.kickers = kicker;
     } else if (K.k === 'int') {
@@ -2202,6 +2208,7 @@
     if (S.koT && CZ) { S.bench = S.bench || []; S.koA = [0, 1, 1, 0, 0, 0, 0, 0].map(function (rcv, i) { var a = { o: true, bench: true, reel: 1, pos: i === 3 ? 'k' : rcv ? 'wr' : 'lb', who: {}, fbCode: CZ[i < 3 ? 0 : 1], p: [[0, -80, -80]], fixed: 1 }; S.bench.push(a); return a; }); S.koA[0].pos = 'rb'; }   // the returner and his two blockers (his colours), the kicker and the coverage (theirs)
     if (S.pcard && hud.chg && /^(int|fum|punt|fgx)$/.test(hud.chg.k || '') && CZ) { S.bench = S.bench || []; var pk9 = hud.chg.k === 'punt' || hud.chg.k === 'fgx'; S.pcA = { o: true, bench: true, reel: 1, pos: pk9 ? 'k' : 'db', who: {}, fbCode: CZ[pk9 ? 1 : 0], p: [[0, -80, -80]], fixed: 1 }; S.bench.push(S.pcA); }   // the possession card's man: the punter or kicker of the side giving it up, or the defender who took it away
     if (S.reelT && hud.reel) { S.bench = S.bench || []; S.reelA = hud.reel.list.map(function (r) { if (r.lock) return null; var a = { o: true, bench: true, reel: 1, pos: r.k === 'qb' ? 'qb' : r.k === 'k' ? 'k' : r.k === 'def' ? 'lb' : r.k === 'run' ? 'rb' : 'wr', who: r.who || {}, fbCode: r.code, p: [[0, -80, -80]], fixed: 1 }; S.bench.push(a); return a; }); }   // the reel's men (kitted in their NFL uniforms like the sideline)
+    if (S.tdTail && S.end < S.tdTail) S.end = S.tdTail;   // a score's celebration plays out (and he trots off) before the play is over
     if (hud && hud.fbEnd && !S.vf && S.actors.length) {   // the end of the game: nobody just stops. Safely ahead, the winners take a knee in victory formation and the clock runs out; in a close one the clock hits zero on the last play and they celebrate
       var FE = hud.fbEnd, winO = !hud.fk || hud.fk.o === FE.w, cel = ['cheer', 'dance', 'flex', 'point', 'cheer', 'clap'], sad = ['hips', 'stand', 'hips', 'kneel'];
         var mingle = function (men, M0, MEND, cx0) {   // after the game, the handshake line: both teams and everybody off the bench walk out around the last play's spot and mingle. Rounds of handshakes (a shake, a hug, a high five) across the two teams, a pat or a clap among teammates, and nobody ever stands still for long
@@ -3981,7 +3988,7 @@
   // a big moment leaves a mark in three places: the subject (the pose, the burst), the light (a flash of it on the turf) and the ground (torn-up turf that stays for the rest of the play).
   // This is the ground and the light: every impact, hit and planted cut is turned into a scuff of dirt and torn blades under the players, bigger for a bigger moment, and the turf
   // it lands on lights up for a moment. Drawn under the players, so they stand in what they did.
-  var MARKK = { boom: 1, sack: 1, qbhit: .9, land: .75, fum: .8, int: .8, tkl: .7, truck: .8, dive: .7, stiff: .5, shove: .5, press: .4, cut: .45, cutk: .5, juke: .3, spin: .35, toe: .3 };
+  var MARKK = { boom: 1, sack: 1, qbhit: .9, land: .75, fum: .8, int: .8, tkl: .7, truck: .8, dive: .7, stiff: .5, shove: .5, press: .4, cut: .45, cutk: .5, juke: .3, spin: .35, toe: .3, td: .95, kick: .55 };
   function markGround(g, S, t, X, Y) {
     var mk = [];
     (S.imp || []).forEach(function (e) { var z = MARKK[e.k]; if (z) mk.push({ t: e.t, x: e.x, y: e.y, z: z, k: e.k }); });
@@ -3990,9 +3997,9 @@
     mk.forEach(function (e) {
       var dt = t - e.t; if (dt < 0) return;
       var cx = Math.round(X(e.x)), cy = Math.round(Y(e.y)) + 1, seed = Math.floor(e.x * 7 + e.y * 13 + e.t * 11) & 255, rn = function () { seed = (seed * 73 + 41) & 255; return seed / 255; };
-      if (dt < 0.32 && e.z >= .6) {   // the light: the grass under it flares for a moment, a warm white that fades
-        var lk = dt / 0.32, rw = Math.round(5 + e.z * 9), rh = Math.round(2 + e.z * 3);
-        g.fillStyle = '#fff6c4'; g.globalAlpha = (e.k === 'boom' ? .42 : .26) * (1 - lk) * e.z;
+      if (dt < (e.k === 'td' ? 0.55 : 0.32) && e.z >= .6) {   // the light: the grass under it flares for a moment, a warm white that fades (gold for a score)
+        var lk = dt / (e.k === 'td' ? 0.55 : 0.32), rw = Math.round(5 + e.z * 9), rh = Math.round(2 + e.z * 3);
+        g.fillStyle = e.k === 'td' ? '#ffe27a' : '#fff6c4'; g.globalAlpha = (e.k === 'boom' ? .42 : e.k === 'td' ? .38 : .26) * (1 - lk) * e.z;
         for (var yy = -rh; yy <= rh; yy++) { var ww = Math.round(rw * Math.sqrt(1 - yy * yy / (rh * rh + .01))); g.fillRect(cx - ww, cy + yy, ww * 2, 1); }
         g.globalAlpha = 1;
       }
