@@ -5168,6 +5168,7 @@
     function mode(m) { it.mode = m; it.t0 = performance.now(); it.dirty = true; if (!ICONS.length || ICONS.indexOf(it) < 0) ICONS.push(it); if (!ICONT) ICONT = requestAnimationFrame(iconTick); }
     var snapPose = /^(dl|de|dt|edge|lb|cb|db|s|ss|fs|sf|def|ilb|olb|mlb|nt)$/.test(String(o.pos || '').toLowerCase()) ? 'ready' : ({ qb: 'gun', wr: 'wrset', rb: 'crouch', fb: 'crouch', te: 'wrset', k: 'stand', p: 'stand' })[String(o.pos || '').toLowerCase()] || 'ready';   // defense in the safety's ready stance, a quarterback in the gun, a receiver on the line, a back crouched, a tight end in his stance
     it.draw = function (now) {
+      if (it.freeze && it.mode !== 'still') now = it.t0 + 450;   // (a finished game: the same moment every time)
       var t = (now - it.t0) / 1000; if (L && !L.ok) it.dirty = true;
       if (it.mode === 'still') { if (it.dirty) { put(it.spose, XS, it.sph || 0, !!it.sball, it.stT, null, false, it.slift || 0); it.dirty = false; } return; }   // a finished game: one frozen frame in a chosen pose
       if (it.mode === 'lie') { if (it.dirty) { tent(); it.dirty = false; } return; }   // injured: flat on his back on a cot in the medical tent
@@ -5284,6 +5285,7 @@
       var draw0 = it.draw, drew = false, clr0 = g.clearRect; g.clearRect = function () { drew = true; return clr0.apply(g, arguments); };   // (every picture starts with a clear: that is how to tell the frame was redrawn)
       it.draw = function (now) {
         var m0 = it.mode, always = /^(field|act|rise|benchcheer)$/.test(m0);
+        if (it.freeze && m0 !== 'still') { if (it.dirty) { drew = false; draw0(it.t0 + 450); if (drew) envPaint((it.t0 + 450) / 1000, false); it.dirty = false; } return; }   // a finished game: whatever he is doing, one frame, and the weather and sky stand still too
         if (m0 === 'still') { drew = false; draw0(now); if (drew) envPaint(it.stT, false); return; }   // frozen: the sky, rain and snow are one frame too
         if (!always) { if (animW) it.dirty = true; else if (now - (it._fa || 0) > 100) { it._fa = now; it.dirty = true; } }   // (rain, snow and wind redraw every tick; the drifting sky about ten times a second)
         drew = false; draw0(now);
