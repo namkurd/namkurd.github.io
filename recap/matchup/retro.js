@@ -5169,6 +5169,7 @@
     var snapPose = /^(dl|de|dt|edge|lb|cb|db|s|ss|fs|sf|def|ilb|olb|mlb|nt)$/.test(String(o.pos || '').toLowerCase()) ? 'ready' : ({ qb: 'gun', wr: 'wrset', rb: 'crouch', fb: 'crouch', te: 'wrset', k: 'stand', p: 'stand' })[String(o.pos || '').toLowerCase()] || 'ready';   // defense in the safety's ready stance, a quarterback in the gun, a receiver on the line, a back crouched, a tight end in his stance
     it.draw = function (now) {
       var t = (now - it.t0) / 1000; if (L && !L.ok) it.dirty = true;
+      if (it.mode === 'still') { if (it.dirty) { put(it.spose, XS, 0, false, it.stT); it.dirty = false; } return; }   // a finished game: one frozen frame in a chosen pose
       if (it.mode === 'lie') { if (it.dirty) { tent(); it.dirty = false; } return; }   // injured: flat on his back on a cot in the medical tent
       if (it.mode === 'kneel') { if (it.dirty) { put('kneel', XS, 0, false, 0.1); it.dirty = false; } return; }
       if (it.mode === 'benchcheer') { var bt = (now - it.t0) / 1000; if (bt > it.dur) { it.mode = 'bench'; it.dirty = true; } else { sit(false, it.cpose || 'cheer', bt); return; } }   // a bench player up on his seat cheering a teammate's score
@@ -5283,6 +5284,7 @@
       var draw0 = it.draw, drew = false, clr0 = g.clearRect; g.clearRect = function () { drew = true; return clr0.apply(g, arguments); };   // (every picture starts with a clear: that is how to tell the frame was redrawn)
       it.draw = function (now) {
         var m0 = it.mode, always = /^(field|act|rise|benchcheer)$/.test(m0);
+        if (m0 === 'still') { drew = false; draw0(now); if (drew) envPaint(it.stT, false); return; }   // frozen: the sky, rain and snow are one frame too
         if (!always) { if (animW) it.dirty = true; else if (now - (it._fa || 0) > 100) { it._fa = now; it.dirty = true; } }   // (rain, snow and wind redraw every tick; the drifting sky about ten times a second)
         drew = false; draw0(now);
         if (drew) envPaint(now / 1000, /^(act|rise|field)$/.test(m0));
@@ -5290,6 +5292,7 @@
     }
     it.cheer = function (secs, cp) { it.cpose = cp; if (it.mode !== 'bench' && it.mode !== 'benchcheer') return; it.mode = 'benchcheer'; it.t0 = performance.now(); it.dur = secs || 2.2; if (!ICONS.length || ICONS.indexOf(it) < 0) ICONS.push(it); if (!ICONT) ICONT = requestAnimationFrame(iconTick); };
     ['lie', 'flat', 'tentsit', 'kneel', 'bench', 'stand', 'field', 'snap'].forEach(function (m) { it[m] = function () { mode(m); }; });
+    it.still = function (pose, tt) { it.spose = pose || 'stand'; it.stT = tt == null ? 0.45 : tt; mode('still'); };   // one frame, no motion: the pose at a fixed moment, with the weather as it was
     it.rise = function (to) { it.then2 = to || 'stand'; mode('rise'); };
     // seq: [[pose, seconds, x from, x to (0 = left edge ... 1 = right edge of his lane), ball?], ...], played reps times, then back to `back` (default: standing); 'fd' is the first-down gesture
     it.act = function (seq, reps, then, back) { it.seq = seq.map(function (sg) { return [sg[0], sg[1], sg[2] != null ? 8 + sg[2] * (W - 16) : null, sg[3] != null ? 8 + sg[3] * (W - 16) : null, sg[4]]; }); it.tot = it.seq.reduce(function (a, sg) { return a + sg[1]; }, 0); it.reps = Math.max(1, reps || 1); it.then = then || null; it.back = back || null; mode('act'); };
