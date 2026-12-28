@@ -2735,7 +2735,7 @@
     else {
     og.clearRect(0, 0, 72, 72); og.imageSmoothingEnabled = false; DUSTQ = null;
     OWNBALL = !!(g.canvas && (g.canvas.width === 44 || g.canvas.getAttribute && g.canvas.getAttribute('data-ownball')));   // the end card's and the mascot's 44-wide canvases: no play there to draw the ball
-    HANDP = null; MASKQ = []; var fb = FACE && /^(run|stand|ready|back)$/.test(pose) && !rot; if (fb) { lean = 0; playerFB(og, 36, 54, k, FACE, pose, t, hl, lift, ph, hasBall); } else { POSE0 = pose0; player0(og, 36, 54, k, dir, pose, t, hl, lift, ph, hasBall); POSE0 = ''; } OWNBALL = false; hp0 = HANDP; HANDP = null; var mq = MASKQ; MASKQ = null; if (dust) DUSTQ = d0;
+    HANDP = null; MASKQ = []; var fb = FACE && /^(run|stand|ready|back|shrug)$/.test(pose) && !rot; if (fb) { lean = 0; playerFB(og, 36, 54, k, FACE, pose, t, hl, lift, ph, hasBall); } else { POSE0 = pose0; player0(og, 36, 54, k, dir, pose, t, hl, lift, ph, hasBall); POSE0 = ''; } OWNBALL = false; hp0 = HANDP; HANDP = null; var mq = MASKQ; MASKQ = null; if (dust) DUSTQ = d0;
     sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, 72, 72); sg.drawImage(OFFC, 0, 0);
     sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#0d1018'; sg.fillRect(0, 0, 72, 72); sg.globalCompositeOperation = 'source-over';
     fg.clearRect(0, 0, 72, 72); fg.imageSmoothingEnabled = false;
@@ -2848,8 +2848,10 @@
     // ---- arms: the shoulder under the cap of the pads, the sleeve, the forearm and the hand; side -1 screen left. sw: the swing (+ toward the camera)
     var sdOf = function (side) { return (fr ? side < 0 : side > 0) ? 'right' : 'left'; }, gear = function (n, side) { var v = lk[n + (sdOf(side) === 'left' ? 'L' : 'R')]; return v === undefined ? lk[n] : v; };
     var pw = 7 + bw, AW = BK > .6 ? 3 : 2;   // (the pads a column narrower each side than they once were: square on he was reading as squat)
+    var shr = pose === 'shrug', shu = shr && Math.floor(t * 3) % 2 ? 1 : 0;   // the shrug: shoulders up, elbows out and bent, palms up and open toward us
     var armPts = function (side, sw) {   // shoulder, elbow, hand
       var shx = cx + side * (pw - 1), shy = sy + 2, elx = shx + side * (rdy ? 1 : 0), ely = sy + 6, hx, hy2;
+      if (shr) return [shx, shy - shu, shx + side * 3, sy + 7 - shu, shx + side * 5, sy + 3 - shu];
       if (rdy) { elx = shx + side; ely = sy + 6; hx = cx + side * 3; hy2 = sy + 9; }   // ready: elbows out, hands in front of his thighs, ready to punch or shed
       else if (sw > 0) { hx = shx - side * Math.round(2.5 * sw); hy2 = sy + 11 - Math.round(5 * sw); elx = shx + side * Math.round(sw); }   // pumping toward the camera: the hand comes up and in
       else { var b0 = -sw; hx = shx + side * Math.round(1 * b0); hy2 = sy + 11 - Math.round(1.5 * b0); elx = shx + side * Math.round(1.5 * b0); ely = sy + 6 - Math.round(1.5 * b0); }   // driving back: the elbow out and up, the hand at the hip
@@ -2866,7 +2868,7 @@
       var wx = p[4] + (p[2] - p[4]) * .3, wy = p[5] + (p[3] - p[5]) * .3, wr = gear('wrist', side);
       if (lk.card && lk.card === sdOf(side)) P('#f4f4f4', wx - 1, wy, 2, 1); else if (wr) P(shade(wr, sh0), wx - 1, wy, 2, 1);
       if (lk.tape) P('#f4f4ee', p[2] + (p[4] - p[2]) * .4 - .5, p[3] + (p[5] - p[3]) * .4, AW, 1);
-      var gl = gear('glove', side); P(gl ? shade(gl, sh0) : sk, p[4] - 1, p[5], AW + 1, 2);   // the hand
+      var gl = gear('glove', side); P(gl ? shade(gl, sh0) : sk, p[4] - 1, p[5], AW + 1, 2); if (shr) { P(shade(sk, 1.3), p[4] - 1, p[5] - 1, AW + 1, 1); P(shade(sk, 1.3), p[4], p[5] - 2, AW - 1, 1); }   // the hand (a shrug: the palm, lighter, open to us)
       return p;
     };
     var swL = run ? -s1 * amp : 0, swR = run ? s1 * amp : 0;   // each arm swings against its own leg
@@ -5170,7 +5172,7 @@
     it.draw = function (now) {
       if (it.freeze && it.mode !== 'still') now = it.t0 + 450;   // (a finished game: the same moment every time)
       var t = (now - it.t0) / 1000; if (L && !L.ok) it.dirty = true;
-      if (it.mode === 'still') { if (it.dirty) { put(it.spose, XS, it.sph || 0, !!it.sball, it.stT, null, false, it.slift || 0); it.dirty = false; } return; }   // a finished game: one frozen frame in a chosen pose
+      if (it.mode === 'still') { if (it.dirty) { put(it.spose, XS, it.sph || 0, !!it.sball, it.stT, it.sface || null, false, it.slift || 0); it.dirty = false; } return; }   // a finished game: one frozen frame in a chosen pose
       if (it.mode === 'lie') { if (it.dirty) { tent(); it.dirty = false; } return; }   // injured: flat on his back on a cot in the medical tent
       if (it.mode === 'kneel') { if (it.dirty) { put('kneel', XS, 0, false, 0.1); it.dirty = false; } return; }
       if (it.mode === 'benchcheer') { var bt = (now - it.t0) / 1000; if (bt > it.dur) { it.mode = 'bench'; it.dirty = true; } else { sit(false, it.cpose || 'cheer', bt); return; } }   // a bench player up on his seat cheering a teammate's score
@@ -5294,7 +5296,7 @@
     }
     it.cheer = function (secs, cp) { it.cpose = cp; if (it.mode !== 'bench' && it.mode !== 'benchcheer') return; it.mode = 'benchcheer'; it.t0 = performance.now(); it.dur = secs || 2.2; if (!ICONS.length || ICONS.indexOf(it) < 0) ICONS.push(it); if (!ICONT) ICONT = requestAnimationFrame(iconTick); };
     ['lie', 'flat', 'tentsit', 'kneel', 'bench', 'stand', 'field', 'snap'].forEach(function (m) { it[m] = function () { mode(m); }; });
-    it.still = function (pose, tt, ph, ball, lift) { it.spose = pose || 'stand'; it.stT = tt == null ? 0.45 : tt; it.sph = ph || 0; it.sball = !!ball; it.slift = lift || 0; mode('still'); };   // (ph: how far through the motion, 0 to 1; ball: in his hand; lift: pixels off the ground)   // one frame, no motion: the pose at a fixed moment, with the weather as it was
+    it.still = function (pose, tt, ph, ball, lift, face) { it.sface = face || null; it.spose = pose || 'stand'; it.stT = tt == null ? 0.45 : tt; it.sph = ph || 0; it.sball = !!ball; it.slift = lift || 0; mode('still'); };   // (ph: how far through the motion, 0 to 1; ball: in his hand; lift: pixels off the ground)   // one frame, no motion: the pose at a fixed moment, with the weather as it was
     it.rise = function (to) { it.then2 = to || 'stand'; mode('rise'); };
     // seq: [[pose, seconds, x from, x to (0 = left edge ... 1 = right edge of his lane), ball?], ...], played reps times, then back to `back` (default: standing); 'fd' is the first-down gesture
     it.act = function (seq, reps, then, back) { it.seq = seq.map(function (sg) { return [sg[0], sg[1], sg[2] != null ? 8 + sg[2] * (W - 16) : null, sg[3] != null ? 8 + sg[3] * (W - 16) : null, sg[4]]; }); it.tot = it.seq.reduce(function (a, sg) { return a + sg[1]; }, 0); it.reps = Math.max(1, reps || 1); it.then = then || null; it.back = back || null; mode('act'); };
