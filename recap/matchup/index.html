@@ -1816,7 +1816,7 @@
       '<path d="' + d + '" class="ln"/><circle cx="' + X(last).toFixed(1) + '" cy="' + Y(cur).toFixed(1) + '" r="3.4" class="dt"/></svg>' +
       '<div class="wpl"><span style="color:var(--a)">' + esc(A.name) + '</span><span style="color:var(--b)">' + esc(B.name) + '</span></div>';
   }
-  var ovPend = null;
+  var ovPend = null, OV_HOLD = 3;   // the win-chance bar stays this many seconds after the play's details pop in
   function ovHide() { ovPend = null; var o = $('wpov'); if (o) o.classList.remove('on', 'neg'); }
   function ovOn() {   // the clip is really playing: its win-chance line appears along the bottom
     var o = $('wpov'); if (!o || !ovPend) return; var v = $('vid'), w = v.clientWidth || 360;
@@ -1828,7 +1828,7 @@
     var pts = p.pts, sg = (pts > 0 ? '+' : pts < 0 ? '\u2212' : '') + Math.abs(pts).toFixed(2) + ' pts';
     ovPend = { neg: pts < 0 || post < pre, h: '<div class="l"><div class="t">' + esc(nm) + ' ' + esc(String(p.label || '').replace(/\s+/g, ' ').trim()) + '</div><div class="m">' + esc(A.name) + ' vs ' + esc(B.name) + ' \u00b7 Wk ' + week + ' \u00b7 <b>' + sg + '</b></div></div><div class="r">' + pre + '% \u2192 ' + post + '%</div>' };
   }
-  function reveal() { ovHide(); var c = $('cards').querySelector('.card.hold'); if (c) { c.classList.remove('hold'); c.classList.add('rev'); } }
+  function reveal() { var c = $('cards').querySelector('.card.hold'); if (c) { c.classList.remove('hold'); c.classList.add('rev'); } }
   function goReel(i, s) {
     if (s.reel.card) return goCard(i, s);
     var m = s.m, p = m.plays[0], r = s.reel; A = r.A; B = r.B;
@@ -1842,7 +1842,7 @@
     if (r.first) { var vk = r.mine ? ['g' + r.id + 'm', 'g' + r.id] : ['g' + r.id]; if (r.gi === 0) setTimeout(function () { if (idx >= i && idx < i + 3) voPlay(vk, i); }, 6500); else voPlay(vk, i); }
     s.tick = function (delay) {   // the play ends: its details pop in, the score takes its points and the win chance moves
       clearTimeout(s.tk); s.tk = setTimeout(function () {
-        if (idx !== i) return; reveal(); if (full) return;
+        if (idx !== i) return; reveal(); setTimeout(function () { if (idx === i) ovHide(); }, OV_HOLD * 1000); if (full) return;
         drawBoard(sb.A + dl.A, sb.B + dl.B, dl.A, dl.B, W.post); $('wpc').innerHTML = wpHtml(W, 'post');
       }, delay * 1000);
     }; s.tick(m.clips.length ? 4.6 : 2.2);
@@ -1951,7 +1951,7 @@
   // the clip is done: its picture all but stops (a quarter speed, so YouTube's pause screen never shows) and the pixel summary card comes in over it for 2.5 s
   var OUTRO = 2.5;
   function clipOutro(i, rec) {
-    if (idx !== i) return; var sc = null; try { sc = retroOf(seq[i].m, true, true); } catch (e) { sc = null; }
+    if (idx !== i || rec.outro) return; rec.outro = true; clearInterval(rec.poll); ovHide(); var sc = null; try { sc = retroOf(seq[i].m, true, true); } catch (e) { sc = null; }
     if (!sc || !DTFRetro.card) return go(i + 1);
     try { rec.p.setPlaybackRate(0.25); } catch (e) { /* not ready */ }
     var cv = $('rcard'), t0 = performance.now(), held = 0, tp = 0; cv.hidden = false;
@@ -1967,14 +1967,17 @@
     var c = rec.c, len = Math.min(((c.e || 15) - (c.s || 0)) + 1, CLIP_EXTRA + Math.min(REEL ? (seq[i] && seq[i].cap || 7.5) : CLIPMAX, Math.max(REEL ? 5 : 4, ((c.e || 15) - (c.s || 0)) * (REEL ? .8 : CLIPCUT))));   // 2.5 s more of each clip, so the play finishes on screen (never past the clip's own end)
     $('vid').classList.add('on'); $('vid').classList.remove('held', 'idle'); ['ytA', 'ytB'].forEach(function (k) { $(k).classList.remove('show'); });   // shown once it is really playing (below)
     $('vsrc').textContent = c.c || '';
-    rec.playing = true; rec.stopAt = (c.s || 0) + len; var began = false;
+    rec.playing = true; rec.outro = false; clearInterval(rec.poll); rec.stopAt = (c.s || 0) + len; var began = false;
     rec.onFail = function () { if (idx === i) { $('vid').classList.add('idle'); cardOrRetro(i); } };
     rec.onState = function (st) {
       if (idx !== i) return;
       if (st === 2 && !began && rec.sound && !paused) { rec.sound = false; try { rec.p.mute(); rec.p.playVideo(); } catch (e) { /* gone */ } return; }
       if (st === 1) { var loud = false; try { loud = !muted && !rec.p.isMuted(); } catch (e) { /* not ready */ } musicDuck(loud); }
-      if (st === 1 && !began) { began = true; setTimeout(function () { if (idx === i && rec.playing) { $(rec.slot).classList.add('show'); ovOn(); } }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) clipOutro(i, rec); }, (len + 0.6) * 1000); }
-      if (st === 0) { clearTimeout(clipWatch); if (!paused) go(i + 1); }
+      if (st === 1 && !began) { began = true; setTimeout(function () { if (idx === i && rec.playing) { $(rec.slot).classList.add('show'); ovOn(); } }, 350); clearTimeout(clipWatch); clipWatch = setTimeout(function () { if (idx === i && !paused) clipOutro(i, rec); }, (len + 3) * 1000);   // (only a fallback now)
+        // the summary comes in at the same point of every clip: when the video itself reaches its stop time (its own clock, so a slow start or buffering moves nothing), a second before the clip's end at the latest
+        var trig = Math.max((c.s || 0) + 2, Math.min(rec.stopAt, (c.e || (c.s || 0) + 15) - 1)); clearInterval(rec.poll);
+        rec.poll = setInterval(function () { if (idx !== i || rec.outro) return clearInterval(rec.poll); if (paused) return; var ct = 0; try { ct = rec.p.getCurrentTime(); } catch (e) { return; } if (ct >= trig) { clearInterval(rec.poll); clearTimeout(clipWatch); clipOutro(i, rec); } }, 100); }
+      if (st === 0) { clearTimeout(clipWatch); if (!paused) clipOutro(i, rec); }   // (a clip that ends on its own still gets its summary)
     };
     try { clipSound(rec); rec.p.seekTo(Math.floor(c.s || 0), true); if (!paused) rec.p.playVideo(); } catch (e) { return cardOrRetro(i); }
     // a browser that will not start a clip with sound (Safari, without a tap) gets it muted instead
