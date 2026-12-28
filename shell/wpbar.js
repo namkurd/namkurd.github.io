@@ -189,6 +189,7 @@
       var tk = document.createElement('span'), cv = document.createElement('canvas'), startL = dir < 0 ? 4 : 96, hitL = Number(from) + (dir < 0 ? -3.2 : 3.2), D = 1300;
       tk.className = 'wpf-run'; tk.style.left = startL + '%'; tk.style.transition = 'none'; tk.style.setProperty('--g', hex(opp.color) || 'transparent'); tk.appendChild(cv); wpf.appendChild(tk);
       var ti = R0().icon(cv, { team: code, home: true, name: 'DL', no: 90 + Math.floor(Math.random() * 9), skin: Math.floor(Math.random() * 6), ht: 76, wt: 285, pos: 'dl', dir: -dir, bare: true, pad: 14 });
+      WP.fit(cv);
       ti.act([['run', D / 1000 - 0.1, 0.5, 0.5, true], ['lunge', 0.4, 0.5, 0.5], ['fallf', 0.45, 0.5, 0.5], ['laidf', 3, 0.5, 0.5]], 1, null, 'stand');
       void tk.offsetWidth; tk.style.transition = 'left ' + D + 'ms linear'; tk.style.left = hitL + '%';
       setTimeout(function () { if (n.isConnected) { it.act([['hit', 0.25, 0.5, 0.5], ['fall', 0.45, 0.5, 0.5], ['laid', 3, 0.5, 0.5]], 1, null, 'stand'); } }, D - 150);
@@ -200,6 +201,11 @@
       }, D + 3950);   // the glide done, he fades back in there
     });
   }
+  // the sprite is drawn in a 72x46 grid; show it at a whole number of device pixels per grid pixel, the same on both axes (the box around it is not that shape, and a stretched, fractional scale is what made him look jagged)
+  WP.fit = function (cv) {
+    var box = cv.parentNode; if (!box || !cv.width) return; var h = box.getBoundingClientRect().height || parseFloat(getComputedStyle(box).height) || 44, dpr = window.devicePixelRatio || 1, k = Math.max(1, Math.round(h * dpr / cv.height)), w = cv.width * k / dpr, hh = cv.height * k / dpr;
+    cv.style.cssText = 'position:absolute;left:50%;bottom:0;width:' + w + 'px;height:' + hh + 'px;margin-left:' + (-w / 2) + 'px';
+  };
   WP.see = function (n) {   // at rest: if the sprite covers the number under the line, make it see-through so the score reads
     var f = n.closest && n.closest('.wpf'), c = f && f.querySelector('.wpf-cur'), cv = n.querySelector('canvas'); if (!c || !cv || !n.isConnected) return;
     var a = cv.getBoundingClientRect(), b = c.getBoundingClientRect(), ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -244,7 +250,7 @@
         }
         var cv = document.createElement('canvas'); n.appendChild(cv);
         var it = R.icon(cv, { pad: 14, team: team, home: n.getAttribute('data-home') !== '0', opp: n.getAttribute('data-opp'), wk: wk, yr: Number(n.getAttribute('data-yr')) || undefined, name: nm, no: no, skin: sk, ht: b[0], wt: b[1], pos: lp, look: D.lk[String(nm).toLowerCase()], dir: dir, bare: true });
-        n._it = it; play(n, it, pos);
+        WP.fit(cv); n._it = it; play(n, it, pos);
       });
     });
   };
