@@ -893,7 +893,7 @@
       a.p = a.p.filter(function (z) { return z[0] <= t0 + 1.9; }).concat([[t0 + 1.9, cdd.x, cdd.y], [t0 + 3.2, clamp(cdd.x - 2.2 * sgc, 1, 116.4), clamp(cdd.y + (cdd.y < 26.5 ? -1 : 1) * 3.4, 1, 52.3)]]);
       S.tdTail = Math.max(S.tdTail || 0, t0 + 2.7);
     };
-    var slow = function (a, b, f) { S.slow = { a: Math.max(0, a), b: b, f: f }; };
+    var slow = function (a, b, f) { /* no slow motion: every play runs at one speed */ };
     // an impact: what kind of football moment it is (pick, fumble, truck, stiff arm, juke, spin), where, and who takes the hit (they flash white)
     var imp = function (k, t, x, y, acts) { (S.imp = S.imp || []).push({ k: k, t: t, x: x, y: y, acts: acts || [] }); };
     var act = function (t, x, y, a) { if (!(S.imp || []).some(function (e) { return e.k === 'act'; })) imp('act', t, x, y, a ? [a] : []); };   // the action frame (focus lines, the world all but stops): one per play, on its signature moment
@@ -4944,6 +4944,7 @@
   // so the eye can follow the cut, on top of the play's own slow motion. [scene seconds affected, speed]
   var HSTOP = { get: [0.1, 0.2], fake: [0.2, 0.3], int: [0.05, 0.14], fum: [0.05, 0.14], truck: [0.05, 0.12], sack: [0.015, 0.1], stiff: [0.03, 0.22], juke: [0.22, 0.45], spin: [0.16, 0.5], cutk: [0.05, 0.4], toe: [0.14, 0.22], dive: [0.08, 0.3], act: [0.18, 0.3], qbhit: [0.04, 0.12], boom: [0.05, 0.1], tkl: [0.03, 0.25] };
   function rateAt(S, t) {
+    return 1;   // no slow motion and no hit-stops anywhere: the game always moves at its one speed
     if (S.hud && S.hud.live) return 1;   // a full-game replay runs at normal speed: no slow motion, no hit-stops
     var f = S.slow && t >= S.slow.a && t < S.slow.b ? S.slow.f : 1;
     if (!S.noStop) (S.imp || []).forEach(function (e) { var h = HSTOP[e.k]; if (h && t >= e.t && t < e.t + h[0]) f = Math.min(f, h[1]); });

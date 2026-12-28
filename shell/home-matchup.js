@@ -183,7 +183,7 @@
         if (kind === 'fut') { A.pts = A.proj; B.pts = B.proj; }
         var pct = late ? 50 : kind === 'past' ? (A.pts > B.pts + 0.004 ? 100 : A.pts < B.pts - 0.004 ? 0 : 50) : Math.max(1, Math.min(99, Math.round(winChance(kind === 'fut' ? 0 : A.pts - B.pts, A.st, B.st) * 100)));
         if (late && kind === 'fut') return { late: late, skip: true };   // before kickoff the numbers ARE the projections: wait for them
-        return { A: A, B: B, kind: kind, pct: pct, wk: wk, season: season, col: PAL[mine.matchup_id % PAL.length], dtf: !!W.dtf, late: late, label: cons ? 'Consolation' : out ? 'Eliminated' : RL.label };
+        return { A: A, B: B, kind: kind, playing: gs.indexOf('in_progress') >= 0, pct: pct, wk: wk, season: season, col: PAL[mine.matchup_id % PAL.length], dtf: !!W.dtf, late: late, label: cons ? 'Consolation' : out ? 'Eliminated' : RL.label };
       });
     });
   }
@@ -208,7 +208,7 @@
   }
   function mount(el, LG, opts) {
     if (!el) return;
-    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=56'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
+    if (!window.DTFWP && !document.getElementById('dtfwp-js')) { var ws = document.createElement('script'); ws.id = 'dtfwp-js'; ws.src = '/shell/wpbar.js?v=57'; ws.onload = function () { try { window.dispatchEvent(new Event('dtf:me')); } catch (e) {} }; document.head.appendChild(ws); }   // the win-chance bar is shared (DTFWP)
     var again = 0, lastSig = '', tile = document.getElementById('hmt'), sk = null;
     try { var nm0 = LG ? null : (function () { var v = JSON.parse(ls('dtf.me') || 'null'); return v && v.name; })(); sk = opts && opts.week ? null : 'dtf.hmcard.' + (LG ? String(LG.id) : String(nm0 || '').toLowerCase()); } catch (e) {}
     function show(d) {
@@ -226,7 +226,7 @@
         if (!d) { el.hidden = true; try { localStorage.removeItem(sk); } catch (e) {} return; }
         show(d);
         // the home screen, once per visit, with a game of his or his opponent's on right now: go straight to the full Matchups page in Rumble Central
-        try { if (d.kind === 'live' && d.dtf && /^\/(index\.html)?$/.test(location.pathname) && !sessionStorage.getItem('dtf.autoMu') && !/[?&]stay\b/.test(location.search)) { sessionStorage.setItem('dtf.autoMu', '1'); try { if (!localStorage.getItem('dtf.mu.hint')) localStorage.setItem('dtf.mu.hint', JSON.stringify({ lid: localStorage.getItem('dtf.league') || '', w: [[Date.now() - 60000, Date.now() + 3.5 * 3600000]], at: Date.now() })); } catch (e) { /* fine */ } location.replace('/SleeperLiveRumbles/matchups.html'); return; } } catch (e) { /* stays home */ }
+        try { if (d.kind === 'live' && d.playing && d.dtf && /^\/(index\.html)?$/.test(location.pathname) && !sessionStorage.getItem('dtf.autoMu') && !/[?&]stay\b/.test(location.search)) { sessionStorage.setItem('dtf.autoMu', '1'); try { if (!localStorage.getItem('dtf.mu.hint')) localStorage.setItem('dtf.mu.hint', JSON.stringify({ lid: localStorage.getItem('dtf.league') || '', w: [[Date.now() - 60000, Date.now() + 3.5 * 3600000]], at: Date.now() })); } catch (e) { /* fine */ } location.replace('/SleeperLiveRumbles/matchups.html'); return; } } catch (e) { /* stays home */ }
         if (!d.late && sk) try { localStorage.setItem(sk, JSON.stringify({ t: Date.now(), d: d }, function (k, v) { return k === 'st' || k === 'late' ? undefined : v; })); } catch (e) {}
       }).catch(function () { busy = 0; clearTimeout(guard); if (!el.innerHTML) el.hidden = true; });
     }
