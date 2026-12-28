@@ -82,5 +82,15 @@
       byName(t.getAttribute('data-pname'), t.getAttribute('data-pos')).then(function (b) { if (b) card({ id: b.id, name: b.p.full_name, pos: b.p.position, team: b.p.team, lid: lid }); });
     }, true);
   })();
+  // one rule for every page: anything carrying data-gs="<team>" data-gw="<week>" (+ data-gy season, data-gl league) opens that game's summary
+  // (shell/game-summary.js, loaded on first tap): the scoring plays and every fantasy scorer. Put it on a player's weekly points or a game's final score.
+  (function () {
+    if (window.__dtfGS) return; window.__dtfGS = 1; var D = document, W = window;
+    D.addEventListener('click', function (e) {
+      if (W.DTFGame || e.__gs) return; var t = e.target && e.target.closest ? e.target.closest('[data-gs]') : null; if (!t || t.closest('#dtf-gs')) return;
+      var team = t.getAttribute('data-gs'), week = t.getAttribute('data-gw'); if (!team || !week) return; e.__gs = 1; e.preventDefault(); e.stopPropagation();
+      var sc = D.createElement('script'); sc.src = '/shell/game-summary.js?v=1'; sc.onload = function () { W.DTFGame.open({ team: team, week: week, season: t.getAttribute('data-gy'), lid: t.getAttribute('data-gl'), mine: {} }); }; D.head.appendChild(sc);
+    }, true);
+  })();
   window.DTFCore = { esc: esc, json: json, posQ: posQ, players: players, slim: slim, season: season, v: 1 };
 })();
