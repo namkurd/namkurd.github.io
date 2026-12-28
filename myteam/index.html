@@ -56,6 +56,7 @@
   @media (prefers-reduced-motion: reduce) { .rbpop { animation-duration: .01s; animation-delay: 1.6s; } }
   .rbi { cursor: pointer; } .rbi canvas { width: 33px; height: 35px; image-rendering: pixelated; display: block; }
   .tw td.wc, .tw th.wc { width: 48px; min-width: 48px; padding: 0; text-align: center; border-left: 1px solid var(--dtf-border); line-height: 1.15; position: relative; } .tw th.wc { font-size: .66rem; font-weight: 800; padding: 2px 0; color: var(--dtf-dim); }
+  .rbi[data-st="complete"] canvas { filter: grayscale(1) brightness(0.82); }   /* his game is over: the sprite loses its colour (as on Matchups) */
   .wc .rbi { position: absolute; inset: 0; left: 0; top: 0; width: 100%; height: 100%; margin: 0; } .wc .rbi canvas { width: 100%; height: 100%; display: block; }   /* the sprite's picture is the whole cell */
   .wcb { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: .68rem; font-weight: 800; color: var(--dtf-text); background: var(--dtf-panel); border: 1px solid var(--dtf-border); border-radius: 6px; padding: 2px 6px; } .wcw { position: absolute; left: 2px; bottom: 1px; font-size: .72rem; line-height: 1; z-index: 3; text-shadow: 0 1px 2px #000; }
 </style>
@@ -296,7 +297,7 @@
   function rbLoad() {
     if (RB.lib) return RB.lib;
     var get = function (u) { return jget(u).catch(function () { return {}; }); };
-    return RB.lib = Promise.all([loadJs('/recap/matchup/retro.js?v=69'), get('/data/builds.json'), get('/data/looks.json'), get('/data/skin.json'), get('/data/def_players.json')]).then(function (a) { return { bld: a[1], lk: a[2], skin: a[3], def: (a[4] && a[4].t) || {} }; });
+    return RB.lib = Promise.all([loadJs('/recap/matchup/retro.js?v=70'), get('/data/builds.json'), get('/data/looks.json'), get('/data/skin.json'), get('/data/def_players.json'), (window.DTFLog && DTFLog.bars ? DTFLog.bars(D.lid).catch(function () { return null; }) : Promise.resolve(null))]).then(function (a) { return { bld: a[1], lk: a[2], skin: a[3], def: (a[4] && a[4].t) || {}, bars: a[5] || null }; });
   }
   function rbBestDef(T, team) {
     var L = T[team] || T[team === 'WSH' ? 'WAS' : team === 'WAS' ? 'WSH' : team === 'JAC' ? 'JAX' : team === 'JAX' ? 'JAC' : team]; if (!L || !L.length) return null;
@@ -309,7 +310,7 @@
       var m = {}; (Array.isArray(arr) ? arr : []).forEach(function (gm) {
         var md = gm && gm.metadata || {}, ty = String(md.stadium_details && md.stadium_details.type || '').toLowerCase(), dome = ty !== '' && ty !== 'outdoor', ds = String(md.forecast_description || '').toLowerCase(), mph = Number(md.forecast_wind_speed) || 0;
         var ms = typeof gm.start_time === 'number' ? gm.start_time : Date.parse(md.date_time || gm.date_time || '') || 0, hm = md.home_team || gm.home_team, aw = md.away_team || gm.away_team;
-        var e = { roof: dome ? 1 : 0, rain: /thunderstorm|heavy|moderate/.test(ds) && /rain|drizzle|storm/.test(ds) ? 2 : /rain|drizzle/.test(ds) ? 1 : 0, snow: /snow|sleet/.test(ds) ? (/light/.test(ds) ? 1 : 2) : 0, wind: mph, ms: ms, venue: hm, sky: /fog|mist|haze/.test(ds) ? 'fog' : /overcast|broken|cloud/.test(ds) && !/few|scattered/.test(ds) ? 'cloud' : /few|scattered/.test(ds) ? 'part' : 'clear' };
+        var e = { st: String(gm.status || md.status || '').toLowerCase(), roof: dome ? 1 : 0, rain: /thunderstorm|heavy|moderate/.test(ds) && /rain|drizzle|storm/.test(ds) ? 2 : /rain|drizzle/.test(ds) ? 1 : 0, snow: /snow|sleet/.test(ds) ? (/light/.test(ds) ? 1 : 2) : 0, wind: mph, ms: ms, venue: hm, sky: /fog|mist|haze/.test(ds) ? 'fog' : /overcast|broken|cloud/.test(ds) && !/few|scattered/.test(ds) ? 'cloud' : /few|scattered/.test(ds) ? 'part' : 'clear' };
         if (hm) m[hm] = e; if (aw) m[aw] = e;
       }); return m;
     }).catch(function () { return {}; });
@@ -332,8 +333,15 @@
         var it = R.icon(cv, { team: team, home: g ? !!g[1] : true, opp: g ? g[0] : '', wk: w, yr: Number(D.season) || undefined, env: SC[team] || null, name: nm, no: no, skin: sk, ht: b[0], wt: b[1], pos: lp, look: L.lk[String(nm).toLowerCase()], dir: 1 });
         var is0 = String(p.injury_status || '').toLowerCase(), out = is0 === 'out', nir = is0 === 'ir' || is0 === 'pup', ko = g ? etMs(g[5], g[6]) : null, live = ko != null && w === D.nowWeek && now >= ko && now < ko + 3.5 * 3600e3;
         var base = slot === 'ir' ? (out || nir ? 'lie' : 'tentsit') : nir ? 'lie' : slot === 'bn' ? (out ? 'flat' : 'bench') : out ? 'lie' : live ? 'stand' : 'kneel';   // NFL-IR (or out) in the IR slot: on a cot in the tent; in the IR slot but only questionable and the like: sitting up in the tent; IR-listed anywhere else: on a cot in the tent; out on the bench: flat; out in the lineup: on a cot
+        var fin = slot === 'st' && !out && !nir && ((SC[team] && /complete|final|post/.test(SC[team].st || '')) || w < D.nowWeek);   // his game is over: the same still (and the same grey) as on Matchups
+        if (fin) n.setAttribute('data-st', 'complete');
         n._it = it; var r = RB.reg[pid] || (RB.reg[pid] = { pts: null, lastT: null, q: [], playing: false }); r.it = it; r.n = n; r.playing = false; r.base = live && slot === 'st' && !out ? 'snap' : 'stand'; r.pos = pos;
-        if (live && slot === 'st' && !out) { it.snap(); r.live = true; } else { it[base](); r.live = false; }
+        if (fin && window.DTFRetro && DTFRetro.dayPose) {
+          it.freeze = true; r.live = false;
+          var C0 = D.cur || {}, pts0 = Number(((C0.pp && C0.pp[pid] != null) ? C0.pp[pid] : (C0.opp_pp || {})[pid]) || 0), PU = String(pos || '').toUpperCase();
+          var po = DTFRetro.dayPose(PU, pts0, L.bars, String(pid).split('').reduce(function (a, c) { return (a * 31 + c.charCodeAt(0)) >>> 0; }, 7));
+          if (po === 'flat') it.flat(); else if (typeof po === 'string') it.still(po, 0.4); else it.still(po.p, 0.4, po.ph, po.ball, po.lift, po.face);
+        } else if (live && slot === 'st' && !out) { it.snap(); r.live = true; } else { it[base](); r.live = false; }
       });
       rbTick(true);
     });
@@ -420,7 +428,7 @@
       var mo = new MutationObserver(function () { if (!document.getElementById('mynews')) { mo.disconnect(); if (ST.tab === 'news') { ST.tab = 'lineup'; ls('dtf.mt.tab', 'lineup'); render(); } } });
       mo.observe(document.body, { childList: true });
     };
-    return loadJs('/shell/home-matchup.js?v=71').then(function () { return loadJs('/shell/my-news.js?v=12'); }).then(function () { setTimeout(go, 150); });
+    return loadJs('/shell/home-matchup.js?v=72').then(function () { return loadJs('/shell/my-news.js?v=12'); }).then(function () { setTimeout(go, 150); });
   }
   function ago() { var b = D.my && D.my.built ? Math.round((Date.now() / 1000 - D.my.built) / 60) : null; return b == null ? '' : 'updated ' + (b < 90 ? b + ' min' : Math.round(b / 60) + ' h') + ' ago'; }
   document.addEventListener('change', function (e) { if (e.target.id === 'ws') { ST.week = +e.target.value; render(); } });
@@ -452,7 +460,7 @@
   document.addEventListener('change', function (e) { if (e.target.id === 'mgs') { fitSel(); setView(e.target.value); } });
   try { var v0 = sessionStorage.getItem('dtf.mt.view'); if (v0) { ST.view = v0; window.DTFViewAs = { name: v0 }; } } catch (e) {}
   window.addEventListener('dtf:me', function (e) { if (e && e.detail && e.detail.view) return; ST.view = null; window.DTFViewAs = null; try { sessionStorage.removeItem('dtf.mt.view'); } catch (e2) {} load(); });
-  loadJs('/shell/home-matchup.js?v=71').then(function () { if (window.DTFHomeMatchup) { ST.hmOn = 1; ST.hmw = ST.week; DTFHomeMatchup.mount($('hmu'), null, { week: function () { return ST.week; } }); } });
+  loadJs('/shell/home-matchup.js?v=72').then(function () { if (window.DTFHomeMatchup) { ST.hmOn = 1; ST.hmw = ST.week; DTFHomeMatchup.mount($('hmu'), null, { week: function () { return ST.week; } }); } });
   // projections coloured like the player card and Rumble Central: by this league's weekly bars for his position (green strong, yellow usable, red weak)
   var PJPOOL = null, PJKEY = '';
   function projPool() {   // each position's projections among every rostered player in the league this week
