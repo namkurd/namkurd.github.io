@@ -2851,7 +2851,7 @@
     var shr = pose === 'shrug', shu = shr && Math.floor(t * 3) % 2 ? 1 : 0;   // the shrug: shoulders up, elbows out and bent, palms up and open toward us
     var armPts = function (side, sw) {   // shoulder, elbow, hand
       var shx = cx + side * (pw - 1), shy = sy + 2, elx = shx + side * (rdy ? 1 : 0), ely = sy + 6, hx, hy2;
-      if (shr) return [shx, shy - shu, shx + side * 2, sy + 7 - shu, shx + side * 6, sy + 5 - shu];   // elbows in by his ribs, forearms out nearly flat
+      if (shr) return [shx, shy - shu, shx + side * 1, sy + 8 - shu, shx + side * 5, sy + 3 - shu];   // elbows bent hard and tucked by the ribs, forearms angled up and out
       if (rdy) { elx = shx + side; ely = sy + 6; hx = cx + side * 3; hy2 = sy + 9; }   // ready: elbows out, hands in front of his thighs, ready to punch or shed
       else if (sw > 0) { hx = shx - side * Math.round(2.5 * sw); hy2 = sy + 11 - Math.round(5 * sw); elx = shx + side * Math.round(sw); }   // pumping toward the camera: the hand comes up and in
       else { var b0 = -sw; hx = shx + side * Math.round(1 * b0); hy2 = sy + 11 - Math.round(1.5 * b0); elx = shx + side * Math.round(1.5 * b0); ely = sy + 6 - Math.round(1.5 * b0); }   // driving back: the elbow out and up, the hand at the hip
@@ -2868,7 +2868,7 @@
       var wx = p[4] + (p[2] - p[4]) * .3, wy = p[5] + (p[3] - p[5]) * .3, wr = gear('wrist', side);
       if (lk.card && lk.card === sdOf(side)) P('#f4f4f4', wx - 1, wy, 2, 1); else if (wr) P(shade(wr, sh0), wx - 1, wy, 2, 1);
       if (lk.tape) P('#f4f4ee', p[2] + (p[4] - p[2]) * .4 - .5, p[3] + (p[5] - p[3]) * .4, AW, 1);
-      var gl = gear('glove', side); P(gl ? shade(gl, sh0) : sk, p[4] - 1, p[5], AW + 1, 2); if (shr) { var ox = side > 0 ? 1 : -4; P(shade(sk, 1.4), p[4] + ox, p[5] - 1, 4, 1); P(shade(sk, 1.15), side > 0 ? p[4] + 4 : p[4] - 5, p[5] - 2, 1, 1); P(shade(sk, .85), p[4] + ox, p[5], 4, 1); }   // the hand (a shrug: held out flat, the palm, lighter, up and open to us, the fingertips curling a touch)
+      var gl = gear('glove', side); P(gl ? shade(gl, sh0) : sk, p[4] - 1, p[5], AW + 1, 2); if (shr) { var hx0 = p[4], hy0 = p[5]; P(shade(sk, .85), side > 0 ? hx0 : hx0 - 1, hy0, 2, 1); P(shade(sk, 1.4), side > 0 ? hx0 + 1 : hx0 - 5, hy0 - 1, 4, 1); P(shade(sk, 1.15), side > 0 ? hx0 + 4 : hx0 - 6, hy0 - 2, 1, 1); }   // wrist bent back: the palm flat and level, the fingertips curling up   // the hand (a shrug: held out flat, the palm, lighter, up and open to us, the fingertips curling a touch)
       return p;
     };
     var swL = run ? -s1 * amp : 0, swR = run ? s1 * amp : 0;   // each arm swings against its own leg
