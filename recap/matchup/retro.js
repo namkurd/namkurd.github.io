@@ -5193,7 +5193,7 @@
     var E = o.env || null;
     if (E) {
       var tod = todOf(E.ms, E.venue), hs = hash(String(E.venue || '') + (E.ms || 0)), animW = !E.roof && (E.rain || E.snow || E.wind >= 15);
-      var WALL = null, roofY = function (x) { var u = (x + .5 - W / 2) / (W / 2); return 2 + Math.round(9 * u * u); };   // the roof's underside: high over the middle, dropping away toward both sides (it runs on past the edges)
+      var WALL = null, RSH = Math.round((o.padTop || 0) * .55), roofY = function (x) { var u = (x + .5 - W / 2) / (W / 2); return 2 + RSH + Math.round(9 * u * u); };   // (a tall picture: the roof sits lower, so more sky shows above it)   // the roof's underside: high over the middle, dropping away toward both sides (it runs on past the edges)
       var archPath = function (c) { c.moveTo(0, H); for (var x = 0; x <= W; x++) c.lineTo(x, roofY(x)); c.lineTo(W, H); c.closePath(); };   // everything under the roof (the weather shows only above it)
       var wallImg = function () {   // the roof over his head and a grey hall under it; above the roof the sky of that hour shows
         if (WALL) return WALL; var c2 = document.createElement('canvas'); c2.width = W; c2.height = H; var q = c2.getContext('2d');
