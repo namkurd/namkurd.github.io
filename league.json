@@ -3,7 +3,7 @@
  "name": "DTF Club",
  "season": 2026,
  "league_id": "1389416556617801728",
- "week": 16,
+ "week": 17,
  "status": "post_season",
  "keyDates": [
   {
@@ -26,5 +26,5 @@
   }
  ],
  "slack": "https://dtf-club.slack.com/",
- "generatedAt": "2026-12-22T06:39:39Z"
+ "generatedAt": "2026-12-29T13:50:42Z"
 }
