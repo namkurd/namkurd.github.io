@@ -1,8 +1,5 @@
 {
  "week": 16,
- "ready": false,
- "waiting": [
-  "Record Book (through week 15, needs 16)",
-  "Shotguns (through week 15, needs 16)"
- ]
+ "ready": true,
+ "waiting": []
 }
