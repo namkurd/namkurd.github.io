@@ -1143,6 +1143,11 @@
       "s": 0,
       "e": 15
      },
+     "alt": {
+      "id": "PaI044F9VZQ",
+      "s": 837,
+      "e": 851
+     },
      "et": "Fri 7:44 PM",
      "sit": {
       "team": "BUF",
@@ -1250,40 +1255,40 @@
      "type": "play",
      "kind": "top",
      "label": "",
-     "title": "S. Sanders 5 yd TD pass",
-     "sub": "Steven vs Jake · Wk 16 · +4.2 pts",
-     "sid": "12524",
-     "by": "Steven",
+     "title": "P. Bryant 2 yd TD catch",
+     "sub": "Jake vs Steven · Wk 16 · +7.2 pts",
+     "sid": "12492",
+     "by": "Jake",
      "a": "Jake",
      "b": "Steven",
-     "pts": 4.2,
-     "from": 24,
-     "to": 32,
+     "pts": 7.2,
+     "from": 42,
+     "to": 50,
      "swing": 8,
      "clip": {
-      "id": "esIlb-ASPvY",
-      "s": 668,
-      "e": 678.5
+      "id": "0RAwHzNSZuc",
+      "s": 130,
+      "e": 142.5
      },
-     "et": "Sun 3:49 PM",
+     "et": "Fri 7:05 PM",
      "sit": {
-      "team": "CLE",
-      "opp": "BAL",
-      "at": "@",
+      "team": "DEN",
+      "opp": "BUF",
+      "at": "",
       "q": 4,
-      "clock": "2:15",
-      "tm": 12,
-      "op": 20
+      "clock": "10:44",
+      "tm": 15,
+      "op": 10
      },
-     "href": "https://www.youtube.com/watch?v=esIlb-ASPvY&t=668s",
-     "replay": "/SleeperLiveRumbles/rumbles.html?wp=16.3.7&t=243243",
+     "href": "https://www.youtube.com/watch?v=0RAwHzNSZuc&t=130s",
+     "replay": "/SleeperLiveRumbles/rumbles.html?wp=16.3.7&t=82153",
      "_ck": "16.3.7",
      "star": {
-      "flip": true,
-      "x": 0.5579,
-      "pp": 0.323
+      "flip": false,
+      "x": 0.1588,
+      "pp": 0.5
      },
-     "head": "Steven fights back"
+     "head": "Jake takes the lead"
     }
    ],
    "id": 1
@@ -2125,18 +2130,18 @@
      "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1798396257618869"
     },
     {
+     "t": "*** LAST POD OF THE YEAR ***",
+     "ch": "podcast",
+     "n": 22,
+     "p": 6,
+     "href": "https://dtf-club.slack.com/archives/CCFGS58UQ/p1798551186024659"
+    },
+    {
      "t": "I joked with my Jets fan uncle that he'd somehow win just enough games to stay on",
      "ch": "news",
      "n": 15,
      "p": 4,
      "href": "https://dtf-club.slack.com/archives/CCH72430F/p1798393318994519"
-    },
-    {
-     "t": "Lafleur getting fired. Mismanaged the shit out of multiple games this year including today’s",
-     "ch": "gameday",
-     "n": 8,
-     "p": 5,
-     "href": "https://dtf-club.slack.com/archives/CCH72NHC7/p1798233448256659"
     }
    ],
    "id": 5
@@ -2479,5 +2484,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=16",
- "generatedAt": "2026-12-29T15:16:58Z"
+ "generatedAt": "2026-12-29T21:28:15Z"
 }
