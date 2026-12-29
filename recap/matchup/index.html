@@ -1684,8 +1684,9 @@
       pick.forEach(function (e, k) { push(g, gi, ta, tb, own, e, k); seq[seq.length - 1].cap = cap; seq[seq.length - 1].dur = cap; });
       if (pick.length) seq.push({ m: { uid: 'card' + g.m.id, sec: 0, game: '', plays: [], clips: [], film: null, before: { A: 0, B: 0, n: 0, ev: [] }, n: 1 }, dur: 11, reel: { card: true, id: g.m.id, gi: gi, n: games.length, A: ta, B: tb, mine: true, g: g.m } });
     });
-    var top = [], used = {};   // ranked by points and by how far the play moved the game
-    league.sort(function (x, y) { return y.rank - x.rank; }).forEach(function (c) { var key = c.e[1] + ':' + c.e[0]; if (top.length < (tier === 'big' ? 5 : 10) && !used[key] && !top.some(function (q) { return q.e[1] === c.e[1]; })) { used[key] = 1; top.push(c); } });
+    var top = [], used = {}, seenClip = {};   // ranked by points and by how far the play moved the game
+    seq.forEach(function (x) { if (x.m.plays[0]) used[x.m.plays[0].sid + ':' + x.m.plays[0].sec] = 1; (x.m.clips || []).forEach(function (c) { seenClip[c.id] = 1; }); });   // a play (or the same video) already in your own game's run never comes round again in the week's top ten
+    league.sort(function (x, y) { return y.rank - x.rank; }).forEach(function (c) { var key = c.e[1] + ':' + c.e[0]; if (top.length < (tier === 'big' ? 5 : 10) && !used[key] && !top.some(function (q) { return q.e[1] === c.e[1]; }) && !playableClips(CL[key]).some(function (v) { return seenClip[v.id]; })) { used[key] = 1; playableClips(CL[key]).forEach(function (v) { seenClip[v.id] = 1; }); top.push(c); } });
     var seenG = {}; seq.forEach(function (x) { if (x.reel) seenG[x.reel.gi] = 1; });
     top.sort(function (x, y) { return x.rank - y.rank; }).forEach(function (c) { push(c.g, c.gi, c.ta, c.tb, c.own, c.e, seenG[c.gi] ? 1 : 0); seenG[c.gi] = 1; });   // a countdown: number ten first, the week's biggest play last
     if (tier === 'video') { var vs = seq.filter(function (x) { return x.m.clips.length; }); if (vs.length || INREC) seq = vs; }   // (in the weekly recap: the real videos only, one after another, never a pixel replay among them)   // "video clips only": drop the pixel replays and score cards (unless nothing has a clip, then keep the reel whole)
