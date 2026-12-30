@@ -2,7 +2,7 @@
  "schema": 1,
  "season": 2026,
  "week": 16,
- "seconds": 175,
+ "seconds": 155,
  "segments": [
   {
    "type": "intro",
@@ -2147,42 +2147,6 @@
    "id": 5
   },
   {
-   "type": "pod",
-   "dur": 20,
-   "title": "The podcast",
-   "ep": 58,
-   "name": "The Von Miller Episode",
-   "quote": "Williams going up against Jacksonville, which is a weird kind of cannibalizing matchup with Lawrence. Um is is he going to ride Pat Bryant again? Is he going to ride the MS again? Uh there just so many questions with him. I think…",
-   "at": 1322,
-   "url": "https://www.youtube.com/watch?v=wWFRXYGnB7c&t=1322s",
-   "hits": [
-    "Ben",
-    "Bryant",
-    "Stephanie",
-    "Williams"
-   ],
-   "vid": "wWFRXYGnB7c",
-   "coin": null,
-   "takes": [
-    {
-     "topic": "Jake for manager of the year",
-     "quote": "together circumstance after circumstance adversity after adversity. Jake for manager of the year.",
-     "at": 587
-    },
-    {
-     "topic": "Steven picks Jake",
-     "quote": "them against each other. Um, so I have to go with the J. I'm gonna select Jake and we're gonna lock it in",
-     "at": 991
-    },
-    {
-     "topic": "Jake's run will run out",
-     "quote": "That's what this is. But then you run into North Carolina and you get your ass handed to you. And eventually I just think this is going to happen to Jake.",
-     "at": 1292
-    }
-   ],
-   "id": 6
-  },
-  {
    "type": "shotguns",
    "dur": 7,
    "title": "Shotgun watch",
@@ -2351,7 +2315,7 @@
     }
    ],
    "week": 16,
-   "id": 7
+   "id": 6
   },
   {
    "type": "records",
@@ -2374,7 +2338,7 @@
     }
    ],
    "head": "Jake — Kirk Cousins: Biggest Drop Regret (One Player)",
-   "id": 8
+   "id": 7
   },
   {
    "type": "lifetime",
@@ -2448,7 +2412,7 @@
     }
    ],
    "head": "Steven climbs 1 in career h2h wins",
-   "id": 9
+   "id": 8
   },
   {
    "type": "coming",
@@ -2471,18 +2435,13 @@
     {
      "a": "Ryan",
      "b": "Stephanie",
-     "rd": "Round 1",
-     "ctx": {
-      "quote": "…about the week that was. Um, we had a couple good matchups. Uh, last week Stephanie came on this program, Dr. London, some might say. Um, and she said, \"I want Ryan.\" And did she ever crush Ryan? Um, I will note Ryan, she could…",
-      "at": 189,
-      "url": "https://www.youtube.com/watch?v=wWFRXYGnB7c&t=189s"
-     }
+     "rd": "Round 1"
     }
    ],
    "byes": [],
-   "id": 10
+   "id": 9
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=16",
- "generatedAt": "2026-12-30T17:55:00Z"
+ "generatedAt": "2026-12-30T23:53:56Z"
 }
