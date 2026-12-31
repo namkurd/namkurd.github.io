@@ -2422,7 +2422,7 @@
     {
      "label": "Championship",
      "when": "Thu Dec 31",
-     "days": 1,
+     "days": 0,
      "kind": "championship"
     }
    ],
@@ -2443,5 +2443,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=16",
- "generatedAt": "2026-12-30T23:53:56Z"
+ "generatedAt": "2026-12-31T06:58:30Z"
 }
