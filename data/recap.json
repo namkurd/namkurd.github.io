@@ -2,7 +2,7 @@
  "schema": 1,
  "season": 2026,
  "week": 16,
- "seconds": 155,
+ "seconds": 153,
  "segments": [
   {
    "type": "intro",
@@ -2416,16 +2416,9 @@
   },
   {
    "type": "coming",
-   "dur": 13,
+   "dur": 11,
    "title": "Coming up",
-   "items": [
-    {
-     "label": "Championship",
-     "when": "Thu Dec 31",
-     "days": 0,
-     "kind": "championship"
-    }
-   ],
+   "items": [],
    "games": [
     {
      "a": "Jake",
@@ -2443,5 +2436,5 @@
   }
  ],
  "link": "https://namkurd.github.io/recap/?week=16",
- "generatedAt": "2026-12-31T22:04:37Z"
+ "generatedAt": "2027-01-01T03:00:23Z"
 }
